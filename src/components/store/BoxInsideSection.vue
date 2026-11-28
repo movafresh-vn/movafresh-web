@@ -45,8 +45,8 @@
           </div>
 
           <div class="bx">
-            <div class="bx-media">
-              <img :src="imgColdbox" alt="Nông sản giữ lạnh 0-4°C với đá gel -18°C" class="bx-photo" loading="lazy" decoding="async" />
+            <div class="bx-media is-coldbox">
+              <img :src="imgColdbox" alt="Thùng cách nhiệt 3 lớp giữ lạnh 0-4°C kèm đá gel -18°C" class="bx-photo" loading="lazy" decoding="async" />
               <span class="bx-tag cold"><Snowflake :size="13" aria-hidden="true" /> -18°C · 0–4°C</span>
             </div>
             <b>Thùng giữ nhiệt &amp; đá gel -18°C</b>
@@ -66,7 +66,7 @@ import { figmaImg } from '../../shared/utils/assets';
 const imgProtein = figmaImg('brand-salmon-plate.webp');
 const imgGreens = figmaImg('produce-basket-cutout.png');
 const imgSauce = figmaImg('brand-chef-bowls.webp');
-const imgColdbox = figmaImg('brand-farm-harvest.webp');
+const imgColdbox = figmaImg('box-coldbox-insulated.svg');
 </script>
 
 <style scoped>
@@ -163,6 +163,10 @@ const imgColdbox = figmaImg('brand-farm-harvest.webp');
 .bx-media.is-cutout {
   background: linear-gradient(145deg, var(--green-tint) 0%, var(--cream-warm) 100%);
   padding: 8px;
+}
+
+.bx-media.is-coldbox {
+  background: var(--surface);
 }
 
 .bx-photo {

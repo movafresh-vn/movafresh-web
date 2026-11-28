@@ -11,8 +11,8 @@
         <!-- Ảnh món hoặc fallback icon nghệ thuật -->
         <div class="hero-media">
           <img
-            v-if="dish?.image"
-            :src="dish.image"
+            v-if="dishImage"
+            :src="dishImage"
             :alt="dish.name"
             class="hero-img"
             @error="(e) => (e.target.style.display = 'none')"
@@ -193,28 +193,23 @@
           <h3 class="section-title"><Salad :size="17" aria-hidden="true" /> Giá trị dinh dưỡng (1 khẩu phần chuẩn)</h3>
           <div class="full-nutri-table">
             <div class="nutri-box">
-              <span class="n-val num">{{ nutrition.calories }}</span>
-              <span class="n-unit">kcal</span>
+              <span class="n-val num">{{ nutrition.calories }}&nbsp;<span class="n-unit">kcal</span></span>
               <span class="n-lbl">Calo</span>
             </div>
             <div class="nutri-box">
-              <span class="n-val num">{{ nutrition.protein_g }}</span>
-              <span class="n-unit">g</span>
+              <span class="n-val num">{{ nutrition.protein_g }}<span class="n-unit">g</span></span>
               <span class="n-lbl">Chất đạm</span>
             </div>
             <div class="nutri-box">
-              <span class="n-val num">{{ nutrition.carbs_g }}</span>
-              <span class="n-unit">g</span>
+              <span class="n-val num">{{ nutrition.carbs_g }}<span class="n-unit">g</span></span>
               <span class="n-lbl">Tinh bột</span>
             </div>
             <div class="nutri-box">
-              <span class="n-val num">{{ nutrition.fat_g }}</span>
-              <span class="n-unit">g</span>
+              <span class="n-val num">{{ nutrition.fat_g }}<span class="n-unit">g</span></span>
               <span class="n-lbl">Chất béo</span>
             </div>
             <div class="nutri-box">
-              <span class="n-val num">{{ nutrition.fiber_g }}</span>
-              <span class="n-unit">g</span>
+              <span class="n-val num">{{ nutrition.fiber_g }}<span class="n-unit">g</span></span>
               <span class="n-lbl">Chất xơ</span>
             </div>
           </div>
@@ -260,6 +255,7 @@ import {
 } from 'lucide-vue-next';
 import { SKUS, SAUCES } from '../../shared/data/catalog';
 import { recipeFor } from '../../shared/data/recipes';
+import { dishImageFor } from '../../shared/utils/assets';
 
 const props = defineProps({
   dish: { type: Object, required: true },
@@ -271,6 +267,7 @@ const props = defineProps({
 defineEmits(['close', 'select']);
 
 const copied = ref(false);
+const dishImage = computed(() => dishImageFor(props.dish));
 
 function shareDish() {
   const url = window.location.origin + `/menus?dish=${props.dish?.id || ''}`;
@@ -481,11 +478,16 @@ const formattedSteps = computed(() => {
   z-index: 1;
 }
 .hero-img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  z-index: 1;
 }
 .hero-fallback-icon {
+  position: relative;
+  z-index: 0;
   padding-bottom: 58px;
   color: rgba(255, 255, 255, 0.9);
   opacity: 0.24;
@@ -892,17 +894,24 @@ const formattedSteps = computed(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  gap: 4px;
 }
 .n-val {
-  font-size: 18px;
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  white-space: nowrap;
+  font-size: 17px;
   font-weight: 800;
   color: var(--ink);
-  line-height: 1;
+  line-height: 1.2;
 }
 .n-unit {
-  font-size: 10px;
-  color: var(--muted);
-  margin: 1px 0 2px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-2);
+  margin: 0;
 }
 .n-lbl {
   font-size: 11.5px;

@@ -160,16 +160,6 @@ const steps = [
   position: relative;
 }
 
-.steps::before {
-  content: '';
-  position: absolute;
-  left: 36px;
-  right: 36px;
-  top: 42px;
-  height: 2px;
-  background: repeating-linear-gradient(90deg, rgba(248, 237, 189, 0.65) 0 8px, transparent 8px 14px);
-}
-
 .step-card {
   position: relative;
   z-index: 1;
@@ -240,9 +230,6 @@ const steps = [
   }
   .steps {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .steps::before {
-    display: none;
   }
 }
 

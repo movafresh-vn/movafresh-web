@@ -49,7 +49,7 @@
         <li v-for="w in weekFlows" :key="w.week_id">
           <div>
             <b>Tuần {{ w.week_index }}<template v-if="w.order_code"> · {{ w.order_code }}</template></b>
-            <small>Ngày giao: {{ w.delivery_date }} · Trạng thái giữ tiền: {{ holdLabel(w.hold_state) }}</small>
+            <small>Ngày giao: {{ w.delivery_date ? fmtDay(w.delivery_date) : '' }} · Trạng thái giữ tiền: {{ holdLabel(w.hold_state) }}</small>
             <small class="num">
               <template v-if="w.held_real_vnd || w.held_promo_vnd">Đang tạm giữ: Tiền ăn {{ fmt(w.held_real_vnd) }}, KM {{ fmt(w.held_promo_vnd) }} · </template>
               <template v-if="w.captured_real_vnd || w.captured_promo_vnd">Đã chốt trừ: Tiền ăn {{ fmt(w.captured_real_vnd) }}, KM {{ fmt(w.captured_promo_vnd) }} · </template>
@@ -95,7 +95,7 @@
 import { computed, ref, watch } from 'vue';
 import { api } from '../../shared/api';
 import { fmt } from '../../shared/utils/formatters';
-import { fmtDeadline } from '../../shared/utils/time';
+import { fmtDay, fmtDeadline } from '../../shared/utils/time';
 import { useMovaStore } from '../../stores/useMovaStore';
 
 const store = useMovaStore();

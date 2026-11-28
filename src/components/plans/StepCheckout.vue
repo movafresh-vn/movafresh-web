@@ -144,19 +144,9 @@
         </div>
         <p class="pl-note">MOVA báo khung giờ giao chính xác cho bạn trước {{ options.lead_time_notice_hours }} giờ.</p>
 
-        <!-- Sức chứa còn lại của từng ngày giao (máy chủ tính: nhỏ nhất của khung giờ, nhà máy, xe lạnh, nguồn cung) -->
-        <div v-if="capacityRows.length" class="capacity" data-testid="capacity" aria-label="Số chỗ còn lại theo ngày giao">
-          <p class="pl-label">Số chỗ còn lại theo từng ngày giao</p>
-          <ul class="cap-list">
-            <li v-for="d in capacityRows" :key="d.date" :class="{ full: d.full, low: d.low }" :data-date="d.date">
-              <span>{{ fmtDay(d.date) }}</span>
-              <b class="num">{{ d.full ? 'Hết chỗ' : 'Còn ' + d.effective_remaining + ' chỗ' }}</b>
-            </li>
-          </ul>
-          <p v-if="hasFullDate" class="pl-error" role="alert" data-testid="capacity-full">
-            Có ngày giao đã hết chỗ. Bạn chọn khung giờ hoặc ngày giao khác để tiếp tục.
-          </p>
-        </div>
+        <p v-if="hasFullDate" class="pl-error" role="alert" data-testid="capacity-full">
+          Có ngày giao đã hết chỗ. Bạn chọn khung giờ hoặc ngày giao khác để tiếp tục.
+        </p>
 
         <!-- Hướng dẫn giao hàng lạnh: BẮT BUỘC chọn, mặc định "để ở lễ tân + shipper chụp ảnh" -->
         <fieldset class="delivery-instruct-wrap" data-testid="instruction">
@@ -258,11 +248,6 @@
     <!-- 3. Thanh toán -->
     <section class="pl-card sec">
       <h2 class="pl-h2">3. Thanh toán</h2>
-      <!-- Máy chủ báo chưa liên kết thẻ/ví (PAYMENT_TOKEN_REQUIRED): giữ nguyên danh sách phương thức, đưa nút liên kết -->
-      <div v-if="store.cardLinkNeeded" class="pl-panel warn" role="alert" data-testid="card-link-needed">
-        <p>{{ cardNotice }}</p>
-        <button class="pl-btn primary sm-btn" type="button" @click="linkOpen = true">Liên kết thẻ/ví đối tác</button>
-      </div>
       <p v-if="phoneNotVerified" class="pl-panel warn" role="alert" data-testid="phone-not-verified">{{ phoneNotVerifiedMsg }}</p>
       <div v-if="needsAuth" class="pl-panel warn needs-auth-box" role="status" data-testid="needs-auth">
         <p>
@@ -294,9 +279,21 @@
             <span class="m-title">Gói Suất ăn trả trước (Fresh Credit) <span class="pl-pill">Ưu đãi chiết khấu khi mua gói</span></span>
           </button>
           <div v-if="preview && c.method === 'fresh_credit'" class="m-body">
-            <p v-if="fc.covered" class="pl-panel good" data-testid="credit-covered">
-              Fresh Credit hiện có <b class="num">{{ fmt(fc.balance_vnd) }}</b> đủ trả tuần 1 (<b class="num">{{ fmt(fc.week1_payable_vnd) }}</b>). Bạn không cần mua thêm.
-            </p>
+            <div v-if="fc.covered" class="pl-panel good fc-summary-box" data-testid="credit-covered">
+              <div class="fc-summary-rows">
+                <div class="fc-summary-row">
+                  <span>Số dư Fresh Credit hiện có</span>
+                  <b class="num">{{ fmt(fc.balance_vnd) }}</b>
+                </div>
+                <div class="fc-summary-row">
+                  <span>Cần thanh toán Tuần 1</span>
+                  <b class="num">{{ fmt(fc.week1_payable_vnd) }}</b>
+                </div>
+              </div>
+              <div class="fc-summary-badge-row">
+                <span class="fc-enough-badge"><Check :size="14" aria-hidden="true" /> Đủ số dư — Không cần nạp thêm</span>
+              </div>
+            </div>
             <div v-else class="offers" role="radiogroup" aria-label="Gói suất ăn trả trước">
               <p class="pl-note" data-testid="credit-shortfall">
                 Fresh Credit hiện có {{ fmt(fc.balance_vnd) }}, tuần 1 cần {{ fmt(fc.week1_payable_vnd) }}: còn thiếu <b class="num">{{ fmt(fc.shortfall_vnd) }}</b>.
@@ -330,14 +327,19 @@
         <div class="method" :class="{ on: c.method === 'bank_transfer_4w' }">
           <button type="button" role="radio" :aria-checked="c.method === 'bank_transfer_4w'" class="m-head" @click="setMethod('bank_transfer_4w')">
             <span class="radio" :class="{ on: c.method === 'bank_transfer_4w' }"></span>
-            <span class="m-title">Chuyển khoản VietQR một lần cho cả chu kỳ<template v-if="preview"> {{ preview.cycle_weeks.length }} tuần</template></span>
+            <span class="m-title">Chuyển khoản VietQR một lần cho cả chu kỳ<span v-if="preview">&nbsp;{{ preview.cycle_weeks.length }} tuần</span></span>
           </button>
           <div v-if="preview && c.method === 'bank_transfer_4w'" class="m-body bank">
             <div class="bank-info">
-              <p>Số tiền: <b class="num big">{{ fmt(preview.bank_transfer_4w.pay_vnd) }}</b></p>
-              <p class="pl-note">Mã chuyển khoản riêng cho gói hiện sau khi bạn bấm đăng ký gói.</p>
-              <p class="pl-note">Giữ nguyên nội dung này để MOVA khớp khoản chuyển với gói của bạn. Gói bắt đầu khi ngân hàng báo tiền về.</p>
+              <p class="bank-amount-row">Số tiền cần chuyển: <b class="num big">{{ fmt(preview.bank_transfer_4w.pay_vnd) }}</b></p>
+              <div class="bank-sample-card">
+                <div><span>Ngân hàng:</span><b>Techcombank · CN TP.HCM</b></div>
+                <div><span>Chủ tài khoản:</span><b>CÔNG TY TNHH MOVA FRESH</b></div>
+                <div><span>Nội dung dự kiến:</span><b class="ref">{{ bankPreviewContent }}</b></div>
+              </div>
+              <p class="pl-note">Giữ đúng nội dung chuyển khoản khi xác nhận để hệ thống tự đối soát và bắt đầu sơ chế ngay khi tiền về.</p>
             </div>
+            <VietQrPreview :amount="preview.bank_transfer_4w.pay_vnd" />
           </div>
         </div>
 
@@ -348,24 +350,37 @@
             <span class="m-title">Trừ tiền định kỳ qua Thẻ / Ví đối tác (MoMo, ZaloPay, VNPAY, Thẻ quốc tế)</span>
           </button>
           <div v-if="c.method === 'card'" class="m-body">
+            <div class="partners-strip" aria-label="Đối tác hỗ trợ">
+              <span class="partner-pill">MoMo</span>
+              <span class="partner-pill">ZaloPay</span>
+              <span class="partner-pill">VNPAY</span>
+              <span class="partner-pill">Thẻ quốc tế</span>
+            </div>
             <div class="unlink-commitment">
               <span class="c-shield" aria-hidden="true"><ShieldCheck :size="20" :stroke-width="2" /></span>
               <div>
-                <b>Cam kết minh bạch:</b> Bạn có thể hủy liên kết thẻ/ví đối tác bất kỳ lúc nào chỉ với 1 chạm tại trang quản lý gói.
+                <b>Cam kết minh bạch:</b> Tự động trừ từng tuần trước giờ giao {{ chargeHours }} giờ (72 tiếng). Bạn có thể hủy liên kết thẻ/ví đối tác bất kỳ lúc nào chỉ với 1 chạm.
               </div>
             </div>
-            <p v-if="store.cardLinkNeeded || preview" class="pl-note" data-testid="card-state">
-              <template v-if="store.cardLinkNeeded">Chưa liên kết thẻ/ví đối tác.</template>
-              <span v-else class="inline-status"><Check :size="14" aria-hidden="true" /> Đã liên kết thẻ/ví đối tác.</span>
-            </p>
-            <button class="pl-btn outline sm-btn" type="button" data-testid="link-card-open" @click="linkOpen = true">{{ store.cardLinkNeeded ? 'Liên kết thẻ/ví đối tác' : preview ? 'Quản lý liên kết thẻ/ví' : 'Liên kết hoặc quản lý thẻ/ví' }}</button>
+            <div v-if="store.cardLinkNeeded" class="card-link-callout" data-testid="card-link-needed" role="status">
+              <p class="card-callout-text" data-testid="card-state">
+                Chưa liên kết thẻ hoặc ví đối tác. Hãy liên kết để kích hoạt trừ tiền tự động trước mỗi tuần giao.
+              </p>
+              <button class="pl-btn primary sm-btn" type="button" data-testid="link-card-open" @click="linkOpen = true">Liên kết Thẻ / Ví đối tác ngay</button>
+            </div>
+            <div v-else class="card-linked-bar">
+              <p v-if="preview" class="pl-note" data-testid="card-state">
+                <span class="inline-status"><Check :size="14" aria-hidden="true" /> Đã liên kết thẻ/ví đối tác.</span>
+              </p>
+              <button class="pl-btn outline sm-btn" type="button" data-testid="link-card-open" @click="linkOpen = true">{{ preview ? 'Quản lý liên kết thẻ/ví' : 'Liên kết hoặc quản lý thẻ/ví' }}</button>
+            </div>
             <ul v-if="preview" class="charges">
               <li v-for="(ch, i) in preview.card.charges" :key="i">
                 <span>{{ ch.now ? 'Hôm nay' : fmtDeadline(new Date(ch.charge_at)) }}<small class="muted"> · tuần {{ ch.week_index + 1 }}</small></span>
                 <b class="num">{{ fmt(ch.amount_vnd) }}</b>
               </li>
             </ul>
-            <p class="pl-note">Tuần 2 trở đi tự động trừ trước giờ giao {{ chargeHours }} giờ (72 tiếng). Thẻ/ví không trừ được thì MOVA báo ngay để bạn cập nhật trước hạn đổi món.</p>
+            <p class="pl-note">Thẻ/ví không trừ được thì MOVA báo ngay để bạn cập nhật trước hạn đổi món.</p>
           </div>
         </div>
       </div>
@@ -557,6 +572,7 @@ import { Calendar, CalendarCheck, Check, ChevronDown, ChevronUp, Minus, Plus, Sc
 import ExpressPanel from './ExpressPanel.vue';
 import DialSelect from '../modals/DialSelect.vue';
 import LinkCardSheet from '../dashboard/LinkCardSheet.vue';
+import VietQrPreview from './VietQrPreview.vue';
 import { usePlanFlowStore } from '../../stores/usePlanFlowStore';
 import { useMovaStore } from '../../stores/useMovaStore';
 import { api } from '../../shared/api';
@@ -599,12 +615,15 @@ const phoneErr = ref('');
 const showTerms = ref(false);
 const linkOpen = ref(false);
 const phoneNotVerified = ref(false);
-const cardNotice = checkoutErrorMessage('PAYMENT_TOKEN_REQUIRED');
 const phoneNotVerifiedMsg = computed(() =>
   inMiniApp
     ? 'Số điện thoại của bạn chưa được xác thực. Vui lòng bấm xác nhận liên kết SĐT với Zalo hoặc xác thực mã OTP ở mục 2 (Nơi nhận hàng) trước khi thanh toán.'
     : checkoutErrorMessage('PHONE_NOT_VERIFIED')
 );
+const bankPreviewContent = computed(() => {
+  const digits = String(phoneValue.value || c.phone || 'SDT').replace(/\s+/g, '');
+  return `MOVA ${digits}`;
+});
 
 const voucherInput = ref('');
 const voucherMsg = ref('');
@@ -683,8 +702,6 @@ const payLabel = computed(() => payInfo.value.label);
 const needsAuth = computed(() => !account.authUser && store.errorCode === 'AUTH_REQUIRED');
 const exactLabel = computed(() => `Gói ${BUSINESS.subscription.defaultWeeks} tuần phù hợp (${(mealsCount.value || 5) * 4} bữa ~ ${(mealsCount.value || 5) * 4 * (householdSize.value || 2)} suất)`);
 
-// Sức chứa từng ngày giao: chỉ các ngày thuộc gói (ngày đầu tiên + các tuần sau theo thứ đã chọn)
-const capacityRows = computed(() => (store.capacity || []).map((d) => ({ ...d, full: d.effective_remaining <= 0, low: d.effective_remaining > 0 && d.effective_remaining <= 3 })));
 const hasFullDate = computed(() => {
   const full = new Set([...(preview.value ? preview.value.full_dates : []), ...store.fullDates]);
   const dates = preview.value ? preview.value.deliveries.map((x) => x.delivery_date) : [];
@@ -709,11 +726,12 @@ const problems = computed(() => {
     list.push('xác thực OTP số điện thoại');
   }
   if (c.street.trim().length < 4) list.push('địa chỉ');
+  if (c.method === 'card' && store.cardLinkNeeded) list.push('liên kết thẻ/ví đối tác');
   if (!c.agree) list.push('đồng ý với điều khoản dịch vụ');
   return list;
 });
 
-const earliestCycleDate = computed(() => options.value?.earliest_delivery_date || store.errorDetails?.earliest_delivery_date || null);
+const earliestCycleDate = computed(() => options.value?.earliest_delivery_date || availEarliestCycleDate.value || store.errorDetails?.earliest_delivery_date || null);
 const isCycleBlockedDate = (d) => Boolean(earliestCycleDate.value && d && d < earliestCycleDate.value);
 const selectedFirstDate = computed(() => options.value?.options?.[c.optionIndex]?.first_delivery_date || c.startDate || '');
 const cycleConflictDate = computed(() =>
@@ -942,16 +960,20 @@ async function changeStartDate() {
   const prevSlot = c.slotId;
   if (c.startDate && minSelectableDate.value && c.startDate < minSelectableDate.value) {
     c.startDate = minSelectableDate.value;
-    dateSnapNotice.value = `Ngày này đã qua giờ chốt sổ; MOVA đã giữ ngày sớm nhất khả dụng (${fmtDay(minSelectableDate.value)}).`;
+    dateSnapNotice.value = `Ngày này chưa khả dụng cho chu kỳ mới; MOVA đã giữ ngày sớm nhất khả dụng (${fmtDay(minSelectableDate.value)}).`;
   }
   loadingDates.value = true;
+  const prevZoneId = options.value?.zone_id || '';
   c.optionIndex = 0;
   c.slotId = '';
   store.options = null;
   store.preview = null;
   store.capacity = null;
   try {
-    await store.loadOptions();
+    await Promise.all([
+      store.loadOptions(),
+      loadAvailableDates(c.startDate || null, prevZoneId)
+    ]);
     const matchedDay = availDates.value.find((d) => d.delivery_date === c.startDate);
     if (matchedDay && options.value?.options?.length) {
       const optIdx = options.value.options.findIndex((o) => o.preferred_days.includes(matchedDay.day_name));
@@ -960,10 +982,19 @@ async function changeStartDate() {
       const kept = openSlots.find((s) => s.slot_id === prevSlot);
       if (kept) c.slotId = kept.slot_id;
       else if (openSlots.length) c.slotId = openSlots[0].slot_id;
+    } else if (availDates.value.length && options.value?.options?.length) {
+      const nextBest = pickEarliestFeasibleDate(availDates.value, earliestCycleDate.value);
+      if (nextBest) {
+        const optIdx = options.value.options.findIndex((o) => o.preferred_days.includes(nextBest.day_name));
+        if (optIdx >= 0) c.optionIndex = optIdx;
+        const optSlots = options.value.options[c.optionIndex]?.slots || [];
+        c.slotId = optSlots.some((s) => s.slot_id === prevSlot) ? prevSlot : nextBest.slot_id;
+      }
     } else if (prevSlot && options.value?.options?.[c.optionIndex]?.slots?.some((s) => s.slot_id === prevSlot)) {
       c.slotId = prevSlot;
     }
     autoPick();
+    save();
     await refresh();
   } finally {
     loadingDates.value = false;
@@ -1008,7 +1039,7 @@ async function onCardLinked() {
 async function onCardUnlinked() {
   linkOpen.value = false;
   store.cardLinkNeeded = true;
-  c.method = 'fresh_credit';
+  c.method = 'card';
   await refresh();
 }
 
@@ -1061,7 +1092,7 @@ async function pay() {
     c.phoneVerified = false;
     message.value = r.message;
   } else if (r.kind === 'PAYMENT_TOKEN_REQUIRED') {
-    // store đã đưa lựa chọn về Fresh Credit và bật nút liên kết thẻ/ví; tính lại giá để danh sách phương thức hiện đủ
+    store.cardLinkNeeded = true;
     await refresh();
     message.value = '';
   } else {
@@ -1111,10 +1142,18 @@ onMounted(async () => {
   await refresh();
 });
 
+const baseAvailDates = ref([]);
 const availDates = ref([]);
 const availDatesMeta = ref({ min_lead_hours: 36 });
-const earliestFeasible = computed(() => pickEarliestFeasibleDate(availDates.value, earliestCycleDate.value));
-const minSelectableDate = computed(() => resolveMinDeliveryDate(availDates.value, earliestCycleDate.value));
+const availEarliestCycleDate = ref(null);
+const earliestFeasible = computed(() => {
+  const source = baseAvailDates.value.length ? baseAvailDates.value : availDates.value;
+  return pickEarliestFeasibleDate(source, earliestCycleDate.value);
+});
+const minSelectableDate = computed(() => {
+  const source = baseAvailDates.value.length ? baseAvailDates.value : availDates.value;
+  return resolveMinDeliveryDate(source, earliestCycleDate.value);
+});
 const dateCardStates = computed(() => {
   const map = {};
   const efDate = earliestFeasible.value?.delivery_date || null;
@@ -1124,13 +1163,16 @@ const dateCardStates = computed(() => {
   return map;
 });
 
-async function loadAvailableDates() {
-  const zoneId = options.value?.zone_id;
+async function loadAvailableDates(fromDate = null, fallbackZoneId = null) {
+  const zoneId = options.value?.zone_id || fallbackZoneId;
   if (!zoneId) return;
-  const r = await api.customer.availableDates(zoneId, 14);
+  const r = await api.customer.availableDates(zoneId, 21, fromDate || null);
   if (r.status === 'success' && r.data) {
-    availDates.value = (r.data.dates || []).slice(0, 10);
+    const list = (r.data.dates || []).slice(0, 10);
+    availDates.value = list;
+    if (!fromDate) baseAvailDates.value = list;
     availDatesMeta.value = { min_lead_hours: r.data.min_lead_hours ?? 36 };
+    if (r.data.earliest_delivery_date) availEarliestCycleDate.value = r.data.earliest_delivery_date;
   }
 }
 
@@ -1142,10 +1184,10 @@ async function syncInitialEarliestDate(hadDraftStartDate) {
   }
   const shouldAutoPickEarliest =
     !hadDraftStartDate ||
-    isDateKnownClosed(availDates.value, c.startDate, '', earliestCycleDate.value);
+    isDateKnownClosed(baseAvailDates.value, c.startDate, '', earliestCycleDate.value);
 
   if (shouldAutoPickEarliest) {
-    const needReload = c.startDate !== earliest.delivery_date;
+    const needReload = c.startDate !== earliest.delivery_date || Boolean(options.value?.cycle_blocked);
     c.startDate = earliest.delivery_date;
     c.slotId = earliest.slot_id;
     if (needReload) {
@@ -1164,6 +1206,11 @@ async function syncInitialEarliestDate(hadDraftStartDate) {
     }
     save();
     return;
+  }
+
+  // Nếu khách đã chọn ngày tương lai xa ngoài cửa sổ đầu tiên -> đồng bộ danh sách chọn nhanh xoay quanh ngày đó
+  if (c.startDate && !baseAvailDates.value.some((d) => d.delivery_date === c.startDate) && c.startDate > earliest.delivery_date) {
+    await loadAvailableDates(c.startDate);
   }
 
   // Khách đã có ngày tương lai hợp lệ trước đó: giữ nguyên ngày, chỉ đảm bảo khung giờ hợp lệ
@@ -1212,6 +1259,7 @@ watch(() => c.packId, save);
 <style scoped>
 .co { display: grid; gap: 16px; max-width: 760px; margin: 0 auto; width: 100%; min-width: 0; }
 .sec { display: grid; gap: 14px; min-width: 0; }
+.sec > * { min-width: 0; max-width: 100%; }
 .date-field-wrap { position: relative; display: flex; align-items: center; min-width: 0; }
 .date-ico-right { position: absolute; right: 14px; color: var(--green-d); display: grid; place-items: center; pointer-events: none; z-index: 2; }
 .date-input { color-scheme: light; min-height: 48px; padding-right: 42px; cursor: pointer; }
@@ -1232,9 +1280,9 @@ watch(() => c.packId, save);
 }
 .earliest-ico { flex-shrink: 0; color: var(--green-d); }
 
-.avail-board { display: grid; gap: 10px; margin-top: 4px; }
+.avail-board { display: grid; gap: 10px; margin-top: 4px; min-width: 0; max-width: 100%; }
 .avail-board-title { margin-bottom: 0; }
-.avail-list { display: grid; gap: 10px; }
+.avail-list { display: grid; gap: 10px; min-width: 0; max-width: 100%; }
 .avail-day {
   background: var(--surface-tint);
   border: 1.5px solid var(--line);
@@ -1242,6 +1290,8 @@ watch(() => c.packId, save);
   padding: 12px 14px;
   display: grid;
   gap: 10px;
+  min-width: 0;
+  max-width: 100%;
   transition: border-color .15s ease, background-color .15s ease;
 }
 .avail-day.is-earliest {
@@ -1293,12 +1343,15 @@ watch(() => c.packId, save);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+  min-width: 0;
 }
 .avail-slot-btn {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  min-width: 0;
+  max-width: 100%;
   min-height: 46px;
   padding: 8px 12px;
   border-radius: var(--r-ctl);
@@ -1413,11 +1466,62 @@ watch(() => c.packId, save);
 .offer-n { grid-column: 1 / -1; font-size: 15px; color: var(--muted); }
 .offer-get { font-size: 20px; font-weight: 800; }
 .offer-pay { font-size: 16px; font-weight: 700; color: var(--orange-ink); align-self: end; }
-.bank { grid-template-columns: 180px 1fr; align-items: center; }
-.qr { width: 180px; height: 180px; background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
-.bank-info { display: grid; gap: 6px; font-size: 16px; }
-.bank-info .big { font-size: 24px; color: var(--green-d); }
+.fc-summary-box { display: grid; gap: 10px; }
+.fc-summary-rows { display: grid; gap: 6px; }
+.fc-summary-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 15px; flex-wrap: wrap; }
+.fc-summary-row span { color: var(--ink-2); }
+.fc-summary-row b { font-size: 16px; color: var(--green-dd); }
+.fc-summary-badge-row { display: flex; justify-content: flex-start; }
+.fc-enough-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--green-d);
+  background: var(--white);
+  border: 1px solid var(--green-line);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.bank { grid-template-columns: minmax(0, 1fr) 210px; gap: 18px; align-items: start; }
+.bank-info { display: grid; gap: 10px; font-size: 15.5px; min-width: 0; }
+.bank-amount-row { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.bank-info .big { font-size: 22px; color: var(--green-d); }
+.bank-sample-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+.bank-sample-card > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.bank-sample-card span { color: var(--muted); }
 .ref { background: var(--butter); padding: 2px 8px; border-radius: 8px; letter-spacing: .04em; }
+.partners-strip { display: flex; flex-wrap: wrap; gap: 6px; }
+.partner-pill {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+.card-link-callout {
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.card-callout-text { margin: 0; font-size: 14.5px; color: var(--ink); line-height: 1.45; }
+.card-linked-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
 .charges { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .charges li { display: flex; justify-content: space-between; gap: 10px; min-height: 44px; align-items: center; border-bottom: 1px dashed var(--line); font-size: 16px; }
 
@@ -1444,7 +1548,7 @@ watch(() => c.packId, save);
 .req { font-weight: 600; color: var(--orange-ink); font-size: 14px; }
 .instr { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: 12px; margin-bottom: 8px; font-size: 16px; cursor: pointer; }
 .instr.on { border-color: var(--green); background: var(--green-soft); }
-fieldset.delivery-instruct-wrap { border: 0; padding: 0; margin: 0; display: grid; gap: 4px; }
+fieldset.delivery-instruct-wrap { border: 0; padding: 0; margin: 0; display: grid; gap: 4px; min-width: 0; min-inline-size: 0; width: 100%; max-width: 100%; }
 .cap-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .cap-list li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 10px; background: var(--green-soft); font-size: 15px; }
 .cap-list li.low { background: var(--butter); }
@@ -1541,6 +1645,8 @@ fieldset.delivery-instruct-wrap { border: 0; padding: 0; margin: 0; display: gri
 }
 .custom-instruction-box {
   margin-top: 4px;
+  min-width: 0;
+  max-width: 100%;
 }
 .fixed-delivery-reminder {
   display: flex;
@@ -1610,11 +1716,14 @@ fieldset.delivery-instruct-wrap { border: 0; padding: 0; margin: 0; display: gri
 }
 
 @media (max-width: 768px) {
-  .avail-slots { grid-template-columns: 1fr; }
+  .avail-slots { grid-template-columns: minmax(0, 1fr); }
+  .avail-day { padding: 12px; }
+  .avail-slot-btn { padding: 8px 10px; gap: 8px; flex-wrap: wrap; }
+  .slot-time-label { white-space: normal; }
   .phone-row .sm-btn { width: 100%; justify-content: center; min-height: 44px; }
   .pay-line, .pay-sum { flex-wrap: wrap; gap: 4px 10px; }
   .cap-list li, .charges li { flex-wrap: wrap; }
-  .bank { grid-template-columns: 1fr; justify-items: center; }
+  .bank { grid-template-columns: 1fr; justify-items: stretch; }
   .pay-bar { margin: 0 -16px; padding: 10px 16px max(12px, var(--zmp-safe-bottom, env(safe-area-inset-bottom, 0px))); }
   .pay-bar .pl-btn { width: 100%; }
 }

@@ -54,10 +54,10 @@ export function dowOfKey(key) {
   return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 }
 
-/** "08:00 Thứ Sáu 27/11" — luôn là ngày giờ cụ thể, không dùng "8 tiếng". */
+/** "08:00 Thứ Sáu 27/11/2026" — luôn là ngày giờ cụ thể kèm năm, không dùng "8 tiếng". */
 export function fmtDeadline(date) {
   const p = vnParts(date);
-  return `${pad(p.h)}:${pad(p.min)} ${DOW_LABELS[p.dow]} ${pad(p.d)}/${pad(p.m)}`;
+  return `${pad(p.h)}:${pad(p.min)} ${DOW_LABELS[p.dow]} ${pad(p.d)}/${pad(p.m)}/${p.y}`;
 }
 
 /** "Thứ Sáu 27/11/2026" */

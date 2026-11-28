@@ -5,9 +5,9 @@ export const CUSTOMER_ROUTES = {
   // Công khai (không cần đăng nhập)
   checkArea: ['GET', '/delivery/check-area', { auth: false }],
   serviceAreas: ['GET', '/delivery/zones', { auth: false }],
-  deliveryOptions: ['GET', '/delivery/options', { auth: false }],
+  deliveryOptions: ['GET', '/delivery/options', { auth: 'optional' }],
   availableSlots: ['GET', '/delivery/available-slots', { auth: false }],
-  availableDates: ['GET', '/delivery/available-dates', { auth: false }],
+  availableDates: ['GET', '/delivery/available-dates', { auth: 'optional' }],
   captureLead: ['POST', '/leads', { auth: false }],
   joinWaitlist: ['POST', '/leads/waitlist', { auth: false }],
   dishes: ['GET', '/dishes', { auth: false }],

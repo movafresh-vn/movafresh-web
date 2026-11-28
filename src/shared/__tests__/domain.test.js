@@ -19,9 +19,10 @@ describe('thời gian theo giờ Việt Nam', () => {
     expect(addDays('2026-11-23', -2)).toBe('2026-11-21');
   });
 
-  it('thứ trong tuần và nhãn hạn đổi món hiển thị ngày giờ cụ thể', () => {
+  it('thứ trong tuần và nhãn hạn đổi món hiển thị ngày giờ cụ thể kèm năm', () => {
     expect(dowOfKey('2026-11-20')).toBe(5); // Thứ Sáu
-    expect(fmtDeadline(atDay('2026-11-27', 8, 0))).toBe('08:00 Thứ Sáu 27/11');
+    expect(fmtDeadline(atDay('2026-11-27', 8, 0))).toBe('08:00 Thứ Sáu 27/11/2026');
+    expect(fmtDeadline(atDay('2027-01-04', 8, 0))).toBe('08:00 Thứ Hai 04/01/2027');
   });
 
   it('dayKeySequence lấy đúng các thứ', () => {

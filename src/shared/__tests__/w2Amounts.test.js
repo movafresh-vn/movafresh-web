@@ -104,16 +104,31 @@ describe('W2-05: số tiền ở bước thanh toán do máy chủ tính', () =>
     expect(s.errorCode).toBe('AUTH_REQUIRED');
   });
 
-  it('vẫn cho chọn phương thức khi xem trước sau hủy liên kết thất bại, không hiển thị giá cũ', async () => {
+  it('giữ nguyên Option 3 (card) khi chưa liên kết thẻ/ví đối tác, kể cả khi preview trả requires_payment_token hoặc PAYMENT_TOKEN_REQUIRED', async () => {
     const s = usePlanFlowStore();
     s.options = { zone_id: 'Z', province: 'P', districts: ['Q'], options: [{ preferred_days: ['monday'], first_dates: { monday: '2026-12-07' }, slots: [] }] };
     Object.assign(s.checkout, { optionIndex: 0, slotId: 'x', method: 'card' });
     cust.previewSubscription.mockResolvedValueOnce({ status: 'error', error: { code: 'PAYMENT_TOKEN_REQUIRED' } })
       .mockResolvedValueOnce({ status: 'error', error: { code: 'NETWORK_ERROR', message: 'Không thể tải giá' } });
     await s.loadPreview();
-    expect(s.checkout.method).toBe('fresh_credit');
+    expect(s.checkout.method).toBe('card');
     expect(s.cardLinkNeeded).toBe(true);
     expect(s.preview).toBeNull();
+
+    // Khi preview trả 200 OK kèm requires_payment_token: true -> giữ tab Option 3 và bật nút liên kết tại chỗ
+    const pvUnlinked = adaptPreview(raw({ requires_payment_token: true }), { perWeek: 1, packs: PACKS, balanceVnd: 0 });
+    cust.previewSubscription.mockResolvedValueOnce({ status: 'success', data: pvUnlinked });
+    await s.loadPreview();
+    expect(s.checkout.method).toBe('card');
+    expect(s.cardLinkNeeded).toBe(true);
+    expect(s.preview?.requires_payment_token).toBe(true);
+
+    // Sau khi liên kết xong (requires_payment_token: false) -> tắt cardLinkNeeded
+    const pvLinked = adaptPreview(raw({ requires_payment_token: false }), { perWeek: 1, packs: PACKS, balanceVnd: 0 });
+    cust.previewSubscription.mockResolvedValueOnce({ status: 'success', data: pvLinked });
+    await s.loadPreview();
+    expect(s.checkout.method).toBe('card');
+    expect(s.cardLinkNeeded).toBe(false);
 
     const ast = parse(read('components/plans/StepCheckout.vue').split('<script setup>')[0]);
     const find = (node) => {
@@ -130,5 +145,6 @@ describe('W2-05: số tiền ở bước thanh toán do máy chủ tính', () =>
     expect(read('components/plans/StepCheckout.vue')).toContain('v-if="preview && c.method === \'fresh_credit\'"');
     expect(read('components/plans/StepCheckout.vue')).toContain('v-if="preview && c.method === \'bank_transfer_4w\'"');
     expect(read('components/plans/StepCheckout.vue')).toContain('<ul v-if="preview" class="charges">');
+    expect(read('components/plans/StepCheckout.vue')).toContain('VietQrPreview');
   });
 });

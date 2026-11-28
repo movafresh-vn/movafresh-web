@@ -215,8 +215,8 @@ export function createCustomerApi(deps = {}) {
     availableSlots(zoneId, days = 4, preferredDays = null, startDate = null) {
       return envelope(() => call('availableSlots', { query: { zone_id: zoneId, start_date: startDate || dayKey(clock()), weeks: Math.max(1, Math.ceil(days / 7)), ...(preferredDays && preferredDays.length ? { preferred_days: preferredDays.join(',') } : {}) } }));
     },
-    availableDates(zoneId, days = 21) {
-      return envelope(() => call('availableDates', { query: { zone_id: zoneId, days } }));
+    availableDates(zoneId, days = 21, fromDate = null) {
+      return envelope(() => call('availableDates', { query: { zone_id: zoneId, days, ...(fromDate ? { from_date: fromDate } : {}) } }));
     },
 
     async deliveryOptions(req = {}) {

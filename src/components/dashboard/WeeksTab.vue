@@ -126,9 +126,9 @@ const DONE = ['delivered', 'postponed', 'cancelled'];
 const current = computed(() => (data.value ? data.value.weeks.find((w) => w.week_index === selected.value) || null : null));
 
 function shortDate(key) {
-  const { m, d } = parseDayKey(key);
+  const { y, m, d } = parseDayKey(key);
   const dow = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][dowOfKey(key)];
-  return `${dow} ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`;
+  return `${dow} ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
 }
 
 async function load() {

@@ -84,9 +84,9 @@ let timerId = null;
 const scenes = [
   {
     key: 'unbox',
-    src: figmaImg('brand-farm-harvest.webp'),
-    alt: 'Nguyên liệu tươi từ nông trại Đắk Lắk sơ chế sạch 100%',
-    badge: 'Đắk Lắk • Sáng nay',
+    src: figmaImg('brand-chef-bowls.webp'),
+    alt: 'Nguyên liệu tươi sạch sơ chế định lượng sẵn sàng nấu ngay',
+    badge: 'Đắk Lắk • Sơ chế sạch',
     title: 'Mở hộp nguyên liệu sơ chế sạch 100%',
     desc: 'Thịt cá cắt chuẩn cỡ, rau củ nhặt rửa sạch và gói xốt định lượng sẵn.'
   },

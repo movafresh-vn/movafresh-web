@@ -5,7 +5,7 @@ import { DEFAULT_INSTRUCTION, normalizeInstruction } from '../shared/api/adapter
 import { BUSINESS } from '../shared/config/business';
 import { normalizeContact } from '../shared/domain/leads';
 import { surveyAnswersFromProfile } from '../shared/domain/profilePreferences';
-import { checkoutErrorMessage, clearPersistedPaymentChoice, PAYMENT_TOKEN_REQUIRED, PLAN_FLOW_KEY, recoverFromTokenRequired } from '../shared/domain/checkoutError';
+import { checkoutErrorMessage, PAYMENT_TOKEN_REQUIRED, PLAN_FLOW_KEY } from '../shared/domain/checkoutError';
 
 // Trạng thái phễu /plans. Lưu vào localStorage để khách tải lại trang hoặc bấm quay lại không mất dữ liệu.
 // Thực đơn nháp nằm ở trình duyệt (api.customer giữ), còn GIÁ, ƯU ĐÃI, SỨC CHỨA và lịch trừ tiền luôn do máy chủ trả (xem trước / đăng ký).
@@ -320,16 +320,21 @@ export const usePlanFlowStore = defineStore('planFlow', {
 
     async loadOptions() {
       try {
-        const res = await api.customer.deliveryOptions({ profile_id: this.profileId, deliveries_per_week: this.checkout.frequency, start_date: this.checkout.startDate });
+        let res = await api.customer.deliveryOptions({ profile_id: this.profileId, deliveries_per_week: this.checkout.frequency, start_date: this.checkout.startDate });
         if (res.status === 'error') {
           this.fail(res);
           return;
         }
-        this.options = res.data;
         const c = this.checkout;
-        if (res.data.earliest_delivery_date && !c.startDate) {
-          c.startDate = res.data.suggested_start_date || res.data.earliest_delivery_date;
+        if (res.data.earliest_delivery_date && (!c.startDate || c.startDate < res.data.earliest_delivery_date)) {
+          const nextStart = res.data.suggested_start_date || res.data.earliest_delivery_date;
+          c.startDate = nextStart;
+          if (res.data.cycle_blocked) {
+            const reloaded = await api.customer.deliveryOptions({ profile_id: this.profileId, deliveries_per_week: c.frequency, start_date: nextStart });
+            if (reloaded.status === 'success') res = reloaded;
+          }
         }
+        this.options = res.data;
         const opt = res.data.options[c.optionIndex] || res.data.options[0];
         c.optionIndex = Math.max(0, res.data.options.indexOf(opt));
         // Khung đã chọn mà hết chỗ thì bỏ chọn
@@ -425,7 +430,9 @@ export const usePlanFlowStore = defineStore('planFlow', {
         this.errorCode = '';
         this.errorDetails = null;
         this.preview = res.data;
-        if (this.checkout.method === 'card') this.cardLinkNeeded = false; // xem trước bằng thẻ không báo thiếu token: đã liên kết
+        if (this.checkout.method === 'card') {
+          this.cardLinkNeeded = Boolean(res.data.requires_payment_token);
+        }
       } catch (e) {
         this.error = messageOf(e);
         this.errorCode = 'NETWORK_ERROR';
@@ -434,18 +441,42 @@ export const usePlanFlowStore = defineStore('planFlow', {
     },
 
     /**
-     * PAYMENT_TOKEN_REQUIRED: chọn "Thẻ / Ví" khi chưa liên kết. Trả lựa chọn về Fresh Credit, xóa lựa chọn đã lưu (tải lại không kẹt),
-     * tính lại giá để danh sách phương thức vẫn hiện, và bật `cardLinkNeeded` để màn thanh toán đưa nút liên kết thẻ/ví.
+     * PAYMENT_TOKEN_REQUIRED: chọn "Thẻ / Ví" khi chưa liên kết. Giữ nguyên tab đang chọn ở 'card' (không văng về Fresh Credit),
+     * bật `cardLinkNeeded` để hiển thị danh sách đối tác và nút liên kết ngay tại chỗ, đồng thời giữ số liệu xem trước để UI không trống.
      */
     async recoverTokenRequired() {
-      recoverFromTokenRequired(this.checkout);
-      clearPersistedPaymentChoice(typeof localStorage !== 'undefined' ? localStorage : null);
       this.cardLinkNeeded = true;
       this.persist();
-      await this.loadPreview(true);
-      if (this.preview) {
-        this.error = checkoutErrorMessage(PAYMENT_TOKEN_REQUIRED);
-        this.errorCode = PAYMENT_TOKEN_REQUIRED;
+      const schedule = this.scheduleRequest();
+      if (!schedule) {
+        this.preview = null;
+        return;
+      }
+      try {
+        const req = withGiftCard({
+          profile_id: this.profileId,
+          plan_id: this.planId,
+          duration_weeks: BUSINESS.subscription.defaultWeeks,
+          payment_method: 'fresh_credit',
+          schedule
+        });
+        const ref = this.activeRef();
+        if (ref) req.referral_code = ref;
+        if (this.express.hold) req.express = { hold_id: this.express.hold.hold_id, day: this.express.hold.day };
+        const fallback = await api.customer.previewSubscription(req);
+        if (fallback.status === 'success') {
+          this.preview = fallback.data;
+          this.error = '';
+          this.errorCode = '';
+          this.errorDetails = null;
+        } else {
+          this.preview = null;
+          this.fail(fallback);
+        }
+      } catch (e) {
+        this.preview = null;
+        this.error = messageOf(e);
+        this.errorCode = 'NETWORK_ERROR';
       }
     },
 
@@ -484,8 +515,6 @@ export const usePlanFlowStore = defineStore('planFlow', {
             this.express.offer = null;
           }
           if (kind === PAYMENT_TOKEN_REQUIRED) {
-            recoverFromTokenRequired(c);
-            clearPersistedPaymentChoice(typeof localStorage !== 'undefined' ? localStorage : null);
             this.cardLinkNeeded = true;
             this.persist();
           }

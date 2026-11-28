@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
 import { read } from './helpers/asyncScan';
 import {
   isDateKnownClosed,
@@ -7,6 +8,11 @@ import {
   resolveDateCardState,
   resolveMinDeliveryDate
 } from '../domain/deliveryDates';
+import { DISHES } from '../data/catalog';
+import { dishImageFor } from '../utils/assets';
+import { createPlanDrafts } from '../api/planDraft';
+import { CUSTOMER_ROUTES } from '../api/routes';
+import { usePlanFlowStore } from '../../stores/usePlanFlowStore';
 
 function makeDay(date, dayName, slots, extra = {}) {
   return {
@@ -99,5 +105,102 @@ describe('W2: chọn ngày giao khả dụng sớm nhất & đồng bộ bảng 
     expect(profile).toMatch(/choice-pill-input/);
     expect(profile).toMatch(/inline-flex/);
     expect(profile).toMatch(/min-height:\s*44px/);
+  });
+
+  it('routes & StepCheckout: gửi auth optional cho deliveryOptions/availableDates, đồng bộ from_date tương lai và giữ mốc Sớm nhất', () => {
+    expect(CUSTOMER_ROUTES.deliveryOptions[2]).not.toEqual({ auth: false });
+    expect(CUSTOMER_ROUTES.availableDates[2]).not.toEqual({ auth: false });
+
+    const checkout = read('components/plans/StepCheckout.vue');
+    expect(checkout).toContain('baseAvailDates');
+    expect(checkout).toContain('loadAvailableDates(c.startDate || null, prevZoneId)');
+    expect(checkout).toContain('fc-summary-box');
+    expect(checkout).toContain('bank-sample-card');
+  });
+
+  it('usePlanFlowStore.loadOptions tự nâng ngày cũ lên earliest_delivery_date khi bị cycle_blocked', async () => {
+    setActivePinia(createPinia());
+    const store = usePlanFlowStore();
+    store.profileId = 'prof_1';
+    store.checkout.startDate = '2026-12-03';
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        status: 'success',
+        data: {
+          zone_id: 'Z1',
+          zone_name: 'Quận 1',
+          province: 'TP.HCM',
+          districts: ['Quận 1'],
+          earliest_delivery_date: '2027-01-04',
+          suggested_start_date: '2027-01-04',
+          cycle_blocked: true,
+          options: [{ preferred_days: ['monday'], first_delivery_date: '2027-01-04', first_dish_change_deadline: '2027-01-02T01:00:00Z', slots: [{ slot_id: 'early_morning_06_08', label: 'Sáng sớm' }] }]
+        }
+      })
+    });
+    const { api } = await import('../api');
+    const spy = vi.spyOn(api.customer, 'deliveryOptions').mockResolvedValueOnce({
+      status: 'success',
+      data: {
+        zone_id: 'Z1',
+        province: 'TP.HCM',
+        districts: ['Quận 1'],
+        earliest_delivery_date: '2027-01-04',
+        suggested_start_date: '2027-01-04',
+        cycle_blocked: true,
+        options: [{ preferred_days: ['monday'], first_dates: { monday: '2026-12-07' }, first_delivery_date: '2026-12-07', slots: [{ slot_id: 'early_morning_06_08', label: 'Sáng' }] }]
+      }
+    }).mockResolvedValueOnce({
+      status: 'success',
+      data: {
+        zone_id: 'Z1',
+        province: 'TP.HCM',
+        districts: ['Quận 1'],
+        earliest_delivery_date: '2027-01-04',
+        suggested_start_date: '2027-01-04',
+        cycle_blocked: false,
+        options: [{ preferred_days: ['monday'], first_dates: { monday: '2027-01-04' }, first_delivery_date: '2027-01-04', slots: [{ slot_id: 'early_morning_06_08', label: 'Sáng' }] }]
+      }
+    });
+    await store.loadOptions();
+    expect(store.checkout.startDate).toBe('2027-01-04');
+    expect(store.options.cycle_blocked).toBe(false);
+    expect(spy).toHaveBeenCalledTimes(2);
+    spy.mockRestore();
+  });
+
+  it('StepMenu hỗ trợ xem 4 tuần, gom 2 stepper 1 hàng; /menus, DishDetailModal, JourneySection và WeeksTab hiển thị đúng', () => {
+    const drafts = createPlanDrafts();
+    const { out } = drafts.createProfile({
+      req: { user_contact: { phone_or_email: '0901234567' }, survey_answers: { living_area: 'Quận 1', household_size: 2, weekly_home_meals_count: 5 } },
+      zone: { zone_id: 'Z1', zone_name: 'Q1', province: 'TP.HCM' }
+    });
+    const generated = drafts.generate({ profileId: out.profile_id, weekNumber: 1 });
+    expect(generated.view.weeks_menus).toHaveLength(4);
+    expect(generated.view.weeks_menus.map((w) => w.week_number)).toEqual([1, 2, 3, 4]);
+
+    const menuSrc = read('components/plans/StepMenu.vue');
+    expect(menuSrc).toContain('step2-week-tabs');
+    expect(menuSrc).toContain('projected-week-note');
+    expect(menuSrc).toContain('grid-template-columns: repeat(2, minmax(0, 1fr))');
+
+    const journeySrc = read('components/store/JourneySection.vue');
+    expect(journeySrc).not.toContain('.steps::before');
+
+    const modalSrc = read('components/modals/DishDetailModal.vue');
+    expect(modalSrc).toContain('{{ nutrition.protein_g }}<span class="n-unit">g</span>');
+
+    const menusSrc = read('views/MenusView.vue');
+    expect(menusSrc).not.toContain('đặc sản Terroir');
+    expect(menusSrc).toContain('dishImageFor(dish)');
+
+    const weeksSrc = read('components/dashboard/WeeksTab.vue');
+    expect(weeksSrc).toContain('/${y}');
+
+    for (const d of Object.values(DISHES)) {
+      expect(dishImageFor(d)).toMatch(/\/images\/figma\/.+/);
+    }
   });
 });

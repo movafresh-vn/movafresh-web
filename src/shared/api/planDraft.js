@@ -119,11 +119,8 @@ export function createPlanDrafts({ cfg = BUSINESS, storage = localDraftStorage()
     return { dish_id: id, name: d.name, portion_grams: grams, sauce_code: d.sauce, prep_time_minutes: d.prepMinutes, sauce_name: d.sauce && SAUCES[d.sauce] ? SAUCES[d.sauce].name : null };
   }
 
-  function planView(profile, plan) {
-    const size = profile.householdSize;
-    const { base, meals, post, ctx } = mealsOf(profile, plan);
-    const answers = plan.upsells || {};
-    const outMeals = meals.map((m, i) => {
+  function formatOutMeals(mealsList, size) {
+    return mealsList.map((m, i) => {
       const n = mealNutrition(m, size);
       const protein = DISHES[m.dishes.protein];
       return {
@@ -141,13 +138,32 @@ export function createPlanDrafts({ cfg = BUSINESS, storage = localDraftStorage()
         price_vnd: mealPriceVnd(m, size)
       };
     });
+  }
+
+  function staplesOf(mealsList, size) {
+    let riceGrams = 0;
+    for (const m of mealsList) if (m.dishes.carb === DEFAULT_CARB) riceGrams += (DISHES[DEFAULT_CARB].portion_specs?.net_weight_grams || 100) * size;
+    return { rice_grams: Math.round(riceGrams), fruits: uniq(mealsList.map((m) => m.dishes.dessert).filter(Boolean).map((id) => DISHES[id].name)) };
+  }
+
+  function planView(profile, plan) {
+    const size = profile.householdSize;
+    const { base, meals, post, ctx } = mealsOf(profile, plan);
+    const answers = plan.upsells || {};
+    const outMeals = formatOutMeals(meals, size);
     const questions = questionsFor(profile).map((q) => {
       const d = upsellDelta(base, answers, q.id, { ...ctx, post, makeRand: () => rng(hash(`${plan.id}-west`)) });
       return { id: q.id, question: q.question, note: q.note, answer: q.id in answers ? Boolean(answers[q.id]) : null, delta_per_meal_vnd: d.perMealVnd, delta_week_vnd: d.weekDeltaVnd, affected_meals: d.affectedMeals };
     });
     const weekValue = mealsPriceVnd(meals, size);
-    let riceGrams = 0;
-    for (const m of meals) if (m.dishes.carb === DEFAULT_CARB) riceGrams += (DISHES[DEFAULT_CARB].portion_specs?.net_weight_grams || 100) * size;
+    const weeklyStaples = staplesOf(meals, size);
+    const totalWeeks = cfg.subscription.defaultWeeks || 4;
+    const weeksMenus = Array.from({ length: totalWeeks }, (_, idx) => {
+      const wNum = idx + 1;
+      if (wNum === 1) return { week_number: 1, meals: outMeals, weekly_staples: weeklyStaples };
+      const nextMeals = mealsOf(profile, { ...plan, id: `${plan.id}-w${wNum}`, weekNumber: wNum, swaps: {}, chefWestern: undefined, baseMeals: undefined }).meals;
+      return { week_number: wNum, meals: formatOutMeals(nextMeals, size), weekly_staples: staplesOf(nextMeals, size) };
+    });
     return {
       plan_id: plan.id,
       profile_id: profile.id,
@@ -155,8 +171,9 @@ export function createPlanDrafts({ cfg = BUSINESS, storage = localDraftStorage()
       week_number: plan.weekNumber,
       meals_per_week: meals.length,
       meals: outMeals,
+      weeks_menus: weeksMenus,
       week_value_vnd: weekValue,
-      weekly_staples: { rice_grams: Math.round(riceGrams), fruits: uniq(meals.map((m) => m.dishes.dessert).filter(Boolean).map((id) => DISHES[id].name)) },
+      weekly_staples: weeklyStaples,
       value_questions: questions,
       // Con số tham khảo ở bước chọn món. Số phải trả thật luôn lấy từ POST /subscription/preview ở bước thanh toán.
       quote: quoteOut(quotePackage({ weekValueVnd: weekValue, mealsPerWeek: meals.length }, cfg), cfg)

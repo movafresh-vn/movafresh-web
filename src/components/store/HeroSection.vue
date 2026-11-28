@@ -512,21 +512,23 @@ const stageStyle = computed(() => {
 }
 
 .cutout-layer {
-  position: absolute;
-  left: -18px;
-  bottom: -24px;
+  position: relative;
+  left: auto;
+  bottom: auto;
   z-index: 9;
   display: flex;
-  align-items: flex-end;
-  gap: 6px;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding-left: 4px;
   pointer-events: none;
-  transform: translate3d(0, 0, 68px);
+  transform: translate3d(0, 0, 44px);
 }
 
 .basket-cutout {
-  width: 116px;
+  width: 84px;
   height: auto;
-  filter: drop-shadow(0 14px 20px rgba(40, 37, 31, 0.28));
+  filter: drop-shadow(0 12px 18px rgba(40, 37, 31, 0.24));
 }
 
 .depth-pill-clean {
@@ -541,7 +543,6 @@ const stageStyle = computed(() => {
   font-size: 12px;
   font-weight: 800;
   box-shadow: var(--shadow-md);
-  margin-bottom: 12px;
 }
 
 @supports ((animation-timeline: view()) and (animation-range: entry)) {
@@ -659,10 +660,6 @@ const stageStyle = computed(() => {
     right: 4px;
     width: 94px;
     height: 94px;
-  }
-  .cutout-layer {
-    left: 0;
-    bottom: -16px;
   }
 }
 

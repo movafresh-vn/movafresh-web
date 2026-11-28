@@ -57,7 +57,7 @@ const REASON = {
 };
 const unavailableText = computed(() => REASON[offer.value.reason] || 'Giao nhanh hiện chưa khả dụng cho đơn này.');
 
-const dayText = (iso) => new Date(iso).toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
+const dayText = (iso) => new Date(iso).toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' });
 const timeText = (iso) => new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
 
 const canCheckExpress = () => Boolean(String(store.checkout.street || '').trim()) && !store.options?.earliest_delivery_date;

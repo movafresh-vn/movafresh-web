@@ -6,8 +6,8 @@
         <span class="menus-badge">THỰC ĐƠN ĐẦU BẾP TUYỂN CHỌN</span>
         <h1 class="menus-title">Thực đơn sơ chế tuần này tại MOVA FRESH</h1>
         <p class="menus-lead">
-          100% nguyên liệu đặc sản Terroir sơ chế sạch từ Đắk Lắk, định lượng chuẩn xác từng gram và công thức nấu <b>15 phút — 1 chảo</b>.
-          Khám phá sự đa dạng luân phiên qua từng tuần cho căn bếp nhà bạn.
+          100% nguyên liệu đặc sản vùng miền sơ chế sạch từ Đắk Lắk, định lượng chuẩn xác từng gram và công thức nấu <b>15 phút — 1 chảo</b>.
+          Khám phá thực đơn luân phiên qua từng tuần cho căn bếp nhà bạn.
         </p>
       </header>
 
@@ -69,13 +69,13 @@
           @click="openDishDetail(dish)"
         >
           <!-- Khung ảnh 16:10 có fallback nghệ thuật -->
-          <div class="dish-card-media" :class="'theme-' + dish.kind">
+          <div class="dish-card-media" :class="['theme-' + dish.kind, { 'is-cutout': dish.kind === 'dessert' }]">
             <img
-              v-if="dish.image"
-              :src="dish.image"
+              :src="dishImageFor(dish)"
               :alt="dish.name"
               class="dish-img"
               loading="lazy"
+              decoding="async"
               @error="(e) => (e.target.style.display = 'none')"
             />
             <div class="dish-fallback-art" aria-hidden="true">
@@ -201,6 +201,7 @@ import { DISHES, SAUCES } from '../shared/data/catalog';
 import { BUSINESS } from '../shared/config/business';
 import { fmt } from '../shared/utils/formatters';
 import { tierLabel } from '../shared/domain/mealTier';
+import { dishImageFor } from '../shared/utils/assets';
 
 const route = useRoute();
 
@@ -301,7 +302,7 @@ onMounted(() => {
 
 <style scoped>
 .menus-view {
-  padding: 30px 0 100px;
+  padding: 30px 0 56px;
   background: var(--bg);
   min-height: 85vh;
 }
@@ -543,15 +544,28 @@ onMounted(() => {
 }
 
 .dish-img {
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
+}
+.dish-card-media.is-cutout {
+  background: linear-gradient(145deg, var(--green-tint) 0%, var(--cream-warm) 100%);
+  padding: 12px;
+}
+.dish-card-media.is-cutout .dish-img {
+  object-fit: contain;
 }
 .dish-fallback-art {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.4);
+  z-index: 0;
 }
 .art-icon {
   filter: drop-shadow(0 6px 14px rgba(24, 21, 17, 0.35));
@@ -771,12 +785,10 @@ onMounted(() => {
   color: var(--muted);
 }
 
-/* 4. Sticky CTA footer */
+/* 4. Bottom CTA banner */
 .sticky-bottom-cta {
-  position: sticky;
-  bottom: 16px;
-  z-index: 30;
-  margin-top: 20px;
+  position: static;
+  margin-top: 28px;
 }
 .cta-inner {
   background: rgba(249, 247, 236, 0.96);

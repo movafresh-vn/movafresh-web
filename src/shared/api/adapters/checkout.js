@@ -235,6 +235,7 @@ export function adaptPreview(raw, ctx) {
     shifted_weeks: raw.weeks.map((w, i) => (w.shifted_from ? { week_index: Math.floor(i / perWeek), shifted_from: w.shifted_from, delivery_date: w.delivery_date } : null)).filter(Boolean),
     slot_full: raw.slot_full,
     full_dates: raw.full_dates || [],
+    requires_payment_token: Boolean(raw.requires_payment_token),
     deliveries: rows,
     cycle_weeks: groups,
     first_delivery_date: rows[0].delivery_date,

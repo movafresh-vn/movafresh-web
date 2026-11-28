@@ -26,46 +26,71 @@
     </p>
 
     <template v-if="menuReady && plan">
-      <header class="m-head">
-        <h2 class="pl-h1">Thực đơn tuần 1 của bạn</h2>
-        <p class="pl-lead">
-          {{ fallbackNotice ? 'MOVA gợi ý' : 'Bếp trưởng MOVA đã chọn' }} {{ plan.meals_per_week }} bữa cho {{ plan.household_size }} người từ danh mục đặc sản. Bạn có thể đổi món linh hoạt trước khi thanh toán.
+      <header class="m-head menu-main-head">
+        <div class="menu-head-top">
+          <div>
+            <h2 class="pl-h1">Thực đơn tuần {{ selectedWeekTab }} của bạn</h2>
+            <p class="pl-lead">
+              {{ fallbackNotice ? 'MOVA gợi ý' : 'Bếp trưởng MOVA đã chọn' }} {{ plan.meals_per_week }} bữa cho {{ plan.household_size }} người từ danh mục đặc sản. Bạn có thể đổi món linh hoạt trước khi thanh toán.
+            </p>
+          </div>
+        </div>
+
+        <!-- Thanh chuyển xem thực đơn 4 tuần -->
+        <div v-if="weekTabs.length > 1" class="week-tabs-bar" role="tablist" aria-label="Xem thực đơn theo tuần" data-testid="step2-week-tabs">
+          <button
+            v-for="w in weekTabs"
+            :key="w.week_number"
+            type="button"
+            role="tab"
+            class="week-tab-btn"
+            :class="{ active: selectedWeekTab === w.week_number }"
+            :aria-selected="selectedWeekTab === w.week_number"
+            @click="selectedWeekTab = w.week_number"
+          >
+            <span>Tuần {{ w.week_number }}</span>
+            <small v-if="w.week_number === 1">Cá nhân hóa</small>
+            <small v-else>Dự kiến</small>
+          </button>
+        </div>
+
+        <p v-if="selectedWeekTab > 1" class="projected-week-note" role="status" data-testid="projected-week-note">
+          <Sparkles :size="15" aria-hidden="true" class="note-ico" />
+          <span>Thực đơn dự kiến theo khẩu vị nhà bạn — bạn vẫn được đổi món thoải mái trước giờ chốt sổ của từng tuần</span>
         </p>
       </header>
 
       <div class="m-grid">
         <section class="pl-card people" style="grid-area: people">
           <div class="people-in">
-            <div>
-              <b class="p-t">Số người ăn</b>
-              <p class="pl-note">
-                {{ plan.household_size === 1 ? 'Suất nấu 1 chảo, 10–15 phút.' : 'Mâm cơm Việt: đạm, rau, canh, tinh bột, trái cây.' }}
-              </p>
-            </div>
+            <b class="p-t">Số người ăn</b>
             <PeopleStepper :model-value="plan.household_size" @update:model-value="(v) => store.configure({ household_size: v })" />
           </div>
-          <div class="people-in meals-row">
-            <div>
-              <b class="p-t">Số bữa mỗi tuần</b>
-              <p class="pl-note">Linh hoạt từ 3 đến 21 bữa/tuần (tối đa 3 bữa/ngày).</p>
-            </div>
+          <div class="people-in meals-col">
+            <b class="p-t">Số bữa mỗi tuần</b>
             <PeopleStepper :model-value="plan.meals_per_week" :min="3" :max="21" label="bữa / tuần" @update:model-value="(v) => store.configure({ meals_per_week: v })" />
           </div>
         </section>
 
         <aside class="side" style="grid-area: side">
-          <PriceBlock :quote="plan.quote" :household-size="plan.household_size" />
+          <PriceBlock
+            :quote="plan.quote"
+            :household-size="plan.household_size"
+            :active-week="selectedWeekTab"
+            interactive-weeks
+            @select-week="(w) => (selectedWeekTab = w)"
+          />
           <ValueQuestions :questions="plan.value_questions" @answer="(id, v) => store.answerUpsell(id, v)" />
         </aside>
 
-        <section class="meals" style="grid-area: meals" aria-label="Các bữa trong tuần 1">
+        <section class="meals" style="grid-area: meals" :aria-label="`Các bữa trong tuần ${selectedWeekTab}`">
           <MealCard
-            v-for="m in plan.meals"
-            :key="m.meal_index"
+            v-for="m in activeWeekMeals"
+            :key="`${selectedWeekTab}-${m.meal_index}`"
             :meal="m"
             :plan-id="plan.plan_id"
             :household-size="plan.household_size"
-            editable
+            :editable="selectedWeekTab === 1"
             @swap="onSwap"
             @view="onDishView"
           />
@@ -116,6 +141,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue';
+import { Sparkles } from 'lucide-vue-next';
 import MealCard from './MealCard.vue';
 import PriceBlock from './PriceBlock.vue';
 import ValueQuestions from './ValueQuestions.vue';
@@ -134,6 +160,13 @@ const store = usePlanFlowStore();
 const accountStore = useMovaStore();
 const savedProfileBanner = computed(() => Boolean(accountStore.isLoggedIn && accountStore.account?.customer?.onboarding_completed));
 const plan = computed(() => store.plan);
+const selectedWeekTab = ref(1);
+const weekTabs = computed(() => {
+  if (Array.isArray(plan.value?.weeks_menus) && plan.value.weeks_menus.length) return plan.value.weeks_menus;
+  return plan.value ? [{ week_number: 1, meals: plan.value.meals, weekly_staples: plan.value.weekly_staples }] : [];
+});
+const activeWeekObj = computed(() => weekTabs.value.find((w) => w.week_number === selectedWeekTab.value) || weekTabs.value[0] || null);
+const activeWeekMeals = computed(() => activeWeekObj.value?.meals || plan.value?.meals || []);
 const assistant = ref(null);
 const hasAiConfig = Boolean(import.meta.env.VITE_API_BASE_URL);
 const menuReady = ref(store.chefMenuApplied || !hasAiConfig);
@@ -254,7 +287,7 @@ async function onDishView(dishId) {
 }
 
 const staples = computed(() => {
-  const s = plan.value && plan.value.weekly_staples;
+  const s = activeWeekObj.value?.weekly_staples || (plan.value && plan.value.weekly_staples);
   if (!s) return '';
   const rice = s.rice_grams ? `khoảng ${(s.rice_grams / 1000).toFixed(1).replace('.', ',')} kg gạo ST25 cho cả tuần` : '';
   const fruit = s.fruits.length ? `trái cây theo tuần: ${s.fruits.join(', ')}` : '';
@@ -265,8 +298,57 @@ const staples = computed(() => {
 <style scoped>
 .saved-profile-bar { margin-bottom: 12px; padding: 10px 14px; background: var(--green-soft); color: var(--green-d); font-size: 14px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
 .edit-pref-link { color: var(--green-d); text-decoration: underline; font-weight: 700; }
-.meals-row { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
 .m-head { margin-bottom: 14px; }
+.menu-main-head {
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line-2);
+}
+.week-tabs-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.week-tab-btn {
+  min-height: 46px;
+  padding: 8px 10px;
+  border-radius: var(--r-ctl, 12px);
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.week-tab-btn span { font-size: 14px; font-weight: 800; }
+.week-tab-btn small { font-size: 11px; font-weight: 600; color: var(--muted); }
+.week-tab-btn:hover { border-color: var(--green); }
+.week-tab-btn.active {
+  background: var(--green-soft);
+  border-color: var(--green-d);
+  color: var(--green-d);
+}
+.week-tab-btn.active small { color: var(--green-d); }
+.projected-week-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-radius: var(--r-ctl, 12px);
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-line);
+  color: var(--amber-ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.note-ico { flex-shrink: 0; margin-top: 2px; color: var(--orange-ink); }
 .addons { display: grid; gap: 10px; margin-top: 16px; }
 .addon-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .addon { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: 12px; }
@@ -285,8 +367,25 @@ const staples = computed(() => {
   align-items: start;
 }
 .m-grid > * { min-width: 0; }
-.people-in { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
-.p-t { font-size: 17px; }
+.people {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  padding: 16px 18px;
+  align-items: center;
+}
+.people-in {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.people-in.meals-col {
+  padding-left: 14px;
+  border-left: 1px dashed var(--line);
+}
+.p-t { font-size: 15.5px; font-weight: 800; color: var(--ink); text-align: center; }
 .side { display: grid; gap: 14px; position: sticky; top: 84px; min-width: 0; }
 .meals { display: grid; gap: 12px; min-width: 0; }
 .staples { font-size: 15px; background: var(--green-soft); color: var(--green-d); border-radius: 12px; padding: 10px 14px; }
@@ -305,6 +404,17 @@ const staples = computed(() => {
   .side { position: static; }
 }
 @media (max-width: 768px) {
+  .week-tabs-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .people {
+    padding: 14px 10px;
+    gap: 8px;
+  }
+  .people-in.meals-col {
+    padding-left: 8px;
+  }
+  .p-t { font-size: 13.5px; }
   .cta {
     flex-direction: column;
     align-items: stretch;

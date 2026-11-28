@@ -25,9 +25,18 @@
       <p class="banner-sub-rate num">~{{ fmt(week1ServingRate) }}/suất • {{ fmt(week1MealRate) }}/bữa</p>
     </div>
 
-    <!-- 4 dòng chi tiết Tuần 1 – Tuần 4 (Bố cục 2 tầng sạch sẽ) -->
+    <!-- 4 dòng chi tiết Tuần 1 – Tuần 4 (Bố cục 2 tầng sạch sẽ, bấm để xem thực đơn từng tuần) -->
     <ol class="pb-weeks">
-      <li v-for="w in quote.weekly" :key="w.week_index" class="week-row">
+      <li
+        v-for="w in quote.weekly"
+        :key="w.week_index"
+        class="week-row"
+        :class="{ interactive: interactiveWeeks, active: activeWeek === w.week_index + 1 }"
+        :role="interactiveWeeks ? 'button' : undefined"
+        :tabindex="interactiveWeeks ? 0 : undefined"
+        @click="interactiveWeeks && $emit('select-week', w.week_index + 1)"
+        @keydown.enter="interactiveWeeks && $emit('select-week', w.week_index + 1)"
+      >
         <!-- Tầng 1 (Flex space-between): Trái = Tuần 1 (+ tag) | Phải = Gốc gạch ngang + Thực trả đóng khung -->
         <div class="week-tier-1">
           <div class="week-title-wrap">
@@ -78,8 +87,12 @@ import { fmt } from '../../shared/utils/formatters';
 
 const props = defineProps({
   quote: { type: Object, required: true },
-  householdSize: { type: Number, default: 2 }
+  householdSize: { type: Number, default: 2 },
+  activeWeek: { type: Number, default: 1 },
+  interactiveWeeks: { type: Boolean, default: false }
 });
+
+defineEmits(['select-week']);
 
 const effectiveHouseholdSize = computed(() => props.householdSize || 2);
 const mealsCount = computed(() => props.quote.meals_per_week || 5);
@@ -238,8 +251,21 @@ function kFormat(vnd) {
 .week-row {
   display: grid;
   gap: 3px;
-  padding: 7px 0;
+  padding: 7px 6px;
+  margin: 0 -6px;
+  border-radius: 10px;
   border-top: 1px solid var(--line-2);
+  transition: background-color 0.15s ease;
+}
+.week-row.interactive {
+  cursor: pointer;
+}
+.week-row.interactive:hover {
+  background: var(--green-tint);
+}
+.week-row.interactive.active {
+  background: var(--green-soft);
+  border-top-color: transparent;
 }
 .week-tier-1 {
   display: flex;
