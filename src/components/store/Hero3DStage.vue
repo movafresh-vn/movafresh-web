@@ -159,17 +159,19 @@ onMounted(async () => {
 
             // Đẩy nhẹ sắc ấm và giữ vùng tối sâu
             vec3 warmTint = vec3(1.0, 0.91, 0.78);
-            vec3 litCol = texCol * (0.94 + spotlight * 1.45) + warmTint * (spotlight * 0.18 + spec);
+            vec3 litCol = texCol * (0.96 + spotlight * 1.38) + warmTint * (spotlight * 0.16 + spec);
 
-            // Vignette mềm hòa tan vào nền #0A0E0C ở bốn cạnh
-            float edgeDist = sdRoundedBox(centered, vec2(0.95, 0.94), 0.14);
-            float edgeAlpha = 1.0 - smoothstep(-0.18, 0.02, edgeDist);
-            float radialVig = smoothstep(1.38, 0.48, length(centered * vec2(0.92, 1.02)));
+            // Hòa tan viền mượt 2 tầng dạng super-ellipse + radial vào nền #0A0E0C (0 viền hộp)
+            vec2 se = abs(centered) / vec2(0.92, 0.90);
+            float superDist = pow(pow(se.x, 3.0) + pow(se.y, 3.0), 1.0 / 3.0);
+            float outerFeather = 1.0 - smoothstep(0.56, 0.96, superDist);
+            float radialVig = 1.0 - smoothstep(0.46, 1.02, length(centered * vec2(0.84, 0.88)));
+            float blendFactor = clamp(outerFeather * (0.28 + 0.72 * radialVig), 0.0, 1.0);
 
             vec3 bgObsidian = vec3(0.039, 0.055, 0.047);
-            vec3 finalCol = mix(bgObsidian, litCol, clamp(radialVig * 0.88 + 0.14, 0.0, 1.0));
+            vec3 finalCol = mix(bgObsidian, litCol, blendFactor);
 
-            gl_FragColor = vec4(finalCol, edgeAlpha);
+            gl_FragColor = vec4(finalCol, outerFeather);
           }
         `
       });

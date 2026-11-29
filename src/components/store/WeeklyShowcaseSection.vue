@@ -2,13 +2,13 @@
   <section ref="sectionRef" class="showcase" id="mam-com-mau" aria-labelledby="showcase-heading">
     <div class="wrap">
       <header class="sec-head" data-reveal>
-        <p class="sec-index">05 · MỘT VÀI MÂM CƠM TUẦN NÀY</p>
+        <p class="sec-index">05 · HAI MÂM CƠM ĐẶC TRƯNG TUẦN NÀY</p>
         <div class="head-split">
           <h2 id="showcase-heading" class="sec-title font-display">
-            Từ bữa cơm quê đến tối cuối tuần đổi vị cùng cả nhà
+            Từ niêu thịt kho quê đến gà đồi mật ong rừng
           </h2>
           <p class="sec-lead">
-            Chạm vào từng bức ảnh để xem định lượng thành phần, nguồn gốc nông sản và 3 bước đứng bếp trong 15 phút.
+            Bấm vào từng bức ảnh để xem chi tiết định lượng từng gram, nguồn gốc nông sản Đắk Lắk và 3 bước nấu gọn trong 15 phút.
           </p>
         </div>
       </header>
@@ -47,7 +47,7 @@
 
       <div class="showcase-more">
         <router-link to="/menus" class="more-link">
-          <span>Xem đủ thực đơn Việt &amp; Âu tuần này</span>
+          <span>Khám phá trọn bộ thực đơn Việt &amp; Âu tuần này</span>
           <ArrowRight :size="17" :stroke-width="2" aria-hidden="true" />
         </router-link>
       </div>

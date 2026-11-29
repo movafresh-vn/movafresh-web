@@ -39,14 +39,15 @@ let studioEnv = null;
 let renderer = null;
 let scene = null;
 let camera = null;
-let gsapModule = null;
 let cleanupEvents = null;
 let isUnmounted = false;
 
 const vesselGroups = [];
 const haloMaterials = [];
-const cameraTarget = { x: 0, y: 0.16, z: 0 };
-const cameraOrbit = { x: 0, y: 2.55, z: 3.92 };
+let trayRotGroup = null;
+let targetTrayRotY = 0;
+let currentTrayRotY = 0;
+let activeIndexGoal = props.modelValue;
 
 /**
  * Tạo bumpMap + roughnessMap gốm mộc thủ công (men mờ Bát Tràng / gốm tối màu, không bóng nhựa).
@@ -61,7 +62,6 @@ function createCeramicStonewareMaps(THREE) {
   bCtx.fillStyle = '#808080';
   bCtx.fillRect(0, 0, size, size);
 
-  // Vòng xoay bàn gốm mịn theo phương ngang + đốm khoáng gốm tự nhiên
   for (let y = 0; y < size; y += 2) {
     const shade = 120 + Math.round(Math.sin(y * 0.35) * 14);
     bCtx.fillStyle = `rgb(${shade},${shade},${shade})`;
@@ -81,7 +81,7 @@ function createCeramicStonewareMaps(THREE) {
   roughCanvas.width = size;
   roughCanvas.height = size;
   const rCtx = roughCanvas.getContext('2d');
-  rCtx.fillStyle = '#cfcfcf'; // Độ nhám gốm mộc ~0.81
+  rCtx.fillStyle = '#cfcfcf';
   rCtx.fillRect(0, 0, size, size);
   for (let i = 0; i < 420; i += 1) {
     const x = (Math.sin(i * 41.13) * 0.5 + 0.5) * size;
@@ -115,7 +115,6 @@ function buildCroppedDishTexture(THREE, sourceTex, crop = [0, 0, 1, 1], bgColor 
   c.height = size;
   const ctx = c.getContext('2d');
 
-  // Nền gốm sẫm lót dưới để ảnh PNG trong suốt không bị viền trắng
   ctx.fillStyle = bgColor;
   ctx.fillRect(0, 0, size, size);
 
@@ -125,7 +124,6 @@ function buildCroppedDishTexture(THREE, sourceTex, crop = [0, 0, 1, 1], bgColor 
   const sw = Math.max(1, img.width * rw);
   const sh = Math.max(1, img.height * rh);
 
-  // Vẽ phủ đầy tâm đĩa theo khung vuông tỷ lệ cover
   const side = Math.min(sw, sh);
   const cx = sx + (sw - side) * 0.5;
   const cy = sy + (sh - side) * 0.5;
@@ -136,7 +134,6 @@ function buildCroppedDishTexture(THREE, sourceTex, crop = [0, 0, 1, 1], bgColor 
   ctx.clip();
   ctx.drawImage(img, cx, cy, side, side, 0, 0, size, size);
 
-  // Bóng đổ lòng bát tự nhiên ở mép ngoài rìa món ăn
   const innerAo = ctx.createRadialGradient(
     size * 0.5,
     size * 0.5,
@@ -161,65 +158,43 @@ function buildCroppedDishTexture(THREE, sourceTex, crop = [0, 0, 1, 1], bgColor 
   return outTex;
 }
 
-function focusVessel(index, animate = true) {
-  if (!camera || !vesselGroups.length) return;
-  const activeGroup = vesselGroups[index];
-  if (!activeGroup) return;
+/**
+ * Tính góc xoay mâm (trayGroup.rotation.y) sao cho bát được chọn luôn xoay về tiền cảnh (+Z)
+ * theo cung xoay ngắn nhất, tuyệt đối không bị niêu giữa hay bát khác che khuất.
+ */
+function focusVessel(index, instant = false) {
+  activeIndexGoal = index;
+  const grp = vesselGroups[index];
+  if (!grp) return;
 
-  const angle = activeGroup.userData.orbitAngle || 0;
-  const targetCamX = Math.sin(angle) * 1.45;
-  const targetCamZ = 3.55 + Math.cos(angle) * 0.78;
-  const lookX = activeGroup.position.x * 0.36;
-  const lookZ = activeGroup.position.z * 0.36;
-
-  if (gsapModule && animate) {
-    gsapModule.to(cameraOrbit, {
-      x: targetCamX,
-      y: 2.38,
-      z: targetCamZ,
-      duration: 0.85,
-      ease: 'power3.out'
-    });
-    gsapModule.to(cameraTarget, {
-      x: lookX,
-      y: 0.2,
-      z: lookZ,
-      duration: 0.85,
-      ease: 'power3.out'
-    });
-  } else {
-    cameraOrbit.x = targetCamX;
-    cameraOrbit.y = 2.38;
-    cameraOrbit.z = targetCamZ;
-    cameraTarget.x = lookX;
-    cameraTarget.y = 0.2;
-    cameraTarget.z = lookZ;
+  let rawTarget = 0.28; // Tab 0 (Đạm ở tâm mâm): giữ góc nghiêng 3/4 cân đối
+  if (!grp.userData.isCenter) {
+    const localAngle = grp.userData.localAngle || 0;
+    // Phép quay trục Y đưa (r cos α, r sin α) về đúng tiền cảnh (0, +r) khi φ = α - π/2
+    rawTarget = localAngle - Math.PI / 2;
   }
 
-  vesselGroups.forEach((grp, idx) => {
-    const isSel = idx === index;
-    const targetY = isSel ? 0.24 : 0.02;
-    const targetScale = isSel ? 1.07 : 0.97;
-    const haloOp = isSel ? 0.78 : 0.06;
+  const twoPi = Math.PI * 2;
+  let diff = ((rawTarget - currentTrayRotY) % twoPi + twoPi) % twoPi;
+  if (diff > Math.PI) diff -= twoPi;
+  targetTrayRotY = currentTrayRotY + diff;
 
-    if (gsapModule && animate) {
-      gsapModule.to(grp.position, { y: targetY, duration: 0.6, ease: 'power2.out' });
-      gsapModule.to(grp.scale, { x: targetScale, y: targetScale, z: targetScale, duration: 0.6, ease: 'power2.out' });
-      if (haloMaterials[idx]) {
-        gsapModule.to(haloMaterials[idx], { opacity: haloOp, duration: 0.45 });
-      }
-    } else {
-      grp.position.y = targetY;
-      grp.scale.setScalar(targetScale);
-      if (haloMaterials[idx]) haloMaterials[idx].opacity = haloOp;
-    }
-  });
+  if (instant && trayRotGroup) {
+    currentTrayRotY = targetTrayRotY;
+    trayRotGroup.rotation.y = currentTrayRotY;
+    vesselGroups.forEach((v, idx) => {
+      const isSel = idx === index;
+      v.position.y = isSel ? (v.userData.isCenter ? 0.28 : 0.24) : 0.085;
+      v.scale.setScalar(isSel ? 1.08 : 0.96);
+      if (haloMaterials[idx]) haloMaterials[idx].opacity = isSel ? 0.85 : 0.06;
+    });
+  }
 }
 
 watch(
   () => props.modelValue,
   (idx) => {
-    focusVessel(idx, true);
+    focusVessel(idx, false);
   }
 );
 
@@ -232,27 +207,34 @@ onMounted(async () => {
   }
 
   try {
-    const [stack, gsapRes] = await Promise.all([loadThreeStack(), import('gsap')]);
+    const stack = await loadThreeStack();
     if (isUnmounted) return;
-    gsapModule = gsapRes.default || gsapRes;
     const { THREE, RoomEnvironment } = stack;
     const rect = container.getBoundingClientRect();
+    const initW = rect.width || 660;
+    const initH = rect.height || 490;
 
     renderer = createStudioRenderer(THREE, canvas, {
-      width: rect.width || 700,
-      height: rect.height || 520,
+      width: initW,
+      height: initH,
       exposure: 1.04
     });
 
     scene = new THREE.Scene();
-    camera = new THREE.PerspectiveCamera(
-      31,
-      Math.max(1, rect.width || 700) / Math.max(1, rect.height || 520),
-      0.1,
-      36
-    );
+    camera = new THREE.PerspectiveCamera(33, Math.max(0.5, initW / Math.max(1, initH)), 0.1, 40);
 
-    // Ánh sáng dịu ấm tôn gốm mộc, tránh phản chiếu loá trắng
+    // Điều chỉnh khoảng cách camera theo tỉ lệ khung hình (giữ lề an toàn >= 10% cả Desktop lẫn Mobile)
+    const updateCameraPlacement = (w, h) => {
+      if (!camera) return;
+      const aspect = Math.max(0.65, w / Math.max(1, h));
+      const aspectScale = Math.max(1.0, 1.44 / aspect);
+      const camY = 4.35 * aspectScale;
+      const camZ = 6.75 * aspectScale;
+      camera.position.set(0, camY, camZ);
+      camera.lookAt(0, 0.14, 0);
+    };
+    updateCameraPlacement(initW, initH);
+
     studioEnv = setupStudioEnvironment(THREE, RoomEnvironment, renderer, scene, {
       envIntensity: 0.36,
       keyIntensity: 1.55,
@@ -261,7 +243,6 @@ onMounted(async () => {
       fillColor: 0x16291E
     });
 
-    // Nạp ảnh thật (tái sử dụng cache theo URL) và cắt đúng lòng từng món
     const uniqueUrls = [...new Set(props.vessels.map((v) => v.image))];
     const texEntries = await Promise.all(uniqueUrls.map(async (u) => [u, await loadTextureAsync(THREE, u)]));
     if (isUnmounted) {
@@ -280,15 +261,15 @@ onMounted(async () => {
     const buildProceduralTray = () => {
       const root = new THREE.Group();
 
-      // Mâm gỗ óc chó tròn sẫm gốm Việt có mép bo và chỉ đồng chìm tinh tế
+      // Mâm gỗ óc chó tròn bán kính R = 2.18 (đảm bảo gọn trong khung nhìn mọi góc xoay)
       const trayProfile = [
         new THREE.Vector2(0, 0),
-        new THREE.Vector2(2.22, 0),
-        new THREE.Vector2(2.42, 0.06),
-        new THREE.Vector2(2.44, 0.14),
-        new THREE.Vector2(2.34, 0.14),
-        new THREE.Vector2(2.28, 0.085),
-        new THREE.Vector2(0, 0.085)
+        new THREE.Vector2(1.98, 0),
+        new THREE.Vector2(2.16, 0.055),
+        new THREE.Vector2(2.18, 0.13),
+        new THREE.Vector2(2.09, 0.13),
+        new THREE.Vector2(2.03, 0.08),
+        new THREE.Vector2(0, 0.08)
       ];
       const trayBase = new THREE.Mesh(
         new THREE.LatheGeometry(trayProfile, 72),
@@ -306,69 +287,69 @@ onMounted(async () => {
       root.add(trayBase);
 
       const brassInlay = new THREE.Mesh(
-        new THREE.TorusGeometry(2.39, 0.012, 10, 96),
+        new THREE.TorusGeometry(2.13, 0.012, 10, 96),
         new THREE.MeshStandardMaterial({ color: 0xD8B77E, metalness: 0.78, roughness: 0.36 })
       );
       brassInlay.rotation.x = Math.PI / 2;
-      brassInlay.position.y = 0.135;
+      brassInlay.position.y = 0.125;
       root.add(brassInlay);
 
-      // Dáng gốm thủ công riêng cho từng món (mép gốm dày tự nhiên)
       const shapeProfiles = {
         protein: [
           new THREE.Vector2(0, 0),
-          new THREE.Vector2(0.45, 0),
-          new THREE.Vector2(0.62, 0.16),
-          new THREE.Vector2(0.60, 0.34),
-          new THREE.Vector2(0.65, 0.38),
-          new THREE.Vector2(0.56, 0.38),
-          new THREE.Vector2(0.52, 0.24),
-          new THREE.Vector2(0, 0.22)
+          new THREE.Vector2(0.42, 0),
+          new THREE.Vector2(0.56, 0.15),
+          new THREE.Vector2(0.54, 0.31),
+          new THREE.Vector2(0.59, 0.34),
+          new THREE.Vector2(0.51, 0.34),
+          new THREE.Vector2(0.47, 0.22),
+          new THREE.Vector2(0, 0.20)
         ],
         veg: [
           new THREE.Vector2(0, 0),
-          new THREE.Vector2(0.52, 0),
-          new THREE.Vector2(0.75, 0.10),
-          new THREE.Vector2(0.79, 0.15),
-          new THREE.Vector2(0.71, 0.15),
-          new THREE.Vector2(0.54, 0.095),
-          new THREE.Vector2(0, 0.09)
+          new THREE.Vector2(0.46, 0),
+          new THREE.Vector2(0.64, 0.095),
+          new THREE.Vector2(0.68, 0.145),
+          new THREE.Vector2(0.60, 0.145),
+          new THREE.Vector2(0.47, 0.09),
+          new THREE.Vector2(0, 0.085)
         ],
         soup: [
           new THREE.Vector2(0, 0),
-          new THREE.Vector2(0.34, 0),
-          new THREE.Vector2(0.58, 0.20),
-          new THREE.Vector2(0.64, 0.41),
-          new THREE.Vector2(0.58, 0.42),
-          new THREE.Vector2(0.51, 0.23),
-          new THREE.Vector2(0, 0.20)
+          new THREE.Vector2(0.32, 0),
+          new THREE.Vector2(0.53, 0.19),
+          new THREE.Vector2(0.58, 0.38),
+          new THREE.Vector2(0.53, 0.39),
+          new THREE.Vector2(0.46, 0.21),
+          new THREE.Vector2(0, 0.19)
         ],
         carb: [
           new THREE.Vector2(0, 0),
-          new THREE.Vector2(0.28, 0),
-          new THREE.Vector2(0.49, 0.17),
-          new THREE.Vector2(0.55, 0.33),
-          new THREE.Vector2(0.49, 0.34),
-          new THREE.Vector2(0.42, 0.18),
-          new THREE.Vector2(0, 0.15)
+          new THREE.Vector2(0.26, 0),
+          new THREE.Vector2(0.44, 0.16),
+          new THREE.Vector2(0.50, 0.30),
+          new THREE.Vector2(0.45, 0.31),
+          new THREE.Vector2(0.38, 0.17),
+          new THREE.Vector2(0, 0.14)
         ],
         dessert: [
           new THREE.Vector2(0, 0),
-          new THREE.Vector2(0.38, 0),
-          new THREE.Vector2(0.52, 0.07),
-          new THREE.Vector2(0.55, 0.115),
-          new THREE.Vector2(0.49, 0.115),
-          new THREE.Vector2(0.36, 0.07),
-          new THREE.Vector2(0, 0.065)
+          new THREE.Vector2(0.34, 0),
+          new THREE.Vector2(0.46, 0.065),
+          new THREE.Vector2(0.50, 0.105),
+          new THREE.Vector2(0.44, 0.105),
+          new THREE.Vector2(0.33, 0.065),
+          new THREE.Vector2(0, 0.06)
         ]
       };
 
+      // Phân bố đối xứng tâm: Niêu Đạm ở giữa; 4 món xung quanh đặt tại r = 1.24 cách đều 90°
       const dishConfig = [
-        { radius: 0.0, yFill: 0.26, fillR: 0.54, color: 0x3D261D, angle: 0 }, // Niêu đạm đất nung
-        { radius: 1.44, yFill: 0.125, fillR: 0.69, color: 0x1E2B24, angle: -0.78 }, // Đĩa rau xanh gốm rêu trầm
-        { radius: 1.46, yFill: 0.275, fillR: 0.53, color: 0x262823, angle: 0.72 }, // Bát canh men tro
-        { radius: 1.42, yFill: 0.215, fillR: 0.45, color: 0x2E2821, angle: 2.32 }, // Chén cơm gốm nâu sẫm
-        { radius: 1.4, yFill: 0.095, fillR: 0.47, color: 0x211F1D, angle: -2.35 } // Đĩa trái cây than mộc
+        { radius: 0.0, yFill: 0.24, fillR: 0.49, color: 0x3D261D, angle: 0, isCenter: true }, // 01 Đạm
+        { radius: 1.24, yFill: 0.12, fillR: 0.59, color: 0x1E2B24, angle: 0, isCenter: false }, // 02 Rau
+        { radius: 1.24, yFill: 0.255, fillR: 0.48, color: 0x262823, angle: Math.PI * 0.5, isCenter: false }, // 03 Canh
+        { radius: 1.24, yFill: 0.20, fillR: 0.41, color: 0x2E2821, angle: Math.PI, isCenter: false }, // 04 Tinh bột
+        { radius: 1.24, yFill: 0.09, fillR: 0.43, color: 0x211F1D, angle: -Math.PI * 0.5, isCenter: false } // 05 Tráng miệng
       ];
 
       props.vessels.forEach((v, idx) => {
@@ -377,7 +358,7 @@ onMounted(async () => {
         const x = cfg.radius === 0 ? 0 : Math.cos(cfg.angle) * cfg.radius;
         const z = cfg.radius === 0 ? 0 : Math.sin(cfg.angle) * cfg.radius;
         grp.position.set(x, 0.085, z);
-        grp.userData = { partIndex: idx, orbitAngle: cfg.radius === 0 ? 0 : cfg.angle };
+        grp.userData = { partIndex: idx, localAngle: cfg.angle, isCenter: cfg.isCenter };
 
         const vesselGeo = new THREE.LatheGeometry(shapeProfiles[v.id] || shapeProfiles.veg, 56);
         const vesselMat = new THREE.MeshStandardMaterial({
@@ -394,7 +375,6 @@ onMounted(async () => {
         vesselMesh.userData.partIndex = idx;
         grp.add(vesselMesh);
 
-        // Mặt món ăn phẳng khít lòng gốm (roughness tự nhiên tránh lóa sáng)
         const foodTex = croppedTextures[idx];
         const foodDisc = new THREE.Mesh(
           new THREE.CircleGeometry(cfg.fillR, 56),
@@ -411,17 +391,16 @@ onMounted(async () => {
         foodDisc.userData.partIndex = idx;
         grp.add(foodDisc);
 
-        // Quầng vàng đồng mảnh dịu dưới đáy bát khi được chọn
         const haloMat = new THREE.MeshBasicMaterial({
           color: 0xD8B77E,
           transparent: true,
-          opacity: idx === props.modelValue ? 0.78 : 0.06,
+          opacity: idx === props.modelValue ? 0.84 : 0.06,
           side: THREE.DoubleSide
         });
         haloMaterials.push(haloMat);
-        const halo = new THREE.Mesh(new THREE.RingGeometry(cfg.fillR + 0.06, cfg.fillR + 0.11, 56), haloMat);
+        const halo = new THREE.Mesh(new THREE.RingGeometry(cfg.fillR + 0.05, cfg.fillR + 0.095, 56), haloMat);
         halo.rotation.x = -Math.PI / 2;
-        halo.position.y = 0.01;
+        halo.position.y = 0.012;
         grp.add(halo);
 
         vesselGroups.push(grp);
@@ -442,20 +421,55 @@ onMounted(async () => {
       return;
     }
 
-    // Tăng tỉ lệ hiển thị mâm rõ nét hơn ~15% trên sân khấu không viền
-    group.scale.multiplyScalar(1.12);
-    scene.add(group);
+    trayRotGroup = group;
+    scene.add(trayRotGroup);
 
     if (!vesselGroups.length) {
       let i = 0;
-      group.traverse((child) => {
+      trayRotGroup.traverse((child) => {
         if (child.isMesh && i < props.vessels.length) {
           child.userData.partIndex = i++;
         }
       });
     }
 
-    focusVessel(props.modelValue, false);
+    focusVessel(props.modelValue, true);
+
+    // Chiếu toàn bộ đỉnh hình học thực (matrixWorld -> NDC [-1, 1]) chứng minh 0% clipping trên mọi tab
+    const vertVec = new THREE.Vector3();
+    const activeWorldVec = new THREE.Vector3();
+    container.__getTrayMetrics = () => {
+      if (!trayRotGroup || !camera) return null;
+      trayRotGroup.updateWorldMatrix(true, true);
+      camera.updateMatrixWorld(true);
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      trayRotGroup.traverse((obj) => {
+        if (!obj.isMesh || !obj.geometry?.attributes?.position) return;
+        const pos = obj.geometry.attributes.position;
+        const step = Math.max(1, Math.floor(pos.count / 96));
+        for (let i = 0; i < pos.count; i += step) {
+          vertVec.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld).project(camera);
+          if (vertVec.x < minX) minX = vertVec.x;
+          if (vertVec.x > maxX) maxX = vertVec.x;
+          if (vertVec.y < minY) minY = vertVec.y;
+          if (vertVec.y > maxY) maxY = vertVec.y;
+        }
+      });
+      const activeVessel = vesselGroups[activeIndexGoal];
+      if (activeVessel) activeVessel.getWorldPosition(activeWorldVec);
+      return {
+        activeIndex: activeIndexGoal,
+        minX: Number(minX.toFixed(3)),
+        maxX: Number(maxX.toFixed(3)),
+        minY: Number(minY.toFixed(3)),
+        maxY: Number(maxY.toFixed(3)),
+        activeWorldZ: Number(activeWorldVec.z.toFixed(3)),
+        activeWorldX: Number(activeWorldVec.x.toFixed(3)),
+      };
+    };
 
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
@@ -465,7 +479,7 @@ onMounted(async () => {
       pointer.x = ((clientX - r.left) / r.width) * 2 - 1;
       pointer.y = -((clientY - r.top) / r.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(vesselGroups.length ? vesselGroups : [group], true);
+      const hits = raycaster.intersectObjects(vesselGroups.length ? vesselGroups : [trayRotGroup], true);
       for (const h of hits) {
         if (typeof h.object?.userData?.partIndex === 'number') {
           return h.object.userData.partIndex;
@@ -486,15 +500,34 @@ onMounted(async () => {
     cleanupEvents = () => {
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('click', onClick);
+      delete container.__getTrayMetrics;
     };
 
     loopHandle = mountSceneLoop(container, renderer, camera, {
-      onFrame(time) {
-        if (vesselGroups.length) {
-          group.rotation.y = Math.sin(time * 0.14) * 0.065;
+      onResize(w, h) {
+        updateCameraPlacement(w, h);
+      },
+      onFrame(time, dt) {
+        const step = Math.min(1, (dt || 0.016) * 5.2);
+        currentTrayRotY += (targetTrayRotY - currentTrayRotY) * step;
+
+        if (trayRotGroup) {
+          trayRotGroup.rotation.y = currentTrayRotY + Math.sin(time * 0.4) * 0.02;
         }
-        camera.position.set(cameraOrbit.x, cameraOrbit.y, cameraOrbit.z);
-        camera.lookAt(cameraTarget.x, cameraTarget.y, cameraTarget.z);
+
+        vesselGroups.forEach((grp, idx) => {
+          const isSel = idx === activeIndexGoal;
+          const goalY = isSel ? (grp.userData.isCenter ? 0.28 : 0.24) : 0.085;
+          const goalS = isSel ? 1.08 : 0.96;
+          grp.position.y += (goalY - grp.position.y) * step;
+          const ns = grp.scale.x + (goalS - grp.scale.x) * step;
+          grp.scale.setScalar(ns);
+          if (haloMaterials[idx]) {
+            const goalOp = isSel ? 0.85 : 0.06;
+            haloMaterials[idx].opacity += (goalOp - haloMaterials[idx].opacity) * step;
+          }
+        });
+
         renderer.render(scene, camera);
       }
     });
@@ -513,6 +546,7 @@ onUnmounted(() => {
   disposeSceneGraph(scene, renderer, [studioEnv]);
   renderer = null;
   scene = null;
+  trayRotGroup = null;
 });
 </script>
 
@@ -521,7 +555,7 @@ onUnmounted(() => {
   position: relative;
   width: 100%;
   height: 100%;
-  min-height: 460px;
+  min-height: 490px;
 }
 
 .tray-webgl-canvas {
@@ -537,7 +571,7 @@ onUnmounted(() => {
 
 @media (max-width: 900px) {
   .tray-webgl-wrap {
-    min-height: 340px;
+    min-height: 350px;
   }
 }
 </style>

@@ -402,6 +402,7 @@ const formattedSteps = computed(() => {
 
 .dish-modal-box {
   background: var(--white);
+  color: var(--ink-dark, #181511);
   border-radius: 24px;
   max-width: 680px;
   width: 100%;

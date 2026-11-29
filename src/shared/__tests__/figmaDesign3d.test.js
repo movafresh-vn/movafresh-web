@@ -179,8 +179,16 @@ describe('Figma DFL24 Design Tokens, Contrast & Storytelling Home', () => {
     ]) {
       const src = readRoot(rel);
       expect(src).not.toMatch(/\.name\.toLowerCase\(\)/);
-      expect(src).not.toMatch(/đắk lắk|đà lạt|nam bộ|tây nguyên|vũng tàu|chư sê|buôn đôn|cư m'gar/);
+      expect(src).not.toMatch(/Đắk Lạt|đắk lạt|đắk lắk|đà lạt|nam bộ|tây nguyên|vũng tàu|chư sê|buôn đôn|cư m'gar/);
     }
+
+    // Chú thích ảnh Hero khớp đúng ảnh thật (không ghi tráng miệng / cải xanh xào tỏi)
+    const heroSrc = readRoot('src/components/store/HeroSection.vue');
+    expect(heroSrc).toContain('rau củ luộc theo mùa, gỏi trộn đậu phộng');
+
+    // DishDetailModal giữ chữ tối sắc nét khi mở từ trang chủ nền tối
+    const modalSrc = readRoot('src/components/modals/DishDetailModal.vue');
+    expect(modalSrc).toContain('color: var(--ink-dark');
 
     // Chương 5 tuyệt đối không gắn ảnh cá hồi/hộp salad/nĩa cho món cơm Việt
     const showcase = readRoot('src/components/store/WeeklyShowcaseSection.vue');

@@ -48,7 +48,7 @@ export function createStudioRenderer(THREE, canvas, { width, height, exposure = 
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = exposure;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   return renderer;
 }
 
@@ -315,6 +315,11 @@ export function disposeSceneGraph(scene, renderer, extraDisposables = []) {
   });
   for (const d of extraDisposables) {
     d?.dispose?.();
+  }
+  try {
+    renderer?.getContext?.()?.getExtension?.('WEBGL_lose_context')?.loseContext();
+  } catch {
+    // Ignore context loss helper error if already released
   }
   renderer?.dispose?.();
 }

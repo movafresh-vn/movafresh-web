@@ -187,7 +187,7 @@ const trayParts = [
     label: '02 · Thanh mát (Rau)',
     roleTitle: 'Nhịp thở xanh cân bằng vị béo',
     roleCopy:
-      'Rau củ Đà Lạt và Đắk Lạt làm dịu đầu lưỡi sau món mặn. Xào lửa lớn sau cùng trên phần hương ấm của chảo giữ trọn sắc xanh và độ giòn tự nhiên.',
+      'Rau củ Đà Lạt và Đắk Lắk làm dịu đầu lưỡi sau món mặn. Xào lửa lớn sau cùng trên phần hương ấm của chảo giữ trọn sắc xanh và độ giòn tự nhiên.',
     pairings: [
       {
         dish: DISHES['D-VEG-001'],
@@ -349,12 +349,14 @@ function onTabKeydown(event, idx) {
   position: sticky;
   top: 92px;
   min-width: 0;
+  overflow: visible;
 }
 
 .tray-stage-open {
   position: relative;
   background: transparent;
   padding: 0;
+  overflow: visible;
 }
 
 .tray-ambient-glow {

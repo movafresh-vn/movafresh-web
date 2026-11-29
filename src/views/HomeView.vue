@@ -23,6 +23,7 @@ import { canUseWebGL } from '../shared/3d/sceneCore.js';
 
 let lenisInstance = null;
 let tickerCleanup = null;
+let isUnmounted = false;
 
 onMounted(async () => {
   if (!canUseWebGL()) return;
@@ -33,6 +34,7 @@ onMounted(async () => {
       import('gsap'),
       import('gsap/ScrollTrigger'),
     ]);
+    if (isUnmounted) return;
 
     gsap.registerPlugin(ScrollTrigger);
 
@@ -51,6 +53,7 @@ onMounted(async () => {
     gsap.ticker.lagSmoothing(0);
 
     tickerCleanup = () => {
+      lenisInstance?.off?.('scroll', ScrollTrigger.update);
       gsap.ticker.remove(onTick);
       ScrollTrigger.refresh();
     };
@@ -60,6 +63,7 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
+  isUnmounted = true;
   if (tickerCleanup) {
     tickerCleanup();
     tickerCleanup = null;

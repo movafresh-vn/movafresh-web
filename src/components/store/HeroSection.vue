@@ -36,7 +36,7 @@
           <div class="hero-media-frame" :class="{ 'is-3d-live': webglReady }">
             <img
               :src="heroImage"
-              alt="Mâm cơm gia đình Việt 5 món gồm thịt ba rọi kho, canh rau củ, cải xanh xào, cơm trắng và trái cây tráng miệng"
+              alt="Mâm cơm gia đình Việt 5 món gồm ba rọi kho tàu, canh rau củ, rau củ luộc theo mùa, gỏi trộn đậu phộng và cơm gạo thơm ST25"
               width="960"
               height="720"
               class="hero-img"
@@ -55,7 +55,7 @@
           </div>
           <div class="hero-fig-foot">
             <figcaption class="hero-caption">
-              Mâm cơm mẫu: Ba rọi kho củ sen, canh rau củ, cải xanh xào tỏi, cơm gạo ST25 và tráng miệng.
+              Mâm cơm mẫu: Ba rọi kho tàu, canh rau củ, rau củ luộc theo mùa, gỏi trộn đậu phộng và cơm gạo thơm ST25.
             </figcaption>
             <a href="#triet-ly-mam-com" class="scroll-cue">
               <span>Cuộn để mở mâm cơm</span>
