@@ -266,7 +266,12 @@
               @input="analyzeAvoidText"
             />
             <p v-if="avoidAnalysisTags.length" class="auto-tag-hint">
-              <Check :size="14" aria-hidden="true" /> Đã tự động loại trừ: <b>{{ avoidAnalysisTags.join(', ') }}</b>
+              <Check :size="14" aria-hidden="true" />
+              <span>Đã tự động loại trừ: <b>{{ avoidAnalysisTags.join(', ') }}</b></span>
+            </p>
+            <p v-else-if="customAvoidText.trim()" class="auto-tag-hint">
+              <Check :size="14" aria-hidden="true" />
+              <span>Đã ghi nhận kiêng riêng: <b>{{ customAvoidText.trim() }}</b> (lọc theo tên món &amp; đính kèm ghi chú cho xưởng sơ chế Đắk Lắk)</span>
             </p>
           </div>
         </div>
@@ -400,7 +405,7 @@
           <p class="c-desc">{{ currentCommitment.desc }}</p>
         </div>
 
-        <p v-if="store.error && q > 0" class="pl-error" role="alert">{{ store.error }}</p>
+        <p v-if="visibleStepError" class="pl-error" role="alert">{{ visibleStepError }}</p>
 
         <!-- Fixed / compact footer navigation -->
         <div class="q-foot">
@@ -467,7 +472,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   Baby, Ban, Beef, Check, ChefHat, Clock, Drumstick, Fish, Flame,
-  Heart, Leaf, Milk, Nut, PenLine, Salad, Shell, ShieldCheck,
+  Heart, Leaf, Milk, PenLine, Salad, Shell, ShieldCheck,
   Snowflake, Sparkles, Sprout, ThumbsDown, ThumbsUp, Truck, User,
   Users, Utensils, UtensilsCrossed, Wallet, Wheat
 } from 'lucide-vue-next';
@@ -484,6 +489,23 @@ const LAST = 6;
 const store = usePlanFlowStore();
 const route = useRoute();
 const router = useRouter();
+store.clearCheckoutErrors();
+
+const STEP1_IGNORED_ERROR_CODES = new Set([
+  'AUTH_REQUIRED',
+  'PAYMENT_TOKEN_REQUIRED',
+  'PHONE_NOT_VERIFIED',
+  'CYCLE_BLOCKED',
+  'CUTOFF_PASSED',
+  'DAY_NOT_AVAILABLE',
+  'SLOT_NOT_AVAILABLE'
+]);
+
+const visibleStepError = computed(() => {
+  if (q.value <= 0 || !store.error) return '';
+  if (STEP1_IGNORED_ERROR_CODES.has(store.errorCode) || /xác thực số điện thoại/i.test(store.error)) return '';
+  return store.error;
+});
 
 const q = computed(() => {
   const n = Number(route.query.q);
@@ -600,13 +622,14 @@ function setCuisinePref(id, type) {
   }
 }
 
-// Danh mục Kiêng cữ / Dị ứng dạng lưới ô vuông
+// Danh mục Kiêng cữ / Dị ứng dạng lưới ô vuông (đồng bộ 1-1 với catalog.js và SURVEY_AVOID_MAP ở backend)
 const ALLERGY_ITEMS = [
   { id: 'none', label: 'Không kiêng gì', iconComp: Check },
   { id: 'no_seafood', label: 'Hải sản', iconComp: Fish },
-  { id: 'no_shellfish', label: 'Tôm cua vỏ', iconComp: Shell },
-  { id: 'no_peanuts', label: 'Đậu phộng', iconComp: Nut },
-  { id: 'no_nuts', label: 'Các loại hạt', iconComp: Sprout },
+  // Bật lại khi menu bổ sung món riêng có gắn nhãn trong catalog & taxonomy backend:
+  // { id: 'no_shellfish', label: 'Tôm cua vỏ', iconComp: Shell }, // Hải sản (no_seafood) hiện đã lọc cá biển và tôm sú.
+  // { id: 'no_peanuts', label: 'Đậu phộng', iconComp: Nut },
+  // { id: 'no_nuts', label: 'Các loại hạt', iconComp: Sprout },
   { id: 'no_gluten', label: 'Gluten', iconComp: Wheat },
   { id: 'no_lactose', label: 'Sữa/Lactose', iconComp: Milk },
   { id: 'no_beef', label: 'Không ăn Bò', iconComp: Beef },
@@ -615,8 +638,8 @@ const ALLERGY_ITEMS = [
   { id: 'custom_avoid', label: 'Khác (tự nhập)', iconComp: PenLine }
 ];
 
-const showCustomAvoidInput = ref(false);
-const customAvoidText = ref('');
+const showCustomAvoidInput = ref(Boolean(store.answers.avoidNote));
+const customAvoidText = ref(store.answers.avoidNote || '');
 const avoidAnalysisTags = ref([]);
 
 function isAvoidSelected(id) {
@@ -633,6 +656,7 @@ function toggleAvoidItem(id) {
     customAvoidText.value = '';
     avoidAnalysisTags.value = [];
     store.setAnswer('avoid', []);
+    store.setAnswer('avoidNote', '');
     return;
   }
   if (id === 'custom_avoid') {
@@ -640,6 +664,7 @@ function toggleAvoidItem(id) {
     if (!showCustomAvoidInput.value) {
       customAvoidText.value = '';
       avoidAnalysisTags.value = [];
+      store.setAnswer('avoidNote', '');
     }
     return;
   }
@@ -649,7 +674,8 @@ function toggleAvoidItem(id) {
 }
 
 function analyzeAvoidText() {
-  const t = customAvoidText.value.toLowerCase();
+  const raw = customAvoidText.value;
+  const t = raw.toLowerCase();
   const tags = [];
   const curAvoid = [...(store.answers.avoid || [])];
 
@@ -677,13 +703,10 @@ function analyzeAvoidText() {
     tags.push('Lactose');
     if (!curAvoid.includes('no_lactose')) curAvoid.push('no_lactose');
   }
-  if (t.includes('đậu phộng') || t.includes('lạc') || t.includes('peanut')) {
-    tags.push('Đậu phộng');
-    if (!curAvoid.includes('no_peanuts')) curAvoid.push('no_peanuts');
-  }
 
   avoidAnalysisTags.value = tags;
   store.setAnswer('avoid', [...new Set(curAvoid)]);
+  store.setAnswer('avoidNote', raw.trim().slice(0, 300));
 }
 
 // Nhu cầu sức khỏe & Thể trạng
@@ -1161,11 +1184,16 @@ function clearBudgetAndFinish() {
 .pref-group-title {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   font-size: 14px;
   font-weight: 800;
   color: var(--ink);
   margin: 0;
+}
+.pref-group-title :deep(svg),
+.c-icon :deep(svg),
+.art-badge :deep(svg) {
+  flex-shrink: 0;
 }
 .thumbs-grid {
   display: grid;
@@ -1511,9 +1539,16 @@ function clearBudgetAndFinish() {
   gap: 6px;
 }
 .auto-tag-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 13px;
+  line-height: 1.45;
   color: var(--green-d);
   margin: 0;
+}
+.auto-tag-hint :deep(svg) {
+  flex-shrink: 0;
 }
 
 .custom-budget-box {

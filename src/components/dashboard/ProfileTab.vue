@@ -292,14 +292,18 @@ async function load() {
       const sp = c.safety_profile;
       const adults = Math.max(1, Math.min(10, Number(sp.adults_count ?? sp.servings_default ?? 2)));
       const children = Math.max(0, Math.min(10, Number(sp.children_count ?? 0)));
+      const allowedCodes = new Set(ALLERGENS.map((a) => a.code));
+      const normalizedCodes = [...new Set((sp.allergen_codes || []).map((code) => (code === 'shellfish' ? 'seafood' : code)).filter((code) => allowedCodes.has(code)))];
+      const allowedTags = new Set(AVOIDS.map((t) => t.code));
+      const normalizedTags = [...new Set((sp.avoid_tags || []).filter((tag) => allowedTags.has(tag)))];
       safety.value = {
         living_area: sp.living_area || c.district || '',
         adults_count: adults,
         children_count: children,
         weekly_home_meals_count: Math.max(3, Math.min(21, Number(sp.weekly_home_meals_count ?? 5))),
         weekly_grocery_budget_vnd: sp.weekly_grocery_budget_vnd || null,
-        allergen_codes: [...(sp.allergen_codes || [])],
-        avoid_tags: [...(sp.avoid_tags || [])],
+        allergen_codes: normalizedCodes,
+        avoid_tags: normalizedTags,
         require_vegetarian: Boolean(sp.require_vegetarian),
         household_needs: [...(sp.household_needs || [])],
         cuisines: [...(sp.cuisines || [])],

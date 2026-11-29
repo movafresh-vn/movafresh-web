@@ -161,6 +161,7 @@ import { campaignActive, seasonalDishes, tetAddons, toggleAddon } from '../../sh
 
 defineEmits(['next']);
 const store = usePlanFlowStore();
+store.clearCheckoutErrors();
 const accountStore = useMovaStore();
 const savedProfileBanner = computed(() => Boolean(accountStore.isLoggedIn && accountStore.account?.customer?.onboarding_completed));
 const plan = computed(() => store.plan);
@@ -340,8 +341,8 @@ const staples = computed(() => {
 .week-tab-btn.active small { color: var(--green-d); }
 .projected-week-note {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  align-items: center;
+  gap: 10px;
   margin: 12px 0 0;
   padding: 10px 14px;
   border-radius: var(--r-ctl, 12px);
@@ -352,7 +353,7 @@ const staples = computed(() => {
   font-weight: 600;
   line-height: 1.45;
 }
-.note-ico { flex-shrink: 0; margin-top: 2px; color: var(--orange-ink); }
+.note-ico { flex-shrink: 0; color: var(--orange-ink); }
 .addons { display: grid; gap: 10px; margin-top: 16px; }
 .addon-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .addon { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: 12px; }

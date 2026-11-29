@@ -45,7 +45,7 @@ const cloneMeals = (meals) => meals.map((m) => ({ ...m, dishes: { ...m.dishes } 
  * Áp các câu trả lời "có" lên thực đơn gốc. answers = { more_protein?: bool, ... }.
  * Thuần túy: không sửa meals đầu vào. `rand` chỉ dùng để chọn món cho bữa Tây thêm.
  */
-export function applyUpsells(meals, answers = {}, { householdSize, restrictions = [], rand, cfg = BUSINESS } = {}) {
+export function applyUpsells(meals, answers = {}, { householdSize, restrictions = [], avoidNote = '', rand, cfg = BUSINESS } = {}) {
   const out = cloneMeals(meals);
   const u = cfg.plan.upsells;
   if (answers.more_protein) {
@@ -58,9 +58,9 @@ export function applyUpsells(meals, answers = {}, { householdSize, restrictions 
     }
   }
   if (answers.western_meal) {
-    const pool = allowedDishes('protein', restrictions, { western: true });
-    const veg = allowedDishes('veg', restrictions);
-    const dessert = allowedDishes('dessert', restrictions);
+    const pool = allowedDishes('protein', restrictions, { western: true, avoidNote });
+    const veg = allowedDishes('veg', restrictions, { avoidNote });
+    const dessert = allowedDishes('dessert', restrictions, { avoidNote });
     const pick = (list) => list[Math.floor(rand() * list.length)];
     const proteinDish = pick(pool);
     const dishes = {

@@ -152,10 +152,11 @@ watch(
   { immediate: true }
 );
 
-watch(step, async () => {
+watch(step, async (n) => {
+  if (n <= 2) store.clearCheckoutErrors();
   await nextTick();
   window.scrollTo({ top: 0 });
-});
+}, { immediate: true });
 </script>
 
 <style scoped>

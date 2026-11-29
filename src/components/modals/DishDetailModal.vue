@@ -641,10 +641,19 @@ const formattedSteps = computed(() => {
   color: var(--green-d);
   letter-spacing: 0.05em;
 }
+.section-badge :deep(svg),
+.section-title :deep(svg),
+.allergy-title-badge :deep(svg),
+.allergen-tag :deep(svg),
+.safe-tag :deep(svg),
+.terroir-pill :deep(svg),
+.share-btn :deep(svg) {
+  flex-shrink: 0;
+}
 .section-title {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   font-size: 15px;
   font-weight: 800;
   color: var(--ink);
@@ -833,6 +842,16 @@ const formattedSteps = computed(() => {
   font-size: 13.5px;
   font-weight: 700;
   color: var(--ink);
+}
+.ing-sauce-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.ing-sauce-name :deep(svg) {
+  flex-shrink: 0;
+  color: var(--orange-ink);
 }
 .ing-grams {
   font-size: 14px;

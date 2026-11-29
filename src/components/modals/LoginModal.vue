@@ -95,6 +95,7 @@ import BrandLogo from '../common/BrandLogo.vue';
 import { supabase } from '../../services/supabase';
 import { signInWithZalo } from '../../services/zaloAuth';
 import { isZaloMiniApp } from '../../services/zaloMiniApp';
+import { localizeAuthError } from '../../shared/domain/authError';
 import { useMovaStore } from '../../stores/useMovaStore';
 
 const store = useMovaStore();
@@ -140,7 +141,7 @@ async function google() {
   try {
     await store.loginWithGoogle();
   } catch (e) {
-    oauthError.value = e instanceof Error ? e.message : 'Chưa đăng nhập được bằng Google.';
+    oauthError.value = localizeAuthError(e, 'Chưa đăng nhập được bằng Google.');
     busy.value = false;
   }
 }
@@ -164,7 +165,7 @@ async function zalo() {
     }
     await signInWithZalo();
   } catch (e) {
-    oauthError.value = e instanceof Error ? e.message : 'Chưa đăng nhập được bằng Zalo.';
+    oauthError.value = localizeAuthError(e, 'Chưa đăng nhập được bằng Zalo.');
     busy.value = false;
   }
 }

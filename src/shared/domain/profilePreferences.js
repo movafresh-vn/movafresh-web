@@ -1,13 +1,16 @@
 // Danh mục tùy chọn hồ sơ khách hàng dùng chung giữa khảo sát (/plans) và tab Hồ sơ (/account).
 
+// Đồng bộ 1-1 với dữ liệu món trong src/shared/data/catalog.js và SURVEY_AVOID_MAP ở backend.
+// Chỉ hiển thị các dị nguyên / kiêng cữ thực sự có món trong hệ thống để Zero-Tolerance lọc 100% và không gây lỗi khảo sát.
 export const ALLERGENS = [
   { code: 'seafood', label: 'Hải sản' },
-  { code: 'shellfish', label: 'Động vật có vỏ (tôm, cua)' },
-  { code: 'peanut', label: 'Đậu phộng' },
-  { code: 'egg', label: 'Trứng' },
   { code: 'lactose', label: 'Sữa / Lactose' },
-  { code: 'soy', label: 'Đậu nành' },
   { code: 'gluten', label: 'Gluten' }
+  // Bật lại khi menu bổ sung món có gắn nhãn tương ứng trong catalog & taxonomy backend:
+  // { code: 'shellfish', label: 'Tôm cua vỏ' }, // Lưu ý: Hải sản (seafood) hiện đã lọc cá biển và tôm sú.
+  // { code: 'peanut', label: 'Đậu phộng' },
+  // { code: 'egg', label: 'Trứng' },
+  // { code: 'soy', label: 'Đậu nành' }
 ];
 
 export const AVOIDS = [
@@ -15,6 +18,17 @@ export const AVOIDS = [
   { code: 'pork', label: 'Không ăn heo' },
   { code: 'spicy', label: 'Không ăn cay' }
 ];
+
+export const SUPPORTED_RESTRICTION_IDS = ['no_seafood', 'no_gluten', 'no_lactose', 'no_beef', 'no_pork', 'no_spicy'];
+
+export function normalizeRestrictionIds(list = []) {
+  const out = [];
+  for (const raw of Array.isArray(list) ? list : []) {
+    const mapped = raw === 'no_shellfish' ? 'no_seafood' : raw;
+    if (SUPPORTED_RESTRICTION_IDS.includes(mapped) && !out.includes(mapped)) out.push(mapped);
+  }
+  return out;
+}
 
 export const PROFILE_HEALTH_NEEDS = [
   { id: 'balanced', label: 'Cân bằng dinh dưỡng' },
@@ -45,8 +59,8 @@ export const CUISINE_STYLES = [
 
 const AVOID_FROM_CODE = {
   seafood: 'no_seafood',
-  shellfish: 'no_shellfish',
-  peanut: 'no_peanuts',
+  // Giữ tương thích hồ sơ cũ nếu DB từng lưu shellfish -> gom về no_seafood (vì Hải sản đã lọc tôm/cá)
+  shellfish: 'no_seafood',
   gluten: 'no_gluten',
   lactose: 'no_lactose'
 };

@@ -320,7 +320,7 @@ const stageStyle = computed(() => {
 
 .val-card {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
   background: var(--card);
   border: 1px solid var(--line);
@@ -534,7 +534,7 @@ const stageStyle = computed(() => {
 .depth-pill-clean {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   background: var(--green-d);
   color: var(--text-on-primary);
   border: 2px solid var(--card);
@@ -543,6 +543,9 @@ const stageStyle = computed(() => {
   font-size: 12px;
   font-weight: 800;
   box-shadow: var(--shadow-md);
+}
+.depth-pill-clean :deep(svg) {
+  flex-shrink: 0;
 }
 
 @supports ((animation-timeline: view()) and (animation-range: entry)) {

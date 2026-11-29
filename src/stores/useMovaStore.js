@@ -15,6 +15,7 @@ import {
   verifyPhoneLinkOtp
 } from '../services/supabase';
 import { getMiniAppAccessToken, getMiniAppPhoneToken } from '../services/zaloMiniApp';
+import { localizeAuthError } from '../shared/domain/authError';
 
 // Store của phần tài khoản (/account) và các thành phần dùng chung toàn app (toast, modal, ngăn thông báo).
 // Danh tính khách là phiên Supabase (đăng nhập bằng mã OTP gửi về số điện thoại). Mọi dữ liệu tài khoản đến từ backend thật qua
@@ -141,7 +142,7 @@ export const useMovaStore = defineStore('mova', {
         await requestOtp(id);
         return '';
       } catch (e) {
-        return e instanceof Error ? e.message : 'Không gửi được mã OTP.';
+        return localizeAuthError(e, 'Không gửi được mã OTP.');
       }
     },
 
@@ -153,7 +154,7 @@ export const useMovaStore = defineStore('mova', {
         const user = await verifyOtp(id, String(code || '').trim());
         this.setAuthUser(user);
       } catch (e) {
-        return e instanceof Error ? e.message : 'Mã OTP không đúng.';
+        return localizeAuthError(e, 'Mã OTP không đúng.');
       }
       await this.refresh();
       this.toast(this.userName ? `Đã vào tài khoản ${this.userName}` : 'Đăng nhập MOVA thành công.');
@@ -170,7 +171,7 @@ export const useMovaStore = defineStore('mova', {
         this.pendingPhoneLink = { phone: id, ...state };
         return '';
       } catch (e) {
-        return e instanceof Error ? e.message : 'Không gửi được mã OTP xác thực số điện thoại.';
+        return localizeAuthError(e, 'Không gửi được mã OTP xác thực số điện thoại.');
       }
     },
 
@@ -183,7 +184,7 @@ export const useMovaStore = defineStore('mova', {
       try {
         verified = await verifyPhoneLinkOtp(id, String(code || '').trim(), pending);
       } catch (e) {
-        return e instanceof Error ? e.message : 'Mã OTP không đúng.';
+        return localizeAuthError(e, 'Mã OTP không đúng.');
       }
       if (verified.user) this.setAuthUser(verified.user);
 

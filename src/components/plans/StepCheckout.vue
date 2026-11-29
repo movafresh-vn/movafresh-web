@@ -1514,8 +1514,8 @@ onUnmounted(() => {
 .date-reconcile-banner {
   display: flex;
   flex-direction: row;
-  align-items: flex-start;
-  gap: 8px;
+  align-items: center;
+  gap: 10px;
   padding: 9px 12px;
   border-radius: var(--r-ctl);
   background: var(--green-tint);
@@ -1524,7 +1524,7 @@ onUnmounted(() => {
   font-size: 13.5px;
   line-height: 1.4;
 }
-.earliest-ico { flex-shrink: 0; color: var(--green-d); margin-top: 2px; }
+.earliest-ico { flex-shrink: 0; color: var(--green-d); }
 
 .avail-board { display: grid; gap: 12px; margin-top: 2px; min-width: 0; max-width: 100%; }
 .avail-tier-head {
@@ -1719,8 +1719,8 @@ onUnmounted(() => {
 
 .schedule-sync-bar {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  align-items: center;
+  gap: 10px;
   padding: 9px 12px;
   border-radius: var(--r-ctl);
   background: var(--surface);
@@ -1729,7 +1729,7 @@ onUnmounted(() => {
   color: var(--ink-2);
   line-height: 1.4;
 }
-.sync-ico { flex-shrink: 0; margin-top: 2px; color: var(--green-d); }
+.sync-ico { flex-shrink: 0; color: var(--green-d); }
 
 .freq-chips { display: flex; gap: 10px; flex-wrap: wrap; }
 .freq-chip { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 14px; text-align: left; max-width: 100%; }
@@ -1746,8 +1746,14 @@ onUnmounted(() => {
 .zalo-btn:hover:not(:disabled) { background: var(--pay-zalo-d); border-color: var(--pay-zalo-d); }
 .zalo-phone-consent { margin-top: 8px; display: grid; gap: 8px; justify-items: start; background: var(--pay-zalo-soft); border-color: var(--pay-zalo-line); }
 .needs-auth-box { display: grid; gap: 8px; justify-items: start; }
-.verified-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 700; color: var(--green-d); background: var(--green-soft); padding: 6px 12px; border-radius: 8px; white-space: nowrap; }
-.inline-status { display: inline-flex; align-items: center; gap: 5px; color: var(--green-d); font-weight: 600; }
+.verified-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--green-d); background: var(--green-soft); padding: 6px 12px; border-radius: 8px; white-space: nowrap; }
+.inline-status { display: inline-flex; align-items: center; gap: 6px; color: var(--green-d); font-weight: 600; }
+.verified-pill :deep(svg),
+.inline-status :deep(svg),
+.fc-enough-badge :deep(svg),
+.v-tag :deep(svg),
+.terms-toggle-btn :deep(svg),
+.legal-badge :deep(svg) { flex-shrink: 0; }
 .phone-err { margin-top: 4px; font-size: 14px; }
 
 .methods { display: grid; gap: 12px; }

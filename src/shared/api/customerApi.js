@@ -17,6 +17,7 @@ import {
 } from './adapters/account';
 import { adaptCreated, adaptDeliveryOptions, adaptPreview, buildSubscriptionBody, DOW_BY_NAME } from './adapters/checkout';
 import { aiMealsToBase, createPlanDrafts } from './planDraft';
+import { normalizeRestrictionIds } from '../domain/profilePreferences';
 
 export const ok = (data) => ({ status: 'success', data });
 export const fail = (code, message, extra = {}) => ({ status: 'error', error: { code, message, ...extra } });
@@ -106,7 +107,8 @@ export function createCustomerApi(deps = {}) {
       servings_default: profile.householdSize,
       household_needs: (profile.survey.household_needs || []).filter((n) => HEALTH_NEEDS.includes(n)),
       cuisine_preferences: CUISINE_OF[profile.cuisine] || ['viet'],
-      avoid: profile.survey.avoid || [],
+      avoid: normalizeRestrictionIds(profile.survey.avoid || []),
+      ...(profile.survey.avoid_free_text ? { avoid_free_text: profile.survey.avoid_free_text } : {}),
       weekly_grocery_budget_vnd: profile.weeklyBudgetVnd || null
     };
     const sig = JSON.stringify([profile.id, body]);
@@ -125,8 +127,15 @@ export function createCustomerApi(deps = {}) {
     if (!profile) return { error: { code: 'PLAN_NOT_FOUND', message: 'Không tìm thấy hồ sơ hoặc thực đơn' } };
     const first = drafts.mealsFor(req.plan_id);
     if (!first) return { error: { code: 'PLAN_NOT_FOUND', message: 'Không tìm thấy hồ sơ hoặc thực đơn' } };
+    const avoidNote = profile.avoidNote || profile.survey?.avoid_free_text || '';
+    const sched = req.schedule || {};
+    const instr = sched.delivery_instruction ? { ...sched.delivery_instruction } : { mode: 'leave_at_reception', photo_required: true };
+    if (avoidNote) {
+      const prefix = `Kiêng riêng (xưởng Đắk Lắk): ${avoidNote}`;
+      instr.note = instr.note ? `${instr.note} | ${prefix}`.slice(0, 200) : prefix.slice(0, 200);
+    }
     const built = buildSubscriptionBody({
-      req: { ...req, ...extra },
+      req: { ...req, ...extra, schedule: { ...sched, delivery_instruction: instr } },
       servings: profile.householdSize,
       weeksOfMeals: (n) => (n === 1 ? first.meals : drafts.mealsForWeek(req.plan_id, n))
     });
@@ -139,14 +148,15 @@ export function createCustomerApi(deps = {}) {
         household_size: profile.householdSize,
         weekly_home_meals_count: profile.mealsPerWeek,
         cuisine_preferences: CUISINE_OF[profile.cuisine] || ['viet'],
-        avoid: profile.survey.avoid || [],
+        avoid: normalizeRestrictionIds(profile.survey.avoid || []),
+        ...(profile.survey.avoid_free_text ? { avoid_free_text: profile.survey.avoid_free_text } : {}),
         household_needs: (profile.survey.household_needs || []).filter((n) => HEALTH_NEEDS.includes(n)),
         ...(profile.weeklyBudgetVnd ? { weekly_grocery_budget_vnd: profile.weeklyBudgetVnd } : {})
       };
       const out = (await authed())
         ? await withTimeout(ai.generateMealPlan({ survey_answers: survey, week_number: weekNumber }), AI_TIMEOUT_MS)
         : await withTimeout(ai.generateGuestMealPlan({ survey_answers: survey }), AI_TIMEOUT_MS);
-      return aiMealsToBase(out, { restrictions: profile.restrictions, mealsCount: profile.mealsPerWeek });
+      return aiMealsToBase(out, { restrictions: profile.restrictions, avoidNote: profile.avoidNote || '', mealsCount: profile.mealsPerWeek });
     } catch {
       // AI/máy chủ không sẵn sàng hoặc trả món ngoài catalog: dùng bộ xếp món nội bộ (luôn tôn trọng dị ứng/kiêng)
       return null;

@@ -202,8 +202,11 @@ const imgColdbox = figmaImg('box-coldbox-insulated.svg');
 .bx-tag.cold {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   background: rgba(29, 111, 165, 0.92);
+}
+.bx-tag.cold :deep(svg) {
+  flex-shrink: 0;
 }
 
 .bx b {

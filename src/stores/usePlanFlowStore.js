@@ -4,7 +4,7 @@ import { errorKind, withGiftCard } from '../shared/api/requests';
 import { DEFAULT_INSTRUCTION, normalizeInstruction } from '../shared/api/adapters/checkout';
 import { BUSINESS } from '../shared/config/business';
 import { normalizeContact } from '../shared/domain/leads';
-import { surveyAnswersFromProfile } from '../shared/domain/profilePreferences';
+import { normalizeRestrictionIds, surveyAnswersFromProfile } from '../shared/domain/profilePreferences';
 import { checkoutErrorMessage, PAYMENT_TOKEN_REQUIRED, PLAN_FLOW_KEY } from '../shared/domain/checkoutError';
 
 // Trạng thái phễu /plans. Lưu vào localStorage để khách tải lại trang hoặc bấm quay lại không mất dữ liệu.
@@ -22,6 +22,7 @@ const freshAnswers = () => ({
   cuisines: ['viet'],
   proteinPrefs: {},
   avoid: [],
+  avoidNote: '',
   meals: BUSINESS.plan.mealsPerWeekDefault,
   budget: null
 });
@@ -124,6 +125,24 @@ export const usePlanFlowStore = defineStore('planFlow', {
       this.errorDetails = res && res.error ? res.error.details || null : null;
     },
 
+    /** Xóa lỗi xác thực / thanh toán của Step 3 để không rò rỉ sang Step 1 hoặc Step 2. */
+    clearCheckoutErrors() {
+      const STEP3_CODES = new Set([
+        'AUTH_REQUIRED',
+        'PAYMENT_TOKEN_REQUIRED',
+        'PHONE_NOT_VERIFIED',
+        'CYCLE_BLOCKED',
+        'CUTOFF_PASSED',
+        'DAY_NOT_AVAILABLE',
+        'SLOT_NOT_AVAILABLE'
+      ]);
+      if (STEP3_CODES.has(this.errorCode) || /xác thực số điện thoại/i.test(String(this.error || ''))) {
+        this.error = '';
+        this.errorCode = '';
+        this.errorDetails = null;
+      }
+    },
+
     reset() {
       const refCode = this.refCode; // mã mời giữ lại khi khách làm lại từ đầu
       Object.assign(this, freshState(), { refCode, plan: null, options: null, preview: null, capacity: null, busy: false, error: '', errorCode: '', errorDetails: null, cardLinkNeeded: false, express: { offer: null, hold: null, busy: false, error: '' } });
@@ -192,8 +211,11 @@ export const usePlanFlowStore = defineStore('planFlow', {
     /** Gửi hồ sơ và dựng thực đơn tuần 1. Trả 'ok' | 'out_of_zone' | 'error'. */
     async submitProfile() {
       this.error = '';
+      this.errorCode = '';
+      this.errorDetails = null;
       const a = this.answers;
-      const restrictions = a.avoid.filter((x) => x.startsWith('no_'));
+      const restrictions = normalizeRestrictionIds(a.avoid);
+      const avoidFreeText = String(a.avoidNote || '').trim();
       try {
         // Món, giá và nhãn dị ứng lấy từ máy chủ trước khi xếp thực đơn (lỗi mạng thì dùng danh mục có sẵn).
         await api.customer.loadDishes().catch(() => null);
@@ -210,6 +232,7 @@ export const usePlanFlowStore = defineStore('planFlow', {
             cuisine_preferences: a.cuisines,
             protein_prefs: a.proteinPrefs || {},
             allergies_and_restrictions: restrictions,
+            ...(avoidFreeText ? { avoid_free_text: avoidFreeText } : {}),
             weekly_home_meals_count: a.meals,
             weekly_grocery_budget_vnd: a.budget || undefined
           }

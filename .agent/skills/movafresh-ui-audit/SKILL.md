@@ -30,9 +30,10 @@ Kiểm tra `http://localhost:5173` trên **Desktop (`1440×900`)** và **Mobile 
 - `/account` (đủ 5 tab + `ProfileTab` pill chips không wrap vỡ dòng, trạng thái loading/empty/error)
 - `/faq`, `/auth/zalo/callback`, `LoginModal`, `NotificationDrawer`, `DishDetailModal`
 
-## Bước 5: Kiểm Tra Console, Network, Overflow & Touch Target
+## Bước 5: Kiểm Tra Console, Network, Overflow, Căn Chỉnh Icon+Text & Touch Target
 - Xác nhận **0 `console.error`**, **0 `pageerror`**, **0 request API lỗi ngoài kịch bản kiểm thử**.
 - Đo `document.documentElement.scrollWidth <= window.innerWidth` ở mọi viewport (`375px`, `414px`, `1440px`).
+- Kiểm tra căn chỉnh **Icon + Text trên cùng 1 hàng** (button, badge/pill, tab, tiêu đề, banner, card row, footer link, stepper, khảo sát): xác nhận `display: inline-flex`/`flex`, `align-items: center`, icon `flex-shrink: 0` (chênh lệch tâm dọc `|iconCenterY - textCenterY| <= 2px` với hàng 1 dòng, `gap >= 6px`, không rớt icon tách khỏi text).
 - Kiểm tra vùng chạm mọi nút tương tác (`>= 44×44px`) và focus ring `:focus-visible`.
 
 ## Bước 6: Cross-Check Chế Độ Zalo Mini App (`isZaloMiniApp`)

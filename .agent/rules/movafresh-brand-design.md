@@ -34,14 +34,19 @@ Mọi màu sắc, typography, spacing, bo góc và bóng đổ **BẮT BUỘC** 
    - Cấm dùng emoji hệ điều hành (`🌿`, `🔥`, `✓`, `📅`, `🚚`, `⚡`, `⚠️`, `🔒`) làm icon điều hướng, badge, nút hoặc tiêu đề trong UI khách hàng.
    - Bắt buộc import rời từng icon từ `lucide-vue-next` (`import { Leaf, Clock } from 'lucide-vue-next'`) để Vite tree-shake giữ bundle Zalo Mini App gọn nhẹ.
    - Ngoại lệ duy nhất được phép: SVG thương hiệu Google/Zalo, ảnh chụp thật trong `public/images/`, và minh họa 3D có chủ đích.
-2. **Cấm checkbox thô & bullet list `<ul>` trong card tương tác:**
+2. **Chuẩn Căn Chỉnh `Icon + Text` Trên Cùng 1 Dòng (Bắt buộc toàn hệ thống):**
+   - Mọi thành phần có `icon + text` cạnh nhau (nút bấm, badge/pill, tab điều hướng, tiêu đề có icon, banner thông báo, hàng thông tin thẻ, link footer, stepper, item khảo sát) phải dùng `display: inline-flex` hoặc `display: flex` với **`align-items: center`** (căn giữa tuyệt đối theo chiều dọc; không để lệch baseline hoặc dính mép trên/dưới).
+   - Icon (SVG / `lucide-vue-next` / badge icon wrapper) luôn đặt **`flex-shrink: 0`** và kích thước đồng bộ: **`14px–16px`** trong badge/pill nhỏ, **`16px–18px`** trong button/input/tab/link, **`18px–20px`** trong tiêu đề/banner.
+   - Khoảng cách (`gap`) chuẩn theo thang quy ước: **`6px`** cho badge/pill gọn, **`8px`** cho button/tab/link/item hàng ngang, **`10px–12px`** cho card header/banner thông báo.
+   - Khi text trên Mobile hẹp có thể xuống dòng: khối 1–2 dòng ngắn giữ **`align-items: center`** và cho text `min-width: 0; line-height: 1.45`; chỉ dùng `align-items: flex-start` + `margin-top: 2px` cho icon khi đoạn văn mô tả dài từ 3 dòng trở lên. Có thể bổ sung `@supports (text-box: trim-both cap alphabetic)` để cân cap-height trong pill/badge.
+3. **Cấm checkbox thô & bullet list `<ul>` trong card tương tác:**
    - Mọi nhóm chọn nhiều (khẩu vị, mục tiêu thể trạng, dị ứng, kiêng cữ) dùng mẫu **Selectable Pill/Chip Card**: `display: inline-flex; align-items: center; gap: 8px; min-height: 44px`, `<input type="checkbox" class="sr-only">` + ô tick Lucide `Check`, kích hoạt viền focus bằng `:focus-visible` / `:has(:focus-visible)`.
    - Tuyệt đối không render `<input>` không bọc flex khiến ô tick rớt xuống dòng khác chữ, và không để chấm bullet mặc định của `<ul>` xuất hiện trong bảng chọn ngày/lịch sử/ưu đãi.
-3. **Thứ bậc nút hành động (Button Hierarchy):**
+4. **Thứ bậc nút hành động (Button Hierarchy):**
    - Tối đa **1 nút Primary** (`pl-btn primary` / nền `--green-d`) trong một khu vực hành động; nút phụ dùng Secondary (`pl-btn outline`), nút ít ưu tiên hơn dùng Ghost/Text. Không đặt 2 nút cạnh nhau cùng trọng lượng thị giác hoặc cùng thiếu phân cấp.
-4. **Nhiếp ảnh ẩm thực không bị che chắn:**
+5. **Nhiếp ảnh ẩm thực không bị che chắn:**
    - Ảnh chụp mâm cơm / nguyên liệu thật (`object-fit: cover`) không bao giờ bị che tâm bằng icon/emoji trôi nổi hay lớp phủ tối toàn ảnh. Chỉ dùng dải scrim chân ảnh để giữ tương phản cho chú thích (`linear-gradient(180deg, transparent 48%, var(--scrim-dark) 100%)`).
-5. **Chống CLS & Chạm mục tiêu $\ge 44\text{px}$:**
+6. **Chống CLS & Chạm mục tiêu $\ge 44\text{px}$:**
    - Mọi nút bấm, tab, chip chọn, nút đóng modal (`X`) phải đạt vùng chạm tối thiểu `44×44px` trên cả Web và Zalo Mini App.
    - Ảnh & card video luôn khai báo rõ `aspect-ratio` hoặc `width`/`height`.
    - Đầy đủ 4 trạng thái UI: **Loading (skeleton/chờ tải)**, **Empty (trạng thái trống hướng dẫn hành động)**, **Error (thông báo lỗi tiếng Việt kèm nút thử lại)**, **Cutoff/Full (khóa rõ ràng, tách biệt pill trạng thái khỏi nhãn giờ)**.

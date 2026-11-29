@@ -396,7 +396,7 @@ onMounted(() => {
 .cat-filter-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-height: 44px;
   padding: 9px 16px;
   border-radius: 999px;
@@ -408,6 +408,12 @@ onMounted(() => {
   cursor: pointer;
   white-space: nowrap;
   transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.cat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 .cat-filter-btn:hover {
   border-color: var(--faint);
@@ -482,6 +488,9 @@ onMounted(() => {
   background: var(--green-soft);
   padding: 6px 12px;
   border-radius: 8px;
+}
+.w-stat-pill :deep(svg) {
+  flex-shrink: 0;
 }
 
 /* 3. Lưới 3 cột thương mại */
@@ -584,12 +593,15 @@ onMounted(() => {
 .corner-badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   font-size: 11px;
   font-weight: 800;
   padding: 4px 9px;
   border-radius: 999px;
   backdrop-filter: blur(4px);
+}
+.corner-badge :deep(svg) {
+  flex-shrink: 0;
 }
 .corner-badge.chef-pick {
   background: rgba(8, 122, 77, 0.88);
@@ -613,7 +625,10 @@ onMounted(() => {
   color: var(--white);
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
+}
+.terroir-strip :deep(svg) {
+  flex-shrink: 0;
 }
 
 /* Nội dung thẻ */

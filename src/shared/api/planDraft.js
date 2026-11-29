@@ -8,6 +8,7 @@ import { rng, hash } from '../utils/formatters';
 import {
   allowedDishes, carbOptionsFor, DEFAULT_CARB, generateMeals, mealNutrition, mealPriceVnd, mealsPriceVnd, applySwaps, swapOptionsFor, westernCountFor
 } from '../domain/mealPlan';
+import { normalizeRestrictionIds } from '../domain/profilePreferences';
 import { applyUpsells, questionsFor, upsellDelta } from '../domain/upsells';
 import { quotePackage } from '../domain/planQuote';
 
@@ -25,12 +26,12 @@ const uniq = (a) => [...new Set(a)];
 export function profileGoalsFor(a = {}) {
   const needs = (a.household_needs || []).filter((n) => n in NEED_TO_GOALS);
   const goals = uniq([...(a.health_goals || []).map((g) => GOAL_ALIASES[g] || g), ...needs.flatMap((n) => NEED_TO_GOALS[n])]);
-  const restrictions = uniq([...(a.allergies_and_restrictions || []).filter((r) => r.startsWith('no_')), ...needs.flatMap((n) => NEED_TO_RESTRICTIONS[n] || [])]);
+  const restrictions = normalizeRestrictionIds([...(a.allergies_and_restrictions || []), ...needs.flatMap((n) => NEED_TO_RESTRICTIONS[n] || [])]);
   return { needs, goals, restrictions };
 }
 
 /** Món của AI (meal_structure) → các bữa của bản nháp. Trả null nếu có bất kỳ món nào ngoài catalog hoặc vi phạm kiêng (an toàn là mặc định). */
-export function aiMealsToBase(ai, { restrictions = [], mealsCount }) {
+export function aiMealsToBase(ai, { restrictions = [], avoidNote = '', mealsCount }) {
   const meals = ai && Array.isArray(ai.meals) ? ai.meals : [];
   if (meals.length !== mealsCount) return null;
   const out = [];
@@ -43,7 +44,7 @@ export function aiMealsToBase(ai, { restrictions = [], mealsCount }) {
       if (!id) continue;
       const d = DISHES[id];
       if (!d || d.kind !== kind) return null;
-      const ok = allowedDishes(kind, restrictions, { western: Boolean(d.western) }).some((x) => x.id === id);
+      const ok = allowedDishes(kind, restrictions, { western: Boolean(d.western), avoidNote }).some((x) => x.id === id);
       if (!ok) return null;
       dishes[kind] = id;
     }
@@ -89,13 +90,14 @@ export function createPlanDrafts({ cfg = BUSINESS, storage = localDraftStorage()
 
   function mealsOf(profile, plan) {
     const mealsCount = profile.mealsPerWeek;
+    const avoidNote = profile.avoidNote || profile.survey?.avoid_free_text || '';
     const base = plan.baseMeals && plan.baseMeals.length === mealsCount
       ? plan.baseMeals.map((m) => ({ ...m, dishes: { ...m.dishes } }))
       : generateMeals({
-          householdSize: profile.householdSize, goals: profile.goals, restrictions: profile.restrictions, mealsCount,
+          householdSize: profile.householdSize, goals: profile.goals, restrictions: profile.restrictions, avoidNote, mealsCount,
           rand: rng(hash(`${profile.id}-${plan.weekNumber}`)), westernCount: westernCountFor(profile.cuisine, mealsCount, cfg), weeklyBudgetVnd: profile.weeklyBudgetVnd || null
         });
-    const ctx = { householdSize: profile.householdSize, restrictions: profile.restrictions, rand: () => 0, cfg };
+    const ctx = { householdSize: profile.householdSize, restrictions: profile.restrictions, avoidNote, rand: () => 0, cfg };
     const withUpsells = (answers) => applyUpsells(base, answers, { ...ctx, rand: rng(hash(`${plan.id}-west`)) });
     const applyChefStyle = (meals) => {
       if (!Array.isArray(plan.chefWestern)) return meals;
@@ -108,7 +110,7 @@ export function createPlanDrafts({ cfg = BUSINESS, storage = localDraftStorage()
         return next;
       });
     };
-    const post = (meals) => applySwaps(applyChefStyle(meals), plan.swaps || {}, profile.restrictions);
+    const post = (meals) => applySwaps(applyChefStyle(meals), plan.swaps || {}, profile.restrictions, { avoidNote });
     return { base, meals: post(withUpsells(plan.upsells || {})), post, ctx };
   }
 
@@ -202,14 +204,18 @@ export function createPlanDrafts({ cfg = BUSINESS, storage = localDraftStorage()
       const mealsPerWeek = Math.max(cfg.plan.mealsPerWeekMin, Math.min(cfg.plan.mealsPerWeekMax, meals));
       const budget = Number(a.weekly_grocery_budget_vnd) > 0 ? Number(a.weekly_grocery_budget_vnd) : null;
       const db = load();
+      const avoidFreeText = String(a.avoid_free_text || '').trim().slice(0, 300);
       const profile = {
         id: `prof_${idFor(`${req.user_contact?.phone_or_email}${Object.keys(db.profiles).length}${now().getTime()}`)}`,
         contact: req.user_contact || {}, leadId: req.lead_id || null, zoneId: zone.zone_id, zoneName: zone.zone_name, province: zone.province || null,
-        livingArea: a.living_area, householdSize: size, needs, goals, restrictions,
+        livingArea: a.living_area, householdSize: size, needs, goals, restrictions, avoidNote: avoidFreeText,
         cuisine: a.cuisine === 'viet_western' ? 'viet_western' : a.cuisine === 'western' ? 'western' : 'viet',
         mealsPerWeek, weeklyBudgetVnd: budget,
         survey: {
-          household_needs: needs, avoid: (a.allergies_and_restrictions || []).filter((r) => r.startsWith('no_')), weekly_grocery_budget_vnd: budget,
+          household_needs: needs,
+          avoid: normalizeRestrictionIds(a.allergies_and_restrictions || []),
+          ...(avoidFreeText ? { avoid_free_text: avoidFreeText } : {}),
+          weekly_grocery_budget_vnd: budget,
           cuisine_preferences: a.cuisine_preferences || null
         },
         createdAt: now().toISOString()
@@ -217,7 +223,7 @@ export function createPlanDrafts({ cfg = BUSINESS, storage = localDraftStorage()
       db.profiles[profile.id] = profile;
       save(db);
       const tier = goals.includes('high_protein') ? (goals.includes('limit_sugar') || goals.includes('low_carb') ? 'Low_Carb_High_Protein' : 'High_Protein') : goals.includes('limit_sugar') || goals.includes('low_carb') ? 'Low_Carb' : 'Balanced';
-      const sample = generateMeals({ householdSize: size, goals, restrictions, mealsCount: mealsPerWeek, rand: rng(hash(profile.id)), westernCount: westernCountFor(profile.cuisine, mealsPerWeek, cfg), weeklyBudgetVnd: budget });
+      const sample = generateMeals({ householdSize: size, goals, restrictions, avoidNote: avoidFreeText, mealsCount: mealsPerWeek, rand: rng(hash(profile.id)), westernCount: westernCountFor(profile.cuisine, mealsPerWeek, cfg), weeklyBudgetVnd: budget });
       return {
         profile,
         out: {
@@ -312,7 +318,7 @@ export function createPlanDrafts({ cfg = BUSINESS, storage = localDraftStorage()
         const meal = mealsOf(profile, plan).meals.find((m) => m.index === idx);
         if (!meal) return { error: { code: 'MEAL_NOT_FOUND', message: 'Không tìm thấy bữa ăn' } };
         // Chỉ nhận món nằm trong danh sách đổi được (đã loại món bị kiêng): món nào máy chủ sẽ từ chối thì không bao giờ được chọn.
-        if (!swapOptionsFor(meal, kind, profile.restrictions).some((d) => d.id === dishId)) return { error: { code: 'DISH_NOT_ALLOWED', message: 'Món này không đổi được cho bữa này' } };
+        if (!swapOptionsFor(meal, kind, profile.restrictions, { avoidNote: profile.avoidNote || '' }).some((d) => d.id === dishId)) return { error: { code: 'DISH_NOT_ALLOWED', message: 'Món này không đổi được cho bữa này' } };
         plan.swaps = { ...(plan.swaps || {}), [idx]: { ...((plan.swaps || {})[idx] || {}), [kind]: dishId } };
       }
       save(db);
@@ -327,7 +333,7 @@ export function createPlanDrafts({ cfg = BUSINESS, storage = localDraftStorage()
       if (!meal || !meal.dishes[req.kind]) return { error: { code: 'MEAL_NOT_FOUND', message: 'Không tìm thấy phần ăn này' } };
       const size = profile.householdSize;
       const current = mealPriceVnd(meal, size);
-      const options = swapOptionsFor(meal, req.kind, profile.restrictions).map((d) => {
+      const options = swapOptionsFor(meal, req.kind, profile.restrictions, { avoidNote: profile.avoidNote || '' }).map((d) => {
         const alt = { ...meal, dishes: { ...meal.dishes, [req.kind]: d.id } };
         return {
           dish_id: d.id, name: d.name, sauce_name: d.sauce && SAUCES[d.sauce] ? SAUCES[d.sauce].name : null, prep_time_minutes: d.prepMinutes,

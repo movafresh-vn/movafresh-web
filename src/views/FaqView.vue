@@ -388,7 +388,8 @@ function toggleItem(id) {
 .faq-cat-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  min-height: 44px;
   padding: 8px 16px;
   border-radius: 999px;
   border: 1.5px solid var(--line);
@@ -428,7 +429,7 @@ function toggleItem(id) {
 .group-title {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   font-size: 18px;
   font-weight: 800;
   color: var(--green-d);
@@ -439,11 +440,13 @@ function toggleItem(id) {
   align-items: center;
   justify-content: center;
   color: var(--green-d);
+  flex-shrink: 0;
 }
 .cat-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .accordion-list {

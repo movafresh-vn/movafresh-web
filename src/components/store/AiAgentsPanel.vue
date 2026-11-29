@@ -61,6 +61,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { usePlanFlowStore } from '../../stores/usePlanFlowStore';
 import { generateGuestMealPlan, generateMealPlan, getAiConsents, getPersonalizedRecommendations, updateAiConsents, updateAiProfile } from '../../services/aiApi';
 import { getAccessToken, supabase } from '../../services/supabase';
+import { normalizeRestrictionIds } from '../../shared/domain/profilePreferences';
 
 const props = defineProps({
   hasAppliedMenu: { type: Boolean, default: false }
@@ -86,12 +87,15 @@ const cuisinePreferences = computed(() => {
 
 function surveyAnswers() {
   const answers = store.answers;
+  const avoid = normalizeRestrictionIds(answers.avoid);
+  const avoidFreeText = String(answers.avoidNote || '').trim();
   return {
     household_size: answers.size,
     weekly_home_meals_count: answers.meals,
     cuisine_preferences: cuisinePreferences.value,
-    avoid: answers.avoid,
-    allergies_and_restrictions: answers.avoid.filter((value) => value.startsWith('no_')),
+    avoid,
+    ...(avoidFreeText ? { avoid_free_text: avoidFreeText } : {}),
+    allergies_and_restrictions: avoid,
     household_needs: answers.needs,
     weekly_grocery_budget_vnd: answers.budget || undefined
   };
@@ -220,6 +224,7 @@ async function runAgents() {
         weekly_grocery_budget_vnd: answers.weekly_grocery_budget_vnd,
         cuisines: cuisinePreferences.value,
         avoid: answers.avoid,
+        ...(answers.avoid_free_text ? { avoid_free_text: answers.avoid_free_text } : {}),
         allergen_codes: answers.allergies_and_restrictions
           .map((value) => ({ no_seafood: 'seafood', no_gluten: 'gluten', no_lactose: 'lactose' })[value])
           .filter(Boolean),

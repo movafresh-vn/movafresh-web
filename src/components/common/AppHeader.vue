@@ -211,8 +211,12 @@ const userLineText = computed(() => {
   transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   white-space: nowrap;
+}
+.nav-tab svg {
+  flex-shrink: 0;
+  display: block;
 }
 
 .nav-tab:hover {
