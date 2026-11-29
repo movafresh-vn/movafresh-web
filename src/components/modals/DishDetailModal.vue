@@ -568,9 +568,9 @@ const formattedSteps = computed(() => {
   background: rgba(24, 21, 17, 0.86);
 }
 .hero-dish-title {
-  font-family: var(--font-display);
+  font-family: var(--font);
   font-size: 22px;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   margin: 0;
   line-height: 1.3;
   text-shadow: 0 2px 6px rgba(24, 21, 17, 0.65);

@@ -463,7 +463,7 @@ function submitNewsletter() {
 .pay-txt.momo { color: var(--pay-momo); font-size: 13px; }
 .pay-txt.zalopay { color: var(--pay-zalo); }
 .pay-txt.vnpay { color: var(--blue); }
-.pay-txt.visa { color: var(--pay-visa); font-weight: 900; font-size: 13px; font-style: italic; }
+.pay-txt.visa { color: var(--pay-visa); font-weight: 800; font-size: 13px; font-style: italic; }
 .pay-txt.mc { color: var(--pay-mc); font-size: 10px; text-transform: lowercase; }
 
 .f-sec-note {

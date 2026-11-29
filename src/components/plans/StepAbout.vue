@@ -1073,11 +1073,13 @@ function clearBudgetAndFinish() {
 }
 
 .step-title {
-  font-size: 20px;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-size: clamp(20px, 3vw, 24px);
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.01em;
   color: var(--ink);
   margin: 0 0 6px;
-  line-height: 1.3;
+  line-height: 1.28;
 }
 
 .step-sub {
@@ -1484,9 +1486,9 @@ function clearBudgetAndFinish() {
   border: 1px solid rgba(255, 255, 255, 0.16);
 }
 .art-caption-title {
-  font-family: var(--font-display);
+  font-family: var(--font);
   font-size: 16px;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   margin: 0 0 4px;
   color: var(--text-on-dark);
 }

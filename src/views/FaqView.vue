@@ -323,11 +323,13 @@ function toggleItem(id) {
   margin-bottom: 8px;
 }
 .faq-title {
-  font-size: 28px;
-  font-weight: 900;
+  font-family: var(--font-display);
+  font-size: clamp(24px, 4vw, 32px);
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.015em;
   color: var(--ink);
   margin: 0 0 10px;
-  line-height: 1.3;
+  line-height: 1.24;
 }
 .faq-lead {
   font-size: 15px;
@@ -440,8 +442,11 @@ function toggleItem(id) {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 18px;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-size: clamp(19px, 2.6vw, 22px);
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.01em;
+  line-height: 1.3;
   color: var(--green-d);
   margin: 0 0 12px;
 }
@@ -557,8 +562,9 @@ function toggleItem(id) {
   flex-shrink: 0;
 }
 .support-left h3 {
+  font-family: var(--font);
   font-size: 17px;
-  font-weight: 800;
+  font-weight: var(--fw-bold);
   color: var(--ink);
   margin: 0 0 4px;
 }

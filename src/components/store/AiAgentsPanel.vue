@@ -273,7 +273,11 @@ async function runAgents() {
 }
 .ai-heading h2 {
   margin: 2px 0 6px;
-  font-size: 22px;
+  font-family: var(--font-display);
+  font-size: clamp(20px, 2.8vw, 24px);
+  font-weight: var(--fw-bold);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
 }
 .ai-heading p {
   margin: 0;

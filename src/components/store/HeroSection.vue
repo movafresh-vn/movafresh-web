@@ -253,18 +253,19 @@ const stageStyle = computed(() => {
 }
 
 .hero h1 {
+  font-family: var(--font-display);
   font-size: clamp(30px, 4.1vw, 52px);
-  font-weight: 800;
-  line-height: 1.09;
-  letter-spacing: -0.025em;
+  font-weight: var(--fw-bold);
+  line-height: 1.14;
+  letter-spacing: -0.02em;
   color: var(--ink);
 }
 
 .h1-accent {
   display: inline-block;
-  font-family: var(--font-display);
+  font-family: inherit;
   font-style: italic;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   color: var(--red-orange-d);
 }
 

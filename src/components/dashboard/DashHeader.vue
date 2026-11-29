@@ -54,7 +54,7 @@ const statusText = computed(() => (sub.value?.status === 'active' ? `${sub.value
   background: linear-gradient(135deg, var(--green-d), var(--green-d));
   color: var(--white); display: grid; place-items: center; font-weight: 800; font-size: 22px;
 }
-h1 { font-size: 21px; font-weight: 800; overflow-wrap: anywhere; }
+h1 { font-family: var(--font-display); font-size: clamp(20px, 2.6vw, 24px); font-weight: var(--fw-bold); line-height: 1.25; letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .u-info p { font-size: 15px; }
 .u-stats { display: flex; gap: 10px; flex-wrap: wrap; }
 .stat {

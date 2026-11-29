@@ -324,11 +324,13 @@ onMounted(() => {
   margin-bottom: 8px;
 }
 .menus-title {
-  font-size: 30px;
-  font-weight: 900;
+  font-family: var(--font-display);
+  font-size: clamp(24px, 4vw, 34px);
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.015em;
   color: var(--ink);
   margin: 0 0 10px;
-  line-height: 1.25;
+  line-height: 1.22;
 }
 .menus-lead {
   font-size: 15px;
@@ -469,8 +471,11 @@ onMounted(() => {
   width: fit-content;
 }
 .w-cur-title {
-  font-size: 17px;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-size: clamp(19px, 2.5vw, 22px);
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.01em;
+  line-height: 1.28;
   color: var(--ink);
   margin: 0;
 }
@@ -647,8 +652,9 @@ onMounted(() => {
   gap: 6px;
 }
 .dish-name-heading {
+  font-family: var(--font);
   font-size: 16px;
-  font-weight: 800;
+  font-weight: var(--fw-bold);
   color: var(--ink);
   margin: 0;
   line-height: 1.35;
@@ -753,8 +759,11 @@ onMounted(() => {
   margin-bottom: 8px;
 }
 .viet-tray-banner h2 {
-  font-size: 22px;
-  font-weight: 900;
+  font-family: var(--font-display);
+  font-size: clamp(21px, 3vw, 26px);
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.01em;
+  line-height: 1.25;
   color: var(--ink);
   margin: 0 0 8px;
 }

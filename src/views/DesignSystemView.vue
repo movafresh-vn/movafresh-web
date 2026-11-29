@@ -16,7 +16,7 @@
     </section>
 
     <section class="ds-sec" aria-labelledby="ds-type">
-      <h2 id="ds-type" class="ds-h2">Chữ (Epilogue)</h2>
+      <h2 id="ds-type" class="ds-h2">Chữ (Epilogue &amp; Playfair Display)</h2>
       <p class="ds-display">Display 44px / 100%</p>
       <p class="ds-t20">Tiêu đề 20px, 600</p>
       <p class="ds-t16">Thân bài 16px, 400. Thịt tươi Đắk Lắk sơ chế sẵn, giao tận bếp.</p>
@@ -123,8 +123,8 @@ const colors = [
 
 <style scoped>
 .ds { padding-top: 32px; padding-bottom: 64px; }
-.ds-h1 { font-size: var(--fs-display); line-height: var(--lh-display); margin-bottom: 12px; }
-.ds-h2 { font-size: var(--fs-20); font-weight: var(--fw-semibold); margin-bottom: 14px; }
+.ds-h1 { font-family: var(--font-display); font-size: var(--fs-display); font-weight: var(--fw-bold); line-height: var(--lh-display); margin-bottom: 12px; }
+.ds-h2 { font-family: var(--font-display); font-size: var(--fs-20); font-weight: var(--fw-bold); margin-bottom: 14px; }
 .ds-lead { margin-bottom: 24px; }
 .ds-sec { margin-bottom: 36px; }
 .ds-note { margin-top: 12px; font-size: 14px; color: var(--muted); max-width: 70ch; }

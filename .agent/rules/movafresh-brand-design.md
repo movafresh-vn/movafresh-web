@@ -20,9 +20,10 @@ Mọi màu sắc, typography, spacing, bo góc và bóng đổ **BẮT BUỘC** 
 
 ## 2. TYPOGRAPHY, SPACING & HÌNH KHỐI
 
-- **Cặp font chữ (subset `vietnamese`):**
-  - Body / UI / Số liệu: `--font` (`"Epilogue", system-ui, ...`). Luôn bật `font-variant-numeric: tabular-nums` cho giá tiền, số suất còn lại, đếm ngược chốt sổ.
-  - Tiêu đề Editorial / Cảm xúc: `--font-display` (`"Playfair Display", "Epilogue", Georgia, serif`).
+- **Cặp font chữ (subset `vietnamese`, nạp đầy đủ trên cả Web & Zalo Mini App):**
+  - `--font-display` (`'Playfair Display', Georgia, serif` — trọng số `600, 700, 800`, italic `600, 700`): **Chỉ dùng cho Tiêu đề chính Hero / Tiêu đề trang (`h1`) và Tiêu đề section lớn (`h2`)** để tạo chất editorial ấm áp, sang trọng đồng nhất trên tất cả các trang (`/`, `/menus`, `/plans`, `/account`, `/faq`, các trang pháp lý).
+  - `--font` (`'Epilogue', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif` — trọng số `400, 500, 600, 700, 800`, italic `400, 600`): **Dùng cho 100% các thành phần còn lại** — tiêu đề thẻ (`h3`, `h4`), mô tả, nút bấm, pill/badge, tab, menu điều hướng, input, giá tiền, modal, sheet, drawer và bottom nav.
+  - **Thang trọng số chuẩn:** `400` body, `500` sublabel, `600` badge/tab/label, `700` button/card-title/heading (tối đa `800` cho điểm nhấn số/badge đặc biệt; cấm dùng `900` hoặc hardcode tên font ngoài `tokens.css`). Luôn bật `font-variant-numeric: tabular-nums` cho giá tiền, số suất còn lại, đếm ngược chốt sổ.
 - **Hệ khoảng cách (4/8pt scale):** `--sp-1` (`4px`), `--sp-2` (`8px`), `--sp-3` (`12px`), `--sp-4` (`16px`), `--sp-5` (`24px`), `--sp-6` (`32px`), `--sp-7` (`48px`), `--sp-8` (`64px`).
 - **Bo góc & Bóng đổ:** `--r-sm` (`8px`), `--r-ctl` (`12px` — input, nút, pill), `--r-card` (`16px` — thẻ nội dung), `--r-lg` (`20px` — khung ảnh hero/modal), `--r-pill` (`999px` — badge/chip); bóng ấm `--shadow-1`, `--shadow-md`, `--shadow-2`, `--shadow-hero`.
 

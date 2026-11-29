@@ -175,11 +175,13 @@ import { Mail, MapPin, MessageCircle, Phone, Scale } from 'lucide-vue-next';
 }
 
 .legal-h1 {
-  font-size: 26px;
-  font-weight: 900;
+  font-family: var(--font-display);
+  font-size: clamp(24px, 3.6vw, 30px);
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.015em;
   color: var(--ink);
   margin: 0 0 10px;
-  line-height: 1.3;
+  line-height: 1.24;
 }
 .legal-sub {
   font-size: 15px;
@@ -216,8 +218,11 @@ import { Mail, MapPin, MessageCircle, Phone, Scale } from 'lucide-vue-next';
   gap: 16px;
 }
 .legal-content h2 {
-  font-size: 18px;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-size: clamp(18px, 2.4vw, 21px);
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.01em;
+  line-height: 1.3;
   color: var(--green-d);
   margin: 16px 0 6px;
   border-left: 3.5px solid var(--green);
