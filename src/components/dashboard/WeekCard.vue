@@ -126,7 +126,7 @@
         </div>
         <p v-if="extraError" class="pl-error" role="alert">{{ extraError }}</p>
         <p v-if="extraOk" role="status">{{ extraOk }}</p>
-        <button class="pl-btn primary sm" type="submit" :disabled="extraBusy">
+        <button class="pl-btn primary sm extra-submit-btn" type="submit" :disabled="extraBusy">
           {{ extraBusy ? 'Đang cập nhật...' : 'Xác nhận tăng suất' }}
         </button>
       </form>
@@ -321,13 +321,47 @@ const skipHint = computed(() => (props.week.editable && props.week.skip?.code ==
 .foot-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
   align-items: center;
+}
+.extra-form {
+  margin-top: 4px;
+  padding: 14px 16px;
+  border-radius: var(--r-card, 16px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 12px;
+}
+.extra-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.extra-row label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  min-width: 0;
+}
+.extra-submit-btn {
+  margin-top: 14px;
+  min-height: var(--touch-min-h, 44px);
 }
 @media (max-width: 640px) {
   .foot-actions {
     flex-direction: column;
     align-items: stretch;
+    gap: var(--mob-gap-actions, 12px);
+  }
+  .extra-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .extra-submit-btn {
+    width: 100%;
   }
 }
 @media (min-width: 641px) { .foot { justify-items: start; } }

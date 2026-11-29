@@ -73,14 +73,18 @@
         </section>
 
         <aside class="side" style="grid-area: side">
-          <PriceBlock
-            :quote="plan.quote"
-            :household-size="plan.household_size"
-            :active-week="selectedWeekTab"
-            interactive-weeks
-            @select-week="(w) => (selectedWeekTab = w)"
-          />
-          <ValueQuestions :questions="plan.value_questions" @answer="(id, v) => store.answerUpsell(id, v)" />
+          <div class="side-price">
+            <PriceBlock
+              :quote="plan.quote"
+              :household-size="plan.household_size"
+              :active-week="selectedWeekTab"
+              interactive-weeks
+              @select-week="(w) => (selectedWeekTab = w)"
+            />
+          </div>
+          <div class="side-upsell">
+            <ValueQuestions :questions="plan.value_questions" @answer="(id, v) => store.answerUpsell(id, v)" />
+          </div>
         </aside>
 
         <section class="meals" style="grid-area: meals" :aria-label="`Các bữa trong tuần ${selectedWeekTab}`">
@@ -387,6 +391,7 @@ const staples = computed(() => {
 }
 .p-t { font-size: 15.5px; font-weight: 800; color: var(--ink); text-align: center; }
 .side { display: grid; gap: 14px; position: sticky; top: 84px; min-width: 0; }
+.side-price, .side-upsell { min-width: 0; }
 .meals { display: grid; gap: 12px; min-width: 0; }
 .staples { font-size: 15px; background: var(--green-soft); color: var(--green-d); border-radius: 12px; padding: 10px 14px; }
 .cta {
@@ -400,8 +405,10 @@ const staples = computed(() => {
 .pl-unit { font-size: 15px; font-weight: 500; color: var(--muted); }
 
 @media (max-width: 900px) {
-  .m-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'people' 'side' 'meals'; }
-  .side { position: static; }
+  .m-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'people' 'price' 'meals' 'upsell'; }
+  .side { display: contents; position: static; }
+  .side-price { grid-area: price; min-width: 0; }
+  .side-upsell { grid-area: upsell; min-width: 0; }
 }
 @media (max-width: 768px) {
   .week-tabs-bar {

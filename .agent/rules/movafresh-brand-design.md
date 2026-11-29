@@ -48,7 +48,32 @@ Mọi màu sắc, typography, spacing, bo góc và bóng đổ **BẮT BUỘC** 
 
 ---
 
-## 4. GIỌNG VĂN THƯƠNG HIỆU (MOVA FRESH BRAND VOICE)
+## 4. RESPONSIVE DESIGN SPECIFICATION (`<= 768px` & `<= 430px`)
+
+Chuẩn bắt buộc trên Mobile Web và Zalo Mini App (đã đồng bộ biến tại [`tokens.css`](file:///src/assets/styles/tokens.css)):
+
+1. **Thang khoảng cách (Spacing Scale):**
+   - **Khoảng đệm container:** `16px–20px` (`--mob-pad-x`: `16px` ở `<= 430px`, `20px` ở `<= 768px`).
+   - **Khoảng cách giữa các section:** `24px–32px` (`--mob-gap-section`).
+   - **Khoảng cách giữa các card:** `12px–16px` (`--mob-gap-card`).
+   - **Khoảng cách giữa nhóm lựa chọn và khối thông tin/cam kết:** tối thiểu `16px–20px` (`--mob-gap-commitment: 20px`).
+   - **Khoảng cách giữa ô input và nút submit bên dưới:** tối thiểu `12px–16px` (`--mob-gap-submit: 14px`).
+   - **Khoảng cách giữa các nút cạnh nhau:** tối thiểu `10px–12px` (`--mob-gap-actions: 12px`; tuyệt đối không để 2 button hoặc 2 card chạm sát nhau).
+2. **Typography Mobile:**
+   - **Tiêu đề trang:** `22px–26px` (`--mob-fs-page: clamp(22px, 6vw, 26px)`).
+   - **Tiêu đề section:** `18px–20px` (`--mob-fs-section: clamp(18px, 4.8vw, 20px)`).
+   - **Tiêu đề thẻ:** `15px–16px` (`--mob-fs-card: 15.5px`).
+   - **Nội dung:** `14px–15px`, `line-height: 1.5` (`--mob-fs-body: 14.5px`).
+   - **Input form:** `>= 16px` (`--mob-fs-input: 16px`) để chống iOS Safari auto-zoom khi chạm nhập liệu.
+3. **Button & Touch Target:**
+   - Chiều cao tối thiểu `44px` (`--touch-min-h: 44px`), padding ngang tối thiểu `14px–16px` (`--btn-pad-x: 16px`), đồng bộ bo góc `var(--r-md)` (`12px`) / `var(--r-pill)` (`999px`).
+4. **Nguyên tắc Gom Bố Cục Thông Minh (Smart Density):**
+   - Trên cả Mobile và Desktop, nếu 2 thông tin hoặc control ngắn đủ chỗ đứng cạnh nhau thoải mái trên 1 hàng (ví dụ: cặp nhãn + giá trị, cặp nút hành động ngắn `Xác nhận` / `Gửi lại`, nhãn đối tượng đặt đè góc ảnh thay vì chiếm 1 dòng riêng) thì **chủ động gộp 1 dòng** để tránh kéo dài trang và giảm thừa dòng.
+   - Ngược lại, không bao giờ ép 2 khối dài vào 1 hàng khiến chữ bị bóp gãy lởm chởm hoặc tràn viền (`overflowX: false` ở `375px` và `414px`).
+
+---
+
+## 5. GIỌNG VĂN THƯƠNG HIỆU (MOVA FRESH BRAND VOICE)
 
 - **Tính cách:** Ấm áp như gian bếp gia đình Việt, tinh tế chuẩn chỉnh, gợi vị giác tươi ngon, an tâm minh bạch nguồn gốc: **nông trại Đắk Lắk – sơ chế sạch tại nhà máy – xe lạnh 0–4°C – nấu gọn 15 phút – lọc cứng 100% dị ứng**.
 - **Tôn trọng tuyệt đối 9 điều cấm của `AGENTS.md` & NĐ 52/2024:**

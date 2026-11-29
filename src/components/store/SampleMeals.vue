@@ -47,23 +47,25 @@
               :src="s.image"
               :alt="s.imageAlt"
               class="sample-img"
-              loading="lazy"
+              loading="eager"
               decoding="async"
             />
+            <div class="img-top-badge-overlay">
+              <span class="audience-badge">{{ s.title }}</span>
+            </div>
             <div class="img-badge-overlay">
               <span class="theme-badge">{{ s.theme }}</span>
             </div>
           </div>
           <div class="sample-content">
-            <p class="tag">{{ s.title }}</p>
-            <MealCard :meal="s.meal" :show-price="false" />
+            <MealCard :meal="s.meal" :show-price="false" :show-detail="false" :show-theme-pill="false" />
           </div>
         </article>
       </div>
 
       <div class="more">
         <BaseButton tag="router-link" to="/menus" variant="secondary">Xem toàn bộ thực đơn tuần</BaseButton>
-        <BaseButton tag="router-link" to="/plans" variant="orange">Xem thực đơn riêng do Đầu bếp thiết kế</BaseButton>
+        <BaseButton tag="router-link" to="/plans" variant="accent">Xem thực đơn riêng do Đầu bếp thiết kế</BaseButton>
       </div>
 
       <!-- Chef Showcase Modal -->
@@ -360,6 +362,25 @@ const tilts = [
   transform: scale(1.04);
 }
 
+.img-top-badge-overlay {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 2;
+}
+
+.audience-badge {
+  display: inline-flex;
+  align-items: center;
+  background: var(--green-d);
+  color: var(--text-on-primary);
+  font-size: 12px;
+  font-weight: 800;
+  padding: 5px 11px;
+  border-radius: var(--r-pill);
+  box-shadow: var(--shadow-sm);
+}
+
 .img-badge-overlay {
   position: absolute;
   bottom: 10px;
@@ -378,17 +399,10 @@ const tilts = [
 }
 
 .sample-content {
-  padding: 18px;
+  padding: 16px 18px 18px;
   display: flex;
   flex-direction: column;
   flex: 1;
-}
-
-.sample-content .tag {
-  font-size: 17px;
-  font-weight: 800;
-  margin-bottom: 12px;
-  color: var(--ink);
 }
 
 .sample-content :deep(.meal) {

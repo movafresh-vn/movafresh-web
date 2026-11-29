@@ -90,16 +90,16 @@
               role="radio"
               class="avail-slot-btn"
               :class="{
-                on: c.startDate === activeQuickDay.delivery_date && c.slotId === s.slot_id && isSlotSelectable(activeQuickDay, s, earliestCycleDate),
+                on: c.startDate === activeQuickDay.delivery_date && c.slotId === s.slot_id && isSlotSelectable(activeQuickDay, s, earliestCycleDate, occupiedIntervals),
                 'is-green-hour': s.slot_id === 'early_morning_06_08',
-                'is-disabled': !isSlotSelectable(activeQuickDay, s, earliestCycleDate)
+                'is-disabled': !isSlotSelectable(activeQuickDay, s, earliestCycleDate, occupiedIntervals)
               }"
-              :disabled="!isSlotSelectable(activeQuickDay, s, earliestCycleDate) || loadingDates"
-              :aria-checked="c.startDate === activeQuickDay.delivery_date && c.slotId === s.slot_id && isSlotSelectable(activeQuickDay, s, earliestCycleDate)"
+              :disabled="!isSlotSelectable(activeQuickDay, s, earliestCycleDate, occupiedIntervals) || loadingDates"
+              :aria-checked="c.startDate === activeQuickDay.delivery_date && c.slotId === s.slot_id && isSlotSelectable(activeQuickDay, s, earliestCycleDate, occupiedIntervals)"
               @click="pickAvailableDate(activeQuickDay, s)"
             >
               <span class="slot-left slot-title-line">
-                <span v-if="c.startDate === activeQuickDay.delivery_date && c.slotId === s.slot_id && isSlotSelectable(activeQuickDay, s, earliestCycleDate)" class="slot-active-check" aria-hidden="true">
+                <span v-if="c.startDate === activeQuickDay.delivery_date && c.slotId === s.slot_id && isSlotSelectable(activeQuickDay, s, earliestCycleDate, occupiedIntervals)" class="slot-active-check" aria-hidden="true">
                   <Check :size="13" :stroke-width="2.6" />
                 </span>
                 <span class="slot-time-label">{{ s.label }}</span>
@@ -108,9 +108,9 @@
                 <span v-if="s.slot_id === 'early_morning_06_08'" class="slot-green-tag">Khung giờ xanh</span>
                 <span
                   class="slot-right-pill num"
-                  :class="isSlotSelectable(activeQuickDay, s, earliestCycleDate) ? 'is-open' : 'is-off'"
+                  :class="isSlotSelectable(activeQuickDay, s, earliestCycleDate, occupiedIntervals) ? 'is-open' : 'is-off'"
                 >
-                  <template v-if="isSlotSelectable(activeQuickDay, s, earliestCycleDate)">Còn {{ s.remaining }} suất</template>
+                  <template v-if="isSlotSelectable(activeQuickDay, s, earliestCycleDate, occupiedIntervals)">Còn {{ s.remaining }} suất</template>
                   <template v-else>{{ reasonLabel(s.reason) }}</template>
                 </span>
               </span>
@@ -230,12 +230,52 @@
               v-if="!c.phoneVerified"
               class="pl-btn outline sm-btn"
               type="button"
-              @click="openOtpModal"
+              :disabled="otpBusy"
+              @click="requestInlineOtp"
             >
-              Xác thực SĐT (OTP)
+              {{ otpBusy && !showOtpInline ? 'Đang gửi mã…' : (showOtpInline ? 'Đang chờ nhập OTP' : 'Xác thực SĐT (OTP)') }}
             </button>
-            <span v-else class="verified-pill"><Check :size="14" aria-hidden="true" /> Đã xác thực</span>
+            <span v-else class="verified-pill" data-testid="phone-verified-badge"><Check :size="14" aria-hidden="true" /> Đã xác thực SĐT</span>
           </div>
+          <form
+            v-if="showOtpInline && !c.phoneVerified"
+            class="inline-otp-box"
+            data-testid="inline-otp-box"
+            @submit.prevent="verifyOtp"
+          >
+            <label class="inline-otp-label" for="coOtpInput">Mã xác thực OTP</label>
+            <p id="coOtpHint" class="inline-otp-msg">
+              MOVA đã gửi mã OTP 6 số đến <b class="num">{{ phoneValue || c.phone }}</b>.
+            </p>
+            <input
+              id="coOtpInput"
+              ref="otpInputRef"
+              v-model="otpInput"
+              class="pl-input num inline-otp-input"
+              type="text"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              pattern="\d{4,10}"
+              maxlength="10"
+              aria-describedby="coOtpHint"
+              placeholder="Nhập mã OTP 6 số"
+              required
+            />
+            <p v-if="otpError" class="pl-error inline-otp-err" role="alert">{{ otpError }}</p>
+            <div class="inline-otp-actions">
+              <button class="pl-btn primary inline-otp-submit" type="submit" :disabled="otpBusy">
+                {{ otpBusy ? 'Đang xác nhận…' : 'Xác nhận OTP' }}
+              </button>
+              <button
+                class="pl-btn outline inline-otp-resend"
+                type="button"
+                :disabled="otpBusy || otpResendLeft > 0"
+                @click="resendInlineOtp"
+              >
+                {{ otpResendLeft > 0 ? `Gửi lại (${otpResendLeft}s)` : 'Gửi lại mã' }}
+              </button>
+            </div>
+          </form>
           <div v-if="inMiniApp && !c.phoneVerified" class="pl-panel zalo-phone-consent" data-testid="zalo-phone-consent-box">
             <p class="pl-note">Dùng số điện thoại để định danh đơn hàng và bảo toàn số dư Fresh Credit của bạn.</p>
             <button
@@ -562,35 +602,12 @@
     </section>
 
     <LinkCardSheet v-if="linkOpen" :linked="Boolean(preview) && !store.cardLinkNeeded && c.method === 'card'" @close="linkOpen = false" @linked="onCardLinked" @unlinked="onCardUnlinked" />
-
-    <!-- Modal xác thực OTP -->
-    <div v-if="showOtpModal" class="otp-modal-backdrop" @click.self="showOtpModal = false">
-      <div class="otp-modal">
-        <button class="mclose" type="button" aria-label="Đóng" @click="showOtpModal = false"><X :size="18" aria-hidden="true" /></button>
-        <h3 class="otp-title">Xác thực số điện thoại</h3>
-        <p class="pl-note">MOVA vừa gửi mã OTP đến số <b>{{ phoneValue || c.phone }}</b>. Nhập mã để xác nhận số này là của bạn.</p>
-        <div class="otp-form">
-          <input
-            v-model="otpInput"
-            class="pl-input num otp-input"
-            type="text"
-            inputmode="numeric"
-            autocomplete="one-time-code"
-            maxlength="10"
-            placeholder="Mã OTP"
-            @keyup.enter="verifyOtp"
-          />
-          <button class="pl-btn primary" type="button" :disabled="otpBusy" @click="verifyOtp">{{ otpBusy ? 'Đang xác nhận…' : 'Xác nhận OTP' }}</button>
-        </div>
-        <p v-if="otpError" class="pl-error" style="margin-top: 6px;">{{ otpError }}</p>
-      </div>
-    </div>
   </div>
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
-import { Calendar, CalendarCheck, Check, ChevronDown, ChevronUp, Minus, Plus, Scale, ShieldCheck, X } from 'lucide-vue-next';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { Calendar, CalendarCheck, Check, ChevronDown, ChevronUp, Minus, Plus, Scale, ShieldCheck } from 'lucide-vue-next';
 import ExpressPanel from './ExpressPanel.vue';
 import DialSelect from '../modals/DialSelect.vue';
 import LinkCardSheet from '../dashboard/LinkCardSheet.vue';
@@ -603,6 +620,8 @@ import { BUSINESS } from '../../shared/config/business';
 import { INSTRUCTION_MODES, payTodayInfo } from '../../shared/api/adapters/checkout';
 import { checkoutErrorMessage } from '../../shared/domain/checkoutError';
 import {
+  hasCycleOverlap,
+  isDateCycleBlocked,
   isDateKnownClosed,
   isSlotSelectable,
   pickEarliestFeasibleDate,
@@ -626,10 +645,14 @@ const message = ref('');
 const maxSkip = BUSINESS.subscription.maxSkipWeeksPerCycle;
 const chargeHours = BUSINESS.timings.chargeBeforeDeliveryHours;
 
-const showOtpModal = ref(false);
+const showOtpInline = ref(false);
 const otpInput = ref('');
+const otpInputRef = ref(null);
 const otpError = ref('');
 const otpBusy = ref(false);
+const otpResendLeft = ref(0);
+let otpCountdownTimer = null;
+let otpAbortController = null;
 const zaloAuthBusy = ref(false);
 const zaloPhoneBusy = ref(false);
 const packOrder = ref(null);
@@ -754,13 +777,15 @@ const problems = computed(() => {
 });
 
 const earliestCycleDate = computed(() => options.value?.earliest_delivery_date || availEarliestCycleDate.value || store.errorDetails?.earliest_delivery_date || null);
-const isCycleBlockedDate = (d) => Boolean(earliestCycleDate.value && d && d < earliestCycleDate.value);
+const occupiedIntervals = computed(() =>
+  availOccupiedIntervals.value.length ? availOccupiedIntervals.value : (options.value?.occupied_intervals || [])
+);
 const selectedFirstDate = computed(() => options.value?.options?.[c.optionIndex]?.first_delivery_date || c.startDate || '');
 const cycleConflictDate = computed(() =>
   options.value?.cycle_blocked ||
   store.errorDetails?.earliest_delivery_date ||
-  (earliestCycleDate.value && selectedFirstDate.value && selectedFirstDate.value < earliestCycleDate.value)
-    ? earliestCycleDate.value
+  isDateCycleBlocked(selectedFirstDate.value, earliestCycleDate.value, occupiedIntervals.value)
+    ? (options.value?.suggested_start_date || store.errorDetails?.earliest_delivery_date || earliestCycleDate.value)
     : null
 );
 const formatDdMm = (iso) => (iso ? iso.split('-').slice(1).reverse().join('/') : '');
@@ -772,20 +797,64 @@ async function jumpToEarliestDate() {
   await changeStartDate();
 }
 
+function stopOtpTimer() {
+  if (otpCountdownTimer) {
+    clearInterval(otpCountdownTimer);
+    otpCountdownTimer = null;
+  }
+  otpResendLeft.value = 0;
+}
+
+function startOtpCountdown(seconds = 45) {
+  stopOtpTimer();
+  otpResendLeft.value = seconds;
+  otpCountdownTimer = setInterval(() => {
+    if (otpResendLeft.value <= 1) {
+      stopOtpTimer();
+    } else {
+      otpResendLeft.value -= 1;
+    }
+  }, 1000);
+}
+
+function stopSmsOtpListener() {
+  if (otpAbortController) {
+    otpAbortController.abort();
+    otpAbortController = null;
+  }
+}
+
+async function startSmsOtpListener() {
+  if (typeof window === 'undefined' || !('OTPCredential' in window)) return;
+  stopSmsOtpListener();
+  const ac = new AbortController();
+  otpAbortController = ac;
+  try {
+    const otp = await navigator.credentials.get({
+      otp: { transport: ['sms'] },
+      signal: ac.signal
+    });
+    if (!otp?.code) return;
+    otpInput.value = otp.code;
+    await verifyOtp();
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;
+  }
+}
+
 function onPhoneChange() {
   c.phoneVerified = false;
   phoneNotVerified.value = false;
   phoneErr.value = '';
+  showOtpInline.value = false;
+  otpInput.value = '';
+  otpError.value = '';
+  stopOtpTimer();
+  stopSmsOtpListener();
   save();
 }
 
-async function openOtpModal() {
-  phoneErr.value = '';
-  const cleanPhone = phoneValue.value;
-  if (!cleanPhone) {
-    phoneErr.value = 'Vui lòng nhập số điện thoại hợp lệ (chọn đúng mã vùng, hoặc gõ đủ dạng +81 90 5678 9012) trước khi xác thực OTP';
-    return;
-  }
+async function dispatchOtpRequest(cleanPhone) {
   otpInput.value = '';
   otpError.value = '';
   otpBusy.value = true;
@@ -794,14 +863,41 @@ async function openOtpModal() {
     : await account.requestOtp(cleanPhone);
   otpBusy.value = false;
   if (err) {
-    phoneErr.value = err;
+    if (showOtpInline.value) otpError.value = err;
+    else phoneErr.value = err;
+    return false;
+  }
+  showOtpInline.value = true;
+  startOtpCountdown(45);
+  await nextTick();
+  otpInputRef.value?.focus?.();
+  void startSmsOtpListener();
+  return true;
+}
+
+async function requestInlineOtp() {
+  phoneErr.value = '';
+  const cleanPhone = phoneValue.value;
+  if (!cleanPhone) {
+    phoneErr.value = 'Vui lòng nhập số điện thoại hợp lệ (chọn đúng mã vùng, hoặc gõ đủ dạng +81 90 5678 9012) trước khi xác thực OTP';
     return;
   }
-  showOtpModal.value = true;
+  await dispatchOtpRequest(cleanPhone);
+}
+
+async function resendInlineOtp() {
+  if (otpBusy.value || otpResendLeft.value > 0) return;
+  const cleanPhone = phoneValue.value;
+  if (!cleanPhone) {
+    otpError.value = 'Số điện thoại không hợp lệ.';
+    return;
+  }
+  await dispatchOtpRequest(cleanPhone);
 }
 
 async function verifyOtp() {
   if (otpBusy.value) return;
+  stopSmsOtpListener();
   otpBusy.value = true;
   otpError.value = '';
   const targetPhone = phoneValue.value || c.phone;
@@ -815,7 +911,9 @@ async function verifyOtp() {
   }
   c.phoneVerified = true;
   phoneNotVerified.value = false;
-  showOtpModal.value = false;
+  showOtpInline.value = false;
+  otpInput.value = '';
+  stopOtpTimer();
   save();
   await reconcileDatesAfterAuthChange(true);
 }
@@ -1000,12 +1098,12 @@ async function changeStartDate() {
     if (matchedDay && options.value?.options?.length) {
       const optIdx = options.value.options.findIndex((o) => o.preferred_days.includes(matchedDay.day_name));
       if (optIdx >= 0) c.optionIndex = optIdx;
-      const openSlots = (matchedDay.slots || []).filter((s) => isSlotSelectable(matchedDay, s, earliestCycleDate.value));
+      const openSlots = (matchedDay.slots || []).filter((s) => isSlotSelectable(matchedDay, s, earliestCycleDate.value, occupiedIntervals.value));
       const kept = openSlots.find((s) => s.slot_id === prevSlot);
       if (kept) c.slotId = kept.slot_id;
       else if (openSlots.length) c.slotId = openSlots[0].slot_id;
     } else if (availDates.value.length && options.value?.options?.length) {
-      const nextBest = pickEarliestFeasibleDate(availDates.value, earliestCycleDate.value);
+      const nextBest = pickEarliestFeasibleDate(availDates.value, earliestCycleDate.value, occupiedIntervals.value);
       if (nextBest) {
         const optIdx = options.value.options.findIndex((o) => o.preferred_days.includes(nextBest.day_name));
         if (optIdx >= 0) c.optionIndex = optIdx;
@@ -1175,19 +1273,20 @@ const baseAvailDates = ref([]);
 const availDates = ref([]);
 const availDatesMeta = ref({ min_lead_hours: 36 });
 const availEarliestCycleDate = ref(null);
+const availOccupiedIntervals = ref([]);
 const earliestFeasible = computed(() => {
   const source = baseAvailDates.value.length ? baseAvailDates.value : availDates.value;
-  return pickEarliestFeasibleDate(source, earliestCycleDate.value);
+  return pickEarliestFeasibleDate(source, earliestCycleDate.value, occupiedIntervals.value);
 });
 const minSelectableDate = computed(() => {
   const source = baseAvailDates.value.length ? baseAvailDates.value : availDates.value;
-  return resolveMinDeliveryDate(source, earliestCycleDate.value);
+  return resolveMinDeliveryDate(source, earliestCycleDate.value, occupiedIntervals.value);
 });
 const dateCardStates = computed(() => {
   const map = {};
   const efDate = earliestFeasible.value?.delivery_date || null;
   for (const d of availDates.value) {
-    map[d.delivery_date] = resolveDateCardState(d, earliestCycleDate.value, efDate);
+    map[d.delivery_date] = resolveDateCardState(d, earliestCycleDate.value, efDate, occupiedIntervals.value);
   }
   return map;
 });
@@ -1212,7 +1311,7 @@ const shortDowOf = (iso) => {
 const fmtDateOnly = (iso) => formatDdMmYyyy(iso);
 
 async function pickQuickDate(dayObj) {
-  const openSlots = (dayObj?.slots || []).filter((s) => isSlotSelectable(dayObj, s, earliestCycleDate.value));
+  const openSlots = (dayObj?.slots || []).filter((s) => isSlotSelectable(dayObj, s, earliestCycleDate.value, occupiedIntervals.value));
   const chosen = openSlots.find((s) => s.slot_id === c.slotId) || openSlots[0];
   if (chosen) await pickAvailableDate(dayObj, chosen);
 }
@@ -1229,6 +1328,7 @@ async function reconcileDatesAfterAuthChange(force = false) {
     dateSnapNotice.value = '';
     dateReconcileNotice.value = '';
     availEarliestCycleDate.value = null;
+    availOccupiedIntervals.value = [];
     baseAvailDates.value = [];
     store.error = '';
     store.errorCode = '';
@@ -1239,10 +1339,11 @@ async function reconcileDatesAfterAuthChange(force = false) {
       await loadAvailableDates(null, options.value?.zone_id || null);
 
       const effectiveEarliest = earliestCycleDate.value;
+      const effectiveOccupied = occupiedIntervals.value;
       const earliest = earliestFeasible.value;
       const wasMoved =
-        Boolean(prevStartDate && effectiveEarliest && prevStartDate < effectiveEarliest) ||
-        Boolean(prevStartDate && isDateKnownClosed(baseAvailDates.value, prevStartDate, '', effectiveEarliest));
+        Boolean(prevStartDate && isDateCycleBlocked(prevStartDate, effectiveEarliest, effectiveOccupied)) ||
+        Boolean(prevStartDate && isDateKnownClosed(baseAvailDates.value, prevStartDate, '', effectiveEarliest, effectiveOccupied));
 
       if (wasMoved && earliest) {
         c.startDate = earliest.delivery_date;
@@ -1258,14 +1359,13 @@ async function reconcileDatesAfterAuthChange(force = false) {
             if (idx >= 0) c.optionIndex = idx;
           }
         }
-        const openOnEarliest = (earliest.day?.slots || []).filter((s) => isSlotSelectable(earliest.day, s, effectiveEarliest));
+        const openOnEarliest = (earliest.day?.slots || []).filter((s) => isSlotSelectable(earliest.day, s, effectiveEarliest, effectiveOccupied));
         const keptSlot = openOnEarliest.find((s) => s.slot_id === c.slotId);
         c.slotId = keptSlot ? keptSlot.slot_id : earliest.slot_id;
 
-        const [ey, em, ed] = String(effectiveEarliest || c.startDate || '').split('-');
-        const periodText = ey && em
-          ? (Number(ed || 0) >= 25 ? `đến cuối tháng ${em}/${ey}` : `trong tháng ${em}/${ey}`)
-          : 'đang hoạt động';
+        const blockingIv = effectiveOccupied.find((iv) => hasCycleOverlap([iv], prevStartDate, 4));
+        const [by, bm] = String(blockingIv?.start || '').split('-');
+        const periodText = by && bm ? `trong tháng ${bm}/${by}` : 'đang hoạt động';
         const ddmmyyyy = formatDdMmYyyy(c.startDate);
         dateReconcileNotice.value = `Tài khoản của bạn đã có gói ${periodText} — MOVA đã tự động chuyển lịch sang ngày sớm nhất khả dụng (${ddmmyyyy}).`;
         account.toast(`Đã tự động chuyển lịch giao sang ${ddmmyyyy}`);
@@ -1310,7 +1410,8 @@ async function loadAvailableDates(fromDate = null, fallbackZoneId = null) {
     availDates.value = list;
     if (!fromDate) baseAvailDates.value = list;
     availDatesMeta.value = { min_lead_hours: r.data.min_lead_hours ?? 36 };
-    if (r.data.earliest_delivery_date) availEarliestCycleDate.value = r.data.earliest_delivery_date;
+    availEarliestCycleDate.value = r.data.earliest_delivery_date || null;
+    availOccupiedIntervals.value = Array.isArray(r.data.occupied_intervals) ? r.data.occupied_intervals : [];
   }
 }
 
@@ -1322,7 +1423,7 @@ async function syncInitialEarliestDate(hadDraftStartDate) {
   }
   const shouldAutoPickEarliest =
     !hadDraftStartDate ||
-    isDateKnownClosed(baseAvailDates.value, c.startDate, '', earliestCycleDate.value);
+    isDateKnownClosed(baseAvailDates.value, c.startDate, '', earliestCycleDate.value, occupiedIntervals.value);
 
   if (shouldAutoPickEarliest) {
     const needReload = c.startDate !== earliest.delivery_date || Boolean(options.value?.cycle_blocked);
@@ -1355,8 +1456,8 @@ async function syncInitialEarliestDate(hadDraftStartDate) {
   const existingDay = availDates.value.find((d) => d.delivery_date === c.startDate);
   if (existingDay) {
     const curSlotObj = (existingDay.slots || []).find((s) => s.slot_id === c.slotId);
-    if (!isSlotSelectable(existingDay, curSlotObj, earliestCycleDate.value)) {
-      const firstOpen = (existingDay.slots || []).find((s) => isSlotSelectable(existingDay, s, earliestCycleDate.value));
+    if (!isSlotSelectable(existingDay, curSlotObj, earliestCycleDate.value, occupiedIntervals.value)) {
+      const firstOpen = (existingDay.slots || []).find((s) => isSlotSelectable(existingDay, s, earliestCycleDate.value, occupiedIntervals.value));
       if (firstOpen) c.slotId = firstOpen.slot_id;
     }
     if (options.value?.options?.length) {
@@ -1368,7 +1469,7 @@ async function syncInitialEarliestDate(hadDraftStartDate) {
 }
 
 async function pickAvailableDate(dayObj, slotObj) {
-  if (!isSlotSelectable(dayObj, slotObj, earliestCycleDate.value) || loadingDates.value) return;
+  if (!isSlotSelectable(dayObj, slotObj, earliestCycleDate.value, occupiedIntervals.value) || loadingDates.value) return;
   dateSnapNotice.value = '';
   loadingDates.value = true;
   c.startDate = dayObj.delivery_date;
@@ -1392,6 +1493,11 @@ async function pickAvailableDate(dayObj, slotObj) {
 }
 
 watch(() => c.packId, save);
+
+onUnmounted(() => {
+  stopOtpTimer();
+  stopSmsOtpListener();
+});
 </script>
 
 <style scoped>
@@ -1814,13 +1920,59 @@ fieldset.delivery-instruct-wrap { border: 0; padding: 0; margin: 0; display: gri
 .pay-sum b { font-size: 24px; }
 .need { color: var(--orange-ink); }
 
-/* OTP Modal */
-.otp-modal-backdrop { position: fixed; inset: 0; background: var(--overlay-dark); backdrop-filter: blur(4px); z-index: 999; display: flex; align-items: center; justify-content: center; padding: 16px; }
-.otp-modal { background: var(--white); width: 100%; max-width: 400px; border-radius: 20px; padding: 24px; position: relative; box-shadow: var(--shadow-sheet); display: grid; gap: 12px; }
-.otp-title { font-size: 20px; font-weight: 800; margin: 0; padding-right: 40px; }
-.otp-form { display: flex; gap: 8px; align-items: center; }
-.otp-input { width: 110px; font-size: 20px; text-align: center; letter-spacing: 4px; }
-.mclose { position: absolute; top: 12px; right: 12px; border: 0; background: var(--line-2); color: var(--ink-dark); width: 44px; height: 44px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+/* Inline OTP (thay cho popup modal) */
+.inline-otp-box {
+  margin-top: var(--mob-gap-submit, 14px);
+  padding: 14px 16px;
+  border-radius: var(--r-card, 16px);
+  background: var(--green-tint);
+  border: 1.5px solid var(--green-line);
+  display: grid;
+  gap: 10px;
+}
+.inline-otp-label {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--green-dd);
+}
+.inline-otp-msg {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-dark);
+}
+.inline-otp-input {
+  width: 100%;
+  min-height: 48px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.25em;
+  text-align: center;
+}
+.inline-otp-input::placeholder {
+  letter-spacing: normal;
+  font-size: 15px;
+  font-weight: 500;
+}
+.inline-otp-err {
+  margin: 0;
+  font-size: 14px;
+}
+.inline-otp-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--mob-gap-actions, 12px);
+  flex-wrap: wrap;
+}
+.inline-otp-submit {
+  flex: 1 1 160px;
+  min-height: var(--touch-min-h, 44px);
+}
+.inline-otp-resend {
+  flex: 0 0 auto;
+  min-height: var(--touch-min-h, 44px);
+  padding-inline: var(--btn-pad-x, 16px);
+}
 
 .legal-link {
   color: var(--green-d);

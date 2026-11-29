@@ -326,10 +326,13 @@ export const usePlanFlowStore = defineStore('planFlow', {
           return;
         }
         const c = this.checkout;
-        if (res.data.earliest_delivery_date && (!c.startDate || c.startDate < res.data.earliest_delivery_date)) {
+        if (
+          res.data.cycle_blocked ||
+          (res.data.earliest_delivery_date && (!c.startDate || c.startDate < res.data.earliest_delivery_date))
+        ) {
           const nextStart = res.data.suggested_start_date || res.data.earliest_delivery_date;
-          c.startDate = nextStart;
-          if (res.data.cycle_blocked) {
+          if (nextStart) c.startDate = nextStart;
+          if (res.data.cycle_blocked && nextStart) {
             const reloaded = await api.customer.deliveryOptions({ profile_id: this.profileId, deliveries_per_week: c.frequency, start_date: nextStart });
             if (reloaded.status === 'success') res = reloaded;
           }

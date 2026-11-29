@@ -15,5 +15,5 @@ defineEmits(['update:modelValue']);
 </script>
 
 <style scoped>
-.dial { flex: 0 0 auto; width: auto; max-width: 168px; }
+.dial { flex: 0 0 auto; width: auto; max-width: 182px; padding-inline: 10px 28px; }
 </style>

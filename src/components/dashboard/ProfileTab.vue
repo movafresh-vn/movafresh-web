@@ -504,16 +504,17 @@ async function linkPhoneWithZalo() {
   white-space: nowrap;
 }
 
-.member { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+.member { display: grid; gap: 10px; border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
 .member .pl-btn { justify-self: start; }
+.field-grid { display: grid; gap: 12px; }
 @media (min-width: 641px) {
   .member { grid-template-columns: 1fr 1fr 2fr auto; align-items: center; }
-  .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .field-grid { grid-template-columns: 1fr 1fr; }
   .field-grid.three { grid-template-columns: 1fr 1fr 1fr; }
 }
 .protein-grid { display: grid; gap: 8px; }
-.protein-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 46px; padding: 6px 12px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface-tint); }
-.sm-select { width: auto; min-width: 150px; padding: 6px 10px; min-height: 40px; }
+.protein-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; min-height: 46px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface-tint); }
+.sm-select { width: auto; min-width: 145px; padding: 6px 10px; min-height: 44px; }
 .phone-link-card {
   border-color: var(--red-orange);
   border-left: 4px solid var(--red-orange-d);
@@ -521,7 +522,7 @@ async function linkPhoneWithZalo() {
 }
 .zalo-btn { background: var(--pay-zalo); border-color: var(--pay-zalo); color: var(--text-on-primary); }
 .zalo-btn:hover:not(:disabled) { background: var(--pay-zalo-d); border-color: var(--pay-zalo-d); }
-.link-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-width: 0; }
+.link-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; min-width: 0; }
 .link-row .pl-input { flex: 1; min-width: 140px; }
 @media (max-width: 560px) {
   .link-row .pl-btn { width: 100%; min-height: 44px; justify-content: center; }

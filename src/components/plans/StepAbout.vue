@@ -104,7 +104,7 @@
 
             <!-- Stepper Trẻ em (0-12 tuổi) -->
             <div class="stepper-card">
-              <span class="stepper-label"><Baby :size="16" aria-hidden="true" /> Trẻ em (0–12 tuổi)</span>
+              <span class="stepper-label"><Baby :size="16" aria-hidden="true" /> Trẻ em</span>
               <PeopleStepper
                 :model-value="childrenCount"
                 :min="0"
@@ -118,7 +118,10 @@
 
           <!-- Huy hiệu tổng số suất & lưu ý trẻ nhỏ -->
           <div class="family-summary-badge">
-            <span class="total-head"><UtensilsCrossed :size="16" aria-hidden="true" /> Tổng quy mô: <b>{{ totalHouseholdSize }} thành viên</b> (~{{ totalHouseholdSize }} suất/bữa)</span>
+            <span class="total-head">
+              <UtensilsCrossed :size="16" aria-hidden="true" />
+              <span>Tổng quy mô: <b>{{ totalHouseholdSize }} thành viên</b> (~{{ totalHouseholdSize }} suất/bữa)</span>
+            </span>
             <p v-if="childrenCount > 0" class="child-priority-hint">
               <Heart :size="15" aria-hidden="true" class="inline-ico" /> <span><b>Nhà có trẻ nhỏ:</b> Đầu bếp MOVA sẽ tự động ưu tiên các món mềm ngọt tự nhiên, thanh đạm và lọc tuyệt đối ớt cay để bé ăn ngon miệng.</span>
             </p>
@@ -894,7 +897,7 @@ const currentSceneTitle = computed(() => {
   switch (q.value) {
     case 1: return 'Giao tận bếp TP.HCM & Đông Nam Bộ';
     case 2: return 'Cơm nhà 15 phút — Chỉ 1 chảo';
-    case 3: return 'Nguyên liệu Terroir chuẩn tươi ngon';
+    case 3: return 'Nông sản đặc sản Đắk Lắk tươi sạch';
     case 4: return 'Phân xưởng vô trùng cách ly sạch sẽ';
     case 5: return 'Thực đơn do Đầu bếp thiết kế riêng';
     case 6: return 'Chi phí minh bạch, tiết kiệm tối đa';
@@ -1115,6 +1118,10 @@ function clearBudgetAndFinish() {
   font-weight: 700;
   color: var(--ink);
 }
+.stepper-label :deep(svg),
+.total-head :deep(svg) {
+  flex-shrink: 0;
+}
 
 .family-summary-badge {
   background: var(--green-soft);
@@ -1125,10 +1132,11 @@ function clearBudgetAndFinish() {
   margin-bottom: 12px;
 }
 .total-head {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   font-size: 14px;
+  line-height: 1.4;
   color: var(--green-d);
 }
 .child-priority-hint {
@@ -1312,8 +1320,8 @@ function clearBudgetAndFinish() {
 
 /* Hộp cam kết ngữ cảnh (var(--green-tint)) */
 .context-commitment-box {
-  margin-top: auto;
-  margin-bottom: 12px;
+  margin-top: var(--mob-gap-commitment, 20px);
+  margin-bottom: 20px;
   background: var(--green-tint);
   border: 1px solid var(--green-line);
   border-radius: 14px;
@@ -1347,8 +1355,8 @@ function clearBudgetAndFinish() {
 
 .q-foot {
   display: grid;
-  gap: 8px;
-  margin-top: 8px;
+  gap: var(--mob-gap-actions, 10px);
+  margin-top: auto;
 }
 .step-next-btn {
   min-height: 48px;
@@ -1593,6 +1601,10 @@ function clearBudgetAndFinish() {
     grid-template-columns: 1fr;
     gap: 16px;
   }
+  .about-left {
+    min-height: auto;
+    padding: 18px var(--mob-pad-x, 16px);
+  }
   .about-right {
     order: -1;
   }
@@ -1600,15 +1612,63 @@ function clearBudgetAndFinish() {
     position: static;
   }
   .visual-img-container {
-    min-height: 220px;
-    max-height: 320px;
+    min-height: 240px;
+    max-height: none;
+  }
+  .visual-art {
+    min-height: 240px;
+    gap: 36px;
+    padding: 14px;
   }
   .art-caption-title {
-    font-size: 14.5px;
+    font-size: 15px;
   }
   .thumb-btn {
     width: 44px;
     height: 44px;
+  }
+}
+
+@media (max-width: 560px) {
+  .step-title {
+    font-size: var(--mob-fs-section, 19px);
+  }
+  .step-sub {
+    font-size: var(--mob-fs-body, 14.5px);
+  }
+  .family-steppers-grid {
+    grid-template-columns: 1fr;
+    gap: var(--mob-gap-card, 12px);
+  }
+  .stepper-card {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
+    gap: 10px;
+  }
+  .stepper-label {
+    font-size: 14.5px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .stepper-card :deep(.ps) {
+    width: auto;
+    max-width: 176px;
+    flex-shrink: 0;
+  }
+  .thumb-item-card {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .item-texts {
+    min-width: 0;
+  }
+  .custom-budget-stepper {
+    gap: 8px;
+  }
+  .budget-num-input {
+    font-size: 18px;
   }
 }
 </style>

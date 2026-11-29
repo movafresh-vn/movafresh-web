@@ -64,6 +64,7 @@ export function adaptDeliveryOptions(raw, { perWeek = 1, leadHours = BUSINESS.ti
     earliest_delivery_date: raw.earliest_delivery_date || null,
     suggested_start_date: raw.suggested_start_date || null,
     cycle_blocked: Boolean(raw.cycle_blocked),
+    occupied_intervals: Array.isArray(raw.occupied_intervals) ? raw.occupied_intervals : [],
     options
   };
 }

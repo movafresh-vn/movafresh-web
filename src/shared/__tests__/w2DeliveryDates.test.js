@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { read } from './helpers/asyncScan';
 import {
+  hasCycleOverlap,
+  isDateCycleBlocked,
   isDateKnownClosed,
   isSlotSelectable,
   pickEarliestFeasibleDate,
@@ -278,10 +280,65 @@ describe('W2: chọn ngày giao khả dụng sớm nhất & đồng bộ bảng 
     expect(modalSrc).toMatch(/\.portion-badge\s*\{[^}]*white-space:\s*nowrap/);
 
     const weekCardSrc = read('components/dashboard/WeekCard.vue');
-    expect(weekCardSrc).toMatch(/\.foot-actions\s*\{[^}]*gap:\s*10px/);
+    expect(weekCardSrc).toMatch(/\.foot-actions\s*\{[^}]*gap:\s*12px/);
+    expect(weekCardSrc).toMatch(/\.extra-submit-btn\s*\{[^}]*margin-top:\s*14px/);
 
     const weeksTabSrc = read('components/dashboard/WeeksTab.vue');
     expect(weeksTabSrc).toContain('pl-btn outline skip-action-btn');
     expect(weeksTabSrc).toContain('weeks-tab-skip-btn');
+  });
+
+  it('Interval Overlap đa gói realtime: Case 1 (Lan 07/12 & 03/05), Case 2 (Hủy/Dừng giải phóng), Case 3 (Hoàn tất không chặn)', () => {
+    // Case 1: 2 gói cách xa nhau [2026-12-07..2027-01-03] & [2027-05-03..2027-05-30]
+    const occupied = [
+      { start: '2026-12-07', end: '2027-01-03' },
+      { start: '2027-05-03', end: '2027-05-30' }
+    ];
+    expect(hasCycleOverlap(occupied, '2026-12-14', 4)).toEqual(occupied[0]);
+    expect(hasCycleOverlap(occupied, '2027-01-04', 4)).toBeNull();
+    expect(hasCycleOverlap(occupied, '2027-04-05', 4)).toBeNull();
+    expect(hasCycleOverlap(occupied, '2027-04-12', 4)).toEqual(occupied[1]);
+    expect(hasCycleOverlap(occupied, '2027-05-31', 4)).toBeNull();
+
+    const dates = [
+      makeDay('2026-12-28', 'monday', [openSlot('s1', '06:00–08:00', 5)]),
+      makeDay('2027-01-04', 'monday', [openSlot('s1', '06:00–08:00', 5)]),
+      makeDay('2027-04-05', 'monday', [openSlot('s1', '06:00–08:00', 5)]),
+      makeDay('2027-04-12', 'monday', [closedSlot('s1', '06:00–08:00', 'cycle_overlap')], { cycle_blocked: true })
+    ];
+    expect(pickEarliestFeasibleDate(dates, '2027-01-04', occupied)?.delivery_date).toBe('2027-01-04');
+    expect(isDateKnownClosed(dates, '2027-04-05', 's1', '2027-01-04', occupied)).toBe(false);
+    expect(isDateKnownClosed(dates, '2027-04-12', 's1', '2027-01-04', occupied)).toBe(true);
+    expect(resolveDateCardState(dates[3], '2027-01-04', '2027-01-04', occupied).statusKind).toBe('blocked');
+
+    // Case 2 & 3: sau khi hủy/dừng hoặc hoàn tất -> occupied = [], earliest = null -> cho đặt ngày sớm nhất kế tiếp
+    const freedDates = [
+      makeDay('2026-12-03', 'thursday', [openSlot('s1', '06:00–08:00', 5)]),
+      makeDay('2026-12-07', 'monday', [openSlot('s1', '06:00–08:00', 5)])
+    ];
+    expect(isDateCycleBlocked('2026-12-03', null, [])).toBe(false);
+    expect(pickEarliestFeasibleDate(freedDates, null, [])?.delivery_date).toBe('2026-12-03');
+  });
+
+  it('Inline OTP, StepAbout, StepMenu mobile order, SampleMeals & MovaBox3D đạt chuẩn thiết kế mới', () => {
+    const checkoutSrc = read('components/plans/StepCheckout.vue');
+    expect(checkoutSrc).toContain('inline-otp-box');
+    expect(checkoutSrc).not.toContain('otp-modal-backdrop');
+
+    const aboutSrc = read('components/plans/StepAbout.vue');
+    expect(aboutSrc).not.toContain('Terroir');
+    expect(aboutSrc).toMatch(/\.context-commitment-box\s*\{[^}]*margin-top:\s*var\(--mob-gap-commitment/);
+
+    const menuSrc = read('components/plans/StepMenu.vue');
+    expect(menuSrc).toContain("grid-template-areas: 'people' 'price' 'meals' 'upsell'");
+
+    const sampleSrc = read('components/store/SampleMeals.vue');
+    expect(sampleSrc).toContain(':show-detail="false"');
+    expect(sampleSrc).toContain(':show-theme-pill="false"');
+    expect(sampleSrc).toContain('audience-badge');
+
+    const boxSrc = read('components/store/MovaBox3D.vue');
+    expect(boxSrc).not.toContain('box3d-legend');
+    expect(boxSrc).not.toContain('lite-box');
   });
 });

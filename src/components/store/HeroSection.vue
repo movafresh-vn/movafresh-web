@@ -23,7 +23,7 @@
 
         <div class="cta">
           <div class="cta-row">
-            <BaseButton tag="router-link" to="/plans" variant="orange" class="big cta-primary">
+            <BaseButton tag="router-link" to="/plans" variant="accent" class="big cta-primary">
               Thiết kế thực đơn của tôi
             </BaseButton>
             <BaseButton tag="router-link" to="/menus" variant="secondary" class="big">

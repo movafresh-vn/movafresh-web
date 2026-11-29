@@ -3,7 +3,7 @@
     <header class="meal-h">
       <div>
         <b class="meal-t">Bữa {{ meal.meal_index }} <span class="muted">· {{ meal.day_label }}</span></b>
-        <span class="pl-pill" :class="{ orange: meal.western }">{{ meal.theme }}</span>
+        <span v-if="showThemePill && meal.theme" class="pl-pill" :class="{ orange: meal.western }">{{ meal.theme }}</span>
       </div>
       <span v-if="showPrice" class="meal-price num">{{ fmt(meal.price_vnd) }}</span>
     </header>
@@ -16,8 +16,9 @@
             {{ p.dish.name }}
             <small v-if="p.note" class="muted">{{ p.note }}</small>
           </span>
-          <div class="action-btns">
+          <div v-if="showDetail || (editable && p.swappable)" class="action-btns">
             <button
+              v-if="showDetail"
               type="button"
               class="detail-btn"
               title="Xem định lượng, quy cách & công thức"
@@ -94,7 +95,7 @@
 
     <!-- Modal Chi tiết món dùng chung -->
     <DishDetailModal
-      v-if="detailDish"
+      v-if="showDetail && detailDish"
       :dish="detailDish"
       :household-size="effectiveHouseholdSize"
       :show-select="false"
@@ -130,6 +131,8 @@ const props = defineProps({
   planId: { type: String, default: '' },
   editable: { type: Boolean, default: false },
   showPrice: { type: Boolean, default: true },
+  showDetail: { type: Boolean, default: true },
+  showThemePill: { type: Boolean, default: true },
   householdSize: { type: Number, default: 2 }
 });
 const emit = defineEmits(['swap', 'view']);
