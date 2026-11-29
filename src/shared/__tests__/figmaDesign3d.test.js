@@ -6,13 +6,16 @@ import { figmaImg } from '../utils/assets';
 const ROOT = resolve(process.cwd());
 const readRoot = (p) => readFileSync(resolve(ROOT, p), 'utf8');
 
-describe('Figma DFL24 Design Tokens, Contrast & 3D Assets', () => {
-  it('tokens.css không có biến tự tham chiếu vòng lặp và định nghĩa đủ token tương phản', () => {
+describe('Figma DFL24 Design Tokens, Contrast & Storytelling Home', () => {
+  it('tokens.css không có biến tự tham chiếu vòng lặp, đồng bộ Fraunces + Be Vietnam Pro và đủ token tương phản', () => {
     const css = readRoot('src/assets/styles/tokens.css');
 
     // Chống tuyệt đối lỗi cyclic CSS custom property (--foo: var(--foo))
     const cyclic = [...css.matchAll(/(--[a-zA-Z0-9-]+)\s*:\s*var\(\s*\1\s*\)/g)];
     expect(cyclic).toEqual([]);
+
+    expect(css).toContain("'Be Vietnam Pro'");
+    expect(css).toContain("'Fraunces'");
 
     for (const token of [
       '--green-d:',
@@ -28,11 +31,31 @@ describe('Figma DFL24 Design Tokens, Contrast & 3D Assets', () => {
       '--text-on-yellow:',
       '--font:',
       '--font-display:',
+      '--text-hero:',
+      '--text-h2:',
+      '--text-h3:',
+      '--text-lead:',
+      '--text-body:',
+      '--text-meta:',
+      '--text-micro:',
       '--shadow-sm:',
       '--shadow-md:',
       '--shadow-lg:'
     ]) {
       expect(css).toContain(token);
+    }
+
+    const svgBox = readRoot('public/images/figma/box-coldbox-insulated.svg');
+    expect(svgBox).not.toContain('font-family="sans-serif"');
+  });
+
+  it('index.html, ops.html và scripts/zmp-build.mjs tải đồng bộ Fraunces + Be Vietnam Pro', () => {
+    for (const rel of ['index.html', 'ops.html', 'scripts/zmp-build.mjs']) {
+      const text = readRoot(rel);
+      expect(text).toContain('Fraunces');
+      expect(text).toContain('Be+Vietnam+Pro');
+      expect(text).not.toContain('Playfair+Display');
+      expect(text).not.toContain('Epilogue');
     }
   });
 
@@ -41,12 +64,12 @@ describe('Figma DFL24 Design Tokens, Contrast & 3D Assets', () => {
     expect(figmaImg('/produce-basket-cutout.png', './')).toBe('./images/figma/produce-basket-cutout.png');
   });
 
-  it('Mọi file ảnh Figma được tham chiếu đều tồn tại trong public/images/figma/ và không còn URL bên ngoài dễ lỗi 403', () => {
+  it('Mọi file ảnh được tham chiếu trên / và /plans đều tồn tại trong public/images/figma/', () => {
     const filesToCheck = [
       'src/components/store/HeroSection.vue',
-      'src/components/store/MealKitVideoHook.vue',
-      'src/components/store/SampleMeals.vue',
-      'src/components/store/BoxInsideSection.vue',
+      'src/components/store/HighlandStorySection.vue',
+      'src/components/store/WeeklyShowcaseSection.vue',
+      'src/components/store/MovaBox3D.vue',
       'src/components/plans/StepAbout.vue'
     ];
 
@@ -61,18 +84,78 @@ describe('Figma DFL24 Design Tokens, Contrast & 3D Assets', () => {
     }
   });
 
-  it('MovaBox3D, use3dTilt & Landing 3D hỗ trợ hạ tải an toàn trên ZMP và prefers-reduced-motion', () => {
+  it('MovaBox3D, use3dTilt, useScrollReveal & HeroSection hỗ trợ an toàn ZMP và prefers-reduced-motion', () => {
     const box = readRoot('src/components/store/MovaBox3D.vue');
     expect(box).toContain('isZaloMiniApp');
     expect(box).toContain('prefers-reduced-motion');
     expect(box).toContain('(animation-timeline: view()) and (animation-range: entry)');
+    expect(box).not.toContain('Ngăn mát');
+    expect(box).not.toContain('Ngăn đông');
 
     const tilt = readRoot('src/composables/use3dTilt.js');
     expect(tilt).toContain('isZaloMiniApp');
     expect(tilt).toContain('prefers-reduced-motion');
 
+    const reveal = readRoot('src/composables/useScrollReveal.js');
+    expect(reveal).toContain('isZaloMiniApp');
+    expect(reveal).toContain('prefers-reduced-motion');
+
     const hero = readRoot('src/components/store/HeroSection.vue');
-    expect(hero).toContain('use3dTilt');
     expect(hero).toContain('prefers-reduced-motion');
+    expect(hero).toContain('hero-media-frame');
+    expect(hero).not.toContain('produce-basket-cutout');
+    expect(hero).not.toContain('depth-seal');
+  });
+
+  it('Chương 2 (MealPhilosophySection) triển khai đầy đủ tablist 5 phần chuẩn ARIA & dữ liệu thật catalog.js', () => {
+    const src = readRoot('src/components/store/MealPhilosophySection.vue');
+    expect(src).toContain('role="tablist"');
+    expect(src).toContain('role="tab"');
+    expect(src).toContain('role="tabpanel"');
+    expect(src).toContain('aria-selected');
+    expect(src).toContain('ArrowRight');
+    expect(src).toContain('ArrowLeft');
+    expect(src).toContain('Home');
+    expect(src).toContain('End');
+    for (const id of ['protein', 'veg', 'soup', 'carb', 'dessert']) {
+      expect(src).toContain(`id: '${id}'`);
+    }
+    expect(src).toContain("from '../../shared/data/catalog'");
+    expect(src).toContain('.grams');
+    expect(src).not.toContain('.packGrams');
+
+    const showcase = readRoot('src/components/store/WeeklyShowcaseSection.vue');
+    expect(showcase).toContain('recipeFor');
+    expect(showcase).not.toContain('cook_minutes');
+  });
+
+  it('Trang chủ storytelling không chứa từ khóa fintech, AI, HelloFresh, Thổ nhưỡng/Terroir hay hướng dẫn ngăn mát/đông', () => {
+    const homeFiles = [
+      'src/views/HomeView.vue',
+      'src/components/store/HeroSection.vue',
+      'src/components/store/MealPhilosophySection.vue',
+      'src/components/store/HighlandStorySection.vue',
+      'src/components/store/BoxInsideSection.vue',
+      'src/components/store/MovaBox3D.vue',
+      'src/components/store/WeeklyShowcaseSection.vue',
+      'src/components/store/ClosingInviteSection.vue',
+      'src/components/store/FaqSection.vue'
+    ];
+
+    for (const rel of homeFiles) {
+      const code = readRoot(rel);
+      const visibleTemplate = code.match(/<template>[\s\S]*<\/template>/)?.[0] || '';
+      const scriptCopy = code.match(/<script setup>[\s\S]*<\/script>/)?.[0] || '';
+      const combined = `${visibleTemplate}\n${scriptCopy}`;
+
+      expect(combined).not.toMatch(/Fresh Credit|900\.000|trả trước|4 tuần|chốt sổ|NĐ 52\/2024|HelloFresh|Thổ nhưỡng|\bTerroir\b|Ngăn mát|Ngăn đông/i);
+      expect(visibleTemplate).not.toMatch(/\bAI\b/);
+    }
+
+    const showcase = readRoot('src/components/store/WeeklyShowcaseSection.vue');
+    const showcaseTemplate = (showcase.match(/<template>[\s\S]*<\/template>/)?.[0] || '').replace(/<!--[\s\S]*?-->/g, '');
+    expect(showcase).toContain('DishDetailModal');
+    expect(showcase).toContain('dish-tile');
+    expect(showcaseTemplate).not.toContain('Chi tiết');
   });
 });

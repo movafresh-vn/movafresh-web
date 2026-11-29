@@ -1,87 +1,72 @@
 <template>
   <header class="hdr" :class="{ 'zmp-hdr': inMiniApp }" :data-zmp="inMiniApp ? 'true' : undefined">
-    <div class="wrap">
+    <div class="wrap hdr-wrap">
       <!-- Logo + Nhãn TP.HCM -->
       <router-link to="/" class="logo" aria-label="MOVA FRESH, về đầu trang">
-        <BrandLogo variant="onWhite" :width="inMiniApp ? 76 : 96" />
-        <div v-if="!inMiniApp" class="logo-text">
-          <span class="city-tag">TP.HCM</span>
-        </div>
+        <BrandLogo variant="onWhite" :width="inMiniApp ? 68 : 96" />
+        <span v-if="!inMiniApp" class="city-tag">TP.HCM</span>
       </router-link>
 
-      <!-- Cụm Pill Điều Hướng Ở Giữa (Desktop / Figma MAIN UI) -->
-      <nav v-if="!inMiniApp" class="nav-views" role="tablist" aria-label="Màn hình chính">
+      <!-- Điều hướng biên tập tối giản (Desktop Web) -->
+      <nav v-if="!inMiniApp" class="nav-views" aria-label="Điều hướng chính">
         <router-link
           to="/"
-          class="nav-tab"
+          class="nav-link"
           :class="{ active: route.path === '/' }"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-            <polyline points="9 22 9 12 15 12 15 22" />
-          </svg>
-          <span class="lbl">Trang chủ</span>
+          Trang chủ
         </router-link>
         <router-link
           to="/menus"
-          class="nav-tab"
+          class="nav-link"
           :class="{ active: route.path === '/menus' }"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M3 6h18M3 12h18M3 18h12" />
-          </svg>
-          <span class="lbl">Thực đơn tuần</span>
+          Thực đơn tuần
         </router-link>
         <router-link
           to="/plans"
-          class="nav-tab"
+          class="nav-link"
           :class="{ active: route.path === '/plans' }"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M12 2L15 8.5L22 9.3L17 14L18.5 21L12 17.5L5.5 21L7 14L2 9.3L9 8.5L12 2Z" />
-          </svg>
-          <span class="lbl">Thiết kế thực đơn</span>
+          Thiết kế thực đơn
         </router-link>
         <router-link
           to="/account"
-          class="nav-tab"
+          class="nav-link"
           :class="{ active: route.path === '/account' }"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <circle cx="12" cy="7" r="4" />
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-          </svg>
-          <span class="lbl">Tài khoản</span>
+          <span>Tài khoản</span>
           <span v-if="store.alertCount" class="badge-dot" title="Cần bạn xem"></span>
         </router-link>
       </nav>
 
-      <!-- Cụm phải: Chuông + Fresh Credit / Tài khoản + CTA -->
+      <!-- Cụm phải: Thông báo + Tài khoản + CTA -->
       <div class="hdr-r">
         <button
+          type="button"
           class="icon-btn"
           @click="store.notifDrawerOpen = true"
           aria-label="Thông báo thời gian thực"
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-          </svg>
-          <span v-if="store.unreadNotifsCount > 0" class="badge-num">
+          <Bell :size="18" :stroke-width="1.9" aria-hidden="true" />
+          <span v-if="store.unreadNotifsCount > 0" class="badge-num num">
             {{ store.unreadNotifsCount }}
           </span>
         </button>
 
-        <button class="icon-btn acct-icon" aria-label="Tài khoản của tôi" @click="openAccount">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <circle cx="12" cy="7" r="4" />
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-          </svg>
+        <button
+          type="button"
+          class="icon-btn acct-icon"
+          aria-label="Tài khoản của tôi"
+          @click="openAccount"
+        >
+          <User :size="18" :stroke-width="1.9" aria-hidden="true" />
         </button>
 
         <button
           v-if="!store.hasMovaSession"
-          class="btn sm primary login-hdr-btn"
+          type="button"
+          class="login-hdr-btn"
           @click="store.openModal('login')"
         >
           Đăng nhập
@@ -89,17 +74,18 @@
 
         <button
           v-else
+          type="button"
           class="user-btn"
           @click="store.openModal('login')"
-          aria-label="Thông tin tài khoản và Fresh Credit"
+          :aria-label="isHomeRoute ? 'Tài khoản của tôi' : 'Thông tin tài khoản và Fresh Credit'"
         >
           <span class="avatar">{{ userAvatar }}</span>
           <span class="uname-line">{{ userLineText }}</span>
         </button>
 
-        <router-link to="/plans" class="cartbtn">
-          <span class="long">Thiết kế thực đơn</span>
-          <span class="short">{{ inMiniApp ? 'Đặt gói' : 'Bắt đầu' }}</span>
+        <router-link :to="isHomeRoute ? '/menus' : '/plans'" class="cartbtn">
+          <span class="long">{{ isHomeRoute ? 'Khám phá thực đơn' : 'Thiết kế thực đơn' }}</span>
+          <span class="short">{{ inMiniApp ? 'Đặt gói' : isHomeRoute ? 'Thực đơn' : 'Bắt đầu' }}</span>
         </router-link>
       </div>
     </div>
@@ -109,6 +95,7 @@
 <script setup>
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { Bell, User } from 'lucide-vue-next';
 import { useMovaStore } from '../../stores/useMovaStore';
 import { isZaloMiniApp } from '../../services/zaloMiniApp';
 import BrandLogo from './BrandLogo.vue';
@@ -117,6 +104,7 @@ const store = useMovaStore();
 const route = useRoute();
 const router = useRouter();
 const inMiniApp = isZaloMiniApp();
+const isHomeRoute = computed(() => route.path === '/');
 
 const openAccount = () => {
   if (store.hasMovaSession) router.push('/account');
@@ -134,6 +122,7 @@ const userAvatar = computed(() => {
 const userLineText = computed(() => {
   if (!store.isLoggedIn) return displayName.value;
   const given = store.userName.trim().split(/\s+/).pop();
+  if (isHomeRoute.value) return given || 'Tài khoản';
   return `${given} • ${Math.round(store.balance.total_vnd / 1000)}k`;
 });
 </script>
@@ -143,24 +132,25 @@ const userLineText = computed(() => {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: rgba(249, 247, 236, 0.94);
-  backdrop-filter: saturate(1.25) blur(10px);
-  -webkit-backdrop-filter: saturate(1.25) blur(10px);
+  background: rgba(246, 241, 231, 0.96);
+  backdrop-filter: saturate(1.15) blur(8px);
+  -webkit-backdrop-filter: saturate(1.15) blur(8px);
   border-bottom: 1px solid var(--line);
 }
 
-.hdr .wrap {
+.hdr-wrap {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  min-height: 70px;
+  gap: 16px;
+  min-height: 68px;
 }
 
 .logo {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-height: 44px;
   text-decoration: none;
   flex-shrink: 0;
 }
@@ -168,66 +158,59 @@ const userLineText = computed(() => {
 .logo .brand-logo {
   width: 96px;
   height: auto;
-}
-
-.logo-text {
-  display: flex;
-  align-items: center;
-}
-
-.city-tag {
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--green-d);
-  background: var(--green-soft);
-  padding: 3px 7px;
-  border-radius: 999px;
-  white-space: nowrap;
-}
-
-/* Pill Navigation matching Figma MAIN UI */
-.nav-views {
-  display: flex;
-  align-items: center;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 4px;
-  gap: 3px;
-  flex-shrink: 0;
-  box-shadow: var(--shadow-sm);
-}
-
-.nav-tab {
-  border: 0;
-  background: transparent;
-  border-radius: 999px;
-  min-height: 38px;
-  padding: 6px 14px;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--muted);
-  text-decoration: none;
-  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  white-space: nowrap;
-}
-.nav-tab svg {
-  flex-shrink: 0;
   display: block;
 }
 
-.nav-tab:hover {
-  color: var(--ink);
+.city-tag {
+  font-size: var(--text-micro);
+  font-weight: 700;
+  color: var(--green-d);
+  background: var(--green-soft);
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  line-height: 1.4;
 }
 
-.nav-tab.active {
-  background: var(--card);
-  color: var(--red-orange-d);
-  font-weight: 700;
-  box-shadow: 0 2px 6px rgba(40, 37, 31, 0.1);
+/* Editorial navigation links with single-underline indicator */
+.nav-views {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.nav-link {
+  position: relative;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: var(--text-meta);
+  font-weight: 500;
+  color: var(--muted);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: color 0.16s ease;
+}
+
+.nav-link:hover {
+  color: var(--ink-dark);
+}
+
+.nav-link.active {
+  color: var(--ink-dark);
+  font-weight: 600;
+}
+
+.nav-link.active::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 8px;
+  border-bottom: 2px solid var(--red-orange-d);
 }
 
 .badge-dot {
@@ -238,7 +221,6 @@ const userLineText = computed(() => {
   flex-shrink: 0;
 }
 
-/* Right actions */
 .hdr-r {
   display: flex;
   align-items: center;
@@ -248,58 +230,80 @@ const userLineText = computed(() => {
 
 .icon-btn {
   position: relative;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: var(--card);
-  display: grid;
-  place-items: center;
-  color: var(--ink);
+  background: var(--surface-tint);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-dark);
+  flex-shrink: 0;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.icon-btn :deep(svg) {
+  display: block;
   flex-shrink: 0;
 }
 
 .icon-btn:hover {
   background: var(--sand);
+  border-color: var(--line-strong);
 }
 
 .badge-num {
   position: absolute;
-  top: -3px;
-  right: -3px;
+  top: -2px;
+  right: -2px;
   background: var(--red-orange-d);
   color: var(--text-on-accent);
-  font-size: 10.5px;
-  font-weight: 800;
+  font-size: var(--text-micro);
+  font-weight: 700;
   min-width: 18px;
   height: 18px;
   padding: 0 4px;
   border-radius: 999px;
   display: grid;
   place-items: center;
-  border: 2px solid var(--bg);
+  border: 2px solid var(--cream-warm);
+  line-height: 1;
 }
 
 .login-hdr-btn {
-  min-height: 42px;
-  padding: 7px 14px;
-  font-size: 13px;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: var(--text-meta);
+  font-weight: 600;
   border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--ink-dark);
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.login-hdr-btn:hover {
+  background: var(--surface-tint);
+  border-color: var(--ink-dark);
 }
 
 .user-btn {
-  min-height: 42px;
-  display: flex;
+  min-height: 44px;
+  display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   border: 1px solid var(--line);
-  background: var(--card);
-  color: var(--ink);
+  background: var(--surface-tint);
+  color: var(--ink-dark);
   border-radius: 999px;
-  padding: 5px 12px 5px 6px;
-  font-size: 13px;
-  font-weight: 700;
+  padding: 4px 14px 4px 6px;
+  font-size: var(--text-meta);
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -308,26 +312,26 @@ const userLineText = computed(() => {
 }
 
 .user-btn .avatar {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   background: var(--green-soft);
   color: var(--green-d);
   display: grid;
   place-items: center;
-  font-weight: 800;
-  font-size: 12px;
+  font-weight: 700;
+  font-size: var(--text-micro);
   flex-shrink: 0;
 }
 
 .uname-line {
   white-space: nowrap;
-  font-size: 13px;
+  font-size: var(--text-meta);
 }
 
 .cartbtn {
   text-decoration: none;
-  min-height: 42px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -336,11 +340,11 @@ const userLineText = computed(() => {
   background: var(--red-orange-d);
   color: var(--text-on-accent);
   border-radius: 999px;
-  padding: 8px 18px;
-  font-weight: 700;
-  font-size: 13.5px;
+  padding: 0 18px;
+  font-weight: 600;
+  font-size: var(--text-meta);
   white-space: nowrap;
-  box-shadow: 0 4px 12px rgba(196, 58, 20, 0.22);
+  transition: background-color 0.16s ease;
 }
 
 .cartbtn:hover {
@@ -356,9 +360,8 @@ const userLineText = computed(() => {
 }
 
 @media (max-width: 1020px) {
-  .nav-tab {
-    padding: 6px 10px;
-    font-size: 13px;
+  .nav-link {
+    padding: 0 8px;
   }
   .cartbtn .long {
     display: none;
@@ -370,9 +373,10 @@ const userLineText = computed(() => {
 
 /* Mobile Web (<= 768px) */
 @media (max-width: 768px) {
-  .hdr .wrap {
+  .hdr-wrap {
     min-height: 60px;
-    padding-inline: 14px;
+    padding-inline: 16px;
+    gap: 10px;
   }
   .nav-views,
   .login-hdr-btn,
@@ -381,14 +385,14 @@ const userLineText = computed(() => {
     display: none;
   }
   .acct-icon {
-    display: grid;
+    display: inline-flex;
   }
   .cartbtn {
-    padding: 8px 14px;
-    font-size: 14px;
+    padding: 0 16px;
+    font-size: var(--text-meta);
   }
   .logo .brand-logo {
-    width: 78px;
+    width: 82px;
   }
 }
 
@@ -397,19 +401,19 @@ const userLineText = computed(() => {
   padding-top: var(--zaui-safe-area-inset-top, var(--zaui-safe-area-top, env(safe-area-inset-top, 10px)));
 }
 
-.hdr.zmp-hdr .wrap {
+.hdr.zmp-hdr .hdr-wrap {
   min-height: 54px;
   height: 54px;
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  padding-left: 14px;
+  padding-left: 12px;
   padding-right: 112px;
-  gap: 8px;
+  gap: 6px;
 }
 
 .hdr.zmp-hdr .logo .brand-logo {
-  width: 72px;
+  width: 66px;
 }
 
 .hdr.zmp-hdr .hdr-r {
@@ -417,12 +421,12 @@ const userLineText = computed(() => {
 }
 
 .hdr.zmp-hdr .icon-btn {
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
 }
 
 .hdr.zmp-hdr .acct-icon {
-  display: grid;
+  display: inline-flex;
 }
 
 .hdr.zmp-hdr .login-hdr-btn,
@@ -431,9 +435,9 @@ const userLineText = computed(() => {
 }
 
 .hdr.zmp-hdr .cartbtn {
-  min-height: 38px;
-  padding: 6px 12px;
-  font-size: 13px;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: var(--text-meta);
 }
 
 .hdr.zmp-hdr .cartbtn .long {

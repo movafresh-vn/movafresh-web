@@ -106,7 +106,7 @@ const layers = [
   },
   {
     id: 'greens',
-    tag: 'Tầng 2 · Ngăn mát 0–4°C',
+    tag: 'Tầng 2 · Khay rau củ & quả',
     title: 'Rau củ sạch & Trái cây IQF',
     desc: 'Rau hữu cơ rửa sạch cắt khúc; chuối chín cây hoặc vải thiều IQF.'
   },
@@ -239,13 +239,11 @@ onUnmounted(() => {
   --box-half-w: 134px;
   --lid-w: 276px;
   --lid-h: 136px;
-  --stack-w: 264px;
-  background: rgba(255, 253, 248, 0.94);
-  border: 1.5px solid rgba(40, 37, 31, 0.14);
-  border-radius: 22px;
+  --stack-w: 272px;
+  background: var(--surface-tint);
+  border: 1px solid rgba(246, 241, 231, 0.24);
+  border-radius: var(--r-card);
   padding: 20px;
-  margin-bottom: 24px;
-  box-shadow: var(--shadow-hero);
   color: var(--ink-dark);
 }
 
@@ -272,8 +270,8 @@ onUnmounted(() => {
   background: var(--blue-soft);
   color: var(--blue-ink);
   border: 1px solid var(--blue-line);
-  font-size: 12.5px;
-  font-weight: 800;
+  font-size: var(--text-micro);
+  font-weight: 700;
   padding: 4px 10px;
   border-radius: 999px;
 }
@@ -283,7 +281,7 @@ onUnmounted(() => {
 }
 
 .hint-text {
-  font-size: 13px;
+  font-size: var(--text-meta);
   color: var(--muted);
   font-weight: 500;
 }
@@ -301,8 +299,8 @@ onUnmounted(() => {
   border: 1px solid var(--green-d);
   background: var(--green-d);
   color: var(--text-on-primary);
-  font-size: 13.5px;
-  font-weight: 700;
+  font-size: var(--text-meta);
+  font-weight: 600;
   cursor: pointer;
   transition: background .15s ease, transform .15s ease;
 }
@@ -323,15 +321,15 @@ onUnmounted(() => {
 
 .box3d-viewport {
   position: relative;
-  min-height: 440px;
+  min-height: 472px;
   display: grid;
-  place-items: center;
+  place-items: end center;
   perspective: 1150px;
   overflow: hidden;
   border-radius: 16px;
   background: radial-gradient(circle at 50% 35%, #FFFDF8 0%, #F4EFE0 72%, #EAE2CF 100%);
   border: 1px solid var(--line-2);
-  padding: 24px 16px 20px;
+  padding: 36px 16px 24px;
   cursor: pointer;
 }
 
@@ -390,9 +388,9 @@ onUnmounted(() => {
 }
 
 .face-stamp {
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
+  font-size: var(--text-micro);
+  font-weight: 700;
+  letter-spacing: 0.04em;
   color: var(--forest);
   background: var(--green-soft);
   padding: 2px 9px;
@@ -417,13 +415,13 @@ onUnmounted(() => {
 }
 
 .side-badge {
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--text-micro);
+  font-weight: 700;
   color: var(--brown);
 }
 
 .side-sub {
-  font-size: 10px;
+  font-size: var(--text-micro);
   color: var(--muted);
 }
 
@@ -462,9 +460,9 @@ onUnmounted(() => {
 }
 
 .lid-tape {
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
+  font-size: var(--text-micro);
+  font-weight: 700;
+  letter-spacing: 0.04em;
   color: var(--text-on-primary);
   background: rgba(255, 255, 255, 0.16);
   border: 1px solid rgba(255, 255, 255, 0.32);
@@ -519,8 +517,8 @@ onUnmounted(() => {
 }
 
 .layer-pill {
-  font-size: 9.5px;
-  font-weight: 800;
+  font-size: var(--text-micro);
+  font-weight: 700;
   color: var(--ink-dark);
   background: var(--cream);
   border: 1px solid var(--line);
@@ -537,14 +535,14 @@ onUnmounted(() => {
 }
 
 .layer-copy b {
-  font-size: 12px;
-  line-height: 1.2;
+  font-size: var(--text-meta);
+  line-height: 1.25;
   color: var(--ink-dark);
 }
 
 .layer-copy small {
-  font-size: 10.5px;
-  line-height: 1.25;
+  font-size: var(--text-micro);
+  line-height: 1.3;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -553,14 +551,14 @@ onUnmounted(() => {
 
 @media (max-width: 768px) {
   .box3d-stage {
-    --box-w: 204px;
-    --box-h: 76px;
-    --box-d: 108px;
-    --box-half-d: 54px;
-    --box-half-w: 102px;
-    --lid-w: 212px;
-    --lid-h: 104px;
-    --stack-w: 200px;
+    --box-w: 220px;
+    --box-h: 78px;
+    --box-d: 112px;
+    --box-half-d: 56px;
+    --box-half-w: 110px;
+    --lid-w: 228px;
+    --lid-h: 106px;
+    --stack-w: 238px;
     padding: 14px;
   }
   .box3d-controls {
@@ -570,26 +568,26 @@ onUnmounted(() => {
     flex: 1 1 auto;
     justify-content: center;
     text-align: center;
-    font-size: 13px;
+    font-size: var(--text-meta);
     padding: 8px 12px;
   }
   .box3d-viewport {
-    min-height: 328px;
-    padding: 16px 8px 14px;
+    min-height: 360px;
+    padding: 28px 8px 18px;
     perspective: 920px;
   }
   .cube-scene {
-    height: 300px;
+    height: 316px;
   }
   .box-logo {
     width: 74px;
   }
   .face-stamp {
-    font-size: 9px;
+    font-size: var(--text-micro);
     padding: 2px 7px;
   }
   .lid-tape {
-    font-size: 9px;
+    font-size: var(--text-micro);
     padding: 3px 8px;
   }
   .exploded-stack {
@@ -600,10 +598,10 @@ onUnmounted(() => {
     border-radius: 9px;
   }
   .layer-pill {
-    font-size: 8.5px;
+    font-size: var(--text-micro);
   }
   .layer-copy b {
-    font-size: 11px;
+    font-size: var(--text-micro);
   }
   .layer-copy small {
     display: none;

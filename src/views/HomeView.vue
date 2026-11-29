@@ -1,19 +1,21 @@
 <template>
   <div class="home">
     <HeroSection />
-    <JourneySection />
-    <HowItWorks />
-    <SampleMeals />
+    <MealPhilosophySection />
+    <HighlandStorySection />
     <BoxInsideSection />
+    <WeeklyShowcaseSection />
+    <ClosingInviteSection />
     <FaqSection />
   </div>
 </template>
 
 <script setup>
 import HeroSection from '../components/store/HeroSection.vue';
-import JourneySection from '../components/store/JourneySection.vue';
-import HowItWorks from '../components/store/HowItWorks.vue';
-import SampleMeals from '../components/store/SampleMeals.vue';
+import MealPhilosophySection from '../components/store/MealPhilosophySection.vue';
+import HighlandStorySection from '../components/store/HighlandStorySection.vue';
 import BoxInsideSection from '../components/store/BoxInsideSection.vue';
+import WeeklyShowcaseSection from '../components/store/WeeklyShowcaseSection.vue';
+import ClosingInviteSection from '../components/store/ClosingInviteSection.vue';
 import FaqSection from '../components/store/FaqSection.vue';
 </script>

@@ -16,7 +16,7 @@
     </section>
 
     <section class="ds-sec" aria-labelledby="ds-type">
-      <h2 id="ds-type" class="ds-h2">Chữ (Epilogue &amp; Playfair Display)</h2>
+      <h2 id="ds-type" class="ds-h2">Chữ (Fraunces &amp; Be Vietnam Pro)</h2>
       <p class="ds-display">Display 44px / 100%</p>
       <p class="ds-t20">Tiêu đề 20px, 600</p>
       <p class="ds-t16">Thân bài 16px, 400. Thịt tươi Đắk Lắk sơ chế sẵn, giao tận bếp.</p>

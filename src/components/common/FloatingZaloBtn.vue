@@ -49,7 +49,7 @@ const openZaloHelp = () => {
   color: var(--white);
   border-radius: 999px;
   padding: 10px 18px;
-  font-size: 13.5px;
+  font-size: var(--text-meta);
   font-weight: 700;
   border: 0;
   box-shadow: 0 8px 20px rgba(0, 104, 255, .3);

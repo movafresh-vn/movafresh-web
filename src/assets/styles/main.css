@@ -79,7 +79,13 @@ a {
 }
 
 .num {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-variant-numeric: lining-nums;
+  font-optical-sizing: auto;
 }
 
 .wrap {

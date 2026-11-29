@@ -1,7 +1,7 @@
 <template>
   <div id="mova-app" :class="{ 'zmp-env': inMiniApp, 'has-zmp-nav': hasZmpNav }">
-    <!-- Thanh ưu đãi thẻ quà tặng (chỉ hiện trên Web trang chủ, ẩn trong Zalo Mini App) -->
-    <PromoBar v-if="route.path === '/' && !inMiniApp" />
+    <!-- Thanh ưu đãi thẻ quà tặng (ẩn trên trang chủ / và Zalo Mini App, chỉ hiện ở phễu /plans) -->
+    <PromoBar v-if="route.path.startsWith('/plans') && !inMiniApp" />
 
     <!-- Header dính đỉnh -->
     <AppHeader />
