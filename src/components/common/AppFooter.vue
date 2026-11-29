@@ -1,5 +1,5 @@
 <template>
-  <footer class="site-footer" :class="{ 'is-commerce': isCommerceRoute }">
+  <footer class="site-footer" :class="{ 'is-cinema': isHomeRoute, 'is-commerce': isCommerceRoute }">
     <!-- Dải sổ tay công thức Đầu bếp MOVA (chỉ thuật chuyện bếp núc, không khuyến mãi tín dụng trên /) -->
     <div class="newsletter-strip">
       <div class="wrap newsletter-inner">
@@ -44,7 +44,7 @@
         <!-- Cột 1: MOVA FRESH -->
         <div class="f-col col-brand">
           <router-link to="/" class="f-logo" aria-label="MOVA FRESH">
-            <BrandLogo variant="onWhite" :width="104" />
+            <BrandLogo :variant="isHomeRoute ? 'onBlack' : 'onWhite'" :width="104" />
             <span class="f-city-tag">TP.HCM</span>
           </router-link>
           <p class="f-tagline">{{ BRAND_TAGLINE }}</p>
@@ -180,6 +180,7 @@ import { isZaloMiniApp, openExternalUrl } from '../../services/zaloMiniApp';
 
 const route = useRoute();
 const inMiniApp = isZaloMiniApp();
+const isHomeRoute = computed(() => route?.path === '/');
 const isCommerceRoute = computed(() => route.path.startsWith('/plans') || route.path.startsWith('/account'));
 
 const emailInput = ref('');
@@ -601,5 +602,94 @@ function submitNewsletter() {
   .footer-bottom {
     padding-block: 16px 84px;
   }
+}
+
+/* Dark Luxury Footer trên / */
+.site-footer.is-cinema {
+  background: #070A08;
+  border-top: 1px solid rgba(243, 237, 226, 0.12);
+  color: var(--cinema-ink);
+}
+
+.site-footer.is-cinema .newsletter-strip {
+  background: var(--cinema-surface);
+  border-bottom: 1px solid rgba(243, 237, 226, 0.12);
+}
+
+.site-footer.is-cinema .nl-icon {
+  background: var(--cinema-surface-2);
+  border-color: rgba(216, 183, 126, 0.28);
+  color: var(--cinema-gold);
+}
+
+.site-footer.is-cinema .nl-title,
+.site-footer.is-cinema .f-col-title,
+.site-footer.is-cinema .contact-item b {
+  color: var(--cinema-ink);
+}
+
+.site-footer.is-cinema .nl-desc,
+.site-footer.is-cinema .f-brand-desc,
+.site-footer.is-cinema .contact-item span,
+.site-footer.is-cinema .footer-bottom,
+.site-footer.is-cinema .bottom-quick-links a {
+  color: var(--cinema-muted);
+}
+
+.site-footer.is-cinema .nl-input {
+  background: var(--cinema-bg);
+  border-color: rgba(243, 237, 226, 0.18);
+  color: var(--cinema-ink);
+}
+
+.site-footer.is-cinema .nl-input::placeholder {
+  color: var(--cinema-muted);
+}
+
+.site-footer.is-cinema .nl-input:focus {
+  border-color: var(--cinema-gold);
+}
+
+.site-footer.is-cinema .nl-btn {
+  background: var(--cinema-ember);
+  color: #FFFFFF;
+}
+
+.site-footer.is-cinema .nl-btn:hover:not(:disabled) {
+  background: var(--cinema-ember-hover);
+}
+
+.site-footer.is-cinema .nl-btn:disabled {
+  background: rgba(216, 183, 126, 0.2);
+  color: var(--cinema-gold);
+}
+
+.site-footer.is-cinema .nl-success-msg,
+.site-footer.is-cinema .f-tagline,
+.site-footer.is-cinema .c-ico {
+  color: var(--cinema-gold);
+}
+
+.site-footer.is-cinema .f-city-tag {
+  background: rgba(216, 183, 126, 0.12);
+  color: var(--cinema-gold);
+  border: 1px solid rgba(216, 183, 126, 0.3);
+}
+
+.site-footer.is-cinema .f-links a {
+  color: var(--cinema-ink);
+}
+
+.site-footer.is-cinema .f-links a:hover,
+.site-footer.is-cinema .bottom-quick-links a:hover {
+  color: var(--cinema-gold);
+}
+
+.site-footer.is-cinema .hotline-link {
+  color: var(--cinema-ember-hover);
+}
+
+.site-footer.is-cinema .footer-bottom {
+  border-top: 1px solid rgba(243, 237, 226, 0.12);
 }
 </style>

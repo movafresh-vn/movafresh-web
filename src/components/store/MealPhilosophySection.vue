@@ -7,177 +7,218 @@
           Năm sắc, năm vị — như một mâm ngũ quả trên bàn ăn tối
         </h2>
         <p class="sec-lead">
-          Người Việt không ăn từng món đơn lẻ. Vị đậm đà của niêu thịt kho cần đĩa rau xanh dịu lại; bát canh thanh mở đường cho hạt cơm dẻo; và chút ngọt tự nhiên cuối bữa giúp vị giác nhẹ nhõm. Đầu bếp MOVA sắp sẵn sự ăn ý ấy trong từng bữa cơm.
+          Vị đậm của niêu thịt kho cần đĩa rau xanh dịu lại; bát canh thanh mở đường cho hạt cơm dẻo; và chút ngọt tự nhiên cuối bữa giúp vị giác nhẹ nhõm. Đầu bếp MOVA sắp sẵn sự ăn ý ấy trong từng bữa cơm.
         </p>
       </header>
 
-      <!-- Thanh chọn 5 phần mâm cơm theo chuẩn ARIA tablist, không xuống dòng trên mobile -->
-      <div
-        ref="tablistRef"
-        class="tray-tablist"
-        role="tablist"
-        aria-label="Năm thành phần trên mâm cơm Việt"
-      >
-        <button
-          v-for="(part, idx) in trayParts"
-          :id="`tab-${part.id}`"
-          :key="part.id"
-          type="button"
-          role="tab"
-          class="tray-tab"
-          :aria-selected="activeIndex === idx ? 'true' : 'false'"
-          :tabindex="activeIndex === idx ? 0 : -1"
-          @click="selectTab(idx)"
-          @keydown="onTabKeydown($event, idx)"
-        >
-          <span class="tab-code num">{{ part.num }}</span>
-          <span>{{ part.label }}</span>
-        </button>
-      </div>
-
-      <!-- Khung 3 cột biên tập (Anècdota rhythm), dữ liệu món lấy trực tiếp từ catalog.js -->
-      <div
-        :id="`panel-${activePart.id}`"
-        role="tabpanel"
-        :aria-labelledby="`tab-${activePart.id}`"
-        tabindex="0"
-        class="tray-panel"
-      >
-        <Transition name="tray-fade" mode="out-in">
-          <div :key="activePart.id" class="panel-grid">
-            <div class="panel-col">
-              <p class="col-label">Vai trò trên mâm</p>
-              <h3 class="col-title font-display">{{ activePart.roleTitle }}</h3>
-              <p class="col-copy">{{ activePart.roleCopy }}</p>
+      <div class="philosophy-split">
+        <!-- Cột Trái (60%): Sân khấu Mâm gốm 3D tương tác (hoặc ảnh gốm tối cho ZMP) -->
+        <div class="tray-stage-col">
+          <div class="tray-stage-card">
+            <FiveElementTray3D
+              v-if="enable3D && !webglFallback"
+              :model-value="activeIndex"
+              :vessels="trayVessels"
+              @update:model-value="selectTab"
+              @fallback="webglFallback = true"
+            />
+            <div v-else class="tray-fallback-frame">
+              <img
+                :src="activeVessel.image"
+                :alt="activePart.roleTitle"
+                width="800"
+                height="600"
+                class="tray-fallback-img"
+                loading="lazy"
+                decoding="async"
+              />
+              <div class="tray-fallback-vignette" aria-hidden="true"></div>
             </div>
 
-            <div class="panel-col">
-              <p class="col-label">Món thật &amp; cách ghép ăn ý</p>
-              <ul class="dish-pair-list">
-                <li v-for="item in activePart.pairings" :key="item.dish.id" class="pair-item">
-                  <div class="pair-head">
-                    <b class="pair-name">{{ item.dish.name }}</b>
-                    <span class="pair-meta num">
-                      {{ item.dish.terroir_region }} · {{ item.dish.nutrition_per_serving.calories }} kcal
-                    </span>
-                  </div>
-                  <p class="pair-note">{{ item.why }}</p>
-                </li>
-              </ul>
-            </div>
-
-            <div class="panel-col panel-col-chef">
-              <p class="col-label">Bí quyết đầu bếp MOVA</p>
-              <h3 class="chef-sub">{{ activePart.chefHeading }}</h3>
-              <p class="col-copy">{{ activePart.chefNote }}</p>
-              <div v-if="activePart.sauceLine" class="sauce-footer">
-                <p class="sauce-pill-line">
-                  <Sparkles :size="15" :stroke-width="2" aria-hidden="true" />
-                  <span>{{ activePart.sauceLine }}</span>
-                </p>
-              </div>
+            <div class="tray-stage-caption">
+              <span class="caption-badge num">{{ activePart.num }} / 05</span>
+              <span class="caption-hint">
+                {{ enable3D && !webglFallback ? 'Chạm vào từng bát gốm hoặc chọn thẻ bên phải để xoay mâm' : activePart.label }}
+              </span>
             </div>
           </div>
-        </Transition>
+        </div>
+
+        <!-- Cột Phải (40%): Tablist ARIA + Thẻ dẫn chuyện tinh gọn -->
+        <div class="tray-editorial-col">
+          <div
+            ref="tablistRef"
+            class="tray-tablist"
+            role="tablist"
+            aria-label="Năm thành phần trên mâm cơm Việt"
+          >
+            <button
+              v-for="(part, idx) in trayParts"
+              :id="`tab-${part.id}`"
+              :key="part.id"
+              type="button"
+              role="tab"
+              class="tray-tab"
+              :aria-selected="activeIndex === idx ? 'true' : 'false'"
+              :tabindex="activeIndex === idx ? 0 : -1"
+              @click="selectTab(idx)"
+              @keydown="onTabKeydown($event, idx)"
+            >
+              <span class="tab-code num">{{ part.num }}</span>
+              <span>{{ part.shortLabel }}</span>
+            </button>
+          </div>
+
+          <div
+            :id="`panel-${activePart.id}`"
+            role="tabpanel"
+            :aria-labelledby="`tab-${activePart.id}`"
+            tabindex="0"
+            class="tray-panel"
+          >
+            <Transition name="tray-fade" mode="out-in">
+              <div :key="activePart.id" class="editorial-card">
+                <p class="col-label">{{ activePart.label }}</p>
+                <h3 class="col-title font-display">{{ activePart.roleTitle }}</h3>
+                <p class="col-copy">{{ activePart.roleCopy }}</p>
+
+                <ul class="dish-pair-list">
+                  <li v-for="item in activePart.pairings" :key="item.dish.id" class="pair-item">
+                    <div class="pair-head">
+                      <b class="pair-name">{{ item.dish.name }}</b>
+                      <span class="pair-meta num">
+                        {{ item.dish.terroir_region }} · {{ item.dish.nutrition_per_serving.calories }} kcal
+                      </span>
+                    </div>
+                    <p class="pair-note">{{ item.why }}</p>
+                  </li>
+                </ul>
+
+                <div class="chef-whisper">
+                  <p class="whisper-head">{{ activePart.chefHeading }}</p>
+                  <p class="whisper-copy">{{ activePart.chefNote }}</p>
+                  <p v-if="activePart.sauceLine" class="sauce-pill-line">
+                    <Sparkles :size="15" :stroke-width="2" aria-hidden="true" />
+                    <span>{{ activePart.sauceLine }}</span>
+                  </p>
+                </div>
+              </div>
+            </Transition>
+          </div>
+        </div>
       </div>
     </div>
   </section>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, defineAsyncComponent, onMounted, ref } from 'vue';
 import { Sparkles } from 'lucide-vue-next';
 import { DISHES, SAUCES } from '../../shared/data/catalog';
+import { figmaImg } from '../../shared/utils/assets';
+import { canUseWebGL } from '../../shared/3d/sceneCore.js';
 import { useScrollReveal } from '../../composables/useScrollReveal';
+
+const FiveElementTray3D = defineAsyncComponent(() => import('./FiveElementTray3D.vue'));
 
 const sectionRef = ref(null);
 const tablistRef = ref(null);
 useScrollReveal(sectionRef);
 
 const activeIndex = ref(0);
+const enable3D = ref(false);
+const webglFallback = ref(false);
+
+onMounted(() => {
+  enable3D.value = canUseWebGL();
+});
+
+const trayVessels = [
+  { id: 'protein', image: figmaImg('meal-mam-com-viet.webp') },
+  { id: 'veg', image: figmaImg('meal-salad-vuon-xanh.webp') },
+  { id: 'soup', image: figmaImg('brand-chef-bowls.webp') },
+  { id: 'carb', image: figmaImg('fork-fresh-bite.webp') },
+  { id: 'dessert', image: figmaImg('produce-basket-cutout.png') },
+];
 
 const trayParts = [
   {
     id: 'protein',
     num: '01',
-    label: 'Đậm đà (Đạm)',
+    shortLabel: 'Đạm',
+    label: '01 · Đậm đà (Đạm)',
     roleTitle: 'Điểm neo vị giác cho cả bàn ăn',
     roleCopy:
-      'Món mặn giữ vai trò khơi mùi thơm ngay khi vừa mở nắp chảo, cung cấp 26g–34g đạm mỗi khẩu phần và dẫn vị cho cả mâm cơm nhờ tiêu đen, sả và mật ong vùng cao.',
+      'Món mặn khơi mùi thơm ngay khi mở nắp chảo, cung cấp 26g–34g đạm mỗi khẩu phần và dẫn vị cho cả mâm cơm nhờ tiêu đen, sả và mật ong vùng cao.',
     pairings: [
       {
         dish: DISHES['D-PRT-001'],
-        why: `Thịt kho cùng ${DISHES['D-VEG-002'].name.toLowerCase()} để cân vị béo, mở vị với ${DISHES['D-SUP-002'].name.toLowerCase()}.`
+        why: `Cân vị béo với ${DISHES['D-VEG-002'].name.toLowerCase()} và ${DISHES['D-SUP-002'].name.toLowerCase()}.`
       },
       {
         dish: DISHES['D-PRT-002'],
-        why: `Thịt thăn mềm thơm nồng tiêu sọ Chư Sê, ghép mượt cùng ${DISHES['D-CRB-004'].name.toLowerCase()}.`
-      },
-      {
-        dish: DISHES['D-PRT-005'],
-        why: `Cá biển giữ tươi từ kho lạnh TP.HCM, ăn ý nhất với ${DISHES['D-CRB-002'].name.toLowerCase()}.`
+        why: `Thịt thăn mềm nồng tiêu sọ Chư Sê, ghép mượt cùng ${DISHES['D-CRB-004'].name.toLowerCase()}.`
       }
     ],
     chefHeading: 'Khóa trọn 15 phút trên đúng 1 chiếc chảo',
     chefNote:
-      'Nguyên liệu đạm được cắt miếng chuẩn độ chín đồng đều để không cần nấu lâu mà vẫn giữ độ mọng bên trong. Toàn bộ mắm, muối, tiêu và dầu ăn nhà bạn đã sẵn có nên MOVA không đóng gói lẻ gây rách vỡ.',
+      'Thịt cá cắt miếng chuẩn độ chín đồng đều; nhà bạn luôn có sẵn mắm, muối, dầu ăn nên MOVA không đóng gói lẻ gây rách vỡ.',
     sauceLine: `${SAUCES['XOT-01'].name} (${SAUCES['XOT-01'].grams}g) · ${SAUCES['XOT-02'].name} (${SAUCES['XOT-02'].grams}g)`
   },
   {
     id: 'veg',
     num: '02',
-    label: 'Thanh mát (Rau)',
+    shortLabel: 'Rau',
+    label: '02 · Thanh mát (Rau)',
     roleTitle: 'Nhịp thở xanh cân bằng vị béo',
     roleCopy:
-      'Nếu món mặn giữ nhịp đậm, thì rau củ vùng cao đóng vai trò làm dịu đầu lưỡi. Xào lửa lớn sau cùng giữ trọn màu xanh ngọc và độ giòn sần sật tự nhiên.',
+      'Rau củ vùng cao làm dịu đầu lưỡi sau món mặn. Xào lửa lớn sau cùng trên phần hương ấm của chảo giữ trọn sắc xanh và độ giòn tự nhiên.',
     pairings: [
       {
         dish: DISHES['D-VEG-001'],
-        why: 'Búp cải non ngọt thân, không xơ cứng; thấm đều xốt dầu hào nấm chỉ sau 7 phút đảo chảo.'
+        why: 'Búp cải non ngọt thân, thấm đều xốt dầu hào nấm chỉ sau 7 phút đảo chảo.'
       },
       {
         dish: DISHES['D-VEG-002'],
-        why: 'Cải ngọt đất đỏ nhặt sạch tận cuống, xào nhanh 5 phút ngay trên phần hương còn ấm của chảo thịt.'
+        why: 'Cải ngọt đất đỏ nhặt sạch tận cuống, mở túi trút thẳng vào chảo nóng.'
       }
     ],
-    chefHeading: 'Sơ chế sạch tận cuống, không mất công nhặt rau',
+    chefHeading: 'Sơ chế sạch tận cuống tại xưởng Đắk Lắk',
     chefNote:
-      'Lá úa, gốc già và bụi đất được loại bỏ ngay tại xưởng Đắk Lắk. Chiều đi làm về bạn chỉ cắt túi trút thẳng vào chảo nóng.',
+      'Lá úa, gốc già và bụi đất được loại bỏ hoàn toàn trước khi đóng gói — buổi chiều không cần đứng nhặt rau.',
     sauceLine: `${SAUCES['XOT-04'].name} (${SAUCES['XOT-04'].grams}g) tách riêng từng bữa`
   },
   {
     id: 'soup',
     num: '03',
-    label: 'Dịu ấm (Canh)',
+    shortLabel: 'Canh',
+    label: '03 · Dịu ấm (Canh)',
     roleTitle: 'Cầu nối làm mềm từng thìa cơm',
     roleCopy:
-      'Bát canh nóng giúp cổ họng dịu lại giữa các món mặn, tạo cảm giác thư thả đặc biệt phù hợp cho bữa cơm có trẻ nhỏ và người lớn tuổi.',
+      'Bát canh nóng giúp cổ họng dịu lại giữa các món mặn, tạo cảm giác thư thả cho bữa cơm gia đình có trẻ nhỏ và người lớn tuổi.',
     pairings: [
       {
         dish: DISHES['D-SUP-001'],
-        why: 'Xương sườn non ninh vừa độ hòa vị béo bùi của bí đỏ cao nguyên.'
+        why: 'Xương sườn non chần sạch hòa vị béo bùi của bí đỏ cao nguyên.'
       },
       {
         dish: DISHES['D-SUP-002'],
-        why: `Vị chua dịu từ cà chua Đà Lạt cân hoàn hảo khi đi cùng ${DISHES['D-PRT-005'].name.toLowerCase()}.`
-      },
-      {
-        dish: DISHES['D-SUP-003'],
-        why: 'Nước canh ngọt thanh trong 10 phút, giữ trọn sắc xanh mướt.'
+        why: `Vị chua dịu từ cà chua Đà Lạt cân hoàn hảo với ${DISHES['D-PRT-005'].name.toLowerCase()}.`
       }
     ],
-    chefHeading: 'Nấu trong 10–15 phút mà vẫn thanh nước',
+    chefHeading: 'Thanh nước trong 10 phút đứng bếp',
     chefNote:
-      'Sườn non và rau củ được chần/sơ chế trước đúng định lượng, không cần đứng canh ninh 2 tiếng buổi chiều.',
+      'Sườn non và rau củ cắt đều độ chín, không cần ninh 2 tiếng vào cuối ngày bận rộn.',
     sauceLine: `${SAUCES['XOT-03'].name} (${SAUCES['XOT-03'].grams}g) cho vị chua thanh`
   },
   {
     id: 'carb',
     num: '04',
-    label: 'Chắc dạ (Tinh bột)',
+    shortLabel: 'Tinh bột',
+    label: '04 · Chắc dạ (Tinh bột)',
     roleTitle: 'Nền ấm linh hoạt theo từng món mặn',
     roleCopy:
-      'Mâm cơm Việt tại MOVA không đóng khung chỉ một bát cơm trắng. Mỗi món đạm đều có gợi ý tinh bột ăn ý nhất hoặc đổi sang lựa chọn nhẹ bụng hơn.',
+      'Mỗi món đạm đều có gợi ý tinh bột ăn ý từ hạt cơm ST25 đến bún gạo Ea Kar hay khoai mật cho nhà ăn nhẹ bụng.',
     pairings: [
       {
         dish: DISHES['D-CRB-001'],
@@ -185,25 +226,22 @@ const trayParts = [
       },
       {
         dish: DISHES['D-CRB-002'],
-        why: `Sợi bún gạo Ea Kar dai vừa độ, hợp nhất với ${DISHES['D-PRT-005'].name.toLowerCase()} và canh chua.`
-      },
-      {
-        dish: DISHES['D-CRB-003'],
-        why: `Khoai mật nướng dẻo ngọt tự nhiên cho nhà ăn ít cơm hoặc đi kèm ${DISHES['D-PRT-003'].name.toLowerCase()}.`
+        why: `Sợi bún gạo Ea Kar dai vừa độ, hợp nhất với ${DISHES['D-PRT-005'].name.toLowerCase()}.`
       }
     ],
     chefHeading: 'Đổi tinh bột mượt mà cho cả món Việt lẫn món Âu',
     chefNote:
-      `Khi cuối tuần nhà đổi vị sang ${DISHES['D-WST-001'].name.toLowerCase()} hoặc ${DISHES['D-WST-002'].name.toLowerCase()}, phần tinh bột tự động phối hợp sang ${DISHES['D-CRB-004'].name.toLowerCase()} hay ${DISHES['D-CRB-005'].name.toLowerCase()}.`,
+      `Cuối tuần đổi vị sang ${DISHES['D-WST-001'].name.toLowerCase()}, tinh bột tự động phối hợp sang ${DISHES['D-CRB-005'].name.toLowerCase()}.`,
     sauceLine: ''
   },
   {
     id: 'dessert',
     num: '05',
-    label: 'Ngọt hậu (Tráng miệng)',
+    shortLabel: 'Tráng miệng',
+    label: '05 · Ngọt hậu (Tráng miệng)',
     roleTitle: 'Dư vị thanh sạch khép lại bữa tối',
     roleCopy:
-      'Chút ngọt chín tự nhiên rửa trôi dầu mỡ còn vương trên vòm miệng, thay thế đồ ngọt công nghiệp để cả nhà nhẹ bụng trước giờ nghỉ ngơi.',
+      'Chút ngọt chín tự nhiên rửa trôi dầu mỡ còn vương trên vòm miệng, thay đồ ngọt công nghiệp để cả nhà nhẹ bụng trước giờ nghỉ.',
     pairings: [
       {
         dish: DISHES['D-DST-002'],
@@ -211,17 +249,18 @@ const trayParts = [
       },
       {
         dish: DISHES['D-DST-003'],
-        why: 'Cấp đông nhanh -40°C giữ nguyên cấu trúc quả; quay lò vi sóng 1 phút là mọng tươi ~90%.'
+        why: 'Cấp đông nhanh -40°C giữ nguyên cấu trúc quả; hâm vi sóng 1 phút tươi ~90%.'
       }
     ],
-    chefHeading: 'Loại bỏ trái cây gọt vỏ cầu kỳ dễ thâm',
+    chefHeading: 'Trái cây gọn tay, không gọt vỏ cầu kỳ',
     chefNote:
-      'Đầu bếp chủ động chọn các loại quả bóc gọn tay, chín đều tự nhiên để bữa cơm kết thúc nhẹ nhàng trong 1 phút.',
+      'Đầu bếp chọn các loại quả bóc gọn trong 1 phút, không thâm nát hay chảy nhựa trên bàn ăn.',
     sauceLine: ''
   }
 ];
 
 const activePart = computed(() => trayParts[activeIndex.value] || trayParts[0]);
+const activeVessel = computed(() => trayVessels[activeIndex.value] || trayVessels[0]);
 
 function selectTab(idx) {
   activeIndex.value = idx;
@@ -247,22 +286,22 @@ function onTabKeydown(event, idx) {
 
 <style scoped>
 .philosophy {
-  background: var(--cream-warm);
-  color: var(--ink-dark);
-  padding: clamp(36px, 6.5vw, 92px) 0;
-  border-bottom: 1px solid var(--line);
+  background: var(--cinema-surface, #121815);
+  color: var(--cinema-ink, #F3EDE2);
+  padding: clamp(44px, 7vw, 96px) 0;
+  border-bottom: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
 }
 
 .sec-head {
   max-width: 760px;
-  margin-bottom: 32px;
+  margin-bottom: clamp(28px, 4vw, 44px);
 }
 
 .sec-index {
   font-size: var(--text-micro);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  color: var(--muted);
+  letter-spacing: 0.08em;
+  color: var(--cinema-gold, #D8B77E);
   margin: 0 0 12px;
 }
 
@@ -271,7 +310,7 @@ function onTabKeydown(event, idx) {
   font-weight: 600;
   line-height: 1.18;
   letter-spacing: -0.01em;
-  color: var(--ink-dark);
+  color: var(--cinema-ink, #F3EDE2);
   margin: 0 0 14px;
   text-wrap: balance;
 }
@@ -279,21 +318,88 @@ function onTabKeydown(event, idx) {
 .sec-lead {
   font-size: var(--text-lead);
   line-height: 1.65;
-  color: var(--muted);
+  color: var(--cinema-muted, #A7A092);
   max-width: 58ch;
   text-wrap: pretty;
 }
 
-/* Single-row ARIA tablist (scrollable cleanly on touch viewports) */
+.philosophy-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: clamp(24px, 4vw, 48px);
+  align-items: start;
+}
+
+.tray-stage-col {
+  position: sticky;
+  top: 92px;
+  min-width: 0;
+}
+
+.tray-stage-card {
+  position: relative;
+  border-radius: var(--r-card, 16px);
+  border: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
+  background: radial-gradient(circle at 50% 42%, #19221D 0%, #0A0E0C 82%);
+  overflow: hidden;
+  padding: 16px 16px 14px;
+}
+
+.tray-fallback-frame {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--r-md, 12px);
+  overflow: hidden;
+  background: #0A0E0C;
+}
+
+.tray-fallback-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.tray-fallback-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 52%, rgba(10, 14, 12, 0.65) 100%);
+}
+
+.tray-stage-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
+  margin-top: 8px;
+}
+
+.caption-badge {
+  font-size: var(--text-micro);
+  font-weight: 700;
+  color: var(--cinema-gold, #D8B77E);
+  letter-spacing: 0.08em;
+  flex-shrink: 0;
+}
+
+.caption-hint {
+  font-size: var(--text-meta);
+  color: var(--cinema-muted, #A7A092);
+  text-align: right;
+}
+
+.tray-editorial-col {
+  min-width: 0;
+}
+
 .tray-tablist {
   display: flex;
-  flex-wrap: nowrap;
-  gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  scroll-snap-type: x proximity;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 0;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  border-bottom: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
 }
 
 .tray-tablist::-webkit-scrollbar {
@@ -303,116 +409,109 @@ function onTabKeydown(event, idx) {
 .tray-tab {
   position: relative;
   flex: 0 0 auto;
-  scroll-snap-align: start;
-  min-height: 46px;
-  padding: 0 16px;
+  min-height: 44px;
+  padding: 0 8px;
   border: 0;
   background: transparent;
-  color: var(--muted);
-  font-size: var(--text-meta);
-  font-weight: 500;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
+  font-size: var(--text-meta);
+  font-weight: 600;
+  color: var(--cinema-muted, #A7A092);
   white-space: nowrap;
+  cursor: pointer;
   transition: color 0.16s ease;
 }
 
 .tray-tab:hover {
-  color: var(--ink-dark);
+  color: var(--cinema-ink, #F3EDE2);
 }
 
 .tab-code {
   font-size: var(--text-micro);
-  color: var(--muted);
-  font-weight: 600;
+  color: var(--cinema-gold, #D8B77E);
+  opacity: 0.8;
 }
 
 .tray-tab[aria-selected='true'] {
-  color: var(--ink-dark);
-}
-
-.tray-tab[aria-selected='true'] .tab-code {
-  color: var(--red-orange-d);
+  color: var(--cinema-ink, #F3EDE2);
 }
 
 .tray-tab[aria-selected='true']::after {
   content: '';
   position: absolute;
-  inset: auto 0 0;
-  border-block-end: 3px solid var(--red-orange-d);
+  left: 8px;
+  right: 8px;
+  bottom: 0;
+  height: 2px;
+  background: var(--cinema-gold, #D8B77E);
 }
 
-/* 3-column editorial breakdown panel */
+.tray-tab:focus-visible,
+.tray-panel:focus-visible {
+  outline: 2px solid var(--cinema-gold, #D8B77E);
+  outline-offset: 2px;
+}
+
 .tray-panel {
-  border-bottom: 1px solid var(--line);
-  background: var(--surface-tint);
-  min-block-size: 320px;
+  margin-top: 20px;
 }
 
-.panel-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr);
-}
-
-.panel-col {
-  padding: 28px 26px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-}
-
-.panel-col + .panel-col {
-  border-left: 1px solid var(--line);
+.editorial-card {
+  border-radius: var(--r-card, 16px);
+  border: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
+  background: var(--cinema-surface-2, #161D19);
+  padding: clamp(20px, 3vw, 28px);
 }
 
 .col-label {
   font-size: var(--text-micro);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  color: var(--muted);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
+  color: var(--cinema-gold, #D8B77E);
+  margin: 0 0 8px;
 }
 
 .col-title {
   font-size: var(--text-h3);
   font-weight: 600;
-  line-height: 1.28;
-  color: var(--ink-dark);
-  text-wrap: balance;
-}
-
-.chef-sub {
-  font-size: var(--text-body);
-  font-weight: 600;
-  line-height: 1.45;
-  color: var(--ink-dark);
+  line-height: 1.25;
+  color: var(--cinema-ink, #F3EDE2);
+  margin: 0 0 10px;
 }
 
 .col-copy {
   font-size: var(--text-body);
-  line-height: 1.65;
-  color: var(--muted);
+  line-height: 1.62;
+  color: var(--cinema-muted, #A7A092);
   text-wrap: pretty;
+  margin: 0;
 }
 
 .dish-pair-list {
   list-style: none;
-  margin: 0;
+  margin: 20px 0;
   padding: 0;
   display: grid;
-  gap: 14px;
+  gap: 12px;
+  border-top: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
+  padding-top: 18px;
 }
 
-.pair-item + .pair-item {
-  padding-top: 14px;
-  border-top: 1px solid var(--line-2);
+.pair-item {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
+}
+
+.pair-item:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
 }
 
 .pair-head {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 2px;
   margin-bottom: 4px;
 }
@@ -420,53 +519,72 @@ function onTabKeydown(event, idx) {
 .pair-name {
   font-size: var(--text-body);
   font-weight: 600;
-  color: var(--ink-dark);
+  color: var(--cinema-ink, #F3EDE2);
 }
 
 .pair-meta {
   font-size: var(--text-micro);
-  color: var(--green-d);
   font-weight: 600;
+  color: var(--cinema-gold, #D8B77E);
 }
 
 .pair-note {
   font-size: var(--text-meta);
-  line-height: 1.55;
-  color: var(--muted);
+  line-height: 1.52;
+  color: var(--cinema-muted, #A7A092);
 }
 
-.sauce-footer {
-  margin-top: auto;
-  padding-top: 12px;
-  border-top: 1px solid var(--line-2);
+.chef-whisper {
+  background: rgba(10, 14, 12, 0.55);
+  border: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
+  border-radius: var(--r-md, 12px);
+  padding: 16px 18px;
+}
+
+.whisper-head {
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--cinema-ink, #F3EDE2);
+  margin: 0 0 6px;
+}
+
+.whisper-copy {
+  font-size: var(--text-meta);
+  line-height: 1.55;
+  color: var(--cinema-muted, #A7A092);
+  margin: 0;
 }
 
 .sauce-pill-line {
-  display: inline-flex;
-  align-items: center;
+  display: flex;
+  align-items: flex-start;
   gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
   font-size: var(--text-meta);
   font-weight: 600;
-  color: var(--green-d);
+  color: var(--cinema-gold, #D8B77E);
   line-height: 1.45;
 }
 
 .sauce-pill-line :deep(svg) {
   display: block;
   flex-shrink: 0;
+  margin-top: 2px;
 }
 
 .tray-fade-enter-active,
 .tray-fade-leave-active {
-  transition: opacity 0.18s ease;
+  transition: opacity 0.2s ease, transform 0.22s ease;
 }
 
 .tray-fade-enter-from,
 .tray-fade-leave-to {
   opacity: 0;
+  transform: translate3d(0, 6px, 0);
 }
 
-/* Scroll reveal helper */
 [data-reveal].reveal-pending {
   opacity: 0;
   transform: translate3d(0, 14px, 0);
@@ -479,18 +597,14 @@ function onTabKeydown(event, idx) {
 }
 
 @media (max-width: 960px) {
-  .panel-grid {
+  .philosophy-split {
     grid-template-columns: minmax(0, 1fr);
   }
-  .panel-col {
-    padding: 22px 18px;
+  .tray-stage-col {
+    position: static;
   }
-  .panel-col + .panel-col {
-    border-left: 0;
-    border-top: 1px solid var(--line);
-  }
-  .tray-panel {
-    min-block-size: 0;
+  .caption-hint {
+    text-align: left;
   }
 }
 

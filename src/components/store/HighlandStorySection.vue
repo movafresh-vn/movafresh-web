@@ -1,102 +1,110 @@
 <template>
   <section ref="sectionRef" class="highland" id="tu-cao-nguyen" aria-labelledby="highland-heading">
     <div class="wrap">
-      <!-- Tầng trên: Ảnh người nông dân (4 cột) + Nhật ký hành trình 16h (8 cột) -->
-      <div class="story-top" data-reveal>
-        <figure class="farm-figure">
-          <div class="farm-frame">
+      <header class="sec-head" data-reveal>
+        <p class="sec-index">03 · HÀNH TRÌNH 16 GIỜ TỪ VƯỜN ĐẾN CHẢO</p>
+        <h2 id="highland-heading" class="sec-title font-display">
+          Không qua chợ đầu mối. Rau thịt giữ trọn sương sáng cao nguyên về đến Sài Gòn.
+        </h2>
+      </header>
+
+      <!-- Tầng 1: Địa hình 3D Đắk Lắk -> TP.HCM nối 3 chặng cuộn -->
+      <div class="route-grid">
+        <div class="route-stage-shell">
+          <HighlandRoute3D
+            v-if="enable3D && !webglFallback"
+            :progress="displayProgress"
+            @fallback="webglFallback = true"
+          />
+          <div v-else class="route-fallback">
+            <svg viewBox="0 0 640 240" class="route-topo-svg" aria-hidden="true">
+              <path d="M 40 165 Q 170 65 320 120 T 600 175" fill="none" stroke="rgba(216,183,126,0.32)" stroke-width="1.5" stroke-dasharray="5 5" />
+              <path d="M 40 185 Q 200 100 340 140 T 600 190" fill="none" stroke="rgba(243,237,226,0.12)" stroke-width="1" />
+              <circle cx="80" cy="145" r="6" fill="#D8B77E" />
+              <circle cx="320" cy="122" r="6" fill="#D8B77E" />
+              <circle cx="568" cy="168" r="7" fill="#D95326" />
+            </svg>
+            <p class="fallback-route-note num">ĐẮK LẮK 05:00 → KHO LẠNH 0–4°C → TP.HCM</p>
+          </div>
+          <div class="route-vignette" aria-hidden="true"></div>
+        </div>
+
+        <ol class="timeline-list">
+          <li
+            v-for="(step, idx) in milestones"
+            :key="step.stamp"
+            class="timeline-row"
+            :class="{ 'is-active': activeMilestone === idx }"
+            @mouseenter="pinnedProgress = step.progress"
+            @mouseleave="pinnedProgress = null"
+            @click="pinnedProgress = pinnedProgress === step.progress ? null : step.progress"
+          >
+            <span class="time-stamp num">{{ step.stamp }}</span>
+            <div class="time-body">
+              <h3>{{ step.title }}</h3>
+              <p>{{ step.desc }}</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+
+      <!-- Tầng 2: Ảnh rẫy sương & Món gà đồi Buôn Đôn hòa nền tối -->
+      <div class="story-pair" data-reveal>
+        <figure class="media-card">
+          <div class="media-frame farm-frame">
             <img
               :src="harvestImg"
               alt="Đôi tay người nông dân thu hoạch rau xanh buổi sớm trên rẫy cao nguyên Đắk Lắk"
               width="800"
-              height="1200"
+              height="1066"
               class="story-img"
               loading="lazy"
               decoding="async"
             />
+            <div class="photo-vignette" aria-hidden="true"></div>
           </div>
           <figcaption class="story-caption">
             Thu hoạch buổi sớm trên rẫy Cư M'gar — nông sản đi thẳng vào dây chuyền làm sạch ngay trong ngày.
           </figcaption>
         </figure>
 
-        <div class="story-journal">
-          <p class="sec-index">03 · HÀNH TRÌNH 16 GIỜ TỪ VƯỜN ĐẾN CHẢO</p>
-          <h2 id="highland-heading" class="sec-title font-display">
-            Không qua chợ đầu mối. Rau thịt giữ trọn sương sáng cao nguyên về đến Sài Gòn.
-          </h2>
-
-          <ol class="timeline-list">
-            <li class="timeline-row">
-              <span class="time-stamp num">05:00 · Đắk Lắk</span>
-              <div class="time-body">
-                <h3>Thu hoạch sáng trên cao nguyên &amp; vùng trồng liên kết</h3>
-                <p>
-                  Gà đồi Buôn Đôn, thịt heo thảo mộc Cư M'gar, tiêu đen Chư Sê và rau búp Đà Lạt thu hoạch từ tinh mơ, hòa nhịp cùng hải sản biển Vũng Tàu và gạo ST25 Sóc Trăng tại kho trung chuyển TP.HCM.
-                </p>
-              </div>
-            </li>
-
-            <li class="timeline-row">
-              <span class="time-stamp num">Trong ngày · Xưởng sơ chế</span>
-              <div class="time-body">
-                <h3>Sơ chế sạch 100% &amp; tách riêng Gói xốt MOVA đặc biệt</h3>
-                <p>
-                  Nhặt cuống, rửa sạch ba nước và cắt khúc chuẩn kích thước để thịt rau chín đồng thời. Nhà máy không đóng gói mắm, muối, đường, dầu ăn thông thường mà chỉ cô sẵn gói xốt đặc trưng đủ cho một bữa.
-                </p>
-              </div>
-            </li>
-
-            <li class="timeline-row">
-              <span class="time-stamp num">Xuyên đêm · 0–4°C</span>
-              <div class="time-body">
-                <h3>16 giờ xe lạnh tới gian bếp, lên mâm chỉ với 1 chiếc chảo</h3>
-                <p>
-                  Thực phẩm nằm yên trong thùng cách nhiệt giữ lạnh xuyên đêm về TP.HCM. Chiều tan làm bạn mở hộp nấu thẳng — không đi chợ muộn, không bừa bếp và không thừa đồ tồn tủ lạnh.
-                </p>
-              </div>
-            </li>
-          </ol>
-        </div>
-      </div>
-
-      <!-- Tầng dưới: Nhịp đối xứng ngược kể chuyện món gà đồi mật ong rừng -->
-      <div class="story-bottom" data-reveal>
         <blockquote class="chef-quote">
+          <p class="quote-label">GHI CHÉP BẾP TRƯỞNG MOVA</p>
           <p class="quote-text font-display">
-            “Gà thả đồi Buôn Đôn vận động nhiều nên thớ thịt chắc ngọt, nhưng nếu tẩm ướp vội rất dễ khô. Đầu bếp MOVA ướp khóa ẩm cùng mật ong rừng và gừng tươi trước — để chiều về bạn đảo đúng 15 phút là da vàng óng.”
+            “Gà thả đồi Buôn Đôn vận động nhiều nên thớ thịt chắc ngọt, nhưng nếu tẩm ướp vội rất dễ khô. Đầu bếp ướp khóa ẩm cùng mật ong rừng và gừng tươi trước — để chiều về bạn đảo đúng 15 phút là da vàng óng.”
           </p>
           <footer class="quote-meta">
-            Từ ghi chép Bếp trưởng MOVA về món <b>{{ chickenDish.name }}</b>
+            Về món <b>{{ chickenDish.name }}</b> ({{ chickenDish.terroir_region }})
           </footer>
-        </blockquote>
 
-        <figure class="dish-figure">
-          <div class="dish-frame">
-            <img
-              :src="honeyChickenImg"
-              alt="Đĩa gà đồi Buôn Đôn nướng sả mật ong rừng dùng kèm cải chip nướng và gừng tươi"
-              width="880"
-              height="660"
-              class="story-img"
-              loading="lazy"
-              decoding="async"
-            />
-          </div>
-          <figcaption class="story-caption">
-            {{ chickenDish.name }} ({{ chickenDish.terroir_region }}).
-          </figcaption>
-        </figure>
+          <figure class="dish-mini-figure">
+            <div class="media-frame dish-frame">
+              <img
+                :src="honeyChickenImg"
+                alt="Đĩa gà đồi Buôn Đôn nướng sả mật ong rừng dùng kèm cải chip nướng và gừng tươi"
+                width="880"
+                height="660"
+                class="story-img"
+                loading="lazy"
+                decoding="async"
+              />
+              <div class="photo-vignette" aria-hidden="true"></div>
+            </div>
+          </figure>
+        </blockquote>
       </div>
     </div>
   </section>
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue';
 import { DISHES } from '../../shared/data/catalog';
 import { figmaImg } from '../../shared/utils/assets';
+import { canUseWebGL } from '../../shared/3d/sceneCore.js';
 import { useScrollReveal } from '../../composables/useScrollReveal';
+
+const HighlandRoute3D = defineAsyncComponent(() => import('./HighlandRoute3D.vue'));
 
 const sectionRef = ref(null);
 useScrollReveal(sectionRef);
@@ -104,42 +112,227 @@ useScrollReveal(sectionRef);
 const harvestImg = figmaImg('brand-farm-harvest.webp');
 const honeyChickenImg = figmaImg('meal-ga-nuong-mat-ong.webp');
 const chickenDish = DISHES['D-PRT-003'];
+
+const milestones = [
+  {
+    stamp: '05:00 · Đắk Lắk',
+    progress: 0.12,
+    title: 'Thu hoạch sáng trên cao nguyên & vùng trồng liên kết',
+    desc: 'Gà đồi Buôn Đôn, thịt heo thảo mộc Cư M\'gar, tiêu đen Chư Sê và rau Đà Lạt hòa nhịp cùng hải sản biển Vũng Tàu và gạo ST25 Sóc Trăng.'
+  },
+  {
+    stamp: 'Trong ngày · Xưởng sơ chế',
+    progress: 0.52,
+    title: 'Sơ chế sạch 100% & tách riêng Gói xốt MOVA đặc biệt',
+    desc: 'Nhặt cuống, rửa sạch ba nước và cắt khúc đồng đều. Nhà máy không đóng gói mắm, muối, dầu ăn mà chỉ cô sẵn gói xốt chuẩn gram từng bữa.'
+  },
+  {
+    stamp: '16 giờ · Xe lạnh 0–4°C',
+    progress: 0.92,
+    title: 'Chuyến xe đêm về TP.HCM, lên mâm với 1 chiếc chảo',
+    desc: 'Thực phẩm nằm yên trong thùng bảo ôn xuyên đêm về đến cửa. Chiều tan làm bạn mở hộp nấu thẳng — không đi chợ muộn, không bừa bếp.'
+  }
+];
+
+const enable3D = ref(false);
+const webglFallback = ref(false);
+const scrollProgress = ref(0.28);
+const pinnedProgress = ref(null);
+
+const displayProgress = computed(() =>
+  pinnedProgress.value !== null ? pinnedProgress.value : scrollProgress.value,
+);
+
+const activeMilestone = computed(() => {
+  const p = displayProgress.value;
+  if (p < 0.36) return 0;
+  if (p < 0.72) return 1;
+  return 2;
+});
+
+let scrollTriggerCleanup = null;
+
+onMounted(async () => {
+  enable3D.value = canUseWebGL();
+  if (!enable3D.value || !sectionRef.value) return;
+
+  try {
+    const [{ default: gsap }, { ScrollTrigger }] = await Promise.all([
+      import('gsap'),
+      import('gsap/ScrollTrigger'),
+    ]);
+    gsap.registerPlugin(ScrollTrigger);
+    const st = ScrollTrigger.create({
+      trigger: sectionRef.value,
+      start: 'top 72%',
+      end: 'bottom 45%',
+      scrub: true,
+      onUpdate: (self) => {
+        scrollProgress.value = self.progress;
+      },
+    });
+    scrollTriggerCleanup = () => st.kill();
+  } catch {
+    // ScrollTrigger optional fallback keeps static progress 0.28
+  }
+});
+
+onBeforeUnmount(() => {
+  if (scrollTriggerCleanup) {
+    scrollTriggerCleanup();
+    scrollTriggerCleanup = null;
+  }
+});
 </script>
 
 <style scoped>
 .highland {
-  background: var(--cream-warm);
-  color: var(--ink-dark);
-  padding: clamp(36px, 6.5vw, 92px) 0;
+  background: var(--cinema-bg, #0A0E0C);
+  color: var(--cinema-ink, #F3EDE2);
+  padding: clamp(44px, 7vw, 96px) 0;
+  border-bottom: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
 }
 
-.story-top {
+.sec-head {
+  max-width: 780px;
+  margin-bottom: clamp(28px, 4vw, 44px);
+}
+
+.sec-index {
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--cinema-gold, #D8B77E);
+  margin: 0 0 12px;
+}
+
+.sec-title {
+  font-size: var(--text-h2);
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+  color: var(--cinema-ink, #F3EDE2);
+  margin: 0;
+  text-wrap: balance;
+}
+
+.route-grid {
   display: grid;
-  grid-template-columns: minmax(0, 4.5fr) minmax(0, 7.5fr);
-  gap: clamp(28px, 4.5vw, 60px);
-  align-items: start;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  gap: clamp(24px, 4vw, 48px);
+  align-items: center;
+  margin-bottom: clamp(44px, 6vw, 72px);
 }
 
-.farm-figure,
-.dish-figure {
+.route-stage-shell {
+  position: relative;
+  border-radius: var(--r-card, 16px);
+  background: radial-gradient(ellipse at center, #131B16 0%, #0A0E0C 78%);
+  overflow: hidden;
+  min-height: 360px;
+}
+
+.route-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 58%, rgba(10, 14, 12, 0.72) 100%);
+}
+
+.route-fallback {
+  min-height: 240px;
+  padding: 28px 20px;
+  display: grid;
+  place-items: center;
+  gap: 12px;
+}
+
+.route-topo-svg {
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+}
+
+.fallback-route-note {
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--cinema-gold, #D8B77E);
+}
+
+.timeline-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
+}
+
+.timeline-row {
+  display: grid;
+  gap: 6px;
+  padding: 18px 16px;
+  border-bottom: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
+  border-left: 2px solid transparent;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-left-color 0.2s ease;
+}
+
+.timeline-row.is-active {
+  background: rgba(216, 183, 126, 0.05);
+  border-left-color: var(--cinema-gold, #D8B77E);
+}
+
+.time-stamp {
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--cinema-gold, #D8B77E);
+}
+
+.time-body h3 {
+  font-size: var(--text-body);
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--cinema-ink, #F3EDE2);
+  margin: 0 0 4px;
+}
+
+.time-body p {
+  font-size: var(--text-meta);
+  line-height: 1.6;
+  color: var(--cinema-muted, #A7A092);
+  text-wrap: pretty;
+}
+
+.story-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: center;
+  padding-top: clamp(32px, 5vw, 56px);
+  border-top: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
+}
+
+.media-card,
+.dish-mini-figure {
   margin: 0;
   min-width: 0;
 }
 
-.farm-frame {
-  border-radius: var(--r-md);
+.media-frame {
+  position: relative;
+  border-radius: var(--r-md, 12px);
   overflow: hidden;
-  border: 1px solid var(--line);
-  background: var(--sand);
+  border: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
+  background: #121815;
+}
+
+.farm-frame {
   aspect-ratio: 3 / 4;
 }
 
 .dish-frame {
-  border-radius: var(--r-md);
-  overflow: hidden;
-  border: 1px solid var(--line);
-  background: var(--sand);
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 16 / 9;
 }
 
 .story-img {
@@ -149,77 +342,18 @@ const chickenDish = DISHES['D-PRT-003'];
   display: block;
 }
 
+.photo-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 52%, rgba(10, 14, 12, 0.56) 100%);
+}
+
 .story-caption {
   margin-top: 10px;
   font-size: var(--text-meta);
   line-height: 1.5;
-  color: var(--muted);
-}
-
-.sec-index {
-  font-size: var(--text-micro);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  color: var(--muted);
-  margin: 0 0 12px;
-}
-
-.sec-title {
-  font-size: var(--text-h2);
-  font-weight: 600;
-  line-height: 1.18;
-  letter-spacing: -0.01em;
-  color: var(--ink-dark);
-  margin: 0 0 28px;
-  text-wrap: balance;
-}
-
-.timeline-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--line);
-}
-
-.timeline-row {
-  display: grid;
-  grid-template-columns: 164px minmax(0, 1fr);
-  gap: 20px;
-  padding: 20px 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.time-stamp {
-  font-size: var(--text-meta);
-  font-weight: 600;
-  color: var(--green-d);
-}
-
-.time-body h3 {
-  font-size: var(--text-body);
-  font-weight: 600;
-  line-height: 1.45;
-  color: var(--ink-dark);
-  margin: 0 0 6px;
-}
-
-.time-body p {
-  font-size: var(--text-body);
-  line-height: 1.65;
-  color: var(--muted);
-  max-width: 58ch;
-  text-wrap: pretty;
-}
-
-/* Bottom asymmetric quote block */
-.story-bottom {
-  display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: clamp(28px, 4.5vw, 56px);
-  align-items: center;
-  margin-top: clamp(44px, 5vw, 72px);
-  padding-top: clamp(36px, 4.5vw, 60px);
-  border-top: 1px solid var(--line);
+  color: var(--cinema-muted, #A7A092);
 }
 
 .chef-quote {
@@ -228,23 +362,31 @@ const chickenDish = DISHES['D-PRT-003'];
   gap: 16px;
 }
 
+.quote-label {
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--cinema-gold, #D8B77E);
+  margin: 0;
+}
+
 .quote-text {
   font-style: italic;
   font-size: var(--text-h3);
   font-weight: 400;
   line-height: 1.45;
-  color: var(--ink-dark);
-  max-width: 44ch;
+  color: var(--cinema-ink, #F3EDE2);
   text-wrap: pretty;
+  margin: 0;
 }
 
 .quote-meta {
   font-size: var(--text-meta);
-  color: var(--muted);
+  color: var(--cinema-muted, #A7A092);
 }
 
 .quote-meta b {
-  color: var(--ink-dark);
+  color: var(--cinema-ink, #F3EDE2);
   font-weight: 600;
 }
 
@@ -259,26 +401,18 @@ const chickenDish = DISHES['D-PRT-003'];
   transform: translate3d(0, 0, 0);
 }
 
-@media (max-width: 900px) {
-  .story-top,
-  .story-bottom {
+@media (max-width: 960px) {
+  .route-grid,
+  .story-pair {
     grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
   }
   .farm-frame {
     aspect-ratio: 4 / 3;
   }
-  .timeline-row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-    padding: 16px 0;
-  }
-  .story-bottom .dish-figure {
-    order: -1;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .timeline-row,
   [data-reveal].reveal-pending {
     transition: none;
     transform: none;

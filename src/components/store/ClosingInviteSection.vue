@@ -1,13 +1,14 @@
 <template>
   <section ref="sectionRef" class="closing-invite" aria-labelledby="closing-heading">
-    <div class="wrap">
+    <div class="invite-glow" aria-hidden="true"></div>
+    <div class="wrap invite-wrap">
       <div class="invite-inner" data-reveal>
         <p class="sec-index">06 · BẮT ĐẦU TỪ BỮA CƠM NHÀ BẠN</p>
         <h2 id="closing-heading" class="sec-title font-display">
           Để Đầu bếp MOVA thử lên một thực đơn vừa vặn với nhịp sống gia đình bạn.
         </h2>
         <p class="sec-lead">
-          Chọn số người ăn, khẩu vị quen thuộc và những nguyên liệu gia đình muốn tránh — bạn xem trọn lịch trình từng bữa ăn trước khi quyết định bất kỳ bước tiếp theo nào.
+          Chọn số người ăn, khẩu vị quen thuộc và những nguyên liệu gia đình muốn tránh — xem trọn lịch trình từng bữa ăn trước khi quyết định.
         </p>
         <div class="invite-actions">
           <router-link to="/plans" class="invite-primary">
@@ -34,22 +35,41 @@ useScrollReveal(sectionRef);
 
 <style scoped>
 .closing-invite {
-  background: var(--cream-warm);
-  color: var(--ink-dark);
-  padding: clamp(36px, 6.5vw, 88px) 0;
-  border-bottom: 1px solid var(--line);
+  position: relative;
+  overflow: hidden;
+  background: var(--cinema-bg, #0A0E0C);
+  color: var(--cinema-ink, #F3EDE2);
+  padding: clamp(52px, 8vw, 108px) 0;
+  border-bottom: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
+}
+
+.invite-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, rgba(216, 183, 126, 0.09) 0%, rgba(28, 49, 36, 0.16) 40%, transparent 70%);
+  pointer-events: none;
+}
+
+.invite-wrap {
+  position: relative;
+  z-index: 1;
 }
 
 .invite-inner {
   max-width: 720px;
+  margin: 0 auto;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .sec-index {
   font-size: var(--text-micro);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  color: var(--muted);
-  margin: 0 0 12px;
+  letter-spacing: 0.08em;
+  color: var(--cinema-gold, #D8B77E);
+  margin: 0 0 14px;
 }
 
 .sec-title {
@@ -57,25 +77,26 @@ useScrollReveal(sectionRef);
   font-weight: 600;
   line-height: 1.18;
   letter-spacing: -0.01em;
-  color: var(--ink-dark);
+  color: var(--cinema-ink, #F3EDE2);
   margin: 0 0 16px;
   text-wrap: balance;
 }
 
 .sec-lead {
   font-size: var(--text-lead);
-  line-height: 1.65;
-  color: var(--muted);
-  margin: 0 0 28px;
-  max-width: 56ch;
+  line-height: 1.62;
+  color: var(--cinema-muted, #A7A092);
+  margin: 0 0 32px;
+  max-width: 52ch;
   text-wrap: pretty;
 }
 
 .invite-actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: 12px 24px;
+  gap: 14px 28px;
 }
 
 .invite-primary {
@@ -84,18 +105,20 @@ useScrollReveal(sectionRef);
   justify-content: center;
   gap: 10px;
   min-height: 48px;
-  padding: 0 24px;
+  padding: 0 28px;
   border-radius: 999px;
-  background: var(--red-orange-d);
-  color: var(--text-on-accent);
+  background: var(--cinema-ember, #D95326);
+  color: #FFFDF8;
   font-size: var(--text-body);
   font-weight: 600;
   text-decoration: none;
-  transition: background-color 0.18s ease;
+  box-shadow: 0 12px 28px rgba(217, 83, 38, 0.28);
+  transition: background-color 0.18s ease, transform 0.18s ease;
 }
 
 .invite-primary:hover {
-  background: var(--red-orange-dd);
+  background: var(--cinema-ember-hover, #E86335);
+  transform: translate3d(0, -1px, 0);
 }
 
 .invite-primary :deep(svg) {
@@ -109,15 +132,15 @@ useScrollReveal(sectionRef);
   min-height: 44px;
   font-size: var(--text-meta);
   font-weight: 600;
-  color: var(--ink-dark);
+  color: var(--cinema-gold, #D8B77E);
   text-decoration: underline;
-  text-decoration-color: var(--line-strong);
+  text-decoration-color: rgba(216, 183, 126, 0.45);
   text-underline-offset: 4px;
 }
 
 .invite-secondary:hover {
-  color: var(--red-orange-d);
-  text-decoration-color: var(--red-orange-d);
+  color: var(--cinema-ink, #F3EDE2);
+  text-decoration-color: var(--cinema-gold, #D8B77E);
 }
 
 [data-reveal].reveal-pending {
@@ -133,6 +156,7 @@ useScrollReveal(sectionRef);
 
 @media (max-width: 640px) {
   .invite-actions {
+    width: 100%;
     flex-direction: column;
     align-items: stretch;
   }
@@ -145,10 +169,14 @@ useScrollReveal(sectionRef);
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .invite-primary,
   [data-reveal].reveal-pending {
     transition: none;
     transform: none;
     opacity: 1;
+  }
+  .invite-primary:hover {
+    transform: none;
   }
 }
 </style>

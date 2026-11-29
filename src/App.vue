@@ -1,5 +1,5 @@
 <template>
-  <div id="mova-app" :class="{ 'zmp-env': inMiniApp, 'has-zmp-nav': hasZmpNav }">
+  <div id="mova-app" :class="{ 'home-dark-cinema': isHomeRoute, 'zmp-env': inMiniApp, 'has-zmp-nav': hasZmpNav }">
     <!-- Thanh ưu đãi thẻ quà tặng (ẩn trên trang chủ / và Zalo Mini App, chỉ hiện ở phễu /plans) -->
     <PromoBar v-if="route.path.startsWith('/plans') && !inMiniApp" />
 
@@ -53,6 +53,7 @@ import { isZaloMiniApp } from './services/zaloMiniApp';
 const store = useMovaStore();
 const route = useRoute();
 const inMiniApp = isZaloMiniApp();
+const isHomeRoute = computed(() => route?.path === '/');
 
 const hasZmpNav = computed(() => {
   if (!inMiniApp) return false;
@@ -83,3 +84,30 @@ onUnmounted(() => {
   store.stopPolling();
 });
 </script>
+
+<style scoped>
+#mova-app.home-dark-cinema {
+  background: var(--cinema-bg);
+  color: var(--cinema-ink);
+  min-height: 100vh;
+}
+
+#mova-app.home-dark-cinema :deep(.zmp-bnav) {
+  background: rgba(10, 14, 12, 0.94);
+  border-top: 1px solid rgba(216, 183, 126, 0.22);
+  backdrop-filter: blur(12px);
+}
+
+#mova-app.home-dark-cinema :deep(.zmp-bnav a),
+#mova-app.home-dark-cinema :deep(.zmp-bnav button),
+#mova-app.home-dark-cinema :deep(.zmp-bnav .bnav-item) {
+  color: #A7A092;
+  background: transparent;
+}
+
+#mova-app.home-dark-cinema :deep(.zmp-bnav .router-link-active),
+#mova-app.home-dark-cinema :deep(.zmp-bnav .active) {
+  color: #D8B77E;
+  background: rgba(216, 183, 126, 0.14);
+}
+</style>

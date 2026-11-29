@@ -190,3 +190,16 @@
     --mob-gap-card: 12px;
   }
 }
+
+/* 10. Bảng màu Dark Luxury Culinary (đóng gói riêng cho trang chủ /, không ảnh hưởng trang con) */
+.home-dark-cinema {
+  --cinema-bg: #0A0E0C;
+  --cinema-surface: #121815;
+  --cinema-surface-2: #161D19;
+  --cinema-hairline: rgba(243, 237, 226, 0.12);
+  --cinema-ink: #F3EDE2;
+  --cinema-muted: #A7A092;
+  --cinema-gold: #D8B77E;
+  --cinema-ember: #D95326;
+  --cinema-ember-hover: #E86335;
+}

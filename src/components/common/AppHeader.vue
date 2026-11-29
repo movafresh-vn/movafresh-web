@@ -1,9 +1,13 @@
 <template>
-  <header class="hdr" :class="{ 'zmp-hdr': inMiniApp }" :data-zmp="inMiniApp ? 'true' : undefined">
+  <header
+    class="hdr"
+    :class="{ 'is-cinema': isHomeRoute, 'zmp-hdr': inMiniApp }"
+    :data-zmp="inMiniApp ? 'true' : undefined"
+  >
     <div class="wrap hdr-wrap">
       <!-- Logo + Nhãn TP.HCM -->
       <router-link to="/" class="logo" aria-label="MOVA FRESH, về đầu trang">
-        <BrandLogo variant="onWhite" :width="inMiniApp ? 68 : 96" />
+        <BrandLogo :variant="isHomeRoute ? 'onBlack' : 'onWhite'" :width="inMiniApp ? 68 : 96" />
         <span v-if="!inMiniApp" class="city-tag">TP.HCM</span>
       </router-link>
 
@@ -446,5 +450,79 @@ const userLineText = computed(() => {
 
 .hdr.zmp-hdr .cartbtn .short {
   display: inline;
+}
+
+/* Dark Luxury Glass Header (chỉ bật khi ở route /) */
+.hdr.is-cinema {
+  position: sticky;
+  background: rgba(10, 14, 12, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(243, 237, 226, 0.12);
+}
+
+.hdr.is-cinema .city-tag {
+  background: rgba(216, 183, 126, 0.12);
+  color: var(--cinema-gold);
+  border: 1px solid rgba(216, 183, 126, 0.32);
+}
+
+.hdr.is-cinema .nav-link {
+  color: var(--cinema-muted);
+}
+
+.hdr.is-cinema .nav-link:hover,
+.hdr.is-cinema .nav-link.active {
+  color: var(--cinema-ink);
+}
+
+.hdr.is-cinema .nav-link.active::after {
+  border-bottom-color: var(--cinema-gold);
+}
+
+.hdr.is-cinema .icon-btn {
+  background: var(--cinema-surface);
+  border-color: rgba(243, 237, 226, 0.16);
+  color: var(--cinema-ink);
+}
+
+.hdr.is-cinema .icon-btn:hover {
+  background: var(--cinema-surface-2);
+  border-color: rgba(216, 183, 126, 0.45);
+}
+
+.hdr.is-cinema .badge-num {
+  background: var(--cinema-ember);
+  border-color: var(--cinema-bg);
+}
+
+.hdr.is-cinema .login-hdr-btn {
+  color: var(--cinema-ink);
+  border-color: rgba(243, 237, 226, 0.22);
+}
+
+.hdr.is-cinema .login-hdr-btn:hover {
+  background: var(--cinema-surface-2);
+  border-color: var(--cinema-gold);
+}
+
+.hdr.is-cinema .user-btn {
+  background: var(--cinema-surface);
+  border-color: rgba(243, 237, 226, 0.18);
+  color: var(--cinema-ink);
+}
+
+.hdr.is-cinema .user-btn .avatar {
+  background: rgba(216, 183, 126, 0.18);
+  color: var(--cinema-gold);
+}
+
+.hdr.is-cinema .cartbtn {
+  background: var(--cinema-ember);
+  color: #FFFFFF;
+}
+
+.hdr.is-cinema .cartbtn:hover {
+  background: var(--cinema-ember-hover);
 }
 </style>

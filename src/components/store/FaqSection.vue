@@ -47,8 +47,9 @@ const faqs = [
 
 <style scoped>
 .faq {
-  padding: clamp(36px, 6.5vw, 88px) 0;
-  background: var(--cream-warm);
+  padding: clamp(44px, 7vw, 92px) 0;
+  background: var(--cinema-bg, #0A0E0C);
+  color: var(--cinema-ink, #F3EDE2);
 }
 
 .faq-wrap {
@@ -62,8 +63,8 @@ const faqs = [
 .faq-index {
   font-size: var(--text-micro);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  color: var(--muted);
+  letter-spacing: 0.08em;
+  color: var(--cinema-gold, #D8B77E);
   margin: 0 0 12px;
 }
 
@@ -72,27 +73,27 @@ const faqs = [
   font-weight: 600;
   line-height: 1.18;
   letter-spacing: -0.01em;
-  color: var(--ink-dark);
+  color: var(--cinema-ink, #F3EDE2);
   text-wrap: balance;
 }
 
 .faq-list {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid rgba(216, 183, 126, 0.22);
 }
 
 .faq details {
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid rgba(216, 183, 126, 0.22);
 }
 
 .faq summary {
   list-style: none;
   cursor: pointer;
-  padding: 18px 0;
+  padding: 20px 0;
   min-height: 56px;
   font-weight: 600;
   font-size: var(--text-body);
   line-height: 1.45;
-  color: var(--ink-dark);
+  color: var(--cinema-ink, #F3EDE2);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -104,7 +105,7 @@ const faqs = [
 }
 
 .faq-chev {
-  color: var(--muted);
+  color: var(--cinema-gold, #D8B77E);
   flex-shrink: 0;
   display: block;
   transition: transform 0.2s ease, color 0.2s ease;
@@ -112,12 +113,12 @@ const faqs = [
 
 .faq details[open] .faq-chev {
   transform: rotate(180deg);
-  color: var(--red-orange-d);
+  color: var(--cinema-ember-hover, #E86335);
 }
 
 .faq details p {
-  padding: 0 28px 20px 0;
-  color: var(--muted);
+  padding: 0 28px 22px 0;
+  color: var(--cinema-muted, #A7A092);
   max-width: 66ch;
   font-size: var(--text-body);
   line-height: 1.65;

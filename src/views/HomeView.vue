@@ -11,6 +11,7 @@
 </template>
 
 <script setup>
+import { onBeforeUnmount, onMounted } from 'vue';
 import HeroSection from '../components/store/HeroSection.vue';
 import MealPhilosophySection from '../components/store/MealPhilosophySection.vue';
 import HighlandStorySection from '../components/store/HighlandStorySection.vue';
@@ -18,4 +19,54 @@ import BoxInsideSection from '../components/store/BoxInsideSection.vue';
 import WeeklyShowcaseSection from '../components/store/WeeklyShowcaseSection.vue';
 import ClosingInviteSection from '../components/store/ClosingInviteSection.vue';
 import FaqSection from '../components/store/FaqSection.vue';
+import { canUseWebGL } from '../shared/3d/sceneCore.js';
+
+let lenisInstance = null;
+let tickerCleanup = null;
+
+onMounted(async () => {
+  if (!canUseWebGL()) return;
+
+  try {
+    const [{ default: Lenis }, { default: gsap }, { ScrollTrigger }] = await Promise.all([
+      import('lenis'),
+      import('gsap'),
+      import('gsap/ScrollTrigger'),
+    ]);
+
+    gsap.registerPlugin(ScrollTrigger);
+
+    lenisInstance = new Lenis({
+      duration: 1.08,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
+    });
+
+    lenisInstance.on('scroll', ScrollTrigger.update);
+
+    const onTick = (time) => {
+      lenisInstance?.raf(time * 1000);
+    };
+    gsap.ticker.add(onTick);
+    gsap.ticker.lagSmoothing(0);
+
+    tickerCleanup = () => {
+      gsap.ticker.remove(onTick);
+      ScrollTrigger.refresh();
+    };
+  } catch {
+    // Graceful fallback to native browser scrolling
+  }
+});
+
+onBeforeUnmount(() => {
+  if (tickerCleanup) {
+    tickerCleanup();
+    tickerCleanup = null;
+  }
+  if (lenisInstance) {
+    lenisInstance.destroy();
+    lenisInstance = null;
+  }
+});
 </script>

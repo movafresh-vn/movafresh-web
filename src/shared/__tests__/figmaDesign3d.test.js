@@ -158,4 +158,23 @@ describe('Figma DFL24 Design Tokens, Contrast & Storytelling Home', () => {
     expect(showcase).toContain('dish-tile');
     expect(showcaseTemplate).not.toContain('Chi tiết');
   });
+
+  it('Tông Dark Luxury chỉ khóa ở / thông qua .home-dark-cinema, 8 ảnh ở Chương 1·3·5 không trùng lặp', () => {
+    const appSrc = readRoot('src/App.vue');
+    expect(appSrc).toContain('isHomeRoute');
+    expect(appSrc).toContain('home-dark-cinema');
+
+    const headerSrc = readRoot('src/components/common/AppHeader.vue');
+    expect(headerSrc).toContain('is-cinema');
+
+    const ch1Refs = [...readRoot('src/components/store/HeroSection.vue').matchAll(/figmaImg\(\s*'([^']+)'\s*\)/g)].map((m) => m[1]);
+    const ch3Refs = [...readRoot('src/components/store/HighlandStorySection.vue').matchAll(/figmaImg\(\s*'([^']+)'\s*\)/g)].map((m) => m[1]);
+    const ch5Refs = [...readRoot('src/components/store/WeeklyShowcaseSection.vue').matchAll(/figmaImg\(\s*'([^']+)'\s*\)/g)].map((m) => m[1]);
+
+    expect(ch1Refs.length).toBe(1);
+    expect(ch3Refs.length).toBe(2);
+    expect(ch5Refs.length).toBe(5);
+    const allRefs = [...ch1Refs, ...ch3Refs, ...ch5Refs];
+    expect(new Set(allRefs).size).toBe(allRefs.length);
+  });
 });
