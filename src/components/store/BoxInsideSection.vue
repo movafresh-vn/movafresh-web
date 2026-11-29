@@ -3,12 +3,13 @@
     <div class="box-ambient" aria-hidden="true"></div>
     <div class="wrap box-wrap">
       <div class="box-grid-layout">
-        <!-- Cột Trái: Sân khấu Hộp MOVA WebGL nguyên khối trên nền obsidian (không đóng khung thẻ trắng) -->
+        <!-- Cột Trái: Thùng bảo ôn MOVA WebGL phóng lớn trên nền obsidian -->
         <div class="box-stage-col">
           <div v-if="enable3D && !webglFallback" class="webgl-open-stage">
             <MovaBoxWebGL
               :open-progress="boxProgress"
               :manual-open="isManualOpen"
+              :active-layer="highlightedLayer"
               @fallback="webglFallback = true"
             />
 
@@ -27,14 +28,14 @@
                 {{ isManualOpen ? 'Thu gọn nắp hộp' : 'Mở & Tách lớp 3D' }}
               </button>
 
-              <span class="drag-whisper">Kéo trên hộp để xoay 360°</span>
+              <span class="drag-whisper">Kéo trên thùng để xoay 360°</span>
             </div>
           </div>
 
           <MovaBox3D v-else />
         </div>
 
-        <!-- Cột Phải: 4 lớp bên trong hộp đặt trực tiếp trên nền tối -->
+        <!-- Cột Phải: 4 tầng bên trong hộp — hover/chạm từng dòng để làm nổi tầng tương ứng trên thùng 3D -->
         <div class="box-narrative">
           <p class="box-index">04 · MỞ HỘP GIAO BUỔI SÁNG</p>
           <h2 id="box-heading" class="box-title font-display">
@@ -44,33 +45,26 @@
             Thùng cách nhiệt 3 lớp kèm đá gel -18°C giữ mát ổn định nhiều giờ, kể cả khi bạn nhận hộp từ sáng sớm trước giờ đi làm. Trên mỗi khay thực tế tại nhà máy đã dán sẵn tem màu phân loại giúp cất gọn đúng chỗ chỉ trong nháy mắt.
           </p>
 
-          <ul class="box-layers-list">
-            <li class="layer-row">
-              <span class="layer-ico" aria-hidden="true"><UtensilsCrossed :size="18" :stroke-width="1.8" /></span>
+          <ul class="box-layers-list" aria-label="Bốn tầng đóng gói bên trong thùng MOVA Fresh">
+            <li
+              v-for="(item, idx) in boxLayers"
+              :key="item.id"
+              class="layer-row"
+              :class="{ 'is-highlighted': highlightedLayer === idx }"
+              tabindex="0"
+              @mouseenter="onLayerEnter(idx)"
+              @mouseleave="onLayerLeave"
+              @focus="onLayerEnter(idx)"
+              @blur="onLayerLeave"
+              @click="onLayerClick(idx)"
+              @keydown.enter.prevent="onLayerClick(idx)"
+            >
+              <span class="layer-ico" aria-hidden="true">
+                <component :is="item.icon" :size="18" :stroke-width="1.8" />
+              </span>
               <div>
-                <b>Đạm tươi cắt miếng chuẩn cỡ</b>
-                <p>Hút chân không từng bữa theo khẩu phần nhà bạn — mở túi là vào chảo.</p>
-              </div>
-            </li>
-            <li class="layer-row">
-              <span class="layer-ico" aria-hidden="true"><Leaf :size="18" :stroke-width="1.8" /></span>
-              <div>
-                <b>Rau củ sạch &amp; trái cây theo mùa</b>
-                <p>Rau rửa sạch bỏ cuống; trái cây gọn tay như chuối chín cây hoặc vải thiều cấp đông sâu.</p>
-              </div>
-            </li>
-            <li class="layer-row">
-              <span class="layer-ico" aria-hidden="true"><Sparkles :size="18" :stroke-width="1.8" /></span>
-              <div>
-                <b>Gói xốt MOVA đặc biệt</b>
-                <p>Pha chuẩn gram theo công thức đầu bếp; không đóng gói gia vị bếp cơ bản dư thừa.</p>
-              </div>
-            </li>
-            <li class="layer-row">
-              <span class="layer-ico" aria-hidden="true"><Snowflake :size="18" :stroke-width="1.8" /></span>
-              <div>
-                <b>Thùng bảo ôn 3 lớp &amp; đá gel</b>
-                <p>Giữ lạnh suốt chuyến xe đêm từ Đắk Lắk và nhiều giờ sau khi bàn giao tận cửa.</p>
+                <b>{{ item.title }}</b>
+                <p>{{ item.desc }}</p>
               </div>
             </li>
           </ul>
@@ -88,11 +82,59 @@ import MovaBox3D from './MovaBox3D.vue';
 
 const MovaBoxWebGL = defineAsyncComponent(() => import('./MovaBoxWebGL.vue'));
 
+const boxLayers = [
+  {
+    id: 'protein',
+    icon: UtensilsCrossed,
+    title: 'Đạm tươi cắt miếng chuẩn cỡ',
+    desc: 'Hút chân không từng bữa theo khẩu phần nhà bạn — mở túi là vào chảo.'
+  },
+  {
+    id: 'produce',
+    icon: Leaf,
+    title: 'Rau củ sạch & trái cây theo mùa',
+    desc: 'Rau rửa sạch bỏ cuống; trái cây gọn tay như chuối chín cây hoặc vải thiều cấp đông sâu.'
+  },
+  {
+    id: 'sauce',
+    icon: Sparkles,
+    title: 'Gói xốt MOVA đặc biệt',
+    desc: 'Pha chuẩn gram theo công thức đầu bếp; không đóng gói gia vị bếp cơ bản dư thừa.'
+  },
+  {
+    id: 'gel',
+    icon: Snowflake,
+    title: 'Thùng bảo ôn 3 lớp & đá gel',
+    desc: 'Giữ lạnh suốt chuyến xe đêm từ Đắk Lắk và nhiều giờ sau khi bàn giao tận cửa.'
+  }
+];
+
 const sectionRef = ref(null);
 const enable3D = ref(false);
 const webglFallback = ref(false);
-const boxProgress = ref(0.25);
+const boxProgress = ref(0.28);
 const isManualOpen = ref(false);
+const highlightedLayer = ref(null);
+const pinnedLayer = ref(null);
+
+function onLayerEnter(idx) {
+  highlightedLayer.value = idx;
+}
+
+function onLayerLeave() {
+  highlightedLayer.value = pinnedLayer.value;
+}
+
+function onLayerClick(idx) {
+  if (pinnedLayer.value === idx) {
+    pinnedLayer.value = null;
+    highlightedLayer.value = null;
+  } else {
+    pinnedLayer.value = idx;
+    highlightedLayer.value = idx;
+    isManualOpen.value = true;
+  }
+}
 
 let scrollCleanup = null;
 
@@ -141,9 +183,9 @@ onBeforeUnmount(() => {
 
 .box-ambient {
   position: absolute;
-  inset: 0 auto 0 -8%;
-  width: 62%;
-  background: radial-gradient(ellipse at 45% 48%, rgba(216, 183, 126, 0.1) 0%, rgba(26, 46, 35, 0.18) 38%, transparent 72%);
+  inset: 0 auto 0 -6%;
+  width: 64%;
+  background: radial-gradient(ellipse at 45% 50%, rgba(216, 183, 126, 0.11) 0%, rgba(26, 46, 35, 0.2) 38%, transparent 72%);
   pointer-events: none;
 }
 
@@ -165,7 +207,7 @@ onBeforeUnmount(() => {
 
 .webgl-open-stage {
   display: grid;
-  gap: 14px;
+  gap: 12px;
 }
 
 .box-control-bar {
@@ -266,8 +308,21 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: flex-start;
   gap: 14px;
-  padding: 15px 0;
+  padding: 15px 12px;
   border-bottom: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
+  border-left: 2px solid transparent;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-left-color 0.18s ease;
+}
+
+.layer-row.is-highlighted {
+  background: rgba(216, 183, 126, 0.08);
+  border-left-color: var(--cinema-gold, #D8B77E);
+}
+
+.layer-row:focus-visible {
+  outline: 2px solid var(--cinema-gold, #D8B77E);
+  outline-offset: -2px;
 }
 
 .layer-ico {
@@ -281,6 +336,11 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+
+.layer-row.is-highlighted .layer-ico {
+  background: rgba(216, 183, 126, 0.2);
+  border-color: var(--cinema-gold, #D8B77E);
 }
 
 .layer-ico :deep(svg) {
@@ -314,7 +374,8 @@ onBeforeUnmount(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .box-toggle-btn {
+  .box-toggle-btn,
+  .layer-row {
     transition: none;
   }
 }

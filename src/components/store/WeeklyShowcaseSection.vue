@@ -4,38 +4,17 @@
       <header class="sec-head" data-reveal>
         <p class="sec-index">05 · MỘT VÀI MÂM CƠM TUẦN NÀY</p>
         <div class="head-split">
-          <div>
-            <h2 id="showcase-heading" class="sec-title font-display">
-              Từ bữa cơm quê đến tối cuối tuần đổi vị cùng cả nhà
-            </h2>
-            <p class="sec-lead">
-              Chạm vào từng bức ảnh để xem định lượng thành phần, nguồn gốc nông sản và 3 bước đứng bếp trong 15 phút.
-            </p>
-          </div>
-
-          <div class="track-controls" aria-label="Điều hướng danh sách món ăn">
-            <button
-              type="button"
-              class="track-btn"
-              aria-label="Món trước"
-              @click="scrollTrack(-1)"
-            >
-              <ChevronLeft :size="20" :stroke-width="1.9" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              class="track-btn"
-              aria-label="Món tiếp theo"
-              @click="scrollTrack(1)"
-            >
-              <ChevronRight :size="20" :stroke-width="1.9" aria-hidden="true" />
-            </button>
-          </div>
+          <h2 id="showcase-heading" class="sec-title font-display">
+            Từ bữa cơm quê đến tối cuối tuần đổi vị cùng cả nhà
+          </h2>
+          <p class="sec-lead">
+            Chạm vào từng bức ảnh để xem định lượng thành phần, nguồn gốc nông sản và 3 bước đứng bếp trong 15 phút.
+          </p>
         </div>
       </header>
 
-      <!-- Dải 5 ảnh độc bản không trùng Hero/Ch3: chạm thẻ mở DishDetailModal.vue, không nút rời -->
-      <div ref="trackRef" class="dish-track" data-reveal>
+      <!-- Chỉ hiển thị các món có ảnh thật khớp 100% đúng tên món ngoài đời -->
+      <div class="dish-grid" data-reveal>
         <button
           v-for="(item, idx) in showcaseDishes"
           :key="item.dish.id"
@@ -50,10 +29,9 @@
             <img
               :src="item.image"
               :alt="item.alt"
-              width="880"
-              height="660"
+              width="960"
+              height="720"
               class="tile-img"
-              :class="{ 'is-cutout': item.isCutout }"
               loading="lazy"
               decoding="async"
             />
@@ -85,7 +63,7 @@
 
 <script setup>
 import { onMounted, ref } from 'vue';
-import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-vue-next';
+import { ArrowRight } from 'lucide-vue-next';
 import DishDetailModal from '../modals/DishDetailModal.vue';
 import { DISHES } from '../../shared/data/catalog';
 import { recipeFor } from '../../shared/data/recipes';
@@ -94,7 +72,6 @@ import { isZaloMiniApp } from '../../services/zaloMiniApp';
 import { useScrollReveal } from '../../composables/useScrollReveal';
 
 const sectionRef = ref(null);
-const trackRef = ref(null);
 useScrollReveal(sectionRef);
 
 const activeDish = ref(null);
@@ -111,53 +88,20 @@ const getMinutes = (id) => recipeFor(id)?.minutes || DISHES[id]?.prepMinutes || 
 
 const showcaseDishes = [
   {
-    dish: DISHES['D-VEG-001'],
-    minutes: getMinutes('D-VEG-001'),
-    image: figmaImg('meal-salad-vuon-xanh.webp'),
-    alt: 'Bông cải xanh baby Đà Lạt xào giòn xanh mướt cùng nấm hương và xốt dầu hào',
-    summary: `Búp cải non giòn ngọt kèm Xốt Xào Dầu Hào Nấm, hoàn hảo khi ghép cùng ${DISHES['D-PRT-002'].name.toLowerCase()}.`,
-    isCutout: false,
+    dish: DISHES['D-PRT-001'],
+    minutes: getMinutes('D-PRT-001'),
+    image: figmaImg('meal-mam-com-viet.webp'),
+    alt: 'Mâm cơm Việt với ba rọi heo thảo mộc Đắk Lắk kho củ sen, canh rau củ và gạo thơm ST25',
+    summary: 'Đậm đà Xốt Kho Tàu Củ Sen, dịu vị khi ghép cùng Cải ngọt hữu cơ Đắk Lắk xào tỏi và Gạo thơm ST25.'
   },
   {
-    dish: DISHES['D-PRT-005'],
-    minutes: getMinutes('D-PRT-005'),
-    image: figmaImg('brand-salmon-plate.webp'),
-    alt: 'Cá bớp biển Vũng Tàu kho tộ săn chắc đậm vị ăn cùng cơm nóng',
-    summary: 'Khúc cá biển tươi cắt vừa ăn từ kho lạnh TP.HCM, quyện Xốt Kho Thịt & Cá tiêu thơm ấm vị.',
-    isCutout: false,
-  },
-  {
-    dish: DISHES['D-SUP-002'],
-    minutes: getMinutes('D-SUP-002'),
-    image: figmaImg('brand-chef-bowls.webp'),
-    alt: 'Bát canh chua cà chua Đà Lạt thanh mát ăn kèm mâm cơm Việt',
-    summary: 'Cà chua Đà Lạt chín cây hòa vị chua thanh dịu cổ họng, cân bằng hoàn hảo các món kho đậm vị.',
-    isCutout: false,
-  },
-  {
-    dish: DISHES['D-CRB-005'],
-    minutes: getMinutes('D-CRB-005'),
-    image: figmaImg('fork-fresh-bite.webp'),
-    alt: 'Đĩa Mì Ý xốt cà chua tươi Đà Lạt cho bữa tối cuối tuần đổi vị',
-    summary: 'Sợi mì dai nhẹ áo lớp xốt cà chua tươi nấu chậm, đổi gió cuối tuần cho cả gia đình có trẻ nhỏ.',
-    isCutout: false,
-  },
-  {
-    dish: DISHES['D-DST-003'],
-    minutes: getMinutes('D-DST-003'),
-    image: figmaImg('produce-basket-cutout.png'),
-    alt: 'Trái cây tráng miệng theo mùa từ nông trại MOVA Fresh',
-    summary: 'Cấp đông nhanh -40°C giữ nguyên vị ngọt mọng, bóc gọn tay khép lại bữa tối nhẹ bụng.',
-    isCutout: true,
-  },
+    dish: DISHES['D-PRT-003'],
+    minutes: getMinutes('D-PRT-003'),
+    image: figmaImg('meal-ga-nuong-mat-ong.webp'),
+    alt: 'Đĩa gà đồi thả vườn Đắk Lắk nướng sả mật ong rừng dùng kèm cải chip nướng và gừng tươi',
+    summary: 'Da vàng óng mật ong rừng, thơm sả gừng; ăn hợp cả cơm gạo ST25 lẫn Khoai lang mật Krông Búk.'
+  }
 ];
-
-function scrollTrack(dir) {
-  const el = trackRef.value;
-  if (!el) return;
-  const step = Math.min(el.clientWidth * 0.85, 420);
-  el.scrollBy({ left: dir * step, behavior: 'smooth' });
-}
 
 function onTileMove(e, idx) {
   if (!allowTilt.value) return;
@@ -167,7 +111,7 @@ function onTileMove(e, idx) {
   const py = (e.clientY - rect.top) / rect.height - 0.5;
   activeTilt.value = {
     ...activeTilt.value,
-    [idx]: { rx: (-py * 6).toFixed(2), ry: (px * 8).toFixed(2) },
+    [idx]: { rx: (-py * 5).toFixed(2), ry: (px * 6).toFixed(2) },
   };
 }
 
@@ -196,7 +140,7 @@ function tileTransformStyle(idx) {
 }
 
 .sec-head {
-  margin-bottom: clamp(24px, 3.5vw, 36px);
+  margin-bottom: clamp(24px, 3.5vw, 38px);
 }
 
 .sec-index {
@@ -208,10 +152,10 @@ function tileTransformStyle(idx) {
 }
 
 .head-split {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   gap: 24px;
+  align-items: end;
 }
 
 .sec-title {
@@ -220,66 +164,25 @@ function tileTransformStyle(idx) {
   line-height: 1.18;
   letter-spacing: -0.01em;
   color: var(--cinema-ink, #F3EDE2);
-  max-width: 24ch;
-  margin: 0 0 12px;
+  margin: 0;
   text-wrap: balance;
 }
 
 .sec-lead {
   font-size: var(--text-body);
-  line-height: 1.6;
+  line-height: 1.62;
   color: var(--cinema-muted, #A7A092);
-  max-width: 54ch;
   text-wrap: pretty;
+  margin: 0;
 }
 
-.track-controls {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-shrink: 0;
-}
-
-.track-btn {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.16));
-  background: var(--cinema-surface-2, #161D19);
-  color: var(--cinema-ink, #F3EDE2);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: border-color 0.16s ease, color 0.16s ease;
-}
-
-.track-btn:hover {
-  border-color: var(--cinema-gold, #D8B77E);
-  color: var(--cinema-gold, #D8B77E);
-}
-
-.track-btn :deep(svg) {
-  display: block;
-  flex-shrink: 0;
-}
-
-.dish-track {
-  display: flex;
-  gap: 24px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-  padding: 6px 2px 12px;
-}
-
-.dish-track::-webkit-scrollbar {
-  display: none;
+.dish-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(22px, 3vw, 34px);
 }
 
 .dish-tile {
-  flex: 0 0 clamp(268px, 29vw, 370px);
-  scroll-snap-align: start;
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -300,7 +203,7 @@ function tileTransformStyle(idx) {
   border-radius: var(--r-md, 12px);
   overflow: hidden;
   border: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.14));
-  background: radial-gradient(circle at 50% 45%, #232D27 0%, #0E1411 85%);
+  background: #0E1411;
   margin-bottom: 16px;
 }
 
@@ -309,18 +212,13 @@ function tileTransformStyle(idx) {
   height: 100%;
   object-fit: cover;
   display: block;
-  filter: brightness(0.88) contrast(1.04);
+  filter: brightness(0.92) contrast(1.03);
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease;
-}
-
-.tile-img.is-cutout {
-  object-fit: contain;
-  padding: 14px;
 }
 
 .dish-tile:hover .tile-img {
   transform: scale(1.03);
-  filter: brightness(0.96) contrast(1.05);
+  filter: brightness(0.98) contrast(1.04);
 }
 
 .tile-vignette {
@@ -328,8 +226,8 @@ function tileTransformStyle(idx) {
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse at center, transparent 42%, rgba(10, 14, 12, 0.65) 100%),
-    linear-gradient(to top, rgba(10, 14, 12, 0.82) 0%, transparent 52%);
+    radial-gradient(ellipse at center, transparent 48%, rgba(10, 14, 12, 0.56) 100%),
+    linear-gradient(to top, rgba(10, 14, 12, 0.72) 0%, transparent 42%);
 }
 
 .tile-meta {
@@ -405,10 +303,10 @@ function tileTransformStyle(idx) {
 }
 
 @media (max-width: 900px) {
-  .head-split {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 16px;
+  .head-split,
+  .dish-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
   }
 }
 

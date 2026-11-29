@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -95,6 +95,12 @@ function main() {
     stdio: 'inherit',
     env: { ...process.env, VITE_ZALO_MINIAPP: 'true' }
   });
+
+  // Tuyệt đối không đưa thư mục mô hình .glb nặng vào gói Zalo Mini App (www/models/)
+  const modelsOutDir = resolve(OUT_DIR, 'models');
+  if (existsSync(modelsOutDir)) {
+    rmSync(modelsOutDir, { recursive: true, force: true });
+  }
 
   const builtHtmlPath = resolve(OUT_DIR, 'index.html');
   if (!existsSync(builtHtmlPath)) {

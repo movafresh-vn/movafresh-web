@@ -159,7 +159,7 @@ describe('Figma DFL24 Design Tokens, Contrast & Storytelling Home', () => {
     expect(showcaseTemplate).not.toContain('Chi tiết');
   });
 
-  it('Tông Dark Luxury chỉ khóa ở / thông qua .home-dark-cinema, 8 ảnh ở Chương 1·3·5 không trùng lặp', () => {
+  it('Tông Dark Luxury chỉ khóa ở / thông qua .home-dark-cinema; Chương 2 chuẩn chính tả danh từ riêng; Chương 5 khớp ảnh thật 100%', () => {
     const appSrc = readRoot('src/App.vue');
     expect(appSrc).toContain('isHomeRoute');
     expect(appSrc).toContain('home-dark-cinema');
@@ -167,14 +167,31 @@ describe('Figma DFL24 Design Tokens, Contrast & Storytelling Home', () => {
     const headerSrc = readRoot('src/components/common/AppHeader.vue');
     expect(headerSrc).toContain('is-cinema');
 
-    const ch1Refs = [...readRoot('src/components/store/HeroSection.vue').matchAll(/figmaImg\(\s*'([^']+)'\s*\)/g)].map((m) => m[1]);
-    const ch3Refs = [...readRoot('src/components/store/HighlandStorySection.vue').matchAll(/figmaImg\(\s*'([^']+)'\s*\)/g)].map((m) => m[1]);
-    const ch5Refs = [...readRoot('src/components/store/WeeklyShowcaseSection.vue').matchAll(/figmaImg\(\s*'([^']+)'\s*\)/g)].map((m) => m[1]);
+    // Kiểm tra danh từ riêng tiếng Việt không bị .name.toLowerCase() trên trang chủ
+    for (const rel of [
+      'src/components/store/HeroSection.vue',
+      'src/components/store/MealPhilosophySection.vue',
+      'src/components/store/HighlandStorySection.vue',
+      'src/components/store/BoxInsideSection.vue',
+      'src/components/store/WeeklyShowcaseSection.vue',
+      'src/components/store/ClosingInviteSection.vue',
+      'src/components/store/FaqSection.vue'
+    ]) {
+      const src = readRoot(rel);
+      expect(src).not.toMatch(/\.name\.toLowerCase\(\)/);
+      expect(src).not.toMatch(/đắk lắk|đà lạt|nam bộ|tây nguyên|vũng tàu|chư sê|buôn đôn|cư m'gar/);
+    }
 
-    expect(ch1Refs.length).toBe(1);
-    expect(ch3Refs.length).toBe(2);
-    expect(ch5Refs.length).toBe(5);
-    const allRefs = [...ch1Refs, ...ch3Refs, ...ch5Refs];
-    expect(new Set(allRefs).size).toBe(allRefs.length);
+    // Chương 5 tuyệt đối không gắn ảnh cá hồi/hộp salad/nĩa cho món cơm Việt
+    const showcase = readRoot('src/components/store/WeeklyShowcaseSection.vue');
+    expect(showcase).not.toContain('brand-salmon-plate');
+    expect(showcase).not.toContain('brand-chef-bowls');
+    expect(showcase).not.toContain('fork-fresh-bite');
+    expect(showcase).toContain('meal-mam-com-viet.webp');
+    expect(showcase).toContain('meal-ga-nuong-mat-ong.webp');
+
+    // Chương 7 FAQ bỏ dấu '&'
+    const faqSrc = readRoot('src/components/store/FaqSection.vue');
+    expect(faqSrc).toContain('nguyên liệu và cách nấu');
   });
 });

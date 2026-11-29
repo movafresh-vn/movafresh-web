@@ -132,5 +132,9 @@ describe('3D WebGL Architecture, .glb Slots & ZMP Guardrails', () => {
       expect(code).toContain('defineAsyncComponent');
       expect(code).toContain('canUseWebGL');
     }
+
+    const zmpBuildScript = readRoot('scripts/zmp-build.mjs');
+    expect(zmpBuildScript).toContain("resolve(OUT_DIR, 'models')");
+    expect(zmpBuildScript).toContain('rmSync');
   });
 });

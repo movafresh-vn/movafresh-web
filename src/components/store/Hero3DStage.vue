@@ -8,7 +8,6 @@
 import { onMounted, onUnmounted, ref } from 'vue';
 import { MODEL_SLOTS, resolveModelSlotUrl } from '../../shared/3d/modelRegistry';
 import {
-  createGrainTexture,
   createStudioRenderer,
   disposeSceneGraph,
   loadGlbOrFallback,
@@ -29,6 +28,7 @@ let studioEnv = null;
 let renderer = null;
 let scene = null;
 let removePointer = null;
+let isUnmounted = false;
 
 onMounted(async () => {
   const container = containerRef.value;
@@ -40,230 +40,268 @@ onMounted(async () => {
 
   try {
     const stack = await loadThreeStack();
+    if (isUnmounted) return;
     const { THREE, RoomEnvironment } = stack;
     const rect = container.getBoundingClientRect();
 
     renderer = createStudioRenderer(THREE, canvas, {
       width: rect.width || 720,
-      height: rect.height || 640,
-      exposure: 1.18
+      height: rect.height || 540,
+      exposure: 1.08
     });
 
     scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(34, (rect.width || 720) / (rect.height || 640), 0.1, 40);
-    camera.position.set(0.35, 3.05, 4.15);
-    camera.lookAt(0, 0.18, 0);
+    const camera = new THREE.PerspectiveCamera(
+      30,
+      Math.max(1, rect.width || 720) / Math.max(1, rect.height || 540),
+      0.1,
+      30
+    );
+    camera.position.set(0, 0.02, 5.15);
+    camera.lookAt(0, 0, 0);
 
     studioEnv = setupStudioEnvironment(THREE, RoomEnvironment, renderer, scene, {
-      envIntensity: 0.78,
-      keyIntensity: 2.35,
+      envIntensity: 0.72,
+      keyIntensity: 2.0,
       rimColor: 0xD8B77E,
-      rimIntensity: 1.45,
+      rimIntensity: 1.25,
       fillColor: 0x163022
     });
 
     const foodTex = await loadTextureAsync(THREE, figmaImg('meal-mam-com-viet.webp'));
-    const slateTex = createGrainTexture(THREE, { base: '#141917', grain: '#222A25', lines: 36 });
-
-    const buildProceduralPlatter = () => {
-      const root = new THREE.Group();
-
-      // Đĩa đá obsidian làm bệ mâm cơm
-      const slateGeo = new THREE.CylinderGeometry(1.92, 1.98, 0.09, 64);
-      const slateMat = new THREE.MeshStandardMaterial({
-        color: 0x171D19,
-        map: slateTex,
-        roughness: 0.62,
-        metalness: 0.12
-      });
-      const slate = new THREE.Mesh(slateGeo, slateMat);
-      slate.position.y = -0.045;
-      slate.receiveShadow = true;
-      root.add(slate);
-
-      // Chỉ viền vàng đồng mảnh ôm mép đá
-      const rimRing = new THREE.Mesh(
-        new THREE.TorusGeometry(1.92, 0.012, 12, 96),
-        new THREE.MeshStandardMaterial({ color: 0xD8B77E, metalness: 0.82, roughness: 0.28 })
-      );
-      rimRing.rotation.x = Math.PI / 2;
-      rimRing.position.y = 0.005;
-      root.add(rimRing);
-
-      // Đĩa gốm chính ở trung tâm (LatheGeometry có chân đế & lòng trũng men gốm)
-      const platterPoints = [
-        new THREE.Vector2(0.0, 0.0),
-        new THREE.Vector2(0.82, 0.0),
-        new THREE.Vector2(1.18, 0.11),
-        new THREE.Vector2(1.24, 0.22),
-        new THREE.Vector2(1.2, 0.25),
-        new THREE.Vector2(1.12, 0.16),
-        new THREE.Vector2(0.0, 0.11)
-      ];
-      const platterGeo = new THREE.LatheGeometry(platterPoints, 64);
-      const ceramicMat = new THREE.MeshPhysicalMaterial({
-        color: 0x201E1A,
-        roughness: 0.26,
-        metalness: 0.04,
-        clearcoat: 0.72,
-        clearcoatRoughness: 0.18
-      });
-      const platter = new THREE.Mesh(platterGeo, ceramicMat);
-      platter.castShadow = true;
-      platter.receiveShadow = true;
-      root.add(platter);
-
-      // Bề mặt mâm cơm ảnh thật áp sâu trong lòng đĩa gốm
-      const mealDiscGeo = new THREE.CircleGeometry(1.11, 64);
-      const mealMat = new THREE.MeshStandardMaterial({
-        map: foodTex,
-        color: 0xFFFDF8,
-        roughness: 0.54,
-        metalness: 0.02
-      });
-      const mealDisc = new THREE.Mesh(mealDiscGeo, mealMat);
-      mealDisc.rotation.x = -Math.PI / 2;
-      mealDisc.position.y = 0.145;
-      mealDisc.receiveShadow = true;
-      root.add(mealDisc);
-
-      // Hai bát phụ gốm thủ công tạo bố cục mâm cơm 3D đa lớp
-      const sideSpecs = [
-        { pos: [-1.28, 0.0, 0.64], scale: 0.42, color: 0x243028 },
-        { pos: [1.32, 0.0, -0.58], scale: 0.36, color: 0x2C251E }
-      ];
-      const sidePts = [
-        new THREE.Vector2(0, 0),
-        new THREE.Vector2(0.45, 0),
-        new THREE.Vector2(0.86, 0.34),
-        new THREE.Vector2(0.92, 0.62),
-        new THREE.Vector2(0.84, 0.64),
-        new THREE.Vector2(0.74, 0.35),
-        new THREE.Vector2(0, 0.16)
-      ];
-      const sideGeo = new THREE.LatheGeometry(sidePts, 48);
-
-      for (const s of sideSpecs) {
-        const bowl = new THREE.Mesh(
-          sideGeo,
-          new THREE.MeshPhysicalMaterial({
-            color: s.color,
-            roughness: 0.28,
-            clearcoat: 0.68,
-            clearcoatRoughness: 0.2
-          })
-        );
-        bowl.position.set(s.pos[0], s.pos[1], s.pos[2]);
-        bowl.scale.setScalar(s.scale);
-        bowl.castShadow = true;
-        bowl.receiveShadow = true;
-        root.add(bowl);
-      }
-
-      // Đôi đũa gỗ mun + gác đũa đồng thau tinh giản bên phải đĩa
-      const restMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(0.1, 0.055, 0.34),
-        new THREE.MeshStandardMaterial({ color: 0xD8B77E, metalness: 0.85, roughness: 0.26 })
-      );
-      restMesh.position.set(1.36, 0.03, 0.56);
-      restMesh.castShadow = true;
-      root.add(restMesh);
-
-      const chopGeo = new THREE.CylinderGeometry(0.014, 0.022, 1.35, 16);
-      const chopMat = new THREE.MeshStandardMaterial({ color: 0x2F2219, roughness: 0.42, metalness: 0.05 });
-      for (let i = 0; i < 2; i++) {
-        const chop = new THREE.Mesh(chopGeo, chopMat);
-        chop.rotation.x = Math.PI / 2;
-        chop.rotation.z = 0.08;
-        chop.position.set(1.33 + i * 0.06, 0.072, 0.48);
-        chop.castShadow = true;
-        root.add(chop);
-      }
-
-      return root;
-    };
-
-    const { group } = await loadGlbOrFallback(
-      stack,
-      resolveModelSlotUrl('heroPlatter'),
-      buildProceduralPlatter,
-      { targetSize: MODEL_SLOTS.heroPlatter.targetSize }
-    );
-    scene.add(group);
-
-    // Lớp hạt khói hơi nước ấm bằng Custom GLSL Shader
-    const steamCount = 90;
-    const positions = new Float32Array(steamCount * 3);
-    const phases = new Float32Array(steamCount);
-    const speeds = new Float32Array(steamCount);
-    for (let i = 0; i < steamCount; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const radius = 0.15 + Math.random() * 0.95;
-      positions[i * 3] = Math.cos(angle) * radius;
-      positions[i * 3 + 1] = Math.random() * 1.35;
-      positions[i * 3 + 2] = Math.sin(angle) * radius;
-      phases[i] = Math.random() * Math.PI * 2;
-      speeds[i] = 0.14 + Math.random() * 0.16;
+    if (isUnmounted) {
+      disposeSceneGraph(scene, renderer, [studioEnv]);
+      return;
     }
 
-    const steamGeo = new THREE.BufferGeometry();
-    steamGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    steamGeo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
-    steamGeo.setAttribute('aSpeed', new THREE.BufferAttribute(speeds, 1));
+    if (foodTex) {
+      foodTex.wrapS = THREE.ClampToEdgeWrapping;
+      foodTex.wrapT = THREE.ClampToEdgeWrapping;
+    }
+
+    const imgW = foodTex?.image?.width || 960;
+    const imgH = foodTex?.image?.height || 720;
+    const aspect = imgW / Math.max(1, imgH);
+    const planeH = 2.48;
+    const planeW = planeH * aspect;
+
+    const cinemaUniforms = {
+      uTexture: { value: foodTex },
+      uHasTex: { value: foodTex ? 1.0 : 0.0 },
+      uPointer: { value: new THREE.Vector2(0.06, 0.08) },
+      uTime: { value: 0 },
+      uHoverStrength: { value: 0.0 }
+    };
 
     const steamUniforms = {
       uTime: { value: 0 },
       uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) }
     };
 
-    const steamMat = new THREE.ShaderMaterial({
-      uniforms: steamUniforms,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      vertexShader: `
-        attribute float aPhase;
-        attribute float aSpeed;
-        uniform float uTime;
-        uniform float uPixelRatio;
-        varying float vAlpha;
-        void main() {
-          vec3 p = position;
-          float cycle = fract((p.y + uTime * aSpeed) * 0.65);
-          p.y = 0.22 + cycle * 1.45;
-          p.x += sin(uTime * 0.8 + aPhase + cycle * 3.14) * 0.11;
-          p.z += cos(uTime * 0.6 + aPhase + cycle * 2.5) * 0.08;
-          vAlpha = sin(cycle * 3.14159265) * 0.24;
-          vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
-          gl_PointSize = (26.0 + cycle * 24.0) * uPixelRatio / max(1.0, -mvPos.z);
-          gl_Position = projectionMatrix * mvPos;
-        }
-      `,
-      fragmentShader: `
-        varying float vAlpha;
-        void main() {
-          float dist = length(gl_PointCoord - vec2(0.5));
-          float soft = smoothstep(0.5, 0.06, dist);
-          gl_FragColor = vec4(0.95, 0.91, 0.82, soft * vAlpha);
-        }
-      `
-    });
-    const steamPoints = new THREE.Points(steamGeo, steamMat);
-    scene.add(steamPoints);
+    const buildCinemaStage = () => {
+      const root = new THREE.Group();
 
-    // Theo dõi con trỏ tạo parallax 3D mượt
-    const targetPointer = { x: 0, y: 0 };
-    const currentPointer = { x: 0, y: 0 };
+      // Mặt phẳng ảnh ẩm thực hơi uốn cong nhẹ tạo chiều sâu không gian khi parallax
+      const planeGeo = new THREE.PlaneGeometry(planeW, planeH, 32, 24);
+      const posAttr = planeGeo.attributes.position;
+      for (let i = 0; i < posAttr.count; i += 1) {
+        const vx = posAttr.getX(i) / (planeW * 0.5);
+        const vy = posAttr.getY(i) / (planeH * 0.5);
+        const arch = (1.0 - Math.min(1.0, (vx * vx * 0.45 + vy * vy * 0.35))) * 0.085;
+        posAttr.setZ(i, arch);
+      }
+      planeGeo.computeVertexNormals();
+
+      const cinemaMat = new THREE.ShaderMaterial({
+        uniforms: cinemaUniforms,
+        transparent: true,
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          varying vec3 vNormalView;
+          void main() {
+            vUv = uv;
+            vNormalView = normalize(normalMatrix * normal);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform sampler2D uTexture;
+          uniform float uHasTex;
+          uniform vec2 uPointer;
+          uniform float uTime;
+          uniform float uHoverStrength;
+          varying vec2 vUv;
+          varying vec3 vNormalView;
+
+          float sdRoundedBox(vec2 p, vec2 b, float r) {
+            vec2 q = abs(p) - b + r;
+            return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
+          }
+
+          void main() {
+            vec3 texCol = uHasTex > 0.5
+              ? texture2D(uTexture, vUv).rgb
+              : vec3(0.14, 0.16, 0.13);
+
+            // Chuyển tọa độ về [-1, 1] giữ tỷ lệ bo góc & vignette mượt
+            vec2 centered = (vUv - 0.5) * 2.0;
+
+            // Nguồn sáng studio ấm di chuyển mượt theo vị trí chuột
+            vec2 spotCenter = vec2(0.04, 0.06) + uPointer * vec2(0.45, -0.38);
+            float spotDist = length((centered - spotCenter) * vec2(0.9, 1.15));
+            float spotlight = exp(-spotDist * spotDist * 2.2) * (0.14 + 0.12 * uHoverStrength);
+
+            // Specular ánh gốm và độ bóng nước xốt dịu theo góc nghiêng mặt cong
+            vec3 lightDir = normalize(vec3(uPointer.x * 0.65, -uPointer.y * 0.55 + 0.35, 1.0));
+            vec3 viewDir = vec3(0.0, 0.0, 1.0);
+            vec3 halfVec = normalize(lightDir + viewDir);
+            float spec = pow(max(dot(vNormalView, halfVec), 0.0), 22.0) * (0.045 + 0.045 * uHoverStrength);
+
+            // Đẩy nhẹ sắc ấm và giữ vùng tối sâu
+            vec3 warmTint = vec3(1.0, 0.91, 0.78);
+            vec3 litCol = texCol * (0.94 + spotlight * 1.45) + warmTint * (spotlight * 0.18 + spec);
+
+            // Vignette mềm hòa tan vào nền #0A0E0C ở bốn cạnh
+            float edgeDist = sdRoundedBox(centered, vec2(0.95, 0.94), 0.14);
+            float edgeAlpha = 1.0 - smoothstep(-0.18, 0.02, edgeDist);
+            float radialVig = smoothstep(1.38, 0.48, length(centered * vec2(0.92, 1.02)));
+
+            vec3 bgObsidian = vec3(0.039, 0.055, 0.047);
+            vec3 finalCol = mix(bgObsidian, litCol, clamp(radialVig * 0.88 + 0.14, 0.0, 1.0));
+
+            gl_FragColor = vec4(finalCol, edgeAlpha);
+          }
+        `
+      });
+
+      const cinemaPlane = new THREE.Mesh(planeGeo, cinemaMat);
+      root.add(cinemaPlane);
+
+      // Hai luồng hơi ấm mỏng (Volumetric-feel Steam Shader) bay chậm từ niêu thịt kho & bát canh nóng
+      const steamCenters = [
+        { x: -0.06, y: -0.06, spread: 0.34 }, // Niêu ba rọi kho trung tâm
+        { x: planeW * 0.25, y: planeH * 0.14, spread: 0.26 } // Bát canh nóng góc trên phải
+      ];
+      const wispsPerPot = 20;
+      const totalWisps = wispsPerPot * steamCenters.length;
+      const wispPos = new Float32Array(totalWisps * 3);
+      const wispSeeds = new Float32Array(totalWisps);
+      const wispSpeeds = new Float32Array(totalWisps);
+      const wispOrigins = new Float32Array(totalWisps * 3);
+
+      let ptr = 0;
+      for (const c of steamCenters) {
+        for (let i = 0; i < wispsPerPot; i += 1) {
+          const ang = (i / wispsPerPot) * Math.PI * 2 + Math.random() * 0.5;
+          const r = Math.random() * c.spread;
+          const ox = c.x + Math.cos(ang) * r * 0.9;
+          const oy = c.y + Math.sin(ang) * r * 0.55;
+          const oz = 0.13 + Math.random() * 0.06;
+          wispPos[ptr * 3] = ox;
+          wispPos[ptr * 3 + 1] = oy;
+          wispPos[ptr * 3 + 2] = oz;
+          wispOrigins[ptr * 3] = ox;
+          wispOrigins[ptr * 3 + 1] = oy;
+          wispOrigins[ptr * 3 + 2] = oz;
+          wispSeeds[ptr] = Math.random() * Math.PI * 2;
+          wispSpeeds[ptr] = 0.09 + Math.random() * 0.08;
+          ptr += 1;
+        }
+      }
+
+      const steamGeo = new THREE.BufferGeometry();
+      steamGeo.setAttribute('position', new THREE.BufferAttribute(wispPos, 3));
+      steamGeo.setAttribute('aOrigin', new THREE.BufferAttribute(wispOrigins, 3));
+      steamGeo.setAttribute('aSeed', new THREE.BufferAttribute(wispSeeds, 1));
+      steamGeo.setAttribute('aSpeed', new THREE.BufferAttribute(wispSpeeds, 1));
+
+      const steamMat = new THREE.ShaderMaterial({
+        uniforms: steamUniforms,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        vertexShader: /* glsl */ `
+          attribute vec3 aOrigin;
+          attribute float aSeed;
+          attribute float aSpeed;
+          uniform float uTime;
+          uniform float uPixelRatio;
+          varying float vAlpha;
+          varying float vSeed;
+
+          void main() {
+            float cycle = fract(aSeed * 0.15915 + uTime * aSpeed);
+            vec3 p = aOrigin;
+            p.y += cycle * 0.62;
+            p.x += sin(uTime * 0.55 + aSeed + cycle * 3.1415) * (0.04 + cycle * 0.08);
+            p.z += cycle * 0.12 + cos(uTime * 0.45 + aSeed) * 0.03;
+
+            // Fade êm ở chân bát và tan dần lên cao
+            float envelope = sin(cycle * 3.14159265);
+            vAlpha = envelope * envelope * 0.085;
+            vSeed = aSeed;
+
+            vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
+            gl_PointSize = (64.0 + cycle * 58.0) * uPixelRatio / max(1.0, -mvPos.z);
+            gl_Position = projectionMatrix * mvPos;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          varying float vAlpha;
+          varying float vSeed;
+
+          void main() {
+            vec2 uv = gl_PointCoord - vec2(0.5);
+            // Làm nhòe kiểu dải khói mềm lệch tâm nhẹ, không thành chấm tròn cứng
+            float ang = vSeed;
+            mat2 rot = mat2(cos(ang), -sin(ang), sin(ang), cos(ang));
+            vec2 warped = rot * uv * vec2(1.25, 0.82);
+            float dist = length(warped);
+            float plume = exp(-dist * dist * 16.0);
+            float edge = smoothstep(0.5, 0.08, length(uv));
+            gl_FragColor = vec4(0.96, 0.92, 0.84, plume * edge * vAlpha);
+          }
+        `
+      });
+
+      const steamPoints = new THREE.Points(steamGeo, steamMat);
+      root.add(steamPoints);
+
+      return root;
+    };
+
+    const { group, source } = await loadGlbOrFallback(
+      stack,
+      resolveModelSlotUrl('heroPlatter'),
+      buildCinemaStage,
+      { targetSize: MODEL_SLOTS.heroPlatter.targetSize }
+    );
+    if (isUnmounted) {
+      disposeSceneGraph(scene, renderer, [studioEnv]);
+      return;
+    }
+
+    scene.add(group);
+
+    // Con trỏ chuột điều khiển parallax & spotlight mượt
+    const targetPointer = { x: 0.06, y: 0.08 };
+    const currentPointer = { x: 0.06, y: 0.08 };
+    let targetHover = 0;
+    let currentHover = 0;
+
     const onPointerMove = (e) => {
       const r = container.getBoundingClientRect();
       if (!r.width || !r.height) return;
-      targetPointer.x = ((e.clientX - r.left) / r.width - 0.5) * 2;
-      targetPointer.y = ((e.clientY - r.top) / r.height - 0.5) * 2;
+      targetPointer.x = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2));
+      targetPointer.y = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2));
+      targetHover = 1;
     };
     const onPointerLeave = () => {
-      targetPointer.x = 0;
-      targetPointer.y = 0;
+      targetPointer.x = 0.06;
+      targetPointer.y = 0.08;
+      targetHover = 0;
     };
+
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     container.addEventListener('pointerleave', onPointerLeave, { passive: true });
     removePointer = () => {
@@ -274,14 +312,24 @@ onMounted(async () => {
     loopHandle = mountSceneLoop(container, renderer, camera, {
       onFrame(time, dt) {
         steamUniforms.uTime.value = time;
-        currentPointer.x += (targetPointer.x - currentPointer.x) * Math.min(1, dt * 4.5);
-        currentPointer.y += (targetPointer.y - currentPointer.y) * Math.min(1, dt * 4.5);
+        cinemaUniforms.uTime.value = time;
 
-        group.rotation.y = Math.sin(time * 0.16) * 0.12 + currentPointer.x * 0.16;
-        group.rotation.x = currentPointer.y * 0.06;
-        camera.position.x = 0.35 + currentPointer.x * 0.24;
-        camera.position.y = 3.05 - currentPointer.y * 0.14;
-        camera.lookAt(0, 0.18, 0);
+        const lerp = Math.min(1, dt * 5.0);
+        currentPointer.x += (targetPointer.x - currentPointer.x) * lerp;
+        currentPointer.y += (targetPointer.y - currentPointer.y) * lerp;
+        currentHover += (targetHover - currentHover) * lerp;
+
+        cinemaUniforms.uPointer.value.set(currentPointer.x, currentPointer.y);
+        cinemaUniforms.uHoverStrength.value = currentHover;
+
+        const idleBreath = Math.sin(time * 0.45) * 0.018;
+        if (source === 'glb') {
+          group.rotation.y = Math.sin(time * 0.18) * 0.14 + currentPointer.x * 0.18;
+          group.rotation.x = currentPointer.y * 0.08;
+        } else {
+          group.rotation.y = currentPointer.x * 0.085 + idleBreath;
+          group.rotation.x = currentPointer.y * 0.055;
+        }
 
         renderer.render(scene, camera);
       }
@@ -295,6 +343,7 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
+  isUnmounted = true;
   removePointer?.();
   loopHandle?.dispose();
   disposeSceneGraph(scene, renderer, [studioEnv]);

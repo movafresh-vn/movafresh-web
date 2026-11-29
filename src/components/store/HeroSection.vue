@@ -65,22 +65,13 @@
         </figure>
       </div>
 
-      <!-- Dải chỉ số tinh gọn ở chân Hero -->
+      <!-- Dải thông số biên tập gọn gàng phân tách bằng đường chỉ mảnh -->
       <div class="hero-bottom">
-        <dl class="hero-strip">
-          <div class="strip-item">
-            <dt>16 giờ xe lạnh 0–4°C</dt>
-            <dd>Từ xưởng sơ chế Đắk Lắk xuyên đêm về TP.HCM</dd>
-          </div>
-          <div class="strip-item">
-            <dt>Sơ chế sạch 100%</dt>
-            <dd>Rửa sạch, cắt khúc chuẩn cỡ, không cần đi chợ chiều</dd>
-          </div>
-          <div class="strip-item">
-            <dt>Đủ 5 phần cân bằng</dt>
-            <dd>Đạm · Rau · Canh · Tinh bột · Trái cây theo khẩu vị nhà</dd>
-          </div>
-        </dl>
+        <ul class="hero-editorial-metrics" aria-label="Tiêu chuẩn mâm cơm MOVA Fresh">
+          <li>16 giờ xe lạnh 0–4°C</li>
+          <li>Sơ chế sạch 100%</li>
+          <li>Đủ 5 phần cân bằng</li>
+        </ul>
       </div>
     </div>
   </section>
@@ -315,42 +306,33 @@ onMounted(() => {
 
 .hero-bottom {
   border-top: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
+  padding: 18px 0 22px;
 }
 
-.hero-strip {
-  flex: 1 1 auto;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.hero-editorial-metrics {
+  list-style: none;
   margin: 0;
-}
-
-.strip-item {
-  padding: 18px 20px 20px 0;
-  display: grid;
-  gap: 4px;
-}
-
-.strip-item + .strip-item {
-  padding-left: 24px;
-  border-left: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
-}
-
-.strip-item dt {
-  font-size: var(--text-body);
-  font-weight: 600;
-  color: var(--cinema-ink, #F3EDE2);
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: var(--text-meta);
+  font-weight: 500;
+  color: var(--cinema-muted, #A7A092);
   font-variant-numeric: lining-nums;
 }
 
-.strip-item dd {
-  margin: 0;
-  font-size: var(--text-meta);
-  line-height: 1.5;
-  color: var(--cinema-muted, #A7A092);
+.hero-editorial-metrics li {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.hero-editorial-metrics li + li::before {
+  content: '·';
+  color: var(--cinema-gold, #D8B77E);
+  font-weight: 700;
 }
 
 .scroll-cue {
@@ -437,17 +419,15 @@ onMounted(() => {
     padding-inline: 52px;
     text-align: center;
   }
-  .hero-strip {
-    width: 100%;
-    grid-template-columns: minmax(0, 1fr);
+  .hero-bottom {
+    padding: 14px 0 18px;
   }
-  .strip-item {
-    padding: 14px 0;
+  .hero-editorial-metrics {
+    gap: 6px 10px;
+    font-size: var(--text-meta);
   }
-  .strip-item + .strip-item {
-    padding-left: 0;
-    border-left: 0;
-    border-top: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
+  .hero-editorial-metrics li {
+    gap: 10px;
   }
 }
 

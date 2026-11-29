@@ -12,9 +12,11 @@
       </header>
 
       <div class="philosophy-split">
-        <!-- Cột Trái (60%): Sân khấu Mâm gốm 3D tương tác (hoặc ảnh gốm tối cho ZMP) -->
+        <!-- Cột Trái (60%): Mâm Ngũ Vị 3D nổi tự do trực tiếp trên nền #0A0E0C (không viền, không khung) -->
         <div class="tray-stage-col">
-          <div class="tray-stage-card">
+          <div class="tray-stage-open">
+            <div class="tray-ambient-glow" aria-hidden="true"></div>
+
             <FiveElementTray3D
               v-if="enable3D && !webglFallback"
               :model-value="activeIndex"
@@ -133,12 +135,25 @@ onMounted(() => {
   enable3D.value = canUseWebGL();
 });
 
+/**
+ * Đưa tên món vào giữa câu tiếng Việt mà vẫn giữ nguyên chữ hoa của mọi danh từ riêng
+ * (Đắk Lắk, Đà Lạt, Nam Bộ, Tây Nguyên, Vũng Tàu, Chư Sê, Buôn Đôn, Cư M'gar, ST25, Ý, Pháp).
+ */
+function inlineDishName(id) {
+  const raw = String(DISHES[id]?.name || '').trim();
+  if (!raw) return '';
+  if (/^(ST25|IQF|MOVA|Đắk|Đà|Nam|Tây|Vũng|Chư|Buôn|Cư|Ý|Pháp|Mỹ)\b/.test(raw)) {
+    return raw;
+  }
+  return raw.charAt(0).toLowerCase() + raw.slice(1);
+}
+
 const trayVessels = [
-  { id: 'protein', image: figmaImg('meal-mam-com-viet.webp') },
-  { id: 'veg', image: figmaImg('meal-salad-vuon-xanh.webp') },
-  { id: 'soup', image: figmaImg('brand-chef-bowls.webp') },
-  { id: 'carb', image: figmaImg('fork-fresh-bite.webp') },
-  { id: 'dessert', image: figmaImg('produce-basket-cutout.png') },
+  { id: 'protein', image: figmaImg('meal-mam-com-viet.webp'), crop: [0.355, 0.285, 0.275, 0.32], bgColor: '#241913' },
+  { id: 'veg', image: figmaImg('meal-salad-vuon-xanh.webp'), crop: [0.25, 0.14, 0.50, 0.66], bgColor: '#19241D' },
+  { id: 'soup', image: figmaImg('meal-mam-com-viet.webp'), crop: [0.675, 0.115, 0.27, 0.33], bgColor: '#1E241E' },
+  { id: 'carb', image: figmaImg('meal-mam-com-viet.webp'), crop: [0.06, 0.11, 0.225, 0.29], bgColor: '#25211B' },
+  { id: 'dessert', image: figmaImg('produce-basket-cutout.png'), crop: [0.165, 0.32, 0.185, 0.285], bgColor: '#221B14' },
 ];
 
 const trayParts = [
@@ -149,15 +164,15 @@ const trayParts = [
     label: '01 · Đậm đà (Đạm)',
     roleTitle: 'Điểm neo vị giác cho cả bàn ăn',
     roleCopy:
-      'Món mặn khơi mùi thơm ngay khi mở nắp chảo, cung cấp 26g–34g đạm mỗi khẩu phần và dẫn vị cho cả mâm cơm nhờ tiêu đen, sả và mật ong vùng cao.',
+      'Món mặn khơi mùi thơm ngay khi mở nắp chảo, cung cấp 26g–34g đạm mỗi khẩu phần và dẫn vị cho cả mâm cơm nhờ tiêu đen Chư Sê, sả và mật ong vùng cao.',
     pairings: [
       {
         dish: DISHES['D-PRT-001'],
-        why: `Cân vị béo với ${DISHES['D-VEG-002'].name.toLowerCase()} và ${DISHES['D-SUP-002'].name.toLowerCase()}.`
+        why: `Cân vị béo với ${inlineDishName('D-VEG-002')} và ${inlineDishName('D-SUP-002')}.`
       },
       {
         dish: DISHES['D-PRT-002'],
-        why: `Thịt thăn mềm nồng tiêu sọ Chư Sê, ghép mượt cùng ${DISHES['D-CRB-004'].name.toLowerCase()}.`
+        why: `Thịt thăn mềm nồng tiêu sọ Chư Sê, ghép mượt cùng ${inlineDishName('D-CRB-004')}.`
       }
     ],
     chefHeading: 'Khóa trọn 15 phút trên đúng 1 chiếc chảo',
@@ -172,7 +187,7 @@ const trayParts = [
     label: '02 · Thanh mát (Rau)',
     roleTitle: 'Nhịp thở xanh cân bằng vị béo',
     roleCopy:
-      'Rau củ vùng cao làm dịu đầu lưỡi sau món mặn. Xào lửa lớn sau cùng trên phần hương ấm của chảo giữ trọn sắc xanh và độ giòn tự nhiên.',
+      'Rau củ Đà Lạt và Đắk Lạt làm dịu đầu lưỡi sau món mặn. Xào lửa lớn sau cùng trên phần hương ấm của chảo giữ trọn sắc xanh và độ giòn tự nhiên.',
     pairings: [
       {
         dish: DISHES['D-VEG-001'],
@@ -180,7 +195,7 @@ const trayParts = [
       },
       {
         dish: DISHES['D-VEG-002'],
-        why: 'Cải ngọt đất đỏ nhặt sạch tận cuống, mở túi trút thẳng vào chảo nóng.'
+        why: 'Cải ngọt đất đỏ Đắk Lắk nhặt sạch tận cuống, mở túi trút thẳng vào chảo nóng.'
       }
     ],
     chefHeading: 'Sơ chế sạch tận cuống tại xưởng Đắk Lắk',
@@ -199,11 +214,11 @@ const trayParts = [
     pairings: [
       {
         dish: DISHES['D-SUP-001'],
-        why: 'Xương sườn non chần sạch hòa vị béo bùi của bí đỏ cao nguyên.'
+        why: 'Xương sườn non chần sạch hòa vị béo bùi của bí đỏ cao nguyên Đắk Lắk.'
       },
       {
         dish: DISHES['D-SUP-002'],
-        why: `Vị chua dịu từ cà chua Đà Lạt cân hoàn hảo với ${DISHES['D-PRT-005'].name.toLowerCase()}.`
+        why: `Vị chua dịu từ cà chua Đà Lạt cân hoàn hảo với ${inlineDishName('D-PRT-005')}.`
       }
     ],
     chefHeading: 'Thanh nước trong 10 phút đứng bếp',
@@ -218,7 +233,7 @@ const trayParts = [
     label: '04 · Chắc dạ (Tinh bột)',
     roleTitle: 'Nền ấm linh hoạt theo từng món mặn',
     roleCopy:
-      'Mỗi món đạm đều có gợi ý tinh bột ăn ý từ hạt cơm ST25 đến bún gạo Ea Kar hay khoai mật cho nhà ăn nhẹ bụng.',
+      'Mỗi món đạm đều có gợi ý tinh bột ăn ý từ hạt cơm ST25 Sóc Trăng đến bún gạo Tây Nguyên hay khoai mật Krông Búk cho nhà ăn nhẹ bụng.',
     pairings: [
       {
         dish: DISHES['D-CRB-001'],
@@ -226,12 +241,12 @@ const trayParts = [
       },
       {
         dish: DISHES['D-CRB-002'],
-        why: `Sợi bún gạo Ea Kar dai vừa độ, hợp nhất với ${DISHES['D-PRT-005'].name.toLowerCase()}.`
+        why: `Sợi bún gạo Ea Kar dai vừa độ, hợp nhất với ${inlineDishName('D-PRT-005')}.`
       }
     ],
     chefHeading: 'Đổi tinh bột mượt mà cho cả món Việt lẫn món Âu',
     chefNote:
-      `Cuối tuần đổi vị sang ${DISHES['D-WST-001'].name.toLowerCase()}, tinh bột tự động phối hợp sang ${DISHES['D-CRB-005'].name.toLowerCase()}.`,
+      `Cuối tuần đổi vị sang ${inlineDishName('D-WST-001')}, tinh bột tự động phối hợp sang ${inlineDishName('D-CRB-005')}.`,
     sauceLine: ''
   },
   {
@@ -245,7 +260,7 @@ const trayParts = [
     pairings: [
       {
         dish: DISHES['D-DST-002'],
-        why: 'Chuối chín cây thu hoạch tại vườn Cư M’gar, vị ngọt êm và giàu kali.'
+        why: 'Chuối chín cây thu hoạch tại vườn Cư M’gar, Đắk Lắk, vị ngọt êm và giàu kali.'
       },
       {
         dish: DISHES['D-DST-003'],
@@ -286,7 +301,7 @@ function onTabKeydown(event, idx) {
 
 <style scoped>
 .philosophy {
-  background: var(--cinema-surface, #121815);
+  background: var(--cinema-bg, #0A0E0C);
   color: var(--cinema-ink, #F3EDE2);
   padding: clamp(44px, 7vw, 96px) 0;
   border-bottom: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
@@ -325,7 +340,7 @@ function onTabKeydown(event, idx) {
 
 .philosophy-split {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
   gap: clamp(24px, 4vw, 48px);
   align-items: start;
 }
@@ -336,13 +351,23 @@ function onTabKeydown(event, idx) {
   min-width: 0;
 }
 
-.tray-stage-card {
+.tray-stage-open {
   position: relative;
-  border-radius: var(--r-card, 16px);
-  border: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
-  background: radial-gradient(circle at 50% 42%, #19221D 0%, #0A0E0C 82%);
-  overflow: hidden;
-  padding: 16px 16px 14px;
+  background: transparent;
+  padding: 0;
+}
+
+.tray-ambient-glow {
+  position: absolute;
+  inset: 8% 4% 12% 4%;
+  background: radial-gradient(ellipse at 50% 54%, rgba(216, 183, 126, 0.1) 0%, rgba(22, 42, 30, 0.16) 36%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.tray-stage-open :deep(.tray-webgl-wrap) {
+  position: relative;
+  z-index: 1;
 }
 
 .tray-fallback-frame {
@@ -364,17 +389,18 @@ function onTabKeydown(event, idx) {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse at center, transparent 52%, rgba(10, 14, 12, 0.65) 100%);
+  background: radial-gradient(ellipse at center, transparent 52%, rgba(10, 14, 12, 0.72) 100%);
 }
 
 .tray-stage-caption {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
-  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.1));
 }
 
 .caption-badge {
@@ -461,7 +487,7 @@ function onTabKeydown(event, idx) {
 .editorial-card {
   border-radius: var(--r-card, 16px);
   border: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
-  background: var(--cinema-surface-2, #161D19);
+  background: var(--cinema-surface, #121815);
   padding: clamp(20px, 3vw, 28px);
 }
 

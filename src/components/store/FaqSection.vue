@@ -3,7 +3,7 @@
     <div class="wrap faq-wrap">
       <div class="sec-h">
         <p class="faq-index">07 · GIẢI ĐÁP BẾP NÚC</p>
-        <h2 id="faq-heading" class="font-display">Câu hỏi thường gặp về nguyên liệu &amp; cách nấu</h2>
+        <h2 id="faq-heading" class="font-display">Câu hỏi thường gặp về nguyên liệu và cách nấu</h2>
       </div>
       <div class="faq-list">
         <details v-for="f in faqs" :key="f.q">
