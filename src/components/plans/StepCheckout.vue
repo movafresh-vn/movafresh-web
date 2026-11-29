@@ -36,113 +36,135 @@
           <Calendar :size="18" :stroke-width="2" />
         </span>
       </div>
-      <div v-if="earliestFeasible" class="earliest-banner" data-testid="earliest-available" role="status">
+      <div v-if="dateReconcileNotice" class="pl-panel good date-reconcile-banner" data-testid="date-reconcile-notice" role="status">
+        <CalendarCheck :size="17" aria-hidden="true" class="earliest-ico" />
+        <span>{{ dateReconcileNotice }}</span>
+      </div>
+      <div v-else-if="earliestFeasible" class="earliest-banner" data-testid="earliest-available" role="status">
         <CalendarCheck :size="16" aria-hidden="true" class="earliest-ico" />
         <span><b>Sớm nhất khả dụng:</b> {{ fmtDay(earliestFeasible.delivery_date) }} · {{ earliestFeasible.slot.label }}</span>
       </div>
       <p v-if="dateSnapNotice" class="pl-note need" role="status">{{ dateSnapNotice }}</p>
-      <p class="pl-note">MOVA sẽ tìm ngày giao phù hợp từ ngày bạn chọn<template v-if="availDatesMeta.min_lead_hours"> (đặt trước tối thiểu {{ availDatesMeta.min_lead_hours }} giờ theo khu vực)</template>.</p>
+      <p class="pl-note">MOVA tự động bỏ qua ngày đã chốt sổ và tìm lịch phù hợp từ ngày bạn chọn<template v-if="availDatesMeta.min_lead_hours"> (đặt trước tối thiểu {{ availDatesMeta.min_lead_hours }} giờ)</template>.</p>
 
-      <!-- Bảng ngày giao khả dụng theo giờ máy chủ kèm khung giờ & trạng thái khóa lô -->
-      <div v-if="availDates.length" class="avail-board" data-testid="available-dates">
-        <p class="pl-label avail-board-title">Chọn nhanh ngày giao khả dụng</p>
-        <div class="avail-list" role="list">
-          <div
-            v-for="d in availDates"
+      <!-- 2-tầng chọn nhanh ngày & khung giờ giao khả dụng (tinh gọn) -->
+      <div v-if="selectableAvailDates.length" class="avail-board" data-testid="available-dates">
+        <div class="avail-tier-head">
+          <p class="pl-label avail-board-title">Chọn nhanh ngày giao đầu tiên</p>
+          <span class="avail-hint-tag">Chỉ hiện ngày còn suất</span>
+        </div>
+        <!-- Tầng 1: Thanh chọn ngày ngang gọn -->
+        <div class="date-pills-grid" role="radiogroup" aria-label="Chọn nhanh ngày giao khả dụng">
+          <button
+            v-for="d in selectableAvailDates"
             :key="d.delivery_date"
-            role="listitem"
-            class="avail-day"
+            type="button"
+            role="radio"
+            class="date-pill-btn"
+            :aria-checked="activeQuickDate === d.delivery_date"
             :class="{
-              'is-closed': dateCardStates[d.delivery_date]?.isClosed,
-              'is-earliest': dateCardStates[d.delivery_date]?.isEarliest,
-              'is-selected-day': c.startDate === d.delivery_date && dateCardStates[d.delivery_date]?.hasAvailable
+              on: activeQuickDate === d.delivery_date,
+              'is-earliest': earliestFeasible?.delivery_date === d.delivery_date
             }"
+            :disabled="loadingDates"
+            @click="pickQuickDate(d)"
           >
-            <div class="avail-day-head">
-              <b class="avail-day-label">{{ fmtDay(d.delivery_date) }}</b>
-              <span
-                v-if="dateCardStates[d.delivery_date]?.statusTag"
-                class="avail-status-badge"
-                :class="'kind-' + dateCardStates[d.delivery_date].statusKind"
-                :title="dateCardStates[d.delivery_date].statusTag"
-              >
-                {{ dateCardStates[d.delivery_date].statusTag }}
+            <span class="dp-top">
+              <span class="dp-dow">{{ shortDowOf(d.delivery_date) }}</span>
+              <span v-if="earliestFeasible?.delivery_date === d.delivery_date" class="dp-earliest-badge">
+                <span class="dp-dot" aria-hidden="true"></span>Sớm nhất
               </span>
-            </div>
-            <div class="avail-slots">
-              <button
-                v-for="s in d.slots"
-                :key="d.delivery_date + ':' + s.slot_id"
-                type="button"
-                class="avail-slot-btn"
-                :class="{
-                  on: c.startDate === d.delivery_date && c.slotId === s.slot_id && isSlotSelectable(d, s, earliestCycleDate),
-                  'is-green-hour': s.slot_id === 'early_morning_06_08',
-                  'is-disabled': !isSlotSelectable(d, s, earliestCycleDate)
-                }"
-                :disabled="!isSlotSelectable(d, s, earliestCycleDate) || loadingDates"
-                :aria-pressed="c.startDate === d.delivery_date && c.slotId === s.slot_id && isSlotSelectable(d, s, earliestCycleDate)"
-                :title="isCycleBlockedDate(d.delivery_date) ? 'Đã có gói trong chu kỳ này' : undefined"
-                @click="pickAvailableDate(d, s)"
-              >
-                <span class="slot-left">
-                  <span class="slot-title-line">
-                    <span v-if="c.startDate === d.delivery_date && c.slotId === s.slot_id && isSlotSelectable(d, s, earliestCycleDate)" class="slot-active-check" aria-hidden="true">
-                      <Check :size="14" :stroke-width="2.6" />
-                    </span>
-                    <span class="slot-time-label">{{ s.label }}</span>
-                  </span>
-                  <span v-if="s.slot_id === 'early_morning_06_08'" class="slot-green-tag">Khung giờ xanh</span>
+            </span>
+            <b class="dp-date num avail-day-label">{{ fmtDateOnly(d.delivery_date) }}</b>
+          </button>
+        </div>
+
+        <!-- Tầng 2: Hàng 3 khung giờ của ngày đang chọn -->
+        <div v-if="activeQuickDay" class="slots-tier">
+          <p class="pl-label slots-tier-label">Khung giờ ngày <b class="num">{{ fmtDay(activeQuickDay.delivery_date) }}</b></p>
+          <div class="avail-slots" role="radiogroup" aria-label="Khung giờ giao">
+            <button
+              v-for="s in activeQuickDay.slots"
+              :key="activeQuickDay.delivery_date + ':' + s.slot_id"
+              type="button"
+              role="radio"
+              class="avail-slot-btn"
+              :class="{
+                on: c.startDate === activeQuickDay.delivery_date && c.slotId === s.slot_id && isSlotSelectable(activeQuickDay, s, earliestCycleDate),
+                'is-green-hour': s.slot_id === 'early_morning_06_08',
+                'is-disabled': !isSlotSelectable(activeQuickDay, s, earliestCycleDate)
+              }"
+              :disabled="!isSlotSelectable(activeQuickDay, s, earliestCycleDate) || loadingDates"
+              :aria-checked="c.startDate === activeQuickDay.delivery_date && c.slotId === s.slot_id && isSlotSelectable(activeQuickDay, s, earliestCycleDate)"
+              @click="pickAvailableDate(activeQuickDay, s)"
+            >
+              <span class="slot-left slot-title-line">
+                <span v-if="c.startDate === activeQuickDay.delivery_date && c.slotId === s.slot_id && isSlotSelectable(activeQuickDay, s, earliestCycleDate)" class="slot-active-check" aria-hidden="true">
+                  <Check :size="13" :stroke-width="2.6" />
                 </span>
+                <span class="slot-time-label">{{ s.label }}</span>
+              </span>
+              <span class="slot-row-bottom">
+                <span v-if="s.slot_id === 'early_morning_06_08'" class="slot-green-tag">Khung giờ xanh</span>
                 <span
                   class="slot-right-pill num"
-                  :class="isSlotSelectable(d, s, earliestCycleDate) ? 'is-open' : 'is-off'"
+                  :class="isSlotSelectable(activeQuickDay, s, earliestCycleDate) ? 'is-open' : 'is-off'"
                 >
-                  <template v-if="isCycleBlockedDate(d.delivery_date)">Đã có gói</template>
-                  <template v-else-if="isSlotSelectable(d, s, earliestCycleDate)">Còn {{ s.remaining }} suất</template>
+                  <template v-if="isSlotSelectable(activeQuickDay, s, earliestCycleDate)">Còn {{ s.remaining }} suất</template>
                   <template v-else>{{ reasonLabel(s.reason) }}</template>
                 </span>
-              </button>
-            </div>
+              </span>
+            </button>
           </div>
         </div>
       </div>
 
       <template v-if="options && options.options.length">
-        <p class="pl-label">Ngày giao cố định hằng tuần</p>
-        <div class="pl-chips col" role="radiogroup" aria-label="Ngày giao">
-          <button
-            v-for="(o, i) in options.options"
-            :key="o.preferred_days.join()"
-            type="button"
-            role="radio"
-            :aria-checked="c.optionIndex === i"
-            class="pl-chip big"
-            :class="{ on: c.optionIndex === i }"
-            @click="pickOption(i)"
-          >
-            <b>{{ o.day_labels.join(' và ') }}</b>
-            <small>Giao đầu tiên {{ o.first_delivery_label }}</small>
-          </button>
+        <div v-if="selectableAvailDates.length" class="schedule-sync-bar" data-testid="schedule-sync-summary">
+          <CalendarCheck :size="15" aria-hidden="true" class="sync-ico" />
+          <span>
+            Lịch cố định: <b>{{ selectedDayLabel }} hằng tuần</b>
+            <template v-if="selectedSlotObj"> · {{ selectedSlotObj.label }}</template>
+            · Báo giờ giao chính xác trước {{ options.lead_time_notice_hours }} giờ
+          </span>
         </div>
 
-        <p class="pl-label">Khung giờ (chỉ hiện khung còn chỗ)</p>
-        <div class="pl-chips col" role="radiogroup" aria-label="Khung giờ giao">
-          <button
-            v-for="s in slots"
-            :key="s.slot_id"
-            type="button"
-            role="radio"
-            :aria-checked="c.slotId === s.slot_id"
-            class="pl-chip slot-chip"
-            :class="{ on: c.slotId === s.slot_id, 'green-slot': s.slot_id === 'early_morning_06_08' }"
-            @click="pickSlot(s.slot_id)"
-          >
-            <span class="slot-text">{{ s.label }}</span>
-            <span v-if="s.slot_id === 'early_morning_06_08'" class="slot-badge">Freeship / Ưu đãi khung giờ xanh -15.000đ</span>
-          </button>
-        </div>
-        <p class="pl-note">MOVA báo khung giờ giao chính xác cho bạn trước {{ options.lead_time_notice_hours }} giờ.</p>
+        <template v-else>
+          <p class="pl-label">Ngày giao cố định hằng tuần</p>
+          <div class="pl-chips col" role="radiogroup" aria-label="Ngày giao">
+            <button
+              v-for="(o, i) in options.options"
+              :key="o.preferred_days.join()"
+              type="button"
+              role="radio"
+              :aria-checked="c.optionIndex === i"
+              class="pl-chip big"
+              :class="{ on: c.optionIndex === i }"
+              @click="pickOption(i)"
+            >
+              <b>{{ o.day_labels.join(' và ') }}</b>
+              <small>Giao đầu tiên {{ o.first_delivery_label }}</small>
+            </button>
+          </div>
+
+          <p class="pl-label">Khung giờ (chỉ hiện khung còn chỗ)</p>
+          <div class="pl-chips col" role="radiogroup" aria-label="Khung giờ giao">
+            <button
+              v-for="s in slots"
+              :key="s.slot_id"
+              type="button"
+              role="radio"
+              :aria-checked="c.slotId === s.slot_id"
+              class="pl-chip slot-chip"
+              :class="{ on: c.slotId === s.slot_id, 'green-slot': s.slot_id === 'early_morning_06_08' }"
+              @click="pickSlot(s.slot_id)"
+            >
+              <span class="slot-text">{{ s.label }}</span>
+              <span v-if="s.slot_id === 'early_morning_06_08'" class="slot-badge">Freeship / Ưu đãi khung giờ xanh -15.000đ</span>
+            </button>
+          </div>
+          <p class="pl-note">MOVA báo khung giờ giao chính xác cho bạn trước {{ options.lead_time_notice_hours }} giờ.</p>
+        </template>
 
         <p v-if="hasFullDate" class="pl-error" role="alert" data-testid="capacity-full">
           Có ngày giao đã hết chỗ. Bạn chọn khung giờ hoặc ngày giao khác để tiếp tục.
@@ -795,7 +817,7 @@ async function verifyOtp() {
   phoneNotVerified.value = false;
   showOtpModal.value = false;
   save();
-  await refresh();
+  await reconcileDatesAfterAuthChange(true);
 }
 
 function syncCustomerFieldsFromAccount() {
@@ -831,7 +853,7 @@ async function loginZaloInCheckout() {
       phoneNotVerified.value = false;
     }
     save();
-    await refresh();
+    await reconcileDatesAfterAuthChange(true);
   } finally {
     zaloAuthBusy.value = false;
   }
@@ -861,7 +883,7 @@ async function linkZaloPhone() {
     c.phoneVerified = true;
     phoneNotVerified.value = false;
     save();
-    await refresh();
+    await reconcileDatesAfterAuthChange(true);
   } finally {
     zaloPhoneBusy.value = false;
   }
@@ -1140,7 +1162,14 @@ onMounted(async () => {
   await loadAvailableDates();
   await syncInitialEarliestDate(hadDraftStartDate);
   await refresh();
+  lastReconciledUserId.value = account.authUser?.id || '';
+  mountReady.value = true;
 });
+
+const mountReady = ref(false);
+const lastReconciledUserId = ref('');
+const dateReconcileNotice = ref('');
+let reconcilingAuthPromise = null;
 
 const baseAvailDates = ref([]);
 const availDates = ref([]);
@@ -1162,6 +1191,115 @@ const dateCardStates = computed(() => {
   }
   return map;
 });
+
+// Tầng 1: tối đa 6 ngày thực sự còn suất (ẩn ngày đã chốt sổ / quá hạn / đã có gói)
+const selectableAvailDates = computed(() =>
+  availDates.value.filter((d) => dateCardStates.value[d.delivery_date]?.hasAvailable).slice(0, 6)
+);
+const activeQuickDate = computed(() => {
+  const match = selectableAvailDates.value.find((d) => d.delivery_date === c.startDate);
+  return match ? match.delivery_date : (selectableAvailDates.value[0]?.delivery_date || '');
+});
+const activeQuickDay = computed(() =>
+  selectableAvailDates.value.find((d) => d.delivery_date === activeQuickDate.value) || null
+);
+const selectedSlotObj = computed(() => slots.value.find((s) => s.slot_id === c.slotId) || null);
+
+const shortDowOf = (iso) => {
+  const parts = fmtDay(iso).split(' ');
+  return parts.slice(0, -1).join(' ');
+};
+const fmtDateOnly = (iso) => formatDdMmYyyy(iso);
+
+async function pickQuickDate(dayObj) {
+  const openSlots = (dayObj?.slots || []).filter((s) => isSlotSelectable(dayObj, s, earliestCycleDate.value));
+  const chosen = openSlots.find((s) => s.slot_id === c.slotId) || openSlots[0];
+  if (chosen) await pickAvailableDate(dayObj, chosen);
+}
+
+async function reconcileDatesAfterAuthChange(force = false) {
+  const uid = account.authUser?.id || '';
+  if (!uid) return;
+  if (!force && uid === lastReconciledUserId.value) return;
+  if (reconcilingAuthPromise) return reconcilingAuthPromise;
+
+  reconcilingAuthPromise = (async () => {
+    lastReconciledUserId.value = uid;
+    const prevStartDate = c.startDate;
+    dateSnapNotice.value = '';
+    dateReconcileNotice.value = '';
+    availEarliestCycleDate.value = null;
+    baseAvailDates.value = [];
+    store.error = '';
+    store.errorCode = '';
+    store.errorDetails = null;
+    loadingDates.value = true;
+    try {
+      await store.loadOptions();
+      await loadAvailableDates(null, options.value?.zone_id || null);
+
+      const effectiveEarliest = earliestCycleDate.value;
+      const earliest = earliestFeasible.value;
+      const wasMoved =
+        Boolean(prevStartDate && effectiveEarliest && prevStartDate < effectiveEarliest) ||
+        Boolean(prevStartDate && isDateKnownClosed(baseAvailDates.value, prevStartDate, '', effectiveEarliest));
+
+      if (wasMoved && earliest) {
+        c.startDate = earliest.delivery_date;
+        if (options.value?.options?.length && earliest.day_name) {
+          const idx = options.value.options.findIndex((o) => o.preferred_days.includes(earliest.day_name));
+          if (idx >= 0) c.optionIndex = idx;
+        }
+        const curFirstDate = options.value?.options?.[c.optionIndex]?.first_delivery_date;
+        if (curFirstDate !== c.startDate || options.value?.cycle_blocked) {
+          await store.loadOptions();
+          if (options.value?.options?.length && earliest.day_name) {
+            const idx = options.value.options.findIndex((o) => o.preferred_days.includes(earliest.day_name));
+            if (idx >= 0) c.optionIndex = idx;
+          }
+        }
+        const openOnEarliest = (earliest.day?.slots || []).filter((s) => isSlotSelectable(earliest.day, s, effectiveEarliest));
+        const keptSlot = openOnEarliest.find((s) => s.slot_id === c.slotId);
+        c.slotId = keptSlot ? keptSlot.slot_id : earliest.slot_id;
+
+        const [ey, em, ed] = String(effectiveEarliest || c.startDate || '').split('-');
+        const periodText = ey && em
+          ? (Number(ed || 0) >= 25 ? `đến cuối tháng ${em}/${ey}` : `trong tháng ${em}/${ey}`)
+          : 'đang hoạt động';
+        const ddmmyyyy = formatDdMmYyyy(c.startDate);
+        dateReconcileNotice.value = `Tài khoản của bạn đã có gói ${periodText} — MOVA đã tự động chuyển lịch sang ngày sớm nhất khả dụng (${ddmmyyyy}).`;
+        account.toast(`Đã tự động chuyển lịch giao sang ${ddmmyyyy}`);
+      } else {
+        await syncInitialEarliestDate(Boolean(c.startDate));
+      }
+
+      syncCustomerFieldsFromAccount();
+      const rawAuthPhone = account.authUser?.phone || (account.account?.customer?.phone_verified ? account.account?.customer?.phone : '') || '';
+      const authNorm = rawAuthPhone ? normalizeContact(rawAuthPhone.startsWith('+') || rawAuthPhone.startsWith('0') ? rawAuthPhone : `+${rawAuthPhone}`) : null;
+      if (authNorm && phoneValue.value && authNorm.value === phoneValue.value) {
+        c.phoneVerified = true;
+        phoneNotVerified.value = false;
+      }
+      save();
+      await refresh();
+    } finally {
+      loadingDates.value = false;
+      reconcilingAuthPromise = null;
+    }
+  })();
+
+  return reconcilingAuthPromise;
+}
+
+watch(
+  () => account.authUser?.id || '',
+  (uid) => {
+    if (!mountReady.value || !uid) return;
+    if (uid !== lastReconciledUserId.value) {
+      void reconcileDatesAfterAuthChange(false);
+    }
+  }
+);
 
 async function loadAvailableDates(fromDate = null, fallbackZoneId = null) {
   const zoneId = options.value?.zone_id || fallbackZoneId;
@@ -1266,11 +1404,13 @@ watch(() => c.packId, save);
 .date-input::placeholder { font-size: 14.5px; }
 .date-field-wrap.is-date-active .date-input { padding-right: 14px; }
 
-.earliest-banner {
-  display: inline-flex;
-  align-items: center;
+.earliest-banner,
+.date-reconcile-banner {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
   gap: 8px;
-  padding: 8px 12px;
+  padding: 9px 12px;
   border-radius: var(--r-ctl);
   background: var(--green-tint);
   border: 1px solid var(--green-line);
@@ -1278,82 +1418,121 @@ watch(() => c.packId, save);
   font-size: 13.5px;
   line-height: 1.4;
 }
-.earliest-ico { flex-shrink: 0; color: var(--green-d); }
+.earliest-ico { flex-shrink: 0; color: var(--green-d); margin-top: 2px; }
 
-.avail-board { display: grid; gap: 10px; margin-top: 4px; min-width: 0; max-width: 100%; }
-.avail-board-title { margin-bottom: 0; }
-.avail-list { display: grid; gap: 10px; min-width: 0; max-width: 100%; }
-.avail-day {
-  background: var(--surface-tint);
-  border: 1.5px solid var(--line);
-  border-radius: var(--r-card);
-  padding: 12px 14px;
-  display: grid;
-  gap: 10px;
-  min-width: 0;
-  max-width: 100%;
-  transition: border-color .15s ease, background-color .15s ease;
-}
-.avail-day.is-earliest {
-  border-color: var(--green-line);
-  background: var(--cream-card);
-}
-.avail-day.is-selected-day {
-  border-color: var(--green-d);
-  background: var(--green-tint);
-}
-.avail-day.is-closed {
-  background: var(--muted-bg);
-  border-color: var(--line-2);
-  padding: 10px 12px;
-  opacity: .78;
-}
-.avail-day-head {
+.avail-board { display: grid; gap: 12px; margin-top: 2px; min-width: 0; max-width: 100%; }
+.avail-tier-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
   gap: 8px;
+  flex-wrap: wrap;
 }
-.avail-day-label { font-size: 14.5px; color: var(--ink-dark); }
-.avail-status-badge {
-  display: inline-flex;
-  align-items: center;
+.avail-board-title { margin: 0; }
+.avail-hint-tag {
   font-size: 11.5px;
   font-weight: 700;
-  padding: 3px 10px;
+  color: var(--green-d);
+  background: var(--green-soft);
+  padding: 2px 8px;
   border-radius: var(--r-pill);
   white-space: nowrap;
 }
-.avail-status-badge.kind-earliest {
-  background: var(--green-d);
-  color: var(--text-on-primary);
+.date-pills-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
 }
-.avail-status-badge.kind-closed {
-  background: var(--line-2);
+.date-pill-btn {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+  min-width: 0;
+  min-height: 52px;
+  padding: 8px 11px;
+  border-radius: var(--r-ctl);
+  border: 1.5px solid var(--line);
+  background: var(--surface-tint);
+  color: var(--ink-dark);
+  cursor: pointer;
+  transition: border-color .15s ease, background-color .15s ease, transform .15s ease;
+}
+.date-pill-btn:hover:not(:disabled) {
+  border-color: var(--green);
+  transform: translateY(-1px);
+}
+.date-pill-btn.is-earliest {
+  border-color: var(--green-line);
+  background: var(--cream-card);
+}
+.date-pill-btn.on {
+  border: 2px solid var(--green-d);
+  background: var(--green-tint);
+}
+.date-pill-btn:focus-visible {
+  outline: 2px solid var(--green-d);
+  outline-offset: 2px;
+}
+.dp-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+}
+.dp-dow {
+  font-size: 12px;
+  font-weight: 700;
   color: var(--muted);
+  white-space: nowrap;
 }
-.avail-status-badge.kind-blocked,
-.avail-status-badge.kind-holiday {
-  background: var(--amber-soft);
-  color: var(--amber-ink);
-  border: 1px solid var(--amber-line);
+.date-pill-btn.on .dp-dow { color: var(--green-dd); }
+.dp-earliest-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--green-d);
+  background: var(--green-soft);
+  padding: 1px 6px;
+  border-radius: var(--r-pill);
+  white-space: nowrap;
 }
+.dp-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green-d);
+}
+.dp-date {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink-dark);
+  white-space: nowrap;
+}
+
+.slots-tier {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.slots-tier-label { margin: 0; font-size: 13.5px; }
 .avail-slots {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   min-width: 0;
 }
 .avail-slot-btn {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  display: grid;
+  gap: 6px;
+  align-content: space-between;
   min-width: 0;
   max-width: 100%;
-  min-height: 46px;
-  padding: 8px 12px;
+  min-height: 62px;
+  padding: 9px 11px;
   border-radius: var(--r-ctl);
   border: 1.5px solid var(--line);
   background: var(--white);
@@ -1367,7 +1546,7 @@ watch(() => c.packId, save);
   transform: translateY(-1px);
 }
 .avail-slot-btn.on {
-  border: 2px solid var(--green);
+  border: 2px solid var(--green-d);
   background: var(--green-tint);
 }
 .avail-slot-btn.is-disabled {
@@ -1379,33 +1558,33 @@ watch(() => c.packId, save);
   outline: 2px solid var(--green-d);
   outline-offset: 2px;
 }
-.slot-left {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 5px;
-  min-width: 0;
-}
 .slot-title-line {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   min-width: 0;
 }
 .slot-active-check {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: var(--green-d);
   color: var(--text-on-primary);
   flex-shrink: 0;
 }
-.slot-time-label { font-size: 13.5px; font-weight: 700; white-space: nowrap; }
+.slot-time-label { font-size: 13px; font-weight: 800; line-height: 1.3; }
+.slot-row-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
 .slot-green-tag {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   padding: 2px 7px;
   border-radius: var(--r-pill);
@@ -1417,9 +1596,9 @@ watch(() => c.packId, save);
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
-  padding: 3px 9px;
+  padding: 2px 8px;
   border-radius: var(--r-pill);
   white-space: nowrap;
 }
@@ -1431,6 +1610,20 @@ watch(() => c.packId, save);
   background: var(--line-2);
   color: var(--muted);
 }
+
+.schedule-sync-bar {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 13.5px;
+  color: var(--ink-2);
+  line-height: 1.4;
+}
+.sync-ico { flex-shrink: 0; margin-top: 2px; color: var(--green-d); }
 
 .freq-chips { display: flex; gap: 10px; flex-wrap: wrap; }
 .freq-chip { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 14px; text-align: left; max-width: 100%; }
@@ -1716,9 +1909,9 @@ fieldset.delivery-instruct-wrap { border: 0; padding: 0; margin: 0; display: gri
 }
 
 @media (max-width: 768px) {
+  .date-pills-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .avail-slots { grid-template-columns: minmax(0, 1fr); }
-  .avail-day { padding: 12px; }
-  .avail-slot-btn { padding: 8px 10px; gap: 8px; flex-wrap: wrap; }
+  .avail-slot-btn { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; min-height: 48px; padding: 9px 11px; gap: 6px 8px; }
   .slot-time-label { white-space: normal; }
   .phone-row .sm-btn { width: 100%; justify-content: center; min-height: 44px; }
   .pay-line, .pay-sum { flex-wrap: wrap; gap: 4px 10px; }

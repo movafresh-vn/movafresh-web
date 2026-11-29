@@ -1,20 +1,62 @@
 <template>
-  <div class="promo" role="note">
-    <div class="wrap">
-      <span>
-        Đăng ký gói {{ weeks }} tuần, nhận thẻ quà tặng đến <b class="num">{{ fmt(giftMax) }}</b>, chia theo từng tuần.
-      </span>
-      <router-link to="/plans" class="go">Thiết kế thực đơn →</router-link>
+  <div v-if="!dismissed && !inMiniApp" class="promo" role="note" data-testid="promo-bar">
+    <div class="wrap promo-inner">
+      <div class="promo-copy">
+        <span class="promo-full">
+          Đăng ký gói {{ weeks }} tuần, nhận thẻ quà tặng đến <b class="num">{{ fmt(giftMax) }}</b>, chia theo từng tuần.
+        </span>
+        <span class="promo-short">
+          Gói {{ weeks }} tuần tặng đến <b class="num">{{ giftShort }}</b>
+        </span>
+        <router-link to="/plans" class="go">
+          <span class="go-full">Thiết kế thực đơn →</span>
+          <span class="go-short">Thiết kế →</span>
+        </router-link>
+      </div>
+      <button
+        type="button"
+        class="promo-close"
+        aria-label="Đóng thanh ưu đãi"
+        data-testid="promo-close"
+        @click="closePromo"
+      >
+        <X :size="15" aria-hidden="true" />
+      </button>
     </div>
   </div>
 </template>
 
 <script setup>
+import { ref } from 'vue';
+import { X } from 'lucide-vue-next';
 import { BUSINESS } from '../../shared/config/business';
 import { fmt } from '../../shared/utils/formatters';
+import { isZaloMiniApp } from '../../services/zaloMiniApp';
 
+const STORAGE_KEY = 'mova_promo_dismissed';
+const inMiniApp = isZaloMiniApp();
 const weeks = BUSINESS.subscription.minWeeks;
 const giftMax = BUSINESS.incentives.giftCardWeeklyVnd.reduce((a, b) => a + b, 0);
+const giftShort = `${Math.round(giftMax / 1000)}k`;
+
+const readDismissed = () => {
+  try {
+    return typeof sessionStorage !== 'undefined' && sessionStorage.getItem(STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+
+const dismissed = ref(readDismissed());
+
+function closePromo() {
+  dismissed.value = true;
+  try {
+    if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(STORAGE_KEY, '1');
+  } catch {
+    // Bỏ qua nếu sessionStorage bị chặn
+  }
+}
 </script>
 
 <style scoped>
@@ -26,15 +68,29 @@ const giftMax = BUSINESS.incentives.giftCardWeeklyVnd.reduce((a, b) => a + b, 0)
   border-bottom: 1px solid rgba(40, 37, 31, 0.1);
 }
 
-.promo .wrap {
+.promo-inner {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  position: relative;
+}
+
+.promo-copy {
   display: flex;
   justify-content: center;
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-  padding-top: 8px;
-  padding-bottom: 8px;
   text-align: center;
+  min-width: 0;
+}
+
+.promo-short,
+.go-short {
+  display: none;
 }
 
 .go {
@@ -45,5 +101,75 @@ const giftMax = BUSINESS.incentives.giftCardWeeklyVnd.reduce((a, b) => a + b, 0)
   min-height: 28px;
   display: inline-flex;
   align-items: center;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.promo-close {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 0;
+  background: rgba(40, 37, 31, 0.08);
+  color: var(--text-on-yellow);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.promo-close:hover {
+  background: rgba(40, 37, 31, 0.16);
+}
+.promo-close:focus-visible {
+  outline: 2px solid var(--text-on-yellow);
+  outline-offset: 1px;
+}
+
+@media (max-width: 640px) {
+  .promo {
+    font-size: 12.5px;
+  }
+  .promo-inner {
+    justify-content: space-between;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    min-height: 36px;
+    max-height: 40px;
+    gap: 8px;
+  }
+  .promo-copy {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 8px;
+    text-align: left;
+    overflow: hidden;
+  }
+  .promo-full,
+  .go-full {
+    display: none;
+  }
+  .promo-short,
+  .go-short {
+    display: inline;
+    white-space: nowrap;
+  }
+  .promo-short {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .go {
+    min-height: 28px;
+  }
+  .promo-close {
+    position: static;
+    transform: none;
+    width: 28px;
+    height: 28px;
+  }
 }
 </style>

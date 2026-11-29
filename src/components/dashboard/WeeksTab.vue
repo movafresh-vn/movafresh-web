@@ -74,8 +74,9 @@
           </button>
           <button
             v-if="current?.skip?.allowed"
-            class="pl-btn ghost"
+            class="pl-btn outline skip-action-btn"
             type="button"
+            data-testid="weeks-tab-skip-btn"
             @click="skipping = current"
           >
             <PauseCircle :size="16" aria-hidden="true" />
@@ -285,6 +286,31 @@ onMounted(async () => {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
+  align-items: stretch;
+}
+.actions-btns .pl-btn {
+  min-height: 44px;
+  padding: 10px 16px;
+}
+.skip-action-btn {
+  border-color: var(--line-strong);
+  color: var(--ink);
+  background: var(--white);
+}
+.skip-action-btn:hover:not(:disabled) {
+  background: var(--surface);
+  border-color: var(--green-d);
+  color: var(--green-d);
+}
+@media (max-width: 640px) {
+  .actions-btns {
+    flex-direction: column;
+  }
+  .actions-btns .pl-btn {
+    width: 100%;
+    white-space: normal;
+    line-height: 1.3;
+  }
 }
 .danger-btn {
   color: var(--red);

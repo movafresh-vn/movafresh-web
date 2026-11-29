@@ -317,6 +317,18 @@ const skipHint = computed(() => (props.week.editable && props.week.skip?.code ==
 .late[data-tone="good"] { background: var(--green-soft); border-color: var(--green-line); }
 .late[data-tone="wait"] { background: var(--orange-soft); border-color: var(--red-line); }
 .late[data-tone="info"] { background: var(--blue-soft); }
-.foot { display: grid; }
+.foot { display: grid; gap: 10px; }
+.foot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+@media (max-width: 640px) {
+  .foot-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
 @media (min-width: 641px) { .foot { justify-items: start; } }
 </style>

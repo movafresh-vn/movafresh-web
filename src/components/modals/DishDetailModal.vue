@@ -1,8 +1,20 @@
 <template>
   <div class="dish-modal-overlay" role="dialog" aria-modal="true" :aria-label="dish?.name" @click.self="$emit('close')">
     <div class="dish-modal-box">
-      <!-- Nút đóng góc phải -->
-      <button class="mclose" type="button" aria-label="Đóng" @click="$emit('close')"><X :size="20" aria-hidden="true" /></button>
+      <!-- Nút Chia sẻ & Đóng góc trên phải -->
+      <div class="hero-top-actions">
+        <button
+          type="button"
+          class="share-btn"
+          :title="copied ? 'Đã sao chép link!' : 'Chia sẻ món ăn'"
+          @click="shareDish"
+        >
+          <Check v-if="copied" :size="13" aria-hidden="true" />
+          <Sparkles v-else :size="13" aria-hidden="true" />
+          <span>{{ copied ? 'Đã chép' : 'Chia sẻ' }}</span>
+        </button>
+        <button class="mclose" type="button" aria-label="Đóng" @click="$emit('close')"><X :size="20" aria-hidden="true" /></button>
+      </div>
 
       <!-- 1. Ảnh lớn đầu Modal với Gradient tối nhẹ ở đáy -->
       <div class="dish-hero-banner" :class="'theme-' + (dish?.kind || 'protein')">
@@ -27,17 +39,6 @@
           <div class="hero-meta-row">
             <span class="terroir-pill"><MapPin :size="12" aria-hidden="true" /> {{ dish?.terroir_region || 'Đắk Lắk' }}</span>
             <span class="kind-pill" :class="dish?.kind">{{ getKindBadge(dish?.kind) }}</span>
-            
-            <button
-              type="button"
-              class="share-btn"
-              :title="copied ? 'Đã sao chép link!' : 'Chia sẻ món ăn'"
-              @click="shareDish"
-            >
-              <Check v-if="copied" :size="13" aria-hidden="true" />
-              <Sparkles v-else :size="13" aria-hidden="true" />
-              <span>{{ copied ? 'Đã chép' : 'Chia sẻ' }}</span>
-            </button>
           </div>
           <h2 class="hero-dish-title">{{ dish?.name }}</h2>
         </div>
@@ -412,14 +413,24 @@ const formattedSteps = computed(() => {
   box-shadow: var(--shadow-sheet);
 }
 
-.mclose {
+.hero-top-actions {
   position: absolute;
   top: 12px;
   right: 12px;
   z-index: 20;
-  background: rgba(24, 21, 17, 0.56);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hero-top-actions .mclose {
+  position: static;
+  top: auto;
+  right: auto;
+  flex-shrink: 0;
+  background: rgba(24, 21, 17, 0.64);
   color: var(--white);
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.34);
   width: 44px;
   height: 44px;
   border-radius: 50%;
@@ -429,8 +440,8 @@ const formattedSteps = computed(() => {
   cursor: pointer;
   transition: background-color 0.15s ease, transform 0.15s ease;
 }
-.mclose:hover {
-  background: rgba(24, 21, 17, 0.84);
+.hero-top-actions .mclose:hover {
+  background: rgba(24, 21, 17, 0.86);
   transform: scale(1.06);
 }
 
@@ -465,7 +476,13 @@ const formattedSteps = computed(() => {
 .hero-bg-gradient {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, var(--scrim-dark) 0%, transparent 60%);
+  background: linear-gradient(
+    180deg,
+    rgba(24, 21, 17, 0.48) 0%,
+    rgba(24, 21, 17, 0.08) 38%,
+    rgba(24, 21, 17, 0.36) 62%,
+    var(--scrim-dark) 100%
+  );
   z-index: 2;
   pointer-events: none;
 }
@@ -513,12 +530,13 @@ const formattedSteps = computed(() => {
   gap: 4px;
   font-size: 11.5px;
   font-weight: 700;
-  background: rgba(255, 255, 255, 0.22);
-  backdrop-filter: blur(4px);
+  background: rgba(24, 21, 17, 0.54);
+  backdrop-filter: blur(6px);
   color: var(--white);
   padding: 4px 10px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  white-space: nowrap;
 }
 .kind-pill {
   font-size: 11.5px;
@@ -527,26 +545,27 @@ const formattedSteps = computed(() => {
   color: var(--white);
   padding: 4px 10px;
   border-radius: 999px;
+  white-space: nowrap;
 }
 .share-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  margin-left: auto;
-  margin-right: 48px;
-  background: rgba(255, 255, 255, 0.2);
-  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: rgba(24, 21, 17, 0.64);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.36);
   color: var(--white);
-  font-size: 11.5px;
-  font-weight: 600;
-  padding: 5px 12px;
-  min-height: 32px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 13px;
+  min-height: 44px;
   border-radius: 999px;
   cursor: pointer;
+  white-space: nowrap;
   transition: background-color 0.15s ease;
 }
 .share-btn:hover {
-  background: rgba(255, 255, 255, 0.35);
+  background: rgba(24, 21, 17, 0.86);
 }
 .hero-dish-title {
   font-family: var(--font-display);
@@ -635,13 +654,17 @@ const formattedSteps = computed(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .portion-badge {
   font-size: 12px;
   color: var(--green-d);
   background: var(--green-soft);
-  padding: 3px 8px;
+  padding: 4px 9px;
   border-radius: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* Terroir box */
@@ -699,6 +722,8 @@ const formattedSteps = computed(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .allergy-title-badge {
   display: inline-flex;
@@ -714,8 +739,10 @@ const formattedSteps = computed(() => {
   font-weight: 800;
   background: var(--red);
   color: var(--white);
-  padding: 2px 7px;
+  padding: 3px 8px;
   border-radius: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .allergy-tier-1 {
   display: flex;

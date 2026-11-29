@@ -335,7 +335,15 @@ export const usePlanFlowStore = defineStore('planFlow', {
           }
         }
         this.options = res.data;
-        const opt = res.data.options[c.optionIndex] || res.data.options[0];
+        if (!res.data.cycle_blocked && this.errorCode === 'CYCLE_BLOCKED') {
+          this.errorCode = '';
+          this.error = '';
+          this.errorDetails = null;
+        }
+        const matchedOpt = c.startDate
+          ? res.data.options.find((o) => o.first_delivery_date === c.startDate)
+          : null;
+        const opt = matchedOpt || res.data.options[c.optionIndex] || res.data.options[0];
         c.optionIndex = Math.max(0, res.data.options.indexOf(opt));
         // Khung đã chọn mà hết chỗ thì bỏ chọn
         if (!opt || !opt.slots.some((s) => s.slot_id === c.slotId)) c.slotId = '';

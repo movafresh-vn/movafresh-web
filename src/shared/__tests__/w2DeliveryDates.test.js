@@ -203,4 +203,85 @@ describe('W2: chọn ngày giao khả dụng sớm nhất & đồng bộ bảng 
       expect(dishImageFor(d)).toMatch(/\/images\/figma\/.+/);
     }
   });
+
+  it('Guest -> Login/OTP có earliest_delivery_date xa hơn: store tự nâng ngày, khớp optionIndex, xóa CYCLE_BLOCKED & StepCheckout dùng bộ chọn 2 tầng gọn', async () => {
+    setActivePinia(createPinia());
+    const store = usePlanFlowStore();
+    store.profileId = 'prof_guest';
+    store.checkout.startDate = '2026-12-03';
+    store.checkout.optionIndex = 1;
+    store.checkout.slotId = 'early_morning_06_08';
+    store.errorCode = 'CYCLE_BLOCKED';
+    store.error = 'Đã có gói';
+    store.errorDetails = { earliest_delivery_date: '2027-05-31' };
+
+    const { api } = await import('../api');
+    const spy = vi.spyOn(api.customer, 'deliveryOptions').mockResolvedValueOnce({
+      status: 'success',
+      data: {
+        zone_id: 'Z1',
+        province: 'TP.HCM',
+        districts: ['Quận 1'],
+        earliest_delivery_date: '2027-05-31',
+        suggested_start_date: '2027-05-31',
+        cycle_blocked: true,
+        options: [
+          { preferred_days: ['monday'], first_delivery_date: '2026-12-07', slots: [{ slot_id: 'early_morning_06_08', label: 'Sáng sớm' }] },
+          { preferred_days: ['thursday'], first_delivery_date: '2026-12-03', slots: [{ slot_id: 'early_morning_06_08', label: 'Sáng sớm' }] }
+        ]
+      }
+    }).mockResolvedValueOnce({
+      status: 'success',
+      data: {
+        zone_id: 'Z1',
+        province: 'TP.HCM',
+        districts: ['Quận 1'],
+        earliest_delivery_date: '2027-05-31',
+        suggested_start_date: '2027-05-31',
+        cycle_blocked: false,
+        options: [
+          { preferred_days: ['monday'], first_delivery_date: '2027-05-31', slots: [{ slot_id: 'early_morning_06_08', label: 'Sáng sớm' }] },
+          { preferred_days: ['thursday'], first_delivery_date: '2027-06-03', slots: [{ slot_id: 'early_morning_06_08', label: 'Sáng sớm' }] }
+        ]
+      }
+    });
+
+    await store.loadOptions();
+    expect(store.checkout.startDate).toBe('2027-05-31');
+    expect(store.checkout.optionIndex).toBe(0);
+    expect(store.options.cycle_blocked).toBe(false);
+    expect(store.errorCode).toBe('');
+    expect(store.errorDetails).toBeNull();
+    spy.mockRestore();
+
+    const checkoutSrc = read('components/plans/StepCheckout.vue');
+    expect(checkoutSrc).toContain('selectableAvailDates');
+    expect(checkoutSrc).toContain('date-pills-grid');
+    expect(checkoutSrc).toContain('schedule-sync-summary');
+    expect(checkoutSrc).toContain('reconcileDatesAfterAuthChange');
+    expect(checkoutSrc).toContain('date-reconcile-notice');
+  });
+
+  it('PromoBar 1 dòng mobile có nút đóng & ẩn trong ZMP; DishDetailModal, WeekCard và WeeksTab chuẩn responsive', () => {
+    const appSrc = read('App.vue');
+    expect(appSrc).not.toContain('route.path === \'/\' && inMiniApp');
+
+    const promoSrc = read('components/common/PromoBar.vue');
+    expect(promoSrc).toContain('promo-close');
+    expect(promoSrc).toContain('mova_promo_dismissed');
+    expect(promoSrc).toContain('!inMiniApp');
+    expect(promoSrc).toContain('max-height: 40px');
+
+    const modalSrc = read('components/modals/DishDetailModal.vue');
+    expect(modalSrc).toContain('hero-top-actions');
+    expect(modalSrc).toMatch(/\.zero-badge\s*\{[^}]*white-space:\s*nowrap/);
+    expect(modalSrc).toMatch(/\.portion-badge\s*\{[^}]*white-space:\s*nowrap/);
+
+    const weekCardSrc = read('components/dashboard/WeekCard.vue');
+    expect(weekCardSrc).toMatch(/\.foot-actions\s*\{[^}]*gap:\s*10px/);
+
+    const weeksTabSrc = read('components/dashboard/WeeksTab.vue');
+    expect(weeksTabSrc).toContain('pl-btn outline skip-action-btn');
+    expect(weeksTabSrc).toContain('weeks-tab-skip-btn');
+  });
 });
