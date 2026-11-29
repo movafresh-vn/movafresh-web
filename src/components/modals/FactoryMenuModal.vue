@@ -288,37 +288,51 @@ function selectDish(dish) {
   position: relative;
   display: flex;
   align-items: center;
-}
-.search-icon {
-  position: absolute;
-  left: 14px;
-  color: var(--muted);
-  pointer-events: none;
-}
-.f-search-input {
-  width: 100%;
+  gap: 8px;
   height: 44px;
-  padding: 0 40px 0 42px;
-  font-size: 14px;
+  padding: 0 12px;
   border: 1.5px solid var(--line);
   border-radius: 12px;
-  outline: none;
   background: var(--surface);
   transition: all 0.2s ease;
 }
-.f-search-input:focus {
+.f-search-input-wrap:focus-within {
   border-color: var(--green);
   background: var(--white);
   box-shadow: 0 0 0 3px rgba(11, 156, 99, 0.12);
 }
+.search-icon {
+  flex-shrink: 0;
+  display: block;
+  color: var(--muted);
+  pointer-events: none;
+}
+.f-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  font-size: 14px;
+  border: 0;
+  outline: none;
+  background: transparent;
+}
 .clear-btn {
-  position: absolute;
-  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
   background: none;
   border: none;
   font-size: 18px;
   color: var(--muted);
   cursor: pointer;
+}
+.clear-btn :deep(svg) {
+  display: block;
+  flex-shrink: 0;
 }
 
 .f-tabs {
@@ -410,12 +424,21 @@ function selectDish(dish) {
   margin-bottom: 6px;
 }
 .f-region-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 11px;
   font-weight: 700;
+  line-height: 1.25;
   color: var(--green-d);
   background: var(--green-soft);
-  padding: 2px 7px;
+  padding: 3px 8px;
   border-radius: 6px;
+  white-space: nowrap;
+}
+.f-region-pill :deep(svg) {
+  flex-shrink: 0;
+  display: block;
 }
 .f-current-pill {
   font-size: 11px;
@@ -474,7 +497,18 @@ function selectDish(dish) {
   color: var(--ink-2);
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
+}
+.icon-sauce {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--green-d);
+}
+.icon-sauce :deep(svg) {
+  display: block;
+  flex-shrink: 0;
 }
 .f-nutri-line {
   font-size: 11px;

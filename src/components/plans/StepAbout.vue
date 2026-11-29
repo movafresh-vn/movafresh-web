@@ -1144,6 +1144,7 @@ function clearBudgetAndFinish() {
 .stepper-label :deep(svg),
 .total-head :deep(svg) {
   flex-shrink: 0;
+  display: block;
 }
 
 .family-summary-badge {
@@ -1164,8 +1165,8 @@ function clearBudgetAndFinish() {
 }
 .child-priority-hint {
   display: flex;
-  align-items: flex-start;
-  gap: 6px;
+  align-items: center;
+  gap: 8px;
   font-size: 13px;
   color: var(--green-d);
   margin: 0;
@@ -1173,7 +1174,7 @@ function clearBudgetAndFinish() {
 }
 .inline-ico {
   flex-shrink: 0;
-  margin-top: 2px;
+  display: block;
 }
 
 /* Thumbs Prefs */
@@ -1192,8 +1193,10 @@ function clearBudgetAndFinish() {
 }
 .pref-group-title :deep(svg),
 .c-icon :deep(svg),
-.art-badge :deep(svg) {
+.art-badge :deep(svg),
+.auto-tag-hint :deep(svg) {
   flex-shrink: 0;
+  display: block;
 }
 .thumbs-grid {
   display: grid;
@@ -1324,7 +1327,14 @@ function clearBudgetAndFinish() {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   color: var(--ink-2);
+}
+.sq-icon :deep(svg),
+.sq-check :deep(svg),
+.p-icon :deep(svg) {
+  flex-shrink: 0;
+  display: block;
 }
 .allergy-square-btn.on .sq-icon {
   color: var(--green-d);
@@ -1343,6 +1353,7 @@ function clearBudgetAndFinish() {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   color: var(--green-d);
 }
 
@@ -1508,6 +1519,7 @@ function clearBudgetAndFinish() {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   color: var(--green-d);
 }
 

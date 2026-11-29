@@ -63,6 +63,8 @@ const openZaloHelp = () => {
 .float-help svg {
   width: 18px;
   height: 18px;
+  flex-shrink: 0;
+  display: block;
 }
 
 @media (max-width: 980px) {

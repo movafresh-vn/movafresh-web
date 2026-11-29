@@ -1753,7 +1753,9 @@ onUnmounted(() => {
 .fc-enough-badge :deep(svg),
 .v-tag :deep(svg),
 .terms-toggle-btn :deep(svg),
-.legal-badge :deep(svg) { flex-shrink: 0; }
+.legal-badge :deep(svg),
+.earliest-ico,
+.sync-ico { flex-shrink: 0; display: block; }
 .phone-err { margin-top: 4px; font-size: 14px; }
 
 .methods { display: grid; gap: 12px; }
@@ -1780,7 +1782,7 @@ onUnmounted(() => {
 .fc-enough-badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   font-size: 13px;
   font-weight: 700;
   color: var(--green-d);
@@ -1873,7 +1875,7 @@ fieldset.delivery-instruct-wrap { border: 0; padding: 0; margin: 0; display: gri
 .terms-toggle-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   background: none;
   border: none;
   color: var(--green-d);
@@ -2001,8 +2003,8 @@ fieldset.delivery-instruct-wrap { border: 0; padding: 0; margin: 0; display: gri
 }
 .fixed-delivery-reminder {
   display: flex;
-  align-items: flex-start;
-  gap: 9px;
+  align-items: center;
+  gap: 8px;
   font-size: 13.5px;
   color: var(--green-d);
   background: var(--green-soft);
@@ -2011,7 +2013,7 @@ fieldset.delivery-instruct-wrap { border: 0; padding: 0; margin: 0; display: gri
   margin: 10px 0 0;
   line-height: 1.45;
 }
-.inline-icon-top { flex-shrink: 0; margin-top: 2px; color: var(--green-d); }
+.inline-icon-top { flex-shrink: 0; display: block; color: var(--green-d); }
 
 .checkout-faqs-section {
   padding: 18px 20px;

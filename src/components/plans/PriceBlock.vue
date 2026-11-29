@@ -353,8 +353,8 @@ function kFormat(vnd) {
 /* Fresh Credit */
 .pb-fc {
   display: flex;
-  align-items: flex-start;
-  gap: 7px;
+  align-items: center;
+  gap: 8px;
   font-size: 13px;
   border-top: 1px solid var(--line-2);
   padding-top: 8px;
@@ -362,8 +362,11 @@ function kFormat(vnd) {
   color: var(--green-d);
   line-height: 1.4;
 }
+.pb-fc > span {
+  min-width: 0;
+}
 .pb-fc-ico {
   flex-shrink: 0;
-  margin-top: 2px;
+  display: block;
 }
 </style>

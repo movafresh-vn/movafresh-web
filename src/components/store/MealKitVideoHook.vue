@@ -220,6 +220,17 @@ onUnmounted(() => {
   transition: background-color 0.2s ease, transform 0.2s ease;
 }
 
+.toggle-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.toggle-icon :deep(svg) {
+  display: block;
+  flex-shrink: 0;
+}
+
 .play-toggle-btn:hover {
   background: rgba(40, 37, 31, 0.96);
 }

@@ -143,8 +143,8 @@ dd { margin: 0; font-weight: 700; }
 .refund { font-size: 28px; font-weight: 800; color: var(--green-d); margin: 4px 0; }
 .meals-summary { display: flex; align-items: center; gap: 12px; }
 .meals-summary .icon { display: inline-flex; align-items: center; justify-content: center; color: var(--green-d); flex-shrink: 0; }
-.refund-promise { display: flex; align-items: flex-start; gap: 8px; background: var(--green-tint); border-radius: 8px; padding: 8px 12px; font-size: 14px; color: var(--green-d); margin: 8px 0; }
-.promise-ico { flex-shrink: 0; margin-top: 2px; }
+.refund-promise { display: flex; align-items: center; gap: 8px; background: var(--green-tint); border-radius: 8px; padding: 8px 12px; font-size: 14px; color: var(--green-d); margin: 8px 0; }
+.promise-ico { flex-shrink: 0; display: block; }
 .alt { background: var(--butter); border-color: var(--amber-line); }
 .btns { display: grid; gap: 10px; }
 .pl-btn.danger { background: var(--white); border-color: var(--red); color: var(--red); }

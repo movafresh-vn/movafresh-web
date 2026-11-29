@@ -38,6 +38,7 @@
         <div v-if="open === p.kind" class="swap-panel" :aria-label="'Đổi món: ' + p.label">
           <div class="swap-header">
             <div class="search-box">
+              <Search :size="15" class="search-ico" aria-hidden="true" />
               <input
                 v-model="searchQuery"
                 type="text"
@@ -117,7 +118,7 @@
 
 <script setup>
 import { computed, ref } from 'vue';
-import { Store } from 'lucide-vue-next';
+import { Search, Store } from 'lucide-vue-next';
 import { api } from '../../shared/api';
 import { fmt } from '../../shared/utils/formatters';
 import { DISHES, SKUS } from '../../shared/data/catalog';
@@ -315,6 +316,10 @@ function kindLabel(kind) {
 
 .action-btns { display: flex; gap: 6px; align-items: center; }
 .detail-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   padding: 6px 10px;
   min-height: 38px;
   border: 1px solid var(--line);
@@ -323,11 +328,16 @@ function kindLabel(kind) {
   border-radius: 10px;
   font-size: 14px;
   font-weight: 600;
+  line-height: 1.25;
   cursor: pointer;
 }
 .detail-btn:hover { background: var(--line); }
 
 .swap-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   min-width: 58px;
   min-height: 38px;
   border: 1.5px solid var(--green);
@@ -336,6 +346,7 @@ function kindLabel(kind) {
   border-radius: 10px;
   font-size: 15px;
   font-weight: 700;
+  line-height: 1.25;
   cursor: pointer;
 }
 .swap-btn:hover { background: var(--green-soft); }
@@ -355,16 +366,40 @@ function kindLabel(kind) {
   gap: 8px;
   align-items: center;
 }
-.search-box { flex: 1; min-width: 180px; }
-.search-input {
-  width: 100%;
-  padding: 8px 12px;
+.search-box {
+  flex: 1;
+  min-width: 180px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  font-size: 14px;
   background: var(--white);
 }
+.search-box:focus-within {
+  border-color: var(--green);
+}
+.search-ico {
+  color: var(--muted);
+  flex-shrink: 0;
+  display: block;
+}
+.search-input {
+  width: 100%;
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+  border: 0;
+  font-size: 14px;
+  background: transparent;
+  outline: none;
+}
 .view-all-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   padding: 7px 12px;
   background: var(--green-soft);
   border: 1px solid var(--green);
@@ -372,9 +407,14 @@ function kindLabel(kind) {
   border-radius: 8px;
   font-size: 13px;
   font-weight: 700;
+  line-height: 1.25;
   cursor: pointer;
   transition: all 0.2s ease;
   white-space: nowrap;
+}
+.view-all-btn :deep(svg) {
+  flex-shrink: 0;
+  display: block;
 }
 .view-all-btn:hover {
   background: var(--green-d);

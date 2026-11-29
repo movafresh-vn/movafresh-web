@@ -320,6 +320,7 @@ function submitNewsletter() {
 .nl-btn :deep(svg),
 .nl-success-msg :deep(svg) {
   flex-shrink: 0;
+  display: block;
 }
 
 /* Main Footer Grid */
@@ -476,6 +477,7 @@ function submitNewsletter() {
 }
 .f-sec-ico {
   flex-shrink: 0;
+  display: block;
   color: var(--green-d);
 }
 
@@ -486,7 +488,7 @@ function submitNewsletter() {
 
 .contact-item {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
   font-size: 12.5px;
   line-height: 1.4;
@@ -498,7 +500,10 @@ function submitNewsletter() {
   justify-content: center;
   color: var(--green-d);
   flex-shrink: 0;
-  margin-top: 2px;
+}
+.c-ico :deep(svg) {
+  display: block;
+  flex-shrink: 0;
 }
 
 .contact-item b {

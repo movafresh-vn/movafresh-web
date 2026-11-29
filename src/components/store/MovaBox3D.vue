@@ -268,7 +268,7 @@ onUnmounted(() => {
 .temp-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   background: var(--blue-soft);
   color: var(--blue-ink);
   border: 1px solid var(--blue-line);
@@ -276,6 +276,10 @@ onUnmounted(() => {
   font-weight: 800;
   padding: 4px 10px;
   border-radius: 999px;
+}
+.temp-pill :deep(svg) {
+  flex-shrink: 0;
+  display: block;
 }
 
 .hint-text {

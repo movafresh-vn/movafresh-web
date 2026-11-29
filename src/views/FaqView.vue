@@ -341,34 +341,44 @@ function toggleItem(id) {
   position: relative;
   display: flex;
   align-items: center;
+  gap: 10px;
   max-width: 600px;
+  height: 50px;
+  padding: 0 16px;
   margin: 0 auto;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--white);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+  transition: all 0.2s ease;
+}
+.faq-search-box:focus-within {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(11, 156, 99, 0.15);
 }
 .search-icon {
-  position: absolute;
-  left: 16px;
+  flex-shrink: 0;
+  display: block;
   color: var(--muted);
   pointer-events: none;
 }
 .faq-search-input {
-  width: 100%;
-  height: 50px;
-  padding: 0 44px 0 48px;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
   font-size: 15px;
-  border: 1.5px solid var(--line);
-  border-radius: 999px;
-  background: var(--white);
+  border: 0;
+  background: transparent;
   outline: none;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
-  transition: all 0.2s ease;
-}
-.faq-search-input:focus {
-  border-color: var(--green);
-  box-shadow: 0 0 0 3px rgba(11, 156, 99, 0.15);
 }
 .clear-search-btn {
-  position: absolute;
-  right: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
   background: none;
   border: none;
   font-size: 22px;
@@ -574,6 +584,13 @@ function toggleItem(id) {
   font-size: 14px;
   padding: 8px 18px;
   border-radius: 999px;
+}
+.tel-btn :deep(svg),
+.zalo-btn :deep(svg),
+.cat-icon :deep(svg),
+.g-icon :deep(svg) {
+  display: block;
+  flex-shrink: 0;
 }
 .zalo-btn {
   background: var(--pay-zalo);

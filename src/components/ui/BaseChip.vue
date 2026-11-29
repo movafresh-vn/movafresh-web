@@ -43,4 +43,5 @@ button.bchip:hover { background: var(--line-2); }
 .bchip-neutral { background: var(--surface); color: var(--ink-2); }
 button.bchip.on { background: var(--green-soft); border-color: var(--green-d); color: var(--green-d); font-weight: var(--fw-semibold); }
 button.bchip-orange.on { background: var(--orange-soft); border-color: var(--red-orange-d); color: var(--orange-ink); }
+.bchip :deep(svg) { flex-shrink: 0; display: block; }
 </style>

@@ -89,8 +89,8 @@ async function unlink() {
 
 <style scoped>
 .box { max-width: 480px; padding: 26px 20px; display: grid; gap: 14px; }
-.state { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 14px; border-radius: 12px; font-size: 15px; font-weight: 600; }
-.state-ico { flex-shrink: 0; margin-top: 3px; }
+.state { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 14px; border-radius: 12px; font-size: 15px; font-weight: 600; }
+.state-ico { flex-shrink: 0; display: block; }
 .state.on { background: var(--green-soft); color: var(--green-d); }
 .state.off { background: var(--butter); color: var(--ink); }
 .btns { display: grid; gap: 10px; }

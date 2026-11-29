@@ -353,7 +353,7 @@ const staples = computed(() => {
   font-weight: 600;
   line-height: 1.45;
 }
-.note-ico { flex-shrink: 0; color: var(--orange-ink); }
+.note-ico { flex-shrink: 0; display: block; color: var(--orange-ink); }
 .addons { display: grid; gap: 10px; margin-top: 16px; }
 .addon-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .addon { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: 12px; }

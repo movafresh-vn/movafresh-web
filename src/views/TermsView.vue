@@ -245,10 +245,11 @@ import { Mail, MapPin, MessageCircle, Phone, Scale } from 'lucide-vue-next';
 .contact-box p {
   margin: 0;
 }
-.notice-head {
+.legal-notice-box .notice-head {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  margin-bottom: 6px;
 }
 .contact-box .c-line {
   display: flex;
@@ -256,9 +257,10 @@ import { Mail, MapPin, MessageCircle, Phone, Scale } from 'lucide-vue-next';
   gap: 8px;
 }
 .contact-box .c-line :deep(svg),
-.notice-head :deep(svg) {
+.legal-notice-box .notice-head :deep(svg) {
   color: var(--green-d);
   flex-shrink: 0;
+  display: block;
 }
 
 .legal-footer {

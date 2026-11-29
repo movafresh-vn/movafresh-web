@@ -204,6 +204,7 @@ import { Mail, Phone } from 'lucide-vue-next';
 .contact-box .c-line :deep(svg) {
   color: var(--green-d);
   flex-shrink: 0;
+  display: block;
 }
 
 .legal-footer {

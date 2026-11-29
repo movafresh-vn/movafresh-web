@@ -253,12 +253,12 @@ async function sharePhoto(e) {
 }
 .fc-note-line {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
 }
 .fc-note-ico {
   flex-shrink: 0;
-  margin-top: 2px;
+  display: block;
   color: var(--green-d);
 }
 .link { font-size: 15px; }

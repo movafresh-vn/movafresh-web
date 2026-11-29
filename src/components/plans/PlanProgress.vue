@@ -31,7 +31,8 @@ li { display: grid; justify-items: center; gap: 6px; position: relative; text-al
 li::before { content: ''; position: absolute; top: 20px; left: -50%; width: 100%; height: 3px; background: var(--line); z-index: 0; }
 li:first-child::before { display: none; }
 li.done::before, li.cur::before { background: var(--green); }
-.dot { position: relative; z-index: 1; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); background: var(--card); font-size: 17px; font-weight: 800; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; }
+.dot { position: relative; z-index: 1; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); background: var(--card); font-size: 17px; font-weight: 800; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.dot :deep(svg) { flex-shrink: 0; display: block; }
 li.cur .dot { border-color: var(--green-d); background: var(--green-d); color: var(--white); }
 li.done .dot { border-color: var(--green); background: var(--green-soft); color: var(--green-d); }
 .dot:disabled { cursor: default; }

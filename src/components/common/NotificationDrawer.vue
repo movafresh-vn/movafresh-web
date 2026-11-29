@@ -114,6 +114,7 @@ function run(action) {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
 }
 
 .zmp-env .drawer-hdr {
@@ -121,7 +122,8 @@ function run(action) {
 }
 
 .drawer-hdr h3 { font-size: 18px; font-weight: 800; }
-.sheet-x { display: inline-flex !important; width: 44px; height: 44px; font-size: 22px; }
+.sheet-x { display: inline-flex !important; width: 44px; height: 44px; font-size: 22px; flex-shrink: 0; }
+.sheet-x :deep(svg) { flex-shrink: 0; display: block; }
 
 .drawer-body {
   padding: 14px;

@@ -260,7 +260,7 @@ onMounted(async () => {
 .shield-badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   background: var(--green-soft);
   color: var(--green-d);
   font-size: 11px;
@@ -269,6 +269,10 @@ onMounted(async () => {
   padding: 3px 9px;
   border-radius: 6px;
   margin-bottom: 4px;
+}
+.shield-badge :deep(svg) {
+  flex-shrink: 0;
+  display: block;
 }
 .actions-h3 {
   font-size: 16px;

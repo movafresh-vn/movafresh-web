@@ -53,4 +53,5 @@ defineProps({
 .bbtn-ghost { background: transparent; color: var(--green-d); padding-left: 6px; padding-right: 6px; }
 .bbtn-ghost:hover:not(:disabled) { text-decoration: underline; }
 .bbtn:disabled, .bbtn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.bbtn :deep(svg) { flex-shrink: 0; display: block; }
 </style>

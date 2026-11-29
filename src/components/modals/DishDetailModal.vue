@@ -527,7 +527,7 @@ const formattedSteps = computed(() => {
 .terroir-pill {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   font-size: 11.5px;
   font-weight: 700;
   background: rgba(24, 21, 17, 0.54);
@@ -550,7 +550,7 @@ const formattedSteps = computed(() => {
 .share-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   background: rgba(24, 21, 17, 0.64);
   backdrop-filter: blur(6px);
   border: 1px solid rgba(255, 255, 255, 0.36);
@@ -649,6 +649,7 @@ const formattedSteps = computed(() => {
 .terroir-pill :deep(svg),
 .share-btn :deep(svg) {
   flex-shrink: 0;
+  display: block;
 }
 .section-title {
   display: inline-flex;
@@ -691,6 +692,7 @@ const formattedSteps = computed(() => {
 }
 .chef-note-box {
   display: flex;
+  align-items: center;
   gap: 10px;
   background: var(--white);
   border-left: 3px solid var(--green);
@@ -704,7 +706,10 @@ const formattedSteps = computed(() => {
   justify-content: center;
   color: var(--green-d);
   flex-shrink: 0;
-  margin-top: 2px;
+}
+.chef-avatar :deep(svg) {
+  display: block;
+  flex-shrink: 0;
 }
 .chef-note-box b {
   font-size: 12.5px;
@@ -771,7 +776,7 @@ const formattedSteps = computed(() => {
 .allergen-tag {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   font-size: 12px;
   font-weight: 700;
   padding: 4px 9px;
@@ -788,7 +793,7 @@ const formattedSteps = computed(() => {
 .safe-tag {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   font-size: 12px;
   font-weight: 700;
   background: var(--green-soft);
@@ -798,8 +803,8 @@ const formattedSteps = computed(() => {
 }
 .allergy-tier-2 {
   display: flex;
-  align-items: flex-start;
-  gap: 6px;
+  align-items: center;
+  gap: 8px;
   font-size: 12px;
   color: var(--amber-ink);
   line-height: 1.45;
@@ -807,7 +812,7 @@ const formattedSteps = computed(() => {
   padding-top: 6px;
   border-top: 1px dashed var(--amber-line);
 }
-.tier2-ico { flex-shrink: 0; margin-top: 2px; }
+.tier2-ico { flex-shrink: 0; display: block; }
 
 /* Ingredients Grid */
 .ingredients-grid {

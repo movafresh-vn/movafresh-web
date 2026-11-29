@@ -12,12 +12,15 @@
 
         <!-- Tìm kiếm và Mở rộng -->
         <div class="swap-search-bar">
-          <input
-            v-model="searchQuery"
-            type="text"
-            class="pl-input search-box"
-            placeholder="Tìm kiếm món hoặc nguyên liệu (bò, gà, cá, tôm, heo...)"
-          />
+          <div class="search-box-wrap">
+            <Search :size="15" class="search-ico" aria-hidden="true" />
+            <input
+              v-model="searchQuery"
+              type="text"
+              class="pl-input search-box"
+              placeholder="Tìm kiếm món hoặc nguyên liệu (bò, gà, cá, tôm, heo...)"
+            />
+          </div>
           <button
             type="button"
             class="open-factory-btn"
@@ -69,8 +72,9 @@
               type="button"
               class="detail-mini-btn"
               title="Xem chi tiết"
+              aria-label="Xem chi tiết món"
               @click.stop="openDetail(o.dish_id)"
-            >ℹ️</button>
+            ><Info :size="16" aria-hidden="true" /></button>
           </div>
         </div>
       </template>
@@ -140,7 +144,7 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue';
-import { Store, X } from 'lucide-vue-next';
+import { Info, Search, Store, X } from 'lucide-vue-next';
 import { api } from '../../shared/api';
 import { newKey } from '../../shared/api/http';
 import { fmt } from '../../shared/utils/formatters';
@@ -289,8 +293,30 @@ function topup() {
 .down { color: var(--green-d); font-weight: 700; }
 .pl-chip.big:disabled { opacity: 1; cursor: default; }
 
-.swap-search-bar { margin: -4px 0 4px; display: flex; gap: 8px; flex-wrap: wrap; }
-.search-box { flex: 1; min-width: 200px; border-radius: 10px; font-size: 14px; padding: 8px 12px; }
+.swap-search-bar { margin: -4px 0 4px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.search-box-wrap {
+  flex: 1;
+  min-width: 200px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--white);
+}
+.search-box-wrap:focus-within {
+  border-color: var(--green-d);
+  box-shadow: 0 0 0 3px var(--green-soft);
+}
+.search-ico {
+  color: var(--muted);
+  flex-shrink: 0;
+  display: block;
+}
+.search-box { flex: 1; min-width: 0; min-height: 40px; border: 0; border-radius: 0; font-size: 14px; padding: 6px 0; background: transparent; box-shadow: none; }
+.search-box:focus { box-shadow: none; }
 .open-factory-btn {
   display: inline-flex;
   align-items: center;
@@ -304,9 +330,14 @@ function topup() {
   border-radius: 10px;
   font-size: 13px;
   font-weight: 700;
+  line-height: 1.25;
   cursor: pointer;
   transition: all 0.2s ease;
   white-space: nowrap;
+}
+.open-factory-btn :deep(svg) {
+  flex-shrink: 0;
+  display: block;
 }
 .open-factory-btn:hover {
   background: var(--green-dd);
@@ -339,15 +370,25 @@ function topup() {
 .sugg-chip b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sugg-delta { font-size: 12px; font-weight: 700; white-space: nowrap; }
 
-.opt-row { display: flex; gap: 6px; align-items: stretch; width: 100%; }
+.opt-row { display: flex; gap: 8px; align-items: center; width: 100%; }
 .flex-1 { flex: 1; }
 .detail-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  flex-shrink: 0;
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 0 10px;
+  color: var(--green-d);
   cursor: pointer;
-  font-size: 16px;
+}
+.detail-mini-btn :deep(svg) {
+  display: block;
+  flex-shrink: 0;
 }
 .detail-mini-btn:hover { background: var(--line); }
 

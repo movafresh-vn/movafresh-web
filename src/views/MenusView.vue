@@ -415,6 +415,13 @@ onMounted(() => {
   justify-content: center;
   flex-shrink: 0;
 }
+.cat-icon :deep(svg),
+.w-stat-pill :deep(svg),
+.corner-badge :deep(svg),
+.terroir-strip :deep(svg) {
+  display: block;
+  flex-shrink: 0;
+}
 .cat-filter-btn:hover {
   border-color: var(--faint);
 }
@@ -675,14 +682,14 @@ onMounted(() => {
 .sauce-snippet {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   font-size: 11.5px;
   color: var(--ink-2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.inline-sauce-ico { color: var(--green-d); flex-shrink: 0; }
+.inline-sauce-ico { color: var(--green-d); flex-shrink: 0; display: block; }
 .nutri-snippet {
   font-size: 11px;
   color: var(--muted);
@@ -784,12 +791,17 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   width: 40px;
   height: 40px;
   border-radius: 12px;
   background: var(--green-tint);
   color: var(--green-d);
   margin-bottom: 4px;
+}
+.tray-col .tray-ico :deep(svg) {
+  flex-shrink: 0;
+  display: block;
 }
 .tray-col b {
   font-size: 12.5px;
