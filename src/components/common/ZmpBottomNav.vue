@@ -85,7 +85,7 @@ const inMiniApp = isZaloMiniApp();
 const tabs = [
   { to: '/', label: 'Trang chủ', icon: 'home' },
   { to: '/menus', label: 'Thực đơn', icon: 'menus' },
-  { to: '/plans', label: 'Thiết kế gói', icon: 'plans' },
+  { to: '/plans', label: 'Thiết kế bữa', icon: 'plans' },
   { to: '/account', label: 'Tài khoản', icon: 'account', badge: true }
 ];
 

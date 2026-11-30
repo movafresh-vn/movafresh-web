@@ -15,11 +15,6 @@
       :style="waveStyle"
     ></span>
 
-    <!-- Chữ nền khổng lồ phía sau sân khấu 3D -->
-    <div class="flood-backdrop-word font-display" aria-hidden="true">
-      {{ activePart.backdropWord }}
-    </div>
-
     <div class="wrap flood-wrap">
       <!-- Đầu chương ngắn gọn -->
       <header class="flood-head">
@@ -32,24 +27,28 @@
       <!-- Sân khấu trung tâm toàn màn hình -->
       <div class="flood-center-grid">
         <div class="flood-stage-box">
+          <!-- Watermark khóa gọn bên trong cột sân khấu 3D, không tràn sang cột chữ phải -->
+          <div class="flood-backdrop-word font-display" aria-hidden="true">
+            {{ activePart.backdropWord }}
+          </div>
+
           <FiveFlavorFlood3D
             v-if="enable3D && !webglFallback"
             :model-value="activeIndex"
             :flavors="trayVessels"
+            :scroll-progress="floodScrollProgress"
             @fallback="webglFallback = true"
           />
           <div v-else class="flood-static-stage">
-            <div class="static-dish-ring">
-              <img
-                :src="activeVessel.image"
-                :alt="activePart.roleTitle"
-                width="640"
-                height="640"
-                class="static-dish-img"
-                loading="lazy"
-                decoding="async"
-              />
-            </div>
+            <img
+              :src="activeVessel.image"
+              :alt="activePart.roleTitle"
+              width="404"
+              height="306"
+              class="static-dish-cutout"
+              loading="lazy"
+              decoding="async"
+            />
           </div>
         </div>
 
@@ -119,7 +118,7 @@
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue';
 import { Sparkles } from 'lucide-vue-next';
 import { DISHES, SAUCES } from '../../shared/data/catalog';
-import { figmaImg } from '../../shared/utils/assets';
+import { cutoutImg } from '../../shared/utils/assets';
 import { canUseWebGL } from '../../shared/3d/sceneCore.js';
 import { FIGMA_WARM_HEX } from '../../shared/3d/warmMaterials';
 import { setHomeChapterTheme, useObserveChapterTheme } from '../../composables/useHomeChapterTheme';
@@ -131,6 +130,7 @@ const tablistRef = ref(null);
 const activeIndex = ref(0);
 const enable3D = ref(false);
 const webglFallback = ref(false);
+const floodScrollProgress = ref(0.5);
 
 const waveState = ref({
   active: false,
@@ -141,11 +141,11 @@ const waveState = ref({
 let waveTimer = null;
 
 const trayVessels = [
-  { id: 'protein', image: figmaImg('meal-mam-com-viet.webp'), crop: [0.355, 0.285, 0.275, 0.32], vesselBg: '#543F18', rimHex: 0xF89122 },
-  { id: 'veg', image: figmaImg('meal-salad-vuon-xanh.webp'), crop: [0.25, 0.14, 0.50, 0.66], vesselBg: '#18201B', rimHex: 0xF9F7EC },
-  { id: 'soup', image: figmaImg('meal-mam-com-viet.webp'), crop: [0.675, 0.115, 0.27, 0.33], vesselBg: '#543F18', rimHex: 0xF9F7EC },
-  { id: 'carb', image: figmaImg('meal-mam-com-viet.webp'), crop: [0.06, 0.11, 0.225, 0.29], vesselBg: '#18201B', rimHex: 0xF89122 },
-  { id: 'dessert', image: figmaImg('produce-basket-cutout.png'), crop: [0.165, 0.32, 0.185, 0.285], vesselBg: '#543F18', rimHex: 0xF25A29 },
+  { id: 'protein', image: cutoutImg('dish-dam-kho.webp'), rimHex: 0xF89122 },
+  { id: 'veg', image: cutoutImg('dish-rau-xao.webp'), rimHex: 0xF9F7EC },
+  { id: 'soup', image: cutoutImg('dish-canh-bi-do.webp'), rimHex: 0xF9F7EC },
+  { id: 'carb', image: cutoutImg('dish-com-st25.webp'), rimHex: 0xF89122 },
+  { id: 'dessert', image: cutoutImg('dish-vai-thieu.webp'), rimHex: 0xF25A29 },
 ];
 
 const trayParts = [
@@ -192,7 +192,7 @@ const trayParts = [
     roleCopy:
       'Sườn non và bí đỏ đất đỏ được cắt đều độ chín, thanh nước chỉ trong 10 phút đứng bếp. Dịu ấm cho cả người lớn tuổi lẫn trẻ nhỏ.',
     featuredDish: DISHES['D-SUP-001'],
-    sauceLine: `${SAUCES['XOT-03'].name} (${SAUCES['XOT-03'].grams}g) cho vị canh chua Nam Bộ`,
+    sauceLine: 'Xốt Canh hầm Đắk Lắk (90g) hầm ngọt vị sườn bí đỏ',
   },
   {
     id: 'carb',
@@ -294,12 +294,36 @@ function onTabKeydown(event, idx) {
   tablistRef.value?.children?.[nextIdx]?.focus?.();
 }
 
-onMounted(() => {
+let scrollCleanup = null;
+
+onMounted(async () => {
   enable3D.value = canUseWebGL();
+  if (!enable3D.value || !sectionRef.value) return;
+
+  try {
+    const [{ default: gsap }, { ScrollTrigger }] = await Promise.all([
+      import('gsap'),
+      import('gsap/ScrollTrigger'),
+    ]);
+    gsap.registerPlugin(ScrollTrigger);
+    const st = ScrollTrigger.create({
+      trigger: sectionRef.value,
+      start: 'top bottom',
+      end: 'bottom top',
+      scrub: true,
+      onUpdate: (self) => {
+        floodScrollProgress.value = self.progress;
+      },
+    });
+    scrollCleanup = () => st.kill();
+  } catch {
+    floodScrollProgress.value = 0.5;
+  }
 });
 
 onBeforeUnmount(() => {
   if (waveTimer) window.clearTimeout(waveTimer);
+  scrollCleanup?.();
 });
 </script>
 
@@ -342,19 +366,27 @@ onBeforeUnmount(() => {
   }
 }
 
+.flood-stage-box {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+}
+
 .flood-backdrop-word {
   position: absolute;
-  inset: 50% auto auto 32%;
-  transform: translate3d(-50%, -56%, 0);
-  font-size: clamp(56px, 11vw, 152px);
+  inset: 50% auto auto 50%;
+  transform: translate3d(-50%, -50%, 0);
+  font-size: clamp(42px, 6.2vw, 90px);
   font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 0.9;
+  letter-spacing: -0.025em;
+  line-height: 0.94;
+  max-width: 94%;
+  text-align: center;
   white-space: nowrap;
   pointer-events: none;
   user-select: none;
-  opacity: 0.14;
-  z-index: 1;
+  opacity: 0.16;
+  z-index: 0;
 }
 
 .flood-wrap {
@@ -384,8 +416,8 @@ onBeforeUnmount(() => {
 
 .flood-title {
   font-size: var(--text-h2);
-  font-weight: 600;
-  line-height: 1.15;
+  font-weight: 500;
+  line-height: 1.2;
   margin: 0;
   text-wrap: balance;
 }
@@ -397,32 +429,19 @@ onBeforeUnmount(() => {
   align-items: center;
 }
 
-.flood-stage-box {
-  position: relative;
-  min-width: 0;
-}
-
 .flood-static-stage {
+  position: relative;
+  z-index: 1;
   display: grid;
   place-items: center;
   padding: 20px 0;
 }
 
-.static-dish-ring {
-  width: clamp(230px, 36vw, 340px);
-  aspect-ratio: 1 / 1;
-  border-radius: 50%;
-  padding: 10px;
-  background: var(--warm-cream, #F9F7EC);
-  box-shadow: 0 22px 48px rgba(24, 32, 27, 0.22);
-}
-
-.static-dish-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 50%;
+.static-dish-cutout {
+  width: min(78%, 320px);
+  height: auto;
   display: block;
+  filter: drop-shadow(0 18px 28px rgba(24, 32, 27, 0.28));
 }
 
 .flood-panel {
@@ -455,15 +474,17 @@ onBeforeUnmount(() => {
 
 .flavor-role-title {
   font-size: clamp(1.5rem, 2.5vw, 2.2rem);
-  font-weight: 600;
-  line-height: 1.16;
+  font-weight: 500;
+  line-height: 1.24;
+  letter-spacing: -0.012em;
   margin: 0;
   text-wrap: balance;
 }
 
 .flavor-role-copy {
   font-size: var(--text-lead);
-  line-height: 1.58;
+  font-weight: 450;
+  line-height: 1.66;
   margin: 0;
   max-width: 44ch;
   text-wrap: pretty;
@@ -477,7 +498,7 @@ onBeforeUnmount(() => {
   color: var(--warm-cream, #F9F7EC);
   display: grid;
   gap: 10px;
-  box-shadow: 0 14px 32px rgba(24, 32, 27, 0.22);
+  box-shadow: 0 14px 32px rgba(24, 32, 27, 0.2);
 }
 
 .plaque-top {
@@ -517,28 +538,48 @@ onBeforeUnmount(() => {
 }
 
 /* Quy tắc màu chữ chuẩn WCAG theo từng nền Figma */
-.flood-section.is-theme-carrot .flood-backdrop-word {
+.flood-section.is-theme-carrot .flood-backdrop-word,
+.flood-section.is-theme-green .flood-backdrop-word {
   color: var(--warm-cream, #F9F7EC);
   opacity: 0.22;
 }
-.flood-section.is-theme-carrot .flavor-role-title {
-  color: var(--warm-cream, #F9F7EC);
-}
 .flood-section.is-theme-carrot .flood-eyebrow,
-.flood-section.is-theme-carrot .flood-title,
-.flood-section.is-theme-carrot .flavor-role-copy {
-  color: var(--warm-ink, #18201B);
-}
-
-.flood-section.is-theme-green .flood-backdrop-word {
+.flood-section.is-theme-green .flood-eyebrow {
   color: var(--warm-cream, #F9F7EC);
-  opacity: 0.2;
+  background: rgba(24, 32, 27, 0.34);
+  padding: 5px 14px;
+  border-radius: 999px;
 }
-.flood-section.is-theme-green .flood-eyebrow,
+.flood-section.is-theme-carrot .flood-title,
+.flood-section.is-theme-carrot .flavor-role-title,
+.flood-section.is-theme-carrot .flavor-role-copy,
 .flood-section.is-theme-green .flood-title,
 .flood-section.is-theme-green .flavor-role-title,
 .flood-section.is-theme-green .flavor-role-copy {
   color: var(--warm-ink, #18201B);
+}
+.flood-section.is-theme-carrot .flavor-dish-plaque,
+.flood-section.is-theme-green .flavor-dish-plaque {
+  background: var(--warm-cream, #F9F7EC);
+  color: var(--warm-ink, #18201B);
+}
+.flood-section.is-theme-carrot .plaque-dish-name,
+.flood-section.is-theme-carrot .plaque-sauce,
+.flood-section.is-theme-green .plaque-dish-name,
+.flood-section.is-theme-green .plaque-sauce {
+  color: var(--warm-ink, #18201B);
+}
+.flood-section.is-theme-carrot .plaque-meta,
+.flood-section.is-theme-green .plaque-meta {
+  color: var(--warm-brown, #543F18);
+}
+.flood-section.is-theme-carrot .plaque-sauce,
+.flood-section.is-theme-green .plaque-sauce {
+  border-top-color: rgba(24, 32, 27, 0.14);
+}
+.flood-section.is-theme-carrot .plaque-sauce :deep(svg),
+.flood-section.is-theme-green .plaque-sauce :deep(svg) {
+  color: var(--warm-carrot, #F25A29);
 }
 
 .flood-section.is-theme-orange .flood-backdrop-word {
@@ -681,11 +722,12 @@ onBeforeUnmount(() => {
 @media (max-width: 960px) {
   .flood-section {
     min-height: auto;
-    padding: 40px 0;
+    padding: 40px 0 88px;
   }
   .flood-backdrop-word {
     left: 50%;
-    top: 34%;
+    top: 50%;
+    font-size: clamp(34px, 11vw, 58px);
   }
   .flood-center-grid {
     grid-template-columns: minmax(0, 1fr);

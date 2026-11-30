@@ -374,3 +374,111 @@ export function buildCulinaryAccentMeshes(THREE, specs = []) {
 
   return { items, disposables };
 }
+
+/**
+ * Chuẩn hóa texture ảnh tách nền trong suốt kèm tùy chọn làm mờ bokeh theo lớp chiều sâu Z.
+ */
+export function prepareCutoutTexture(THREE, rawTex, { blurPx = 0, maxAniso = 8 } = {}) {
+  const img = rawTex?.image;
+  const srcW = Math.max(1, img?.naturalWidth || img?.width || 512);
+  const srcH = Math.max(1, img?.naturalHeight || img?.height || 512);
+  const aspect = srcW / srcH;
+
+  if (!img || !blurPx) {
+    if (rawTex) {
+      rawTex.colorSpace = THREE.SRGBColorSpace;
+      rawTex.anisotropy = Math.min(8, maxAniso || 4);
+      rawTex.needsUpdate = true;
+    }
+    return { tex: rawTex, aspect, disposables: [] };
+  }
+
+  const pad = Math.ceil(blurPx * 4);
+  const c = document.createElement('canvas');
+  c.width = srcW + pad * 2;
+  c.height = srcH + pad * 2;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, c.width, c.height);
+  if ('filter' in ctx) {
+    ctx.filter = `blur(${blurPx}px)`;
+  }
+  ctx.drawImage(img, pad, pad, srcW, srcH);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.anisotropy = Math.min(8, maxAniso || 4);
+  tex.needsUpdate = true;
+
+  return { tex, aspect: c.width / c.height, disposables: [tex] };
+}
+
+/**
+ * Dựng mặt phẳng 3D mang ảnh tách nền studio (giữ đúng tỷ lệ khung hình, màu rực ấm
+ * và lớp bóng mềm tùy chọn cho hiệu ứng Hozon multi-plane Z parallax).
+ */
+export function createStudioCutoutLayer(THREE, rawTex, spec = {}) {
+  const disposables = [];
+  const { tex, aspect, disposables: texDisposables } = prepareCutoutTexture(THREE, rawTex, {
+    blurPx: spec.blurPx || 0,
+    maxAniso: spec.maxAniso || 8,
+  });
+  disposables.push(...texDisposables);
+
+  const h = spec.height || 1.0;
+  const w = h * aspect;
+  const geo = new THREE.PlaneGeometry(w, h);
+  const mat = new THREE.MeshStandardMaterial({
+    map: tex || null,
+    emissiveMap: tex || null,
+    emissive: new THREE.Color(spec.emissiveHex || 0xFFFBF2),
+    emissiveIntensity: spec.emissiveIntensity ?? 0.36,
+    roughness: spec.roughness ?? 0.72,
+    metalness: 0.02,
+    envMapIntensity: 0.38,
+    transparent: true,
+    opacity: spec.opacity ?? 1,
+    alphaTest: spec.blurPx ? 0.01 : 0.04,
+    depthWrite: spec.depthWrite ?? false,
+    side: THREE.DoubleSide,
+  });
+  disposables.push(geo, mat);
+
+  const group = new THREE.Group();
+  const plane = new THREE.Mesh(geo, mat);
+  plane.renderOrder = spec.renderOrder ?? Math.round(((spec.pos && spec.pos[2]) || 0) * 10) + 20;
+  group.add(plane);
+
+  if (spec.withShadow) {
+    const sh = createSoftShadowPlane(THREE, {
+      size: Math.max(w, h) * 1.15,
+      color: spec.shadowColor || 'rgba(24, 32, 27, 0.24)',
+    });
+    sh.mesh.position.set(0, -h * 0.44, -0.08);
+    sh.mesh.userData.isShadowPlane = true;
+    disposables.push(...sh.disposables);
+    group.add(sh.mesh);
+  }
+
+  const basePos = new THREE.Vector3(...(spec.pos || [0, 0, 0]));
+  group.position.copy(basePos);
+  group.rotation.set(...(spec.rot || [0, 0, 0]));
+
+  return {
+    group,
+    plane,
+    basePos,
+    baseRot: group.rotation.clone(),
+    depthWeight: spec.depthWeight ?? 1.0,
+    expandVec: new THREE.Vector3(...(spec.expandVec || [0, 0.45, 0])),
+    phase: spec.phase ?? 0,
+    speed: spec.speed ?? 0.85,
+    amp: spec.amp ?? 0.045,
+    repel: spec.repel ?? 0.22,
+    disposables,
+  };
+}

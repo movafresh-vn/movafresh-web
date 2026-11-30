@@ -92,7 +92,7 @@
 
         <router-link :to="isHomeRoute ? '/menus' : '/plans'" class="cartbtn">
           <span class="long">{{ isHomeRoute ? 'Khám phá thực đơn' : 'Thiết kế thực đơn' }}</span>
-          <span class="short">{{ inMiniApp ? 'Đặt gói' : isHomeRoute ? 'Thực đơn' : 'Bắt đầu' }}</span>
+          <span class="short">{{ inMiniApp ? 'Thực đơn tuần' : isHomeRoute ? 'Thực đơn' : 'Bắt đầu' }}</span>
         </router-link>
       </div>
     </div>
@@ -429,15 +429,15 @@ const userLineText = computed(() => {
 }
 
 .hdr.zmp-hdr .logo .brand-logo {
-  width: 66px;
+  width: 60px;
 }
 
 .hdr.zmp-hdr .hdr-r {
-  gap: 6px;
+  gap: 4px;
 }
 
 .hdr.zmp-hdr .icon-btn {
-  width: 44px;
+  width: 40px;
   height: 44px;
 }
 
@@ -452,8 +452,9 @@ const userLineText = computed(() => {
 
 .hdr.zmp-hdr .cartbtn {
   min-height: 44px;
-  padding: 0 12px;
-  font-size: var(--text-meta);
+  padding: 0 11px;
+  font-size: 12.5px;
+  letter-spacing: -0.01em;
 }
 
 .hdr.zmp-hdr .cartbtn .long {
@@ -467,11 +468,16 @@ const userLineText = computed(() => {
 /* Warm Adaptive Glass Header (chỉ kích hoạt trên /) */
 .hdr.is-warm-home {
   position: sticky;
-  background: rgba(249, 247, 236, 0.8);
+  background: rgba(249, 247, 236, 0.86);
   backdrop-filter: saturate(1.15) blur(14px);
   -webkit-backdrop-filter: saturate(1.15) blur(14px);
-  border-bottom: 1px solid rgba(24, 32, 27, 0.12);
+  border-bottom: 1px solid rgba(24, 32, 27, 0.1);
   transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.hdr.is-warm-home.warm-theme-cream {
+  background: rgba(249, 247, 236, 0.96);
+  border-bottom-color: rgba(24, 32, 27, 0.08);
 }
 
 .hdr.is-warm-home.warm-theme-carrot {
@@ -559,13 +565,14 @@ const userLineText = computed(() => {
 
 .hdr.is-warm-home .badge-num {
   background: var(--warm-carrot, #F25A29);
-  color: var(--warm-ink, #18201B);
+  color: var(--warm-cream, #F9F7EC);
   border-color: var(--warm-cream, #F9F7EC);
 }
 
 .hdr.is-warm-home .cartbtn {
   background: var(--warm-carrot, #F25A29);
-  color: var(--warm-ink, #18201B);
+  color: var(--warm-cream, #F9F7EC);
+  font-weight: 700;
 }
 
 .hdr.is-warm-home .cartbtn:hover {

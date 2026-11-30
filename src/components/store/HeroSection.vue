@@ -21,6 +21,7 @@
       <div class="hero-object-layer">
         <HeroArtifact3D
           v-if="enable3D && !webglFallback"
+          :scroll-progress="heroScrollProgress"
           @ready="webglReady = true"
           @fallback="webglFallback = true"
         />
@@ -66,7 +67,7 @@
 </template>
 
 <script setup>
-import { defineAsyncComponent, onMounted, ref } from 'vue';
+import { defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue';
 import { ArrowDown, ArrowRight } from 'lucide-vue-next';
 import { figmaImg } from '../../shared/utils/assets';
 import { canUseWebGL } from '../../shared/3d/sceneCore.js';
@@ -79,11 +80,39 @@ const heroImage = figmaImg('meal-mam-com-viet.webp');
 const enable3D = ref(false);
 const webglReady = ref(false);
 const webglFallback = ref(false);
+const heroScrollProgress = ref(0);
 
 useObserveChapterTheme(sectionRef, 'cream', 'hero');
 
-onMounted(() => {
+let scrollCleanup = null;
+
+onMounted(async () => {
   enable3D.value = canUseWebGL();
+  if (!enable3D.value || !sectionRef.value) return;
+
+  try {
+    const [{ default: gsap }, { ScrollTrigger }] = await Promise.all([
+      import('gsap'),
+      import('gsap/ScrollTrigger'),
+    ]);
+    gsap.registerPlugin(ScrollTrigger);
+    const st = ScrollTrigger.create({
+      trigger: sectionRef.value,
+      start: 'top top',
+      end: 'bottom top',
+      scrub: true,
+      onUpdate: (self) => {
+        heroScrollProgress.value = self.progress;
+      },
+    });
+    scrollCleanup = () => st.kill();
+  } catch {
+    heroScrollProgress.value = 0;
+  }
+});
+
+onBeforeUnmount(() => {
+  scrollCleanup?.();
 });
 </script>
 
@@ -152,21 +181,23 @@ onMounted(() => {
   position: relative;
   display: grid;
   place-items: center;
-  min-height: clamp(360px, 58svh, 580px);
+  min-height: clamp(390px, 60svh, 590px);
   padding-inline: clamp(12px, 3vw, 36px);
 }
 
-/* Chữ khổng lồ lớp phía sau vật thể 3D */
+/* Chữ khổng lồ nằm gọn ở tầng trên phía sau, đọc rõ 100% không bị che */
 .hero-backdrop-display {
   position: relative;
   z-index: 1;
   grid-area: 1 / 1;
+  align-self: start;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
   margin: 0;
-  font-size: clamp(44px, 9.6vw, 138px);
+  padding-top: clamp(4px, 1.4svh, 14px);
+  font-size: clamp(38px, 7.2vw, 108px);
   font-weight: 700;
   line-height: 0.96;
   letter-spacing: -0.025em;
@@ -184,17 +215,19 @@ onMounted(() => {
   color: var(--warm-brown, #543F18);
   font-style: italic;
   font-weight: 600;
-  font-size: 0.72em;
+  font-size: 0.7em;
   margin-top: 0.08em;
 }
 
-/* Lớp 3D nằm trước chữ khổng lồ */
+/* Lớp 3D tách bên dưới dòng chữ khổng lồ với parallax theo chuột & cuộn */
 .hero-object-layer {
   position: relative;
   z-index: 2;
   grid-area: 1 / 1;
-  width: min(100%, 960px);
-  height: clamp(340px, 56svh, 540px);
+  align-self: end;
+  width: min(100%, 980px);
+  height: clamp(300px, 44svh, 430px);
+  margin-top: clamp(92px, 16svh, 162px);
   display: grid;
   place-items: center;
 }
@@ -272,7 +305,7 @@ onMounted(() => {
   padding: 0 26px;
   border-radius: 999px;
   background: var(--warm-carrot, #F25A29);
-  color: var(--warm-ink, #18201B);
+  color: var(--warm-cream, #F9F7EC);
   font-size: var(--text-body);
   font-weight: 700;
   text-decoration: none;
@@ -317,18 +350,21 @@ onMounted(() => {
   .hero-warm {
     min-height: auto;
     padding-top: 14px;
+    padding-bottom: 34px;
   }
   .hero-stage-field {
     min-height: 360px;
   }
   .hero-object-layer {
-    height: 340px;
+    height: 300px;
+    margin-top: 88px;
   }
   .hero-dock {
     flex-direction: column;
     align-items: flex-start;
     gap: 14px;
     padding-right: 16px;
+    padding-bottom: 12px;
   }
   .hero-dock-actions {
     width: 100%;
@@ -344,24 +380,24 @@ onMounted(() => {
 
 @media (max-width: 480px) {
   .hero-backdrop-display {
-    font-size: clamp(32px, 8.8vw, 44px);
+    font-size: clamp(32px, 8.6vw, 44px);
     align-self: start;
-    padding-top: 8px;
+    padding-top: 6px;
   }
   .hero-stage-field {
-    min-height: 310px;
+    min-height: 324px;
     padding-inline: 12px;
   }
   .hero-object-layer {
-    height: 290px;
-    margin-top: 28px;
+    height: 256px;
+    margin-top: 74px;
   }
   .hero-static-medallion {
-    padding-top: 64px;
+    padding-top: 4px;
     gap: 10px;
   }
   .medallion-ring {
-    width: 188px;
+    width: 186px;
     padding: 8px;
   }
 }

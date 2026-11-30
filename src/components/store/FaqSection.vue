@@ -129,6 +129,12 @@ const faqs = [
   text-wrap: pretty;
 }
 
+@media (max-width: 768px) {
+  .faq-warm {
+    padding-bottom: 76px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .faq-chev {
     transition: none;

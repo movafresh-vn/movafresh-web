@@ -136,6 +136,9 @@ useObserveChapterTheme(sectionRef, 'carrot', 'closing');
 }
 
 @media (max-width: 640px) {
+  .closing-warm {
+    padding-bottom: 88px;
+  }
   .invite-actions,
   .invite-primary {
     width: 100%;

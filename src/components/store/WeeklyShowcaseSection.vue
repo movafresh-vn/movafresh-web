@@ -276,7 +276,7 @@ function tileTransformStyle(idx) {
 
 .more-link:hover {
   background: var(--warm-carrot, #F25A29);
-  color: var(--warm-ink, #18201B);
+  color: var(--warm-cream, #F9F7EC);
 }
 
 .more-link :deep(svg) {
@@ -296,6 +296,9 @@ function tileTransformStyle(idx) {
 }
 
 @media (max-width: 900px) {
+  .showcase-warm {
+    padding-bottom: 84px;
+  }
   .head-split,
   .dish-grid {
     grid-template-columns: minmax(0, 1fr);

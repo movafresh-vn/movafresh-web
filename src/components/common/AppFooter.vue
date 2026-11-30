@@ -1,7 +1,7 @@
 <template>
   <footer class="site-footer" :class="{ 'is-warm-home': isHomeRoute, 'is-commerce': isCommerceRoute }">
     <!-- Dải sổ tay công thức Đầu bếp MOVA (chỉ thuật chuyện bếp núc, không khuyến mãi tín dụng trên /) -->
-    <div class="newsletter-strip">
+    <div ref="newsletterRef" class="newsletter-strip">
       <div class="wrap newsletter-inner">
         <div class="newsletter-left">
           <span class="nl-icon" aria-hidden="true">
@@ -177,11 +177,14 @@ import { Check, ChefHat, Lock, MessageCircle, Phone, Snowflake, Store } from 'lu
 import BrandLogo from './BrandLogo.vue';
 import { BRAND_TAGLINE } from '../../shared/config/brandLogo';
 import { isZaloMiniApp, openExternalUrl } from '../../services/zaloMiniApp';
+import { useObserveChapterTheme } from '../../composables/useHomeChapterTheme';
 
 const route = useRoute();
 const inMiniApp = isZaloMiniApp();
 const isHomeRoute = computed(() => route?.path === '/');
 const isCommerceRoute = computed(() => route.path.startsWith('/plans') || route.path.startsWith('/account'));
+const newsletterRef = ref(null);
+useObserveChapterTheme(newsletterRef, 'cream', 'footer-nl');
 
 const emailInput = ref('');
 const subscribed = ref(false);
@@ -642,7 +645,8 @@ function submitNewsletter() {
 
 .site-footer.is-warm-home .nl-btn {
   background: var(--warm-carrot, #F25A29);
-  color: var(--warm-ink, #18201B);
+  color: var(--warm-cream, #F9F7EC);
+  font-weight: 700;
 }
 
 .site-footer.is-warm-home .nl-btn:hover:not(:disabled) {
@@ -652,7 +656,7 @@ function submitNewsletter() {
 
 .site-footer.is-warm-home .nl-btn:disabled {
   background: var(--warm-green, #0B9C63);
-  color: var(--warm-ink, #18201B);
+  color: var(--warm-cream, #F9F7EC);
 }
 
 .site-footer.is-warm-home .nl-success-msg {

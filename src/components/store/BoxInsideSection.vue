@@ -7,8 +7,8 @@
         <div class="box-stage-col">
           <div v-if="enable3D && !webglFallback" class="webgl-open-stage">
             <MovaBoxWebGL
-              :open-progress="boxProgress"
-              :manual-open="isManualOpen"
+              :open-progress="resolvedOpenProgress"
+              :manual-open="effectiveOpen"
               :active-layer="highlightedLayer"
               @fallback="webglFallback = true"
             />
@@ -22,10 +22,10 @@
               <button
                 type="button"
                 class="box-toggle-btn"
-                :aria-pressed="isManualOpen ? 'true' : 'false'"
-                @click="isManualOpen = !isManualOpen"
+                :aria-pressed="effectiveOpen ? 'true' : 'false'"
+                @click="toggleBoxOpen"
               >
-                {{ isManualOpen ? 'Thu gọn nắp hộp' : 'Mở & Tách lớp 3D' }}
+                {{ effectiveOpen ? 'Thu gọn nắp hộp' : 'Mở & Tách lớp 3D' }}
               </button>
 
               <span class="drag-whisper">Kéo trên thùng để xoay 360°</span>
@@ -75,7 +75,7 @@
 </template>
 
 <script setup>
-import { defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue';
 import { Leaf, Snowflake, Sparkles, UtensilsCrossed } from 'lucide-vue-next';
 import { canUseWebGL } from '../../shared/3d/sceneCore.js';
 import { useObserveChapterTheme } from '../../composables/useHomeChapterTheme';
@@ -114,10 +114,30 @@ const sectionRef = ref(null);
 useObserveChapterTheme(sectionRef, 'cream', 'box');
 const enable3D = ref(false);
 const webglFallback = ref(false);
-const boxProgress = ref(0.28);
-const isManualOpen = ref(false);
+const boxProgress = ref(0.56);
+const autoExpanded = ref(false);
+const manualOpenOverride = ref(null);
 const highlightedLayer = ref(null);
 const pinnedLayer = ref(null);
+
+const effectiveOpen = computed(() => {
+  if (manualOpenOverride.value !== null) return manualOpenOverride.value;
+  return autoExpanded.value || boxProgress.value >= 0.45;
+});
+
+const resolvedOpenProgress = computed(() => {
+  if (manualOpenOverride.value === false && highlightedLayer.value === null) return 0;
+  return effectiveOpen.value ? 1 : boxProgress.value;
+});
+
+function toggleBoxOpen() {
+  const next = !effectiveOpen.value;
+  manualOpenOverride.value = next;
+  if (!next) {
+    pinnedLayer.value = null;
+    highlightedLayer.value = null;
+  }
+}
 
 function onLayerEnter(idx) {
   highlightedLayer.value = idx;
@@ -134,16 +154,31 @@ function onLayerClick(idx) {
   } else {
     pinnedLayer.value = idx;
     highlightedLayer.value = idx;
-    isManualOpen.value = true;
+    manualOpenOverride.value = true;
   }
 }
 
 let scrollCleanup = null;
+let autoOpenObserver = null;
 
 onMounted(async () => {
   enable3D.value = canUseWebGL();
 
   if (!enable3D.value || !sectionRef.value) return;
+
+  if (typeof IntersectionObserver !== 'undefined') {
+    autoOpenObserver = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting) && manualOpenOverride.value === null) {
+          autoExpanded.value = true;
+        }
+      },
+      { threshold: 0.14 },
+    );
+    autoOpenObserver.observe(sectionRef.value);
+  } else {
+    autoExpanded.value = true;
+  }
 
   try {
     const [{ default: gsap }, { ScrollTrigger }] = await Promise.all([
@@ -153,21 +188,29 @@ onMounted(async () => {
     gsap.registerPlugin(ScrollTrigger);
     const st = ScrollTrigger.create({
       trigger: sectionRef.value,
-      start: 'top 76%',
-      end: 'center 38%',
+      start: 'top 88%',
+      end: 'center 42%',
       scrub: true,
+      onEnter: () => {
+        if (manualOpenOverride.value === null) autoExpanded.value = true;
+      },
       onUpdate: (self) => {
-        boxProgress.value = self.progress;
+        boxProgress.value = Math.max(0.45, self.progress);
+        if (self.progress >= 0.12 && manualOpenOverride.value === null) {
+          autoExpanded.value = true;
+        }
       },
     });
     scrollCleanup = () => st.kill();
   } catch {
-    boxProgress.value = 0.85;
+    autoExpanded.value = true;
+    boxProgress.value = 0.92;
   }
 });
 
 onBeforeUnmount(() => {
   scrollCleanup?.();
+  autoOpenObserver?.disconnect();
 });
 </script>
 
@@ -232,7 +275,7 @@ onBeforeUnmount(() => {
   padding: 0 12px;
   border-radius: 999px;
   background: var(--warm-green, #0B9C63);
-  color: var(--warm-ink, #18201B);
+  color: var(--warm-cream, #F9F7EC);
   font-size: var(--text-micro);
   font-weight: 700;
 }
@@ -253,7 +296,7 @@ onBeforeUnmount(() => {
   background: var(--warm-ink, #18201B);
   color: var(--warm-cream, #F9F7EC);
   font-size: var(--text-meta);
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
 }
@@ -262,7 +305,7 @@ onBeforeUnmount(() => {
 .box-toggle-btn:hover {
   background: var(--warm-carrot, #F25A29);
   border-color: var(--warm-carrot, #F25A29);
-  color: var(--warm-ink, #18201B);
+  color: var(--warm-cream, #F9F7EC);
 }
 
 .drag-whisper {
@@ -345,7 +388,7 @@ onBeforeUnmount(() => {
 
 .layer-row.is-highlighted .layer-ico {
   background: var(--warm-carrot, #F25A29);
-  color: var(--warm-ink, #18201B);
+  color: var(--warm-cream, #F9F7EC);
 }
 
 .layer-ico :deep(svg) {
@@ -369,6 +412,9 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 980px) {
+  .box-band-warm {
+    padding-bottom: 84px;
+  }
   .box-grid-layout {
     grid-template-columns: minmax(0, 1fr);
   }

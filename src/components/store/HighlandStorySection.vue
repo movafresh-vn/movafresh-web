@@ -242,8 +242,14 @@ onBeforeUnmount(() => {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background:
-    linear-gradient(to bottom, rgba(84, 63, 24, 0.88) 0%, rgba(84, 63, 24, 0.2) 34%, rgba(84, 63, 24, 0.25) 66%, rgba(84, 63, 24, 0.92) 100%);
+  background: linear-gradient(
+    to bottom,
+    rgba(84, 63, 24, 0.96) 0%,
+    rgba(84, 63, 24, 0.72) 24%,
+    rgba(84, 63, 24, 0.14) 44%,
+    rgba(84, 63, 24, 0.22) 72%,
+    rgba(84, 63, 24, 0.95) 100%
+  );
 }
 
 .route-fallback {
@@ -275,8 +281,8 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: clamp(180px, 24vw, 300px);
-  padding-top: clamp(38px, 5vw, 64px);
+  gap: clamp(195px, 24vw, 315px);
+  padding-top: clamp(36px, 5vw, 60px);
   padding-bottom: clamp(32px, 4.5vw, 52px);
 }
 
@@ -375,10 +381,10 @@ onBeforeUnmount(() => {
   position: relative;
   border-radius: var(--r-lg, 20px);
   overflow: hidden;
-  border: 1px solid var(--warm-hairline, rgba(24, 32, 27, 0.14));
+  border: 1px solid var(--warm-hairline, rgba(24, 32, 27, 0.12));
   background: #EAE5D3;
-  box-shadow: 0 22px 46px rgba(84, 63, 24, 0.14);
-  transition: transform 0.15s linear;
+  box-shadow: 0 24px 52px rgba(84, 63, 24, 0.12);
+  transition: transform 0.18s ease-out;
 }
 
 .farm-frame {
@@ -451,11 +457,15 @@ onBeforeUnmount(() => {
 
 @media (max-width: 960px) {
   .map-overlay-grid {
-    gap: 120px;
+    gap: 132px;
+    padding-bottom: 84px;
   }
   .milestones-dock,
   .story-pair {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .highland-cream-spread {
+    padding-bottom: 84px;
   }
   .farm-frame {
     aspect-ratio: 4 / 3;

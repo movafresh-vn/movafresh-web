@@ -107,7 +107,7 @@ function buildProceduralTerrain(THREE) {
         float rx = vLocalPos.x / 3.75;
         float rz = vLocalPos.z / 2.4;
         float dist = length(vec2(rx, rz));
-        float alpha = smoothstep(1.02, 0.62, dist);
+        float alpha = smoothstep(1.04, 0.54, dist);
 
         gl_FragColor = vec4(col, alpha);
       }
@@ -278,8 +278,8 @@ onMounted(async () => {
     const scene = new THREE.Scene();
 
     const camera = new THREE.PerspectiveCamera(38, width / Math.max(1, height), 0.1, 45);
-    camera.position.set(0.05, 3.25, 4.75);
-    camera.lookAt(0, 0.28, 0);
+    camera.position.set(0.05, 3.35, 4.95);
+    camera.lookAt(0, 0.56, 0);
 
     const envCleanup = setupStudioEnvironment(THREE, RoomEnvironment, renderer, scene, {
       envIntensity: 0.72,
@@ -306,13 +306,16 @@ onMounted(async () => {
       return;
     }
 
+    // Hạ cao độ địa hình & tuyến đường ~18% để phần chữ tiêu đề phía trên hoàn toàn thoáng sạch
+    terrainGroup.scale.set(1, 0.80, 1);
+    terrainGroup.position.set(0, -0.34, 0.24);
     scene.add(terrainGroup);
 
     const loop = mountSceneLoop(stageRef.value, renderer, camera, {
       onResize(w, h) {
         const aspect = Math.max(0.7, w / Math.max(1, h));
         const zoom = aspect < 1.3 ? 1.25 / Math.max(0.75, aspect) : 1;
-        camera.position.z = 4.3 * zoom;
+        camera.position.z = 4.55 * zoom;
       },
       onFrame(elapsed) {
         smoothProgress += (targetProgress - smoothProgress) * 0.08;
@@ -322,10 +325,10 @@ onMounted(async () => {
         }
 
         const camX = -0.52 + smoothProgress * 1.04;
-        const camY = 2.75 - smoothProgress * 0.32 + Math.sin(elapsed * 0.45) * 0.05;
+        const camY = 2.86 - smoothProgress * 0.28 + Math.sin(elapsed * 0.45) * 0.04;
         const camZ = camera.position.z;
         camera.position.set(camX, camY, camZ);
-        camera.lookAt(-0.18 + smoothProgress * 0.36, 0.22, 0.05);
+        camera.lookAt(-0.18 + smoothProgress * 0.36, 0.56, 0.06);
 
         renderer.render(scene, camera);
       },

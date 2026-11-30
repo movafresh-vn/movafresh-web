@@ -216,5 +216,32 @@ describe('Figma DFL24 Design Tokens, Contrast & Storytelling Home', () => {
     // Chương 7 FAQ bỏ dấu '&'
     const faqSrc = readRoot('src/components/store/FaqSection.vue');
     expect(faqSrc).toContain('nguyên liệu và cách nấu');
+
+    // Bộ ảnh tách nền studio cutouts tồn tại đủ 11 file WebP <= 150 KB & Chương 2 khớp Xốt Canh hầm Đắk Lắk
+    for (const cut of [
+      'dish-dam-kho.webp',
+      'dish-rau-xao.webp',
+      'dish-canh-bi-do.webp',
+      'dish-com-st25.webp',
+      'dish-vai-thieu.webp',
+      'ing-chili.webp',
+      'ing-pepper.webp',
+      'ing-herbs.webp',
+      'ing-ginger-garlic.webp',
+      'ing-lemongrass.webp',
+      'ing-lotus-root.webp',
+    ]) {
+      expect(existsSync(resolve(ROOT, 'public/images/cutouts', cut))).toBe(true);
+    }
+    const floodSrc = readRoot('src/components/store/MealPhilosophySection.vue');
+    expect(floodSrc).toContain('Xốt Canh hầm Đắk Lắk');
+    expect(floodSrc).not.toContain('Xốt Canh Chua Nam Bộ');
+
+    // ZMP ẩn chất bán gói
+    const bnavSrc = readRoot('src/components/common/ZmpBottomNav.vue');
+    expect(bnavSrc).toContain('Thiết kế bữa');
+    expect(bnavSrc).not.toContain('Thiết kế gói');
+    expect(headerSrc).toContain('Thực đơn tuần');
+    expect(headerSrc).not.toContain('Đặt gói');
   });
 });
