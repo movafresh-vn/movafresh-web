@@ -110,24 +110,48 @@
       </div>
       <p v-if="!week.skip?.allowed && skipHint" class="pl-note">{{ skipHint }}</p>
 
-      <form v-if="week.editable && showExtra" class="extra-form" @submit.prevent="submitExtra">
+      <form v-if="week.editable && showExtra" class="extra-form" @submit.prevent="onExtraSubmit">
         <p class="pl-note">Tối đa 21 bữa/tuần (bao gồm bữa bổ sung) và tối đa 10 suất/món. Phần tăng thêm của tuần đã thanh toán được trừ bằng Fresh Credit; ưu đãi tuần đầu giữ nguyên.</p>
-        <div class="extra-row">
-          <label>
-            <span>Bữa cần tăng suất</span>
-            <select v-model.number="extraMealIdx" class="pl-input">
-              <option v-for="m in week.meals" :key="m.meal_index" :value="m.meal_index">Bữa {{ m.meal_index }}</option>
-            </select>
-          </label>
-          <label>
-            <span>Số suất mới (1–10)</span>
-            <input v-model.number="extraServings" class="pl-input num" type="number" min="1" max="10" required />
-          </label>
+        <div class="extra-mode" role="group" aria-label="Cách thêm">
+          <button type="button" class="pl-btn sm" :class="{ primary: extraMode === 'portion' }" :aria-pressed="extraMode === 'portion' ? 'true' : 'false'" @click="extraMode = 'portion'">Tăng suất bữa có sẵn</button>
+          <button type="button" class="pl-btn sm" :class="{ primary: extraMode === 'add' }" :aria-pressed="extraMode === 'add' ? 'true' : 'false'" @click="openAddMeal">Thêm bữa mới</button>
         </div>
+
+        <template v-if="extraMode === 'portion'">
+          <div class="extra-row">
+            <label>
+              <span>Bữa cần tăng suất</span>
+              <select v-model.number="extraMealIdx" class="pl-input">
+                <option v-for="m in week.meals" :key="m.meal_index" :value="m.meal_index">Bữa {{ m.meal_index }}</option>
+              </select>
+            </label>
+            <label>
+              <span>Số suất mới (1–10)</span>
+              <input v-model.number="extraServings" class="pl-input num" type="number" min="1" max="10" required />
+            </label>
+          </div>
+        </template>
+        <template v-else>
+          <p class="pl-note">Chọn món cho bữa mới. Bữa chỉ được thêm khi nhà máy chưa chốt sổ tuần này; máy chủ kiểm tra lại giờ chốt sổ và lô hàng trước khi ghi.</p>
+          <p v-if="addLoading" class="pl-note" role="status">Đang tải món phù hợp với bạn…</p>
+          <div v-else class="extra-grid">
+            <label v-for="k in ADD_KINDS" :key="k.kind">
+              <span>{{ k.label }}</span>
+              <select v-model="addPick[k.kind]" class="pl-input">
+                <option v-if="k.kind !== 'protein'" value="">— Không thêm —</option>
+                <option v-for="o in addOptions[k.kind]" :key="o.dish_id" :value="o.dish_id">{{ o.name }}</option>
+              </select>
+            </label>
+            <label>
+              <span>Số suất cho bữa mới (1–10)</span>
+              <input v-model.number="addServings" class="pl-input num" type="number" min="1" max="10" required />
+            </label>
+          </div>
+        </template>
         <p v-if="extraError" class="pl-error" role="alert">{{ extraError }}</p>
         <p v-if="extraOk" role="status">{{ extraOk }}</p>
-        <button class="pl-btn primary sm extra-submit-btn" type="submit" :disabled="extraBusy">
-          {{ extraBusy ? 'Đang cập nhật...' : 'Xác nhận tăng suất' }}
+        <button class="pl-btn primary sm extra-submit-btn" type="submit" :disabled="extraBusy || addLoading">
+          {{ extraBusy ? 'Đang cập nhật...' : extraMode === 'add' ? 'Xác nhận thêm bữa' : 'Xác nhận tăng suất' }}
         </button>
       </form>
     </footer>
@@ -139,6 +163,7 @@ import { computed, reactive, ref } from 'vue';
 import { api } from '../../shared/api';
 import { X } from 'lucide-vue-next';
 import { newKey } from '../../shared/api/http';
+import { DISHES } from '../../shared/data/catalog';
 import { fmt } from '../../shared/utils/formatters';
 import { fmtDay, fmtDeadline } from '../../shared/utils/time';
 import { useMovaStore } from '../../stores/useMovaStore';
@@ -147,14 +172,113 @@ const props = defineProps({ week: { type: Object, required: true } });
 defineEmits(['change', 'skip']);
 const store = useMovaStore();
 const SWAP = ['protein', 'veg', 'soup', 'carb'];
+// Các nhóm món của một bữa MOVA (5 món). Món đạm bắt buộc, các nhóm còn lại tùy chọn.
+const ADD_KINDS = [
+  { kind: 'protein', label: 'Món đạm' },
+  { kind: 'soup', label: 'Món canh' },
+  { kind: 'veg', label: 'Món rau' },
+  { kind: 'carb', label: 'Món tinh bột' },
+  { kind: 'dessert', label: 'Tráng miệng' }
+];
 
 const showExtra = ref(false);
+const extraMode = ref('portion');
 const extraMealIdx = ref(props.week.meals?.[0]?.meal_index || 1);
 const extraServings = ref(3);
 const extraBusy = ref(false);
 const extraError = ref('');
 const extraOk = ref('');
 let extraKey = null;
+
+// --- Thêm bữa mới (POST /subscription/week-meals, trường add_meals) ---
+// Máy chủ đã hỗ trợ add_meals từ trước: bữa mới được ghi khi tuần còn ở
+// trạng thái mở, chưa qua giờ chốt sổ và lô giao chưa khóa (BATCH_LOCKED /
+// CUTOFF_PASSED). Giao diện chỉ mở form khi week.editable do máy chủ trả về.
+const addOptions = reactive({ protein: [], soup: [], veg: [], carb: [], dessert: [] });
+const addPick = reactive({ protein: '', soup: '', veg: '', carb: '', dessert: '' });
+const addServings = ref(3);
+const addLoading = ref(false);
+const addLoaded = ref(false);
+let addKey = null;
+
+function catalogOptions(kind) {
+  return Object.values(DISHES).filter((d) => d.kind === kind).map((d) => ({ dish_id: d.id, name: d.name }));
+}
+
+async function openAddMeal() {
+  extraMode.value = 'add';
+  if (addLoaded.value) return;
+  addLoaded.value = true;
+  addLoading.value = true;
+  try {
+    // Lấy món phù hợp (đã lọc dị ứng/kiêng cữ) từ bữa có sẵn cùng nhóm món;
+    // món tráng miệng không đổi được nên lấy từ danh mục món của web.
+    for (const k of ['protein', 'soup', 'veg', 'carb']) {
+      const meal = (props.week.meals || []).find((m) => (m.dishes || []).some((d) => d.kind === k));
+      let loaded = false;
+      if (meal) {
+        const res = await api.customer.mealOptions({ subscription_id: props.week.subscription_id, week_index: props.week.week_index, meal_index: meal.meal_index, kind: k });
+        if (res.status === 'success' && res.data.options?.length) {
+          addOptions[k] = res.data.options.map((o) => ({ dish_id: o.dish_id, name: o.name }));
+          loaded = true;
+        }
+      }
+      if (!loaded) addOptions[k] = catalogOptions(k);
+    }
+    addOptions.dessert = catalogOptions('dessert');
+    if (!addPick.protein && addOptions.protein.length) addPick.protein = addOptions.protein[0].dish_id;
+  } finally {
+    addLoading.value = false;
+  }
+}
+
+function onExtraSubmit() {
+  if (extraMode.value === 'add') return submitAddMeal();
+  return submitExtra();
+}
+
+function addMealErrorMessage(err) {
+  if (err.code === 'CUTOFF_PASSED' || err.code === 'BATCH_LOCKED') return 'Nhà máy đã chốt sổ tuần này nên không thêm bữa được nữa.';
+  if (err.code === 'MEAL_LIMIT_EXCEEDED') return 'Tuần này đã đủ 21 bữa nên không thêm bữa mới được nữa.';
+  if (err.code === 'DISH_NOT_ELIGIBLE') return 'Có món không phù hợp với hồ sơ của bạn nên chưa thêm bữa được.';
+  return err.message || 'Có lỗi xảy ra, bạn thử lại nhé.';
+}
+
+async function submitAddMeal() {
+  if (extraBusy.value) return;
+  const dishes = ADD_KINDS.filter((k) => addPick[k.kind]).map((k) => ({ kind: k.kind, dish_id: addPick[k.kind], servings: addServings.value }));
+  if (!addPick.protein || !dishes.length) {
+    extraError.value = 'Hãy chọn ít nhất món đạm cho bữa mới.';
+    return;
+  }
+  if (!Number.isInteger(addServings.value) || addServings.value < 1 || addServings.value > 10) {
+    extraError.value = 'Số suất phải từ 1 đến 10.';
+    return;
+  }
+  extraBusy.value = true;
+  extraError.value = '';
+  extraOk.value = '';
+  addKey ||= newKey();
+  try {
+    const r = await api.customer.addWeekMeals({
+      week_index: props.week.number,
+      add_meals: [{ dishes }],
+      idempotency_key: addKey
+    });
+    if (r.status === 'error') {
+      extraError.value = addMealErrorMessage(r.error);
+      if (r.error.status < 500) addKey = null;
+      return;
+    }
+    addKey = null;
+    extraOk.value = `Đã thêm bữa mới! Chênh lệch: ${fmt(r.data.delta_vnd)}.`;
+    await store.refresh();
+  } catch {
+    extraError.value = 'Không kết nối được máy chủ. Bấm xác nhận lại để gửi cùng yêu cầu an toàn.';
+  } finally {
+    extraBusy.value = false;
+  }
+}
 
 async function submitExtra() {
   if (extraBusy.value) return;
@@ -338,6 +462,24 @@ const skipHint = computed(() => (props.week.editable && props.week.skip?.code ==
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
+.extra-mode {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.extra-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.extra-grid label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  min-width: 0;
+}
 .extra-row label {
   display: grid;
   gap: 6px;
@@ -357,6 +499,10 @@ const skipHint = computed(() => (props.week.editable && props.week.skip?.code ==
     gap: var(--mob-gap-actions, 12px);
   }
   .extra-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .extra-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
   }

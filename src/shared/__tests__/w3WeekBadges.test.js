@@ -49,4 +49,17 @@ describe('W3-02: thẻ tuần hiện ảnh giao hàng và trạng thái thanh to
     expect(tpl).toMatch(/b\.photo_url/);
     expect(tpl).toMatch(/Thanh toán đến sau giờ chốt sổ/);
   });
+
+  it('W3-02: tuần chưa chốt sổ cho thêm bữa mới (add_meals) bên cạnh tăng suất', () => {
+    const tpl = read('components/dashboard/WeekCard.vue');
+    // Form thêm bữa/tăng suất chỉ mở khi máy chủ báo tuần còn sửa được.
+    expect(tpl).toMatch(/v-if="week\.editable && showExtra"/);
+    expect(tpl).toMatch(/Thêm bữa mới/);
+    expect(tpl).toMatch(/add_meals: \[\{ dishes \}\]/);
+    expect(tpl).toMatch(/api\.customer\.addWeekMeals/);
+    // Món đạm bắt buộc, số suất 1–10, lỗi khóa sổ có thông báo riêng.
+    expect(tpl).toMatch(/Hãy chọn ít nhất món đạm cho bữa mới/);
+    expect(tpl).toMatch(/BATCH_LOCKED/);
+    expect(tpl).toMatch(/CUTOFF_PASSED/);
+  });
 });
