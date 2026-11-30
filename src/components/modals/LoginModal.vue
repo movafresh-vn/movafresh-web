@@ -3,7 +3,7 @@
     <div class="mbox box">
       <button class="mclose" type="button" @click="store.closeModal" aria-label="Đóng"><X :size="18" aria-hidden="true" /></button>
       <BrandLogo class="login-logo" variant="onWhite" :width="96" />
-      <h2 id="login-title" class="pl-h2">Tài khoản MOVA FRESH</h2>
+      <h2 id="login-title" class="pl-h2">Tài khoản Mova Fresh</h2>
 
       <template v-if="store.isLoggedIn || store.authUser">
         <p class="pl-lead">
@@ -17,7 +17,7 @@
 
       <template v-else>
         <p class="pl-lead">
-          Nhập số điện thoại (hoặc email) bạn dùng đăng ký gói. MOVA gửi mã OTP để xác nhận đúng là bạn, không cần mật khẩu.
+          Nhập số điện thoại (hoặc email) bạn dùng đăng ký gói. Mova Fresh gửi mã OTP để xác nhận đúng là bạn, không cần mật khẩu.
         </p>
         <form v-if="supabase" class="stack" @submit.prevent="submit">
           <label class="pl-label" for="login-contact">Số điện thoại hoặc email</label>
@@ -193,6 +193,6 @@ async function logout() {
 .google-btn:hover:not(:disabled) { background: var(--cream-warm); }
 .zalo-btn { background: var(--pay-zalo); border-color: var(--pay-zalo); color: var(--text-on-primary); }
 .zalo-btn:hover:not(:disabled) { background: var(--pay-zalo-d); border-color: var(--pay-zalo-d); }
-.oauth-alert { font-size: 13.5px; padding: 10px 12px; margin: 2px 0 0; }
+.oauth-alert { font-size: var(--text-sm); padding: 10px 12px; margin: 2px 0 0; }
 .or { text-align: center; margin: 0; }
 </style>

@@ -2,7 +2,7 @@
   <div class="co">
     <header>
       <h1 class="pl-h1">Giao hàng và thanh toán</h1>
-      <p class="pl-lead">Chọn ngày giao, điền nơi nhận và trả trước một lần. Tiền vào trước để nhà máy Đắk Lắk bắt đầu sơ chế cho bạn.</p>
+      <p class="pl-lead">Chọn ngày giao, điền nơi nhận và trả trước một lần. Tiền vào trước để xưởng sơ chế Mova Fresh bắt đầu chuẩn bị cho bạn.</p>
     </header>
 
     <!-- 1. Giao hàng -->
@@ -24,7 +24,7 @@
           class="pl-input date-input"
           :type="isDateMode ? 'date' : 'text'"
           :readonly="!isDateMode"
-          placeholder="Chọn ngày (MOVA tự chọn sớm nhất)"
+          placeholder="Chọn ngày (Mova Fresh tự chọn sớm nhất)"
           :min="minSelectableDate || undefined"
           :disabled="loadingDates"
           @focus="activateDatePicker"
@@ -45,7 +45,7 @@
         <span><b>Sớm nhất khả dụng:</b> {{ fmtDay(earliestFeasible.delivery_date) }} · {{ earliestFeasible.slot.label }}</span>
       </div>
       <p v-if="dateSnapNotice" class="pl-note need" role="status">{{ dateSnapNotice }}</p>
-      <p class="pl-note">MOVA tự động bỏ qua ngày đã chốt sổ và tìm lịch phù hợp từ ngày bạn chọn<template v-if="availDatesMeta.min_lead_hours"> (đặt trước tối thiểu {{ availDatesMeta.min_lead_hours }} giờ)</template>.</p>
+      <p class="pl-note">Mova Fresh tự động bỏ qua ngày đã chốt sổ và tìm lịch phù hợp từ ngày bạn chọn<template v-if="availDatesMeta.min_lead_hours"> (đặt trước tối thiểu {{ availDatesMeta.min_lead_hours }} giờ)</template>.</p>
 
       <!-- 2-tầng chọn nhanh ngày & khung giờ giao khả dụng (tinh gọn) -->
       <div v-if="selectableAvailDates.length" class="avail-board" data-testid="available-dates">
@@ -163,7 +163,7 @@
               <span v-if="s.slot_id === 'early_morning_06_08'" class="slot-badge">Freeship / Ưu đãi khung giờ xanh -15.000đ</span>
             </button>
           </div>
-          <p class="pl-note">MOVA báo khung giờ giao chính xác cho bạn trước {{ options.lead_time_notice_hours }} giờ.</p>
+          <p class="pl-note">Mova Fresh báo khung giờ giao chính xác cho bạn trước {{ options.lead_time_notice_hours }} giờ.</p>
         </template>
 
         <p v-if="hasFullDate" class="pl-error" role="alert" data-testid="capacity-full">
@@ -196,7 +196,7 @@
       </template>
       <div v-else-if="options" class="pl-panel warn" role="alert">
         <b>Khu của bạn hiện đã kín chỗ giao.</b>
-        <p>Bạn có thể để lại thông tin ở màn đầu để MOVA báo khi có chỗ.</p>
+        <p>Bạn có thể để lại thông tin ở màn đầu để Mova Fresh báo khi có chỗ.</p>
       </div>
     </section>
 
@@ -245,7 +245,7 @@
           >
             <label class="inline-otp-label" for="coOtpInput">Mã xác thực OTP</label>
             <p id="coOtpHint" class="inline-otp-msg">
-              MOVA đã gửi mã OTP 6 số đến <b class="num">{{ phoneValue || c.phone }}</b>.
+              Mova Fresh đã gửi mã OTP 6 số đến <b class="num">{{ phoneValue || c.phone }}</b>.
             </p>
             <input
               id="coOtpInput"
@@ -295,7 +295,7 @@
           <input id="coStreet" v-model="c.street" class="pl-input" type="text" autocomplete="street-address" placeholder="Ví dụ 12 Nguyễn Văn Linh, P. Tân Phong" @change="save" />
         </div>
         <div>
-          <label class="pl-label" for="coWard">Phường/xã <span class="muted">(không bắt buộc, giúp MOVA gom tuyến giao nhanh hơn)</span></label>
+          <label class="pl-label" for="coWard">Phường/xã <span class="muted">(không bắt buộc, giúp Mova Fresh gom tuyến giao nhanh hơn)</span></label>
           <input id="coWard" v-model="c.ward" class="pl-input" type="text" maxlength="60" autocomplete="address-level3" placeholder="Ví dụ Tân Phong" data-testid="ward" @change="save" />
         </div>
         <div v-if="options">
@@ -315,8 +315,8 @@
         <p>
           {{
             inMiniApp
-              ? 'Đăng nhập Zalo hoặc xác nhận số điện thoại ở mục 2 để MOVA tính số tiền chính xác và bảo toàn số dư Fresh Credit của bạn.'
-              : 'Xác thực số điện thoại ở mục 2 để MOVA tính số tiền chính xác cho bạn (giá, ưu đãi và lịch trừ tiền do hệ thống tính, không ước lượng).'
+              ? 'Đăng nhập Zalo hoặc xác nhận số điện thoại ở mục 2 để Mova Fresh tính số tiền chính xác và bảo toàn số dư Fresh Credit của bạn.'
+              : 'Xác thực số điện thoại ở mục 2 để Mova Fresh tính số tiền chính xác cho bạn (giá, ưu đãi và lịch trừ tiền do hệ thống tính, không ước lượng).'
           }}
         </p>
         <button
@@ -374,13 +374,13 @@
               <p v-if="!fc.pack_id" class="pl-error" role="alert">Chưa có Gói Suất ăn trả trước đủ giá trị cho phần thiếu. Hãy chọn cách trả khác.</p>
             </div>
             <p class="pl-note">
-              Fresh Credit là điểm bữa ăn trả trước, chỉ dùng để đổi suất ăn tại MOVA Fresh; không rút tiền mặt trực tiếp và không chuyển nhượng.
+              Fresh Credit là điểm bữa ăn trả trước, chỉ dùng để đổi suất ăn tại Mova Fresh; không rút tiền mặt trực tiếp và không chuyển nhượng.
               <template v-if="fc.covered">Tuần 1 trừ ngay từ Fresh Credit, các tuần sau tự trừ trước giờ giao {{ chargeHours }} giờ (72 tiếng).</template>
               <template v-else>Tuần 1 sẽ được trừ khi Fresh Credit đủ; các tuần sau tự trừ trước giờ giao {{ chargeHours }} giờ (72 tiếng).</template>
             </p>
             <div v-if="packOrder" class="pl-panel warn" role="status" data-testid="pack-order">
               <b>Chuyển khoản để mua gói</b>
-              <p>Chuyển đúng <b class="num">{{ fmt(packOrder.pay_vnd) }}</b> với nội dung <b class="ref">{{ packOrder.transfer_content }}</b>. Khi tiền về, MOVA cộng {{ fmt(packOrder.credit_received_vnd) }} vào Fresh Credit, rồi bạn bấm kích hoạt gói lại.</p>
+              <p>Chuyển đúng <b class="num">{{ fmt(packOrder.pay_vnd) }}</b> với nội dung <b class="ref">{{ packOrder.transfer_content }}</b>. Khi tiền về, Mova Fresh cộng {{ fmt(packOrder.credit_received_vnd) }} vào Fresh Credit, rồi bạn bấm kích hoạt gói lại.</p>
             </div>
           </div>
         </div>
@@ -442,7 +442,7 @@
                 <b class="num">{{ fmt(ch.amount_vnd) }}</b>
               </li>
             </ul>
-            <p class="pl-note">Thẻ/ví không trừ được thì MOVA báo ngay để bạn cập nhật trước hạn đổi món.</p>
+            <p class="pl-note">Thẻ/ví không trừ được thì Mova Fresh báo ngay để bạn cập nhật trước hạn đổi món.</p>
           </div>
         </div>
       </div>
@@ -505,7 +505,7 @@
         </div>
         <ul class="rules legal-list">
           <li><b>Cam kết dừng gói 1 chạm bất kỳ lúc nào:</b> Bạn có thể chủ động bấm Dừng gói hoặc Hủy liên kết thẻ/ví đối tác ngay tại trang tài khoản mà không cần gọi tổng đài hay chờ duyệt phức tạp.</li>
-          <li><b>Cam kết hoàn tiền trong vòng 7 ngày làm việc:</b> Khi dừng gói giữa chừng, MOVA hoàn trả 100% tiền ăn tương ứng với các bữa ăn chưa giao về đúng phương thức/tài khoản nguồn (tất toán lại phần ưu đãi chiết khấu chu kỳ dài nếu dừng trước hạn theo đúng giá trị bữa ăn thực tế).</li>
+          <li><b>Cam kết hoàn tiền trong vòng 7 ngày làm việc:</b> Khi dừng gói giữa chừng, Mova Fresh hoàn trả 100% tiền ăn tương ứng với các bữa ăn chưa giao về đúng phương thức/tài khoản nguồn (tất toán lại phần ưu đãi chiết khấu chu kỳ dài nếu dừng trước hạn theo đúng giá trị bữa ăn thực tế).</li>
           <li><b>Báo trước 7 ngày làm việc trước khi hết chu kỳ gói:</b> Hệ thống thông báo thực đơn và số tiền dự kiến trước 7 ngày làm việc để bạn chủ động quyết định tiếp tục hoặc tạm dừng; tuyệt đối KHÔNG âm thầm tự động gia hạn gói lớn.</li>
           <li><b>Linh hoạt tạm hoãn:</b> Được tạm hoãn tối đa {{ maxSkip }} tuần trong mỗi chu kỳ 4 tuần (chỉ cần báo trước giờ chốt sổ D-2) mà không mất ưu đãi hay bị phạt.</li>
           <li><b>Minh bạch hóa đơn điện tử:</b> Xuất hóa đơn điện tử GTGT hợp lệ tại mỗi lần giao hàng theo đúng quy định tại Điều 9 Nghị định 254/2026/NĐ-CP.</li>
@@ -537,12 +537,12 @@
             <router-link to="/terms" :target="inMiniApp ? undefined : '_blank'" class="legal-link" @click.stop>Điều khoản giao dịch từ xa</router-link>,
             <router-link to="/refund-policy" :target="inMiniApp ? undefined : '_blank'" class="legal-link" @click.stop>Chính sách hoàn tiền 7 ngày</router-link> và
             <router-link to="/privacy" :target="inMiniApp ? undefined : '_blank'" class="legal-link" @click.stop>Chính sách bảo mật</router-link>
-            của MOVA Fresh.
+            của Mova Fresh.
           </span>
         </label>
         <label class="agree newsletter">
           <input v-model="c.newsletterOptin" type="checkbox" @change="save" />
-          <span>Đăng ký nhận bản tin công thức nấu ăn từ Đầu bếp MOVA &amp; ưu đãi định kỳ qua Email (Tặng ngay +15.000đ Fresh Credit).</span>
+          <span>Đăng ký nhận bản tin công thức nấu ăn từ Đầu bếp Mova Fresh &amp; ưu đãi định kỳ qua Email (Tặng ngay +15.000đ Fresh Credit).</span>
         </label>
       </div>
     </section>
@@ -685,7 +685,7 @@ const checkoutFaqs = [
   {
     id: 'faq1',
     q: 'Tôi có bị khóa hợp đồng hay tự động gia hạn không?',
-    a: '<p><b>Hoàn toàn không.</b> Bạn có quyền dừng gói 1 chạm bất kỳ lúc nào ngay tại trang tài khoản. MOVA Fresh sẽ gửi thông báo trước ít nhất <b>7 ngày làm việc</b> trước khi hết chu kỳ 4 tuần để bạn chủ động quyết định tiếp tục hay dừng lại, và cam kết hoàn tiền 100% các bữa chưa giao trong 7 ngày làm việc.</p>'
+    a: '<p><b>Hoàn toàn không.</b> Bạn có quyền dừng gói 1 chạm bất kỳ lúc nào ngay tại trang tài khoản. Mova Fresh sẽ gửi thông báo trước ít nhất <b>7 ngày làm việc</b> trước khi hết chu kỳ 4 tuần để bạn chủ động quyết định tiếp tục hay dừng lại, và cam kết hoàn tiền 100% các bữa chưa giao trong 7 ngày làm việc.</p>'
   },
   {
     id: 'faq2',
@@ -695,7 +695,7 @@ const checkoutFaqs = [
   {
     id: 'faq3',
     q: 'Khi nào tôi có thể đổi món hoặc đổi ngày giao?',
-    a: '<p>Bạn có thể đổi từng món trong thực đơn hoặc tạm hoãn chuyến giao thoải mái trước giờ chốt sổ của nhà máy Đắk Lắk là <b>08:00 sáng ngày D-2</b> (trước ngày giao 48 tiếng).</p>'
+    a: '<p>Bạn có thể đổi từng món trong thực đơn hoặc tạm hoãn chuyến giao thoải mái trước giờ chốt sổ của xưởng sơ chế Mova Fresh là <b>08:00 sáng ngày D-2</b> (trước ngày giao 48 tiếng).</p>'
   },
   {
     id: 'faq4',
@@ -705,7 +705,7 @@ const checkoutFaqs = [
   {
     id: 'faq5',
     q: 'Tôi có cần chuẩn bị gia vị gì ở nhà không?',
-    a: '<p>Chỉ cần chuẩn bị gia vị bếp cơ bản (dầu ăn, muối, nước lọc). Gói xốt MOVA đặc biệt và toàn bộ nguyên liệu tươi sống sơ chế sẵn đã có trong thùng.</p>'
+    a: '<p>Chỉ cần chuẩn bị gia vị bếp cơ bản (dầu ăn, muối, nước lọc). Gói xốt Mova Fresh đặc biệt và toàn bộ nguyên liệu tươi sống sơ chế sẵn đã có trong thùng.</p>'
   }
 ];
 

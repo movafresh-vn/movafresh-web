@@ -3,8 +3,8 @@
     <div class="ai-panel">
       <div class="ai-heading">
         <div>
-          <p class="eyebrow">BẾP TRƯỞNG MOVA</p>
-          <h2 id="ai-title">Gợi ý thực đơn chuẩn vị Đắk Lắk</h2>
+          <p class="eyebrow">BẾP TRƯỞNG MOVA FRESH</p>
+          <h2 id="ai-title">Gợi ý thực đơn chuẩn vị cơm nhà</h2>
           <p class="muted">Dựa trên khẩu vị và nhu cầu gia đình bạn để gợi ý thực đơn 5 món dinh dưỡng, tiện lợi.</p>
         </div>
         <button
@@ -20,22 +20,22 @@
       <div class="ai-consents">
         <label class="consent-row" :class="{ on: personalDataConsent }">
           <input v-model="personalDataConsent" type="checkbox" @change="savePersonalDataConsent">
-          <span>Tôi đồng ý chia sẻ thông tin khảo sát khẩu vị (không gồm thông tin liên hệ) để Đầu bếp MOVA gợi ý thực đơn.</span>
+          <span>Tôi đồng ý chia sẻ thông tin khảo sát khẩu vị (không gồm thông tin liên hệ) để Đầu bếp Mova Fresh gợi ý thực đơn.</span>
         </label>
         <label class="consent-row" :class="{ on: behaviorConsent, disabled: !personalDataConsent }">
           <input v-model="behaviorConsent" type="checkbox" :disabled="!personalDataConsent" @change="saveBehaviorConsent">
-          <span>Tôi đồng ý ghi nhận lượt xem chi tiết và đổi món để Đầu bếp MOVA tối ưu khẩu vị cho các tuần tiếp theo (tùy chọn).</span>
+          <span>Tôi đồng ý ghi nhận lượt xem chi tiết và đổi món để Đầu bếp Mova Fresh tối ưu khẩu vị cho các tuần tiếp theo (tùy chọn).</span>
         </label>
       </div>
       <p v-if="behaviorConsent && !hasSupabaseSession" class="ai-hint">
-        Bếp trưởng MOVA sẵn sàng gợi ý ngay. Đăng nhập để lưu lại sở thích khẩu vị của gia đình bạn cho các lần sau.
+        Bếp trưởng Mova Fresh sẵn sàng gợi ý ngay. Đăng nhập để lưu lại sở thích khẩu vị của gia đình bạn cho các lần sau.
       </p>
 
       <p v-if="error" class="ai-error" role="alert">{{ error }}</p>
       <div v-if="mealPlan" class="ai-results">
-        <h3 v-if="mealPlan.meals.length">Bếp trưởng MOVA đã chuẩn bị thực đơn {{ mealPlan.meals.length }} bữa</h3>
+        <h3 v-if="mealPlan.meals.length">Bếp trưởng Mova Fresh đã chuẩn bị thực đơn {{ mealPlan.meals.length }} bữa</h3>
         <h3 v-else>Bếp trưởng chưa tìm được món phù hợp từ dữ liệu hiện có</h3>
-        <p>MOVA sẽ tự động áp dụng thực đơn cân đối theo khảo sát nếu chưa đồng bộ đủ số bữa.</p>
+        <p>Mova Fresh sẽ tự động áp dụng thực đơn cân đối theo khảo sát nếu chưa đồng bộ đủ số bữa.</p>
         <p v-if="mealPlan.fallback_notice" class="muted">{{ mealPlan.fallback_notice }}</p>
       </div>
 
@@ -50,7 +50,7 @@
       </div>
 
       <p v-if="!hasApiConfig" class="ai-hint">
-        Cần cấu hình VITE_API_BASE_URL để kết nối dịch vụ Bếp trưởng MOVA.
+        Cần cấu hình VITE_API_BASE_URL để kết nối dịch vụ Bếp trưởng Mova Fresh.
       </p>
     </div>
   </section>
@@ -245,7 +245,7 @@ async function runAgents() {
       await refreshGu();
     }
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : 'Không thể kết nối Bếp trưởng MOVA.';
+    error.value = cause instanceof Error ? cause.message : 'Không thể kết nối Bếp trưởng Mova Fresh.';
     emit('meal-plan-unavailable');
   } finally {
     loading.value = false;

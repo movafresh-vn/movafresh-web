@@ -37,7 +37,7 @@
           <b>Fresh Credit chưa đủ cho tuần {{ alert.week_index + 1 }}</b>
           <p class="num">
             Tuần này cần {{ fmt(alert.amount_vnd) }}, bạn đang có {{ fmt(alert.balance_vnd) }}, còn thiếu {{ fmt(alert.shortfall_vnd) }}.
-            MOVA trừ tiền lúc <b>{{ alert.charge_label }}</b>; nếu chưa đủ, tuần này sẽ bị tạm hoãn khi tới giờ chốt sổ.
+            Mova Fresh trừ tiền lúc <b>{{ alert.charge_label }}</b>; nếu chưa đủ, tuần này sẽ bị tạm hoãn khi tới giờ chốt sổ.
           </p>
           <button class="pl-btn orange sm" type="button" @click="store.openModal('topup')">Mua thêm Gói Fresh Credit</button>
         </section>

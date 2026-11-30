@@ -48,8 +48,8 @@ const show = computed(() => Boolean(store.express.offer && store.express.offer.e
 const policyNote = 'Giao nhanh trừ Fresh Credit NGAY khi bạn đặt (đơn đầu); các tuần sau vẫn trừ tự động trước giờ giao 72 giờ như gói thường. Gói vẫn tối thiểu 4 tuần.';
 
 const REASON = {
-  last_mile_quote_pending: 'MOVA đang xác nhận phí giao đến địa chỉ của bạn với đơn vị vận chuyển. Bạn kiểm tra lại sau ít phút.',
-  last_mile_quote_unavailable: 'Hiện MOVA chưa báo được phí giao nhanh đến địa chỉ này.',
+  last_mile_quote_pending: 'Mova Fresh đang xác nhận phí giao đến địa chỉ của bạn với đơn vị vận chuyển. Bạn kiểm tra lại sau ít phút.',
+  last_mile_quote_unavailable: 'Hiện Mova Fresh chưa báo được phí giao nhanh đến địa chỉ này.',
   last_mile_quote_rejected: 'Địa chỉ này hiện chưa giao nhanh được. Bạn vẫn đặt gói giao thường bình thường.',
   last_mile_quote_expired: 'Báo giá giao nhanh đã hết hạn và cần xác nhận lại. Bạn kiểm tra lại sau ít phút.',
   no_feasible_slot: 'Hiện chưa có khung giao nhanh nào chắc chắn thực hiện được. Bạn vẫn đặt gói giao thường bình thường.',

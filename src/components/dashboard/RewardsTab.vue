@@ -120,7 +120,7 @@ async function load() {
 load();
 watch(() => store.version, load);
 
-async function send(text, url, title = 'MOVA FRESH') {
+async function send(text, url, title = 'Mova Fresh') {
   try {
     if (navigator.share) await navigator.share({ title, text, url });
     else await navigator.clipboard.writeText(`${text} ${url}`);
@@ -133,7 +133,7 @@ async function send(text, url, title = 'MOVA FRESH') {
 }
 
 async function shareInvite() {
-  const done = await send('Mình nấu cơm nhà 15 phút với MOVA FRESH: nguyên liệu sơ chế sẵn từ Đắk Lắk. Đăng ký qua link này nhé:', inviteUrl.value);
+  const done = await send('Mình nấu cơm nhà 15 phút với Mova Fresh: nguyên liệu sơ chế sẵn, sạch chuẩn từng gram. Đăng ký qua link này nhé:', inviteUrl.value);
   if (done && !navigator.share) copiedInvite.value = true;
 }
 
@@ -158,7 +158,7 @@ async function shareMenu() {
     return;
   }
   const names = w.meals.map((m) => m.dishes[0].name).slice(0, 4).join(', ');
-  const done = await send(`Thực đơn tuần này của nhà mình với MOVA FRESH: ${names}.`, `${location.origin}/`);
+  const done = await send(`Thực đơn tuần này của nhà mình với Mova Fresh: ${names}.`, `${location.origin}/`);
   if (done) await claim({ kind: 'menu', ref: `week-${w.week_index}` });
   busy.value = false;
 }

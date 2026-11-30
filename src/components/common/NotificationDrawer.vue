@@ -2,7 +2,7 @@
   <div>
     <aside class="drawer" :class="{ open: store.notifDrawerOpen }" aria-label="Thông báo" :aria-hidden="!store.notifDrawerOpen">
       <div class="drawer-hdr">
-        <h3>Thông báo từ MOVA</h3>
+        <h3>Thông báo từ Mova Fresh</h3>
         <button class="sheet-x" type="button" @click="store.notifDrawerOpen = false" aria-label="Đóng thông báo"><X :size="20" aria-hidden="true" /></button>
       </div>
       <div class="drawer-body">
@@ -110,7 +110,7 @@ function run(action) {
 
 .drawer-hdr {
   padding: 16px 18px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--border);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -121,8 +121,8 @@ function run(action) {
   padding-top: calc(var(--zmp-safe-top, 12px) + 48px);
 }
 
-.drawer-hdr h3 { font-size: 18px; font-weight: 800; }
-.sheet-x { display: inline-flex !important; width: 44px; height: 44px; font-size: 22px; flex-shrink: 0; }
+.drawer-hdr h3 { font-size: var(--text-md); font-weight: 800; }
+.sheet-x { display: inline-flex !important; width: 44px; height: 44px; font-size: var(--text-lg); flex-shrink: 0; }
 .sheet-x :deep(svg) { flex-shrink: 0; display: block; }
 
 .drawer-body {
@@ -134,15 +134,15 @@ function run(action) {
   align-content: start;
 }
 
-.empty { color: var(--muted); font-size: 16px; display: grid; gap: 12px; padding: 8px 4px; }
+.empty { color: var(--ink-muted); font-size: var(--text-base); display: grid; gap: 12px; padding: 8px 4px; }
 
 .notif-item {
-  border: 1px solid var(--line);
-  border-left: 5px solid var(--line);
-  border-radius: 12px;
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--line-strong);
+  border-radius: var(--radius-sm);
   padding: 12px 14px;
   background: var(--bg);
-  font-size: 15px;
+  font-size: var(--text-sm);
   display: grid;
   gap: 4px;
 }

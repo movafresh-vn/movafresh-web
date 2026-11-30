@@ -7,7 +7,7 @@
       <p v-if="loadError" class="pl-error" role="alert">{{ loadError }}</p>
       <p v-else-if="!preview" class="pl-note">Đang tính toán lịch giao mới...</p>
       <template v-else>
-        <p class="pl-lead">Thực đơn tuần này không mất. MOVA dời nguyên cả tuần xuống cuối gói và giữ ưu đãi.</p>
+        <p class="pl-lead">Thực đơn tuần này không mất. Mova Fresh dời nguyên cả tuần xuống cuối gói và giữ ưu đãi.</p>
         <div class="pl-panel good">
           <p v-for="d in preview.new_deliveries" :key="d.delivery_date">Giao lại: <b>{{ d.delivery_label }}</b></p>
           <p>Các tuần sau giữ nguyên ngày giao. Gói kéo dài thêm một tuần.</p>

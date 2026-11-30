@@ -30,13 +30,13 @@ defineEmits(['update:modelValue']);
   gap: 6px;
   min-height: 32px;
   padding: 5px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-pill);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
   background: var(--card);
   color: var(--ink);
-  font: var(--fw-medium) 13.5px/1.2 var(--font);
+  font: var(--fw-medium) var(--text-sm)/1.2 var(--font);
 }
-button.bchip { cursor: pointer; transition: background .15s, border-color .15s; }
+button.bchip { min-height: 44px; padding: 8px 14px; border-color: var(--line-strong); cursor: pointer; transition: background .15s, border-color .15s; }
 button.bchip:hover { background: var(--line-2); }
 .bchip-green { background: var(--green-soft); border-color: var(--green-line); color: var(--green-d); }
 .bchip-orange { background: var(--orange-soft); border-color: var(--amber-line); color: var(--orange-ink); }

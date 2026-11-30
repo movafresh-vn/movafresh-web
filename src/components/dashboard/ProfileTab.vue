@@ -16,7 +16,7 @@
         {{
           inMiniApp
             ? 'Dùng số điện thoại để định danh đơn hàng và bảo toàn số dư Fresh Credit của bạn.'
-            : 'Xác thực số điện thoại để thanh toán gói, nhận thông báo giao hàng và tự động gộp số dư Fresh Credit nếu số này từng đặt hàng tại MOVA.'
+            : 'Xác thực số điện thoại để thanh toán gói, nhận thông báo giao hàng và tự động gộp số dư Fresh Credit nếu số này từng đặt hàng tại Mova Fresh.'
         }}
       </p>
       <div v-if="inMiniApp" class="link-row">
@@ -93,7 +93,7 @@
 
     <section class="pl-card box">
       <h2 class="pl-h2">Khẩu vị, Khu vực &amp; Dị ứng</h2>
-      <p class="pl-note">Đầu bếp MOVA kiểm tra dị ứng và kiêng cữ trực tiếp ở máy chủ khi đề xuất thực đơn hoặc thêm bữa.</p>
+      <p class="pl-note">Đầu bếp Mova Fresh kiểm tra dị ứng và kiêng cữ trực tiếp ở máy chủ khi đề xuất thực đơn hoặc thêm bữa.</p>
       <div class="field-grid">
         <div class="field">
           <label class="pl-label" for="pf-living-area">Khu vực giao hàng</label>
@@ -365,7 +365,7 @@ async function save() {
   }
   claimed.value = r.data.customer.profile_reward_claimed;
   await store.refresh();
-  store.toast(r.data.reward_vnd ? `Đã lưu hồ sơ. MOVA cộng ${fmt(r.data.reward_vnd)} vào Fresh Credit` : 'Đã lưu hồ sơ');
+  store.toast(r.data.reward_vnd ? `Đã lưu hồ sơ. Mova Fresh cộng ${fmt(r.data.reward_vnd)} vào Fresh Credit` : 'Đã lưu hồ sơ');
 }
 
 async function sendPhoneLinkOtp() {

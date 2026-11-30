@@ -49,6 +49,7 @@ const openZaloHelp = () => {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 44px;
   background: var(--pay-zalo);
   color: var(--white);
   border-radius: 999px;

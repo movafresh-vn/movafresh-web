@@ -4,7 +4,7 @@
 // Khi có SVG xuất từ Figma, chỉ cần thay LOGO_GLYPHS (và BrandLogo.vue nếu bố cục khác).
 
 export const BRAND_NAME = 'MOVA FRESH';
-export const BRAND_TAGLINE = 'Bữa ngon từ nông sản Đắk Lắk, sơ chế sẵn, giao tận bếp';
+export const BRAND_TAGLINE = 'Bữa cơm gia đình chuẩn vị, sơ chế sạch, giao lạnh tận bếp';
 
 export const LOGO_SIZE = { width: 126.43, height: 50.32 };
 export const LOGO_ROWS = {

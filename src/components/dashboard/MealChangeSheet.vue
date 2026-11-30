@@ -97,7 +97,7 @@
             còn <b>{{ fmt(preview.settle.balance_before_vnd) }}</b> → <b>{{ fmt(preview.settle.balance_after_vnd) }}</b>.
           </p>
           <p v-else-if="preview.settle?.mode === 'refund'" class="num">
-            Tuần này đã bị trừ tiền, nên MOVA hoàn phần chênh lệch vào Fresh Credit:
+            Tuần này đã bị trừ tiền, nên Mova Fresh hoàn phần chênh lệch vào Fresh Credit:
             từ <b>{{ fmt(preview.settle.balance_before_vnd) }}</b> lên <b>{{ fmt(preview.settle.balance_after_vnd) }}</b>.
           </p>
           <p v-else class="num">
@@ -266,7 +266,7 @@ async function confirm() {
     emit('done');
   } catch {
     uncertain.value = true;
-    error.value = 'Chưa xác nhận được kết quả. Kiểm tra kết nối rồi bấm xác nhận lại tại đây; MOVA sẽ dùng cùng mã yêu cầu.';
+    error.value = 'Chưa xác nhận được kết quả. Kiểm tra kết nối rồi bấm xác nhận lại tại đây; Mova Fresh sẽ dùng cùng mã yêu cầu.';
   } finally {
     busy.value = false;
   }

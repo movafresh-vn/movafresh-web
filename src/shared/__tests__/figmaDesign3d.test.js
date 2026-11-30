@@ -204,6 +204,7 @@ describe('Figma DFL24 Design Tokens, Contrast & Storytelling Home', () => {
     // DishDetailModal giữ chữ tối sắc nét khi mở từ trang chủ nền tối
     const modalSrc = readRoot('src/components/modals/DishDetailModal.vue');
     expect(modalSrc).toContain('color: var(--ink-dark');
+    expect(modalSrc).not.toContain('brandName.value');
 
     // Chương 5 tuyệt đối không gắn ảnh cá hồi/hộp salad/nĩa cho món cơm Việt
     const showcase = readRoot('src/components/store/WeeklyShowcaseSection.vue');
@@ -325,5 +326,111 @@ describe('Figma DFL24 Design Tokens, Contrast & Storytelling Home', () => {
     const faqSrc = readRoot('src/components/store/FaqSection.vue');
     expect(faqSrc).toContain('grid-template-rows: 1fr');
     expect(faqSrc).toContain('cubic-bezier(0.34, 1.56, 0.64, 1)');
+  });
+
+  it('Đồng bộ Hệ thống Thiết kế Figma & Thương hiệu Mova Fresh toàn site (tokens, typography, touch >= 44px, 0 Đắk Lắk marketing)', () => {
+    // 1. Tokens & Styles toàn site không có biến tự tham chiếu và đủ token 6 màu + 7 bậc chữ + 4 bậc bo góc
+    for (const cssPath of ['src/assets/styles/tokens.css', 'src/ops/ops-factory.css', 'src/ops/ops-finance.css']) {
+      const css = readRoot(cssPath);
+      const cyclic = [...css.matchAll(/(--[a-zA-Z0-9-]+)\s*:\s*var\(\s*\1\s*(?:,|\))/g)];
+      expect(cyclic, `${cssPath} có biến CSS vòng lặp`).toEqual([]);
+    }
+
+    const tokensCss = readRoot('src/assets/styles/tokens.css');
+    for (const reqToken of [
+      '--bg: #F9F7EC',
+      '--ink: #18201B',
+      '--brand: #0B9C63',
+      '--accent: #F25A29',
+      '--border: rgba(24, 32, 27, 0.1)',
+      '--text-xs:',
+      '--text-sm:',
+      '--text-base:',
+      '--text-md:',
+      '--text-lg:',
+      '--text-xl:',
+      '--text-display:',
+      '--radius-sm: 10px',
+      '--radius-md: 16px',
+      '--radius-lg: 24px',
+      '--radius-pill: 9999px'
+    ]) {
+      expect(tokensCss).toContain(reqToken);
+    }
+
+    const mainCss = readRoot('src/assets/styles/main.css');
+    expect(mainCss).toContain('max-width: 1240px');
+    expect(mainCss).toContain('clamp(16px, 4vw, 40px)');
+    expect(mainCss).toMatch(/\.modal h1[\s\S]*?--font-display/);
+    expect(mainCss).toMatch(/\.btn\.sm[\s\S]*?min-height:\s*44px/);
+    expect(mainCss).toMatch(/\.stepper button[\s\S]*?min-width:\s*44px[\s\S]*?height:\s*44px/);
+    expect(mainCss).toMatch(/\.sheet-x[\s\S]*?width:\s*44px[\s\S]*?height:\s*44px/);
+
+    // 2. HTML titles & pure catalog data đồng bộ Mova Fresh + bỏ định vị vùng núi
+    expect(readRoot('index.html')).toContain('<title>Mova Fresh');
+    expect(readRoot('ops.html')).toContain('<title>Mova Fresh Vận hành</title>');
+
+    const catalogSrc = readRoot('src/shared/data/catalog.js');
+    const dishesSlice = catalogSrc.slice(catalogSrc.indexOf('export const DISHES'));
+    expect(dishesSlice).not.toMatch(/Đắk Lắk|Tây Nguyên|cao nguyên|Cư M'gar|Chư Sê|Buôn Đôn|Krông Búk|Ea Kar|Đà Lạt/i);
+    expect(readRoot('src/shared/data/recipes.js')).not.toMatch(/Chư Sê|Đắk Lắk|Tây Nguyên|cao nguyên/i);
+
+    // 3. Toàn bộ trang khách, modal, plans, account không còn MOVA/Mova đứng lẻ & không còn định vị vùng cao
+    const customerFiles = [
+      'src/components/common/AppHeader.vue',
+      'src/components/common/AppFooter.vue',
+      'src/components/common/NotificationDrawer.vue',
+      'src/components/modals/DishDetailModal.vue',
+      'src/components/modals/FactoryMenuModal.vue',
+      'src/components/modals/LoginModal.vue',
+      'src/components/modals/TopupModal.vue',
+      'src/components/modals/SeasonalOfferModal.vue',
+      'src/views/MenusView.vue',
+      'src/views/FaqView.vue',
+      'src/views/TermsView.vue',
+      'src/views/RefundPolicyView.vue',
+      'src/views/PrivacyView.vue',
+      'src/views/QrTraceView.vue',
+      'src/views/DesignSystemView.vue',
+      'src/views/PlansView.vue',
+      'src/views/DashboardView.vue',
+      'src/components/plans/StepAbout.vue',
+      'src/components/plans/StepMenu.vue',
+      'src/components/plans/StepCheckout.vue',
+      'src/components/plans/StepDone.vue',
+      'src/components/plans/PriceBlock.vue',
+      'src/components/plans/MealCard.vue',
+      'src/components/plans/ExpressPanel.vue',
+      'src/components/store/AiAgentsPanel.vue',
+      'src/components/dashboard/CreditTab.vue',
+      'src/components/dashboard/RenewCard.vue',
+      'src/components/dashboard/RewardsTab.vue',
+      'src/components/dashboard/SupportPanel.vue',
+      'src/components/dashboard/SkipSheet.vue',
+      'src/components/dashboard/WeekCard.vue',
+      'src/components/dashboard/WeeksTab.vue',
+      'src/components/dashboard/StopPlanSheet.vue',
+      'src/components/dashboard/LinkCardSheet.vue',
+      'src/components/dashboard/MealChangeSheet.vue',
+      'src/components/dashboard/ProfileTab.vue'
+    ];
+
+    for (const rel of customerFiles) {
+      const code = readRoot(rel);
+      const visibleTemplate = (code.match(/<template>[\s\S]*<\/template>/)?.[0] || '').replace(/<!--[\s\S]*?-->/g, '');
+      const templateUserText = visibleTemplate
+        .replace(/<style[\s\S]*?<\/style>/g, '')
+        .replace(/(?:\b(?:class|id|ref|key|for|to|href|placeholder|aria-[a-z-]+|v-[a-z-]+)|[:@][a-zA-Z0-9_.-]+)="[^"]*"/g, '');
+
+      expect(templateUserText, `${rel} template vẫn còn MOVA/Mova đứng lẻ`).not.toMatch(/\bMOVA\b(?!\s+FRESH)/i);
+      expect(templateUserText, `${rel} template vẫn còn từ khóa cao nguyên/Tây Nguyên/vùng núi`).not.toMatch(
+        /Cư M'gar|Buôn Đôn|Chư Sê|Krông Búk|Ea Kar|cao nguyên|Tây Nguyên|cơm núi|đặc sản Đắk Lắk|nhà máy Đắk Lắk|xưởng Đắk Lắk/i
+      );
+
+      // Cho phép địa chỉ xưởng sản xuất thực tế trong khối Liên hệ của TermsView / AppFooter (ngoài /)
+      if (rel !== 'src/views/TermsView.vue' && rel !== 'src/components/common/AppFooter.vue' && rel !== 'src/components/modals/DishDetailModal.vue') {
+        expect(code, `${rel} vẫn còn nhắc Đắk Lắk`).not.toMatch(/Đắk Lắk|Đak Lak/i);
+      }
+    }
   });
 });

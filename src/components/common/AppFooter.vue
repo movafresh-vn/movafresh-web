@@ -8,13 +8,9 @@
             <ChefHat :size="24" :stroke-width="1.8" />
           </span>
           <div class="nl-texts">
-            <h3 class="nl-title">{{ isHomeRoute ? 'Sổ tay công thức tuần từ Đầu bếp Mova Fresh' : 'Sổ tay công thức tuần từ Đầu bếp MOVA' }}</h3>
+            <h3 class="nl-title">Sổ tay công thức tuần từ Đầu bếp Mova Fresh</h3>
             <p class="nl-desc">
-              {{
-                isHomeRoute
-                  ? 'Mỗi sáng thứ Năm, nhận một ghi chú nhỏ về cách phối món, sơ chế rau củ tươi sạch và mẹo nấu mâm cơm 15 phút.'
-                  : 'Mỗi sáng thứ Năm, nhận một ghi chú nhỏ về cách phối món, sơ chế rau củ cao nguyên và mẹo nấu mâm cơm 15 phút.'
-              }}
+              Mỗi sáng thứ Năm, nhận một ghi chú nhỏ về cách phối món, sơ chế rau củ tươi sạch và mẹo nấu mâm cơm 15 phút.
             </p>
           </div>
         </div>
@@ -38,7 +34,7 @@
       </div>
       <div v-if="subscribed" class="wrap nl-success-msg">
         <Check :size="16" aria-hidden="true" />
-        <span>Cảm ơn bạn! {{ isHomeRoute ? 'Đầu bếp Mova Fresh' : 'Đầu bếp MOVA' }} đã ghi nhận email <b>{{ emailInput }}</b> cho sổ tay công thức thứ Năm.</span>
+        <span>Cảm ơn bạn! Đầu bếp Mova Fresh đã ghi nhận email <b>{{ emailInput }}</b> cho sổ tay công thức thứ Năm.</span>
       </div>
     </div>
 
@@ -51,15 +47,9 @@
             <BrandLogo :variant="isHomeRoute ? 'onBlack' : 'onWhite'" :width="104" />
             <span class="f-city-tag">TP.HCM</span>
           </router-link>
-          <p class="f-tagline">
-            {{ isHomeRoute ? 'Bữa cơm gia đình chuẩn vị, sơ chế sạch, giao lạnh tận bếp' : BRAND_TAGLINE }}
-          </p>
+          <p class="f-tagline">{{ BRAND_TAGLINE }}</p>
           <p class="f-brand-desc">
-            {{
-              isHomeRoute
-                ? 'Nguyên liệu tươi ngon tuyển chọn và hải sản Vũng Tàu sơ chế sạch 100%, giữ lạnh 0–4°C xuyên suốt tới gian bếp TP.HCM — nấu gọn 1 chảo trong 15 phút.'
-                : 'Nông sản sơ chế sạch từ cao nguyên Đắk Lắk và hải sản Vũng Tàu, giữ lạnh 0–4°C xuyên đêm tới gian bếp TP.HCM — nấu gọn 1 chảo trong 15 phút.'
-            }}
+            Nguyên liệu tươi ngon tuyển chọn và hải sản Vũng Tàu sơ chế sạch 100%, giữ lạnh 0–4°C xuyên suốt tới gian bếp TP.HCM — nấu gọn 1 chảo trong 15 phút.
           </p>
           <nav class="f-links" aria-label="Liên kết chính">
             <router-link to="/">Trang chủ</router-link>
@@ -122,7 +112,7 @@
             <div class="contact-item">
               <span class="c-ico" aria-hidden="true"><Store :size="16" /></span>
               <div>
-                <b>{{ isHomeRoute ? 'Xưởng sơ chế chuẩn sạch' : 'Xưởng sơ chế Đắk Lắk' }}</b>
+                <b>{{ isHomeRoute ? 'Xưởng sơ chế chuẩn sạch' : 'Xưởng sơ chế Mova Fresh' }}</b>
                 <span>{{ isHomeRoute ? 'Làm sạch ba nước &amp; hút chân không chuẩn bữa' : 'Xã Hòa Thắng, TP. Buôn Ma Thuột, Đắk Lắk' }}</span>
               </div>
             </div>
@@ -160,13 +150,10 @@
       <div class="wrap footer-bottom-inner">
         <p class="copyright-line">
           <template v-if="isCommerceRoute">
-            © 2026 MOVA FRESH Việt Nam. Tuân thủ NĐ 52/2024/NĐ-CP &amp; Thông tư 99/2025/TT-BTC.
-          </template>
-          <template v-else-if="isHomeRoute">
-            © 2026 Mova Fresh Việt Nam. Bữa cơm gia đình chuẩn vị từ nguyên liệu tuyển chọn.
+            © 2026 Mova Fresh Việt Nam. Tuân thủ NĐ 52/2024/NĐ-CP &amp; Thông tư 99/2025/TT-BTC.
           </template>
           <template v-else>
-            © 2026 MOVA FRESH Việt Nam. Bữa cơm gia đình từ nông sản cao nguyên Đắk Lắk.
+            © 2026 Mova Fresh Việt Nam. Bữa cơm gia đình chuẩn vị từ nguyên liệu tuyển chọn.
           </template>
         </p>
         <div class="bottom-quick-links">

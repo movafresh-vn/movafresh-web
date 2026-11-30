@@ -11,7 +11,7 @@ export const RECIPES = {
   ]),
   'D-PRT-002': r(12, [
     'Bước 1 (2 phút): Làm nóng chảo với 1 muỗng dầu ăn đến khi bốc khói nhẹ, cho thịt bò vào áp chảo 1 phút mỗi mặt.',
-    'Bước 2 (8 phút): Rưới túi Xốt Tiêu Đen Chư Sê vào chảo, đảo nhanh tay lửa lớn cho xốt quyện tròn quanh khối thịt.',
+    'Bước 2 (8 phút): Rưới túi Xốt Tiêu Đen Truyền Thống vào chảo, đảo nhanh tay lửa lớn cho xốt quyện tròn quanh khối thịt.',
     'Bước 3 (2 phút): Tắt bếp ngay khi bò vừa chín tới, dọn ra đĩa để giữ trọn vị mềm mọng.'
   ]),
   'D-PRT-003': r(15, [

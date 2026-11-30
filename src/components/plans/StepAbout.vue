@@ -41,7 +41,7 @@
         <!-- 1. Quận / Huyện -->
         <div v-if="q === 1" class="step-body">
           <h2 class="step-title">Nhà bạn ở quận/huyện nào tại TP.HCM?</h2>
-          <p class="step-sub">MOVA Fresh giao chuỗi lạnh 0–4°C xuyên đêm tận cửa nhà bạn.</p>
+          <p class="step-sub">Mova Fresh giao chuỗi lạnh 0–4°C xuyên đêm tận cửa nhà bạn.</p>
 
           <div class="pl-chips">
             <button
@@ -75,10 +75,10 @@
           </div>
 
           <div v-if="outOfZone" class="pl-panel warn" role="alert">
-            <b>MOVA chưa giao tới {{ store.answers.district }}.</b>
-            <p v-if="!store.waitlist">Để lại thông tin, MOVA sẽ báo ngay khi xe lạnh mở tuyến mới tới khu của bạn.</p>
-            <p v-else class="ok-line">Đã ghi nhận. MOVA sẽ báo qua <b>{{ store.contact }}</b> khi có chuyến tới {{ store.waitlist.district }}.</p>
-            <button v-if="!store.waitlist" class="pl-btn orange" type="button" @click="joinWaitlist">Báo tôi khi MOVA mở tuyến</button>
+            <b>Mova Fresh chưa giao tới {{ store.answers.district }}.</b>
+            <p v-if="!store.waitlist">Để lại thông tin, Mova Fresh sẽ báo ngay khi xe lạnh mở tuyến mới tới khu của bạn.</p>
+            <p v-else class="ok-line">Đã ghi nhận. Mova Fresh sẽ báo qua <b>{{ store.contact }}</b> khi có chuyến tới {{ store.waitlist.district }}.</p>
+            <button v-if="!store.waitlist" class="pl-btn orange" type="button" @click="joinWaitlist">Báo tôi khi Mova Fresh mở tuyến</button>
             <button class="pl-btn" type="button" @click="chooseOther">Chọn khu vực khác</button>
           </div>
         </div>
@@ -86,7 +86,7 @@
         <!-- 2. Quy mô gia đình: Người lớn & Trẻ em (0-12 tuổi) -->
         <div v-else-if="q === 2" class="step-body">
           <h2 class="step-title">Nhà bạn có mấy thành viên ăn cơm nhà?</h2>
-          <p class="step-sub">Tách riêng người lớn và trẻ nhỏ giúp Đầu bếp MOVA định lượng gram chuẩn xác và nêm nếm vừa vị.</p>
+          <p class="step-sub">Tách riêng người lớn và trẻ nhỏ giúp Đầu bếp Mova Fresh định lượng gram chuẩn xác và nêm nếm vừa vị.</p>
 
           <div class="family-steppers-grid">
             <!-- Stepper Người lớn -->
@@ -123,7 +123,7 @@
               <span>Tổng quy mô: <b>{{ totalHouseholdSize }} thành viên</b> (~{{ totalHouseholdSize }} suất/bữa)</span>
             </span>
             <p v-if="childrenCount > 0" class="child-priority-hint">
-              <Heart :size="15" aria-hidden="true" class="inline-ico" /> <span><b>Nhà có trẻ nhỏ:</b> Đầu bếp MOVA sẽ tự động ưu tiên các món mềm ngọt tự nhiên, thanh đạm và lọc tuyệt đối ớt cay để bé ăn ngon miệng.</span>
+              <Heart :size="15" aria-hidden="true" class="inline-ico" /> <span><b>Nhà có trẻ nhỏ:</b> Đầu bếp Mova Fresh sẽ tự động ưu tiên các món mềm ngọt tự nhiên, thanh đạm và lọc tuyệt đối ớt cay để bé ăn ngon miệng.</span>
             </p>
           </div>
         </div>
@@ -271,7 +271,7 @@
             </p>
             <p v-else-if="customAvoidText.trim()" class="auto-tag-hint">
               <Check :size="14" aria-hidden="true" />
-              <span>Đã ghi nhận kiêng riêng: <b>{{ customAvoidText.trim() }}</b> (lọc theo tên món &amp; đính kèm ghi chú cho xưởng sơ chế Đắk Lắk)</span>
+              <span>Đã ghi nhận kiêng riêng: <b>{{ customAvoidText.trim() }}</b> (lọc theo tên món &amp; đính kèm ghi chú cho xưởng sơ chế Mova Fresh)</span>
             </p>
           </div>
         </div>
@@ -279,7 +279,7 @@
         <!-- 5. Số bữa nấu tại nhà & Thể trạng gia đình -->
         <div v-else-if="q === 5" class="step-body">
           <h2 class="step-title">Mỗi tuần nhà bạn nấu mấy bữa ở nhà?</h2>
-          <p class="step-sub">Đầu bếp MOVA sẽ gửi đủ nguyên liệu tươi cho các bữa trong tuần.</p>
+          <p class="step-sub">Đầu bếp Mova Fresh sẽ gửi đủ nguyên liệu tươi cho các bữa trong tuần.</p>
 
           <div class="stepper-wrap" style="padding: 10px 0;">
             <div class="ps" role="group" aria-label="Số bữa mỗi tuần">
@@ -336,7 +336,7 @@
         <!-- 6. Chi tiêu đi chợ hàng tuần (Trần mềm định hướng) -->
         <div v-else-if="q === 6" class="step-body">
           <h2 class="step-title">Mỗi tuần nhà bạn thường chi bao nhiêu tiền đi chợ?</h2>
-          <p class="step-sub">Định mức ngân sách giúp Đầu bếp MOVA cân đối các món đạm thượng hạng (bò, cá bớp, tôm) hợp túi tiền gia đình.</p>
+          <p class="step-sub">Định mức ngân sách giúp Đầu bếp Mova Fresh cân đối các món đạm thượng hạng (bò, cá bớp, tôm) hợp túi tiền gia đình.</p>
 
           <div class="pl-chips col">
             <button
@@ -391,7 +391,7 @@
               >+</button>
             </div>
             <p class="budget-hint">
-              Bước nhảy 100.000đ (từ {{ fmt(MIN_BUDGET) }} đến {{ fmt(MAX_BUDGET) }}). Trần mềm định hướng để Đầu bếp MOVA gợi ý món ăn phù hợp.
+              Bước nhảy 100.000đ (từ {{ fmt(MIN_BUDGET) }} đến {{ fmt(MAX_BUDGET) }}). Trần mềm định hướng để Đầu bếp Mova Fresh gợi ý món ăn phù hợp.
             </p>
           </div>
         </div>
@@ -450,7 +450,7 @@
           <div class="visual-pillars">
             <div class="pillar-item">
               <span class="p-icon" aria-hidden="true"><Leaf :size="17" :stroke-width="1.9" /></span>
-              <span>Đắk Lắk sơ chế sạch</span>
+              <span>Nguyên liệu sơ chế sạch</span>
             </div>
             <div class="pillar-item">
               <span class="p-icon" aria-hidden="true"><Snowflake :size="17" :stroke-width="1.9" /></span>
@@ -559,9 +559,9 @@ function updateChildren(val) {
 
 // Danh mục 6 nhóm đạm tươi sạch
 const PROTEIN_SOURCES = [
-  { id: 'beef', name: 'Thịt bò Tây Nguyên', iconComp: Beef, desc: 'Thăn bò đồi Bazan mềm ngọt' },
-  { id: 'pork', name: 'Thịt heo thảo mộc', iconComp: Drumstick, desc: 'Ba rọi, sườn non Cư M\'gar thơm sạch' },
-  { id: 'chicken', name: 'Gà đồi Đắk Lắk', iconComp: UtensilsCrossed, desc: 'Gà thả vườn thớ thịt săn chắc' },
+  { id: 'beef', name: 'Thịt bò nạc tuyển chọn', iconComp: Beef, desc: 'Thăn bò mềm ngọt tự nhiên' },
+  { id: 'pork', name: 'Thịt heo thảo mộc', iconComp: Drumstick, desc: 'Ba rọi, sườn non chuẩn sạch' },
+  { id: 'chicken', name: 'Gà thả vườn', iconComp: UtensilsCrossed, desc: 'Gà ta thớ thịt săn chắc' },
   { id: 'fish', name: 'Cá biển tươi Vũng Tàu', iconComp: Fish, desc: 'Cá bớp cắt khoanh dày ngọt thịt' },
   { id: 'seafood', name: 'Tôm & Hải sản', iconComp: Shell, desc: 'Tôm sú bóc nõn rút chỉ tiện lợi' },
   { id: 'plant', name: 'Đạm thực vật & Nấm', iconComp: Sprout, desc: 'Đậu hũ non, nấm đùi gà thanh nhẹ' }
@@ -859,28 +859,28 @@ const currentCommitment = computed(() => {
     case 1:
       return {
         iconComp: Truck,
-        title: 'Sơ chế sạch 100% từ Đắk Lắk, xe lạnh 0–4°C xuyên đêm:',
-        desc: 'Nông sản và thịt cá được sơ chế đóng khay vô trùng tại Buôn Ma Thuột, chuyển xe lạnh về TP.HCM lúc sáng sớm. Bạn luôn có thể đổi từng món hoặc dừng gói 1 chạm bất kỳ lúc nào.'
+        title: 'Sơ chế sạch 100%, xe lạnh 0–4°C xuyên đêm:',
+        desc: 'Nông sản và thịt cá được sơ chế đóng khay vô trùng tại xưởng sơ chế Mova Fresh, chuyển xe lạnh về TP.HCM lúc sáng sớm. Bạn luôn có thể đổi từng món hoặc dừng gói 1 chạm bất kỳ lúc nào.'
       };
     case 2:
       return {
         iconComp: ChefHat,
         title: 'Khẩu phần may đo chuẩn xác từng gram:',
         desc: childrenCount.value > 0
-          ? 'Định lượng theo số người lớn và trẻ nhỏ. Đầu bếp MOVA tự động ưu tiên các món mềm ngọt tự nhiên, vị thanh mát, hoàn toàn không cay cho các bữa ăn có bé nhỏ.'
+          ? 'Định lượng theo số người lớn và trẻ nhỏ. Đầu bếp Mova Fresh tự động ưu tiên các món mềm ngọt tự nhiên, vị thanh mát, hoàn toàn không cay cho các bữa ăn có bé nhỏ.'
           : 'Định lượng theo đúng số thành viên gia đình, triệt tiêu lãng phí thức ăn thừa. Nấu nhanh 15 phút — 1 chảo gọn nhẹ, tiết kiệm 2 tiếng đi chợ & nấu nướng mỗi ngày.'
       };
     case 3:
       return {
         iconComp: Beef,
         title: 'Đa dạng nguồn đạm, cân đối dinh dưỡng mỗi ngày:',
-        desc: 'Đầu bếp MOVA tự động xếp thực đơn luân phiên giữa Bò Tây Nguyên, Heo thảo mộc, Gà đồi và Cá biển tươi, kết hợp gói xốt công thức riêng giúp mâm cơm gia đình không bao giờ ngán.'
+        desc: 'Đầu bếp Mova Fresh tự động xếp thực đơn luân phiên giữa Bò nạc, Heo thảo mộc, Gà thả vườn và Cá biển tươi, kết hợp gói xốt công thức riêng giúp mâm cơm gia đình không bao giờ ngán.'
       };
     case 4:
       return {
         iconComp: ShieldCheck,
         title: 'Cam kết Zero-Tolerance lọc cứng 100% chất dị ứng:',
-        desc: 'Hệ thống loại trừ tuyệt đối mọi món ăn chứa nguyên liệu bạn kiêng cữ. Phân xưởng Đắk Lắk sơ chế phân luồng cách ly, đảm bảo an toàn tuyệt đối cho người thân.'
+        desc: 'Hệ thống loại trừ tuyệt đối mọi món ăn chứa nguyên liệu bạn kiêng cữ. Xưởng sơ chế Mova Fresh phân luồng cách ly, đảm bảo an toàn tuyệt đối cho người thân.'
       };
     case 5:
       return {
@@ -897,7 +897,7 @@ const currentCommitment = computed(() => {
     default:
       return {
         iconComp: Sparkles,
-        title: 'Cam kết chất lượng từ MOVA Fresh:',
+        title: 'Cam kết chất lượng từ Mova Fresh:',
         desc: 'Thực phẩm sạch chuẩn vị gia đình, nói không với COD trôi nổi và không chất bảo quản công nghiệp.'
       };
   }
@@ -908,11 +908,11 @@ const currentSceneBadge = computed(() => {
   switch (q.value) {
     case 1: return { iconComp: Truck, text: 'Chuỗi xe lạnh 0–4°C' };
     case 2: return { iconComp: Users, text: 'Mâm cơm gia đình 5 món' };
-    case 3: return { iconComp: Beef, text: 'Đạm sạch Tây Nguyên' };
+    case 3: return { iconComp: Beef, text: 'Đạm sạch chuẩn vị' };
     case 4: return { iconComp: ShieldCheck, text: 'An toàn dị ứng 100%' };
     case 5: return { iconComp: Salad, text: 'Dinh dưỡng cân đối' };
     case 6: return { iconComp: Wallet, text: 'Tiết kiệm 2 giờ/ngày' };
-    default: return { iconComp: Leaf, text: 'Nông sản Đắk Lắk' };
+    default: return { iconComp: Leaf, text: 'Nông sản tuyển chọn' };
   }
 });
 
@@ -920,11 +920,11 @@ const currentSceneTitle = computed(() => {
   switch (q.value) {
     case 1: return 'Giao tận bếp TP.HCM & Đông Nam Bộ';
     case 2: return 'Cơm nhà 15 phút — Chỉ 1 chảo';
-    case 3: return 'Nông sản đặc sản Đắk Lắk tươi sạch';
+    case 3: return 'Nông sản tươi sạch tuyển chọn';
     case 4: return 'Phân xưởng vô trùng cách ly sạch sẽ';
     case 5: return 'Thực đơn do Đầu bếp thiết kế riêng';
     case 6: return 'Chi phí minh bạch, tiết kiệm tối đa';
-    default: return 'Hộp nguyên liệu chuẩn Đầu bếp MOVA';
+    default: return 'Hộp nguyên liệu chuẩn Đầu bếp Mova Fresh';
   }
 });
 
@@ -942,9 +942,9 @@ const currentSceneImage = computed(() => {
 
 const currentSceneSubtitle = computed(() => {
   switch (q.value) {
-    case 1: return 'Xe lạnh rời xưởng Đắk Lắk 18:00, giao sáng trước 10:00 tại TP.HCM trong thùng cách nhiệt 6 giờ.';
+    case 1: return 'Xe lạnh giao sáng trước 10:00 tại TP.HCM trong thùng cách nhiệt 6 giờ giữ trọn độ tươi.';
     case 2: return 'Rau củ thịt cá thái sẵn 100%, kèm túi xốt định lượng. Bật bếp 15 phút là cả nhà quây quần.';
-    case 3: return 'Ba rọi thảo mộc, Bò lúc lắc Chư Sê, Cá bớp Vũng Tàu, Gạo hữu cơ ST25 & Vải thiều IQF.';
+    case 3: return 'Ba rọi thảo mộc, Bò lúc lắc tiêu đen, Cá bớp Vũng Tàu, Gạo hữu cơ ST25 & Vải thiều IQF.';
     case 4: return 'Loại bỏ hoàn toàn các chất dị ứng gia đình kiêng cữ. Khay hút chân không dán sticker rõ ràng.';
     case 5: return '5 cấu phần hoàn chỉnh: Món Đạm + Rau xanh + Canh ấm + Tinh bột + Trái cây tráng miệng.';
     case 6: return 'Chỉ từ ~45.000đ/suất. Rẻ hơn ăn ngoài, ngon sạch hơn tự đi chợ nhặt rau chặt thịt.';

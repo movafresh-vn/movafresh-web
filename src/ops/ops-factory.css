@@ -6,7 +6,6 @@
   --sticker-blue: var(--blue);
   --sticker-blue-soft: var(--blue-soft);
   --amber: var(--amber-ink);
-  --amber-soft: var(--amber-soft);
 }
 
 .ops h3 { font-size: 18px; margin: 12px 0 6px; }

@@ -2,7 +2,7 @@
   <section v-if="offer" class="pl-card renew" aria-labelledby="renew-title">
     <h2 id="renew-title" class="pl-h2">{{ remaining ? 'Gói của bạn sắp hết' : 'Gói của bạn đã hết' }}</h2>
     <p class="pl-lead">
-      MOVA <b>không tự gia hạn</b>. Nếu muốn nấu tiếp, bạn đồng ý gia hạn thêm {{ offer.weeks.length }} tuần bên dưới.
+      Mova Fresh <b>không tự gia hạn</b>. Nếu muốn nấu tiếp, bạn đồng ý gia hạn thêm {{ offer.weeks.length }} tuần bên dưới.
     </p>
 
     <ul class="weeks num">
@@ -12,7 +12,7 @@
       </li>
     </ul>
     <p class="pl-note num">
-      Tổng {{ fmt(offer.total_vnd) }}, không có thẻ quà tặng (chỉ áp ở chu kỳ đầu). MOVA trừ từng tuần trước giờ giao 72 tiếng,
+      Tổng {{ fmt(offer.total_vnd) }}, không có thẻ quà tặng (chỉ áp ở chu kỳ đầu). Mova Fresh trừ từng tuần trước giờ giao 72 tiếng,
       {{ offer.payment_method === 'fresh_credit' ? 'từ Fresh Credit' : 'từ thẻ của bạn' }}.
       <template v-if="offer.switched_from_bank"> Gói trước bạn trả bằng chuyển khoản, nên chu kỳ mới trừ từ Fresh Credit.</template>
     </p>
@@ -23,7 +23,7 @@
 
     <label class="agree">
       <input v-model="agree" type="checkbox" />
-      <span>Tôi đồng ý gia hạn thêm {{ offer.weeks.length }} tuần, tổng <b class="num">{{ fmt(offer.total_vnd) }}</b>, và để MOVA trừ tiền từng tuần như trên.</span>
+      <span>Tôi đồng ý gia hạn thêm {{ offer.weeks.length }} tuần, tổng <b class="num">{{ fmt(offer.total_vnd) }}</b>, và để Mova Fresh trừ tiền từng tuần như trên.</span>
     </label>
     <p v-if="error" class="pl-error" role="alert">{{ error }}</p>
     <button class="pl-btn primary" type="button" :disabled="!agree || busy" @click="renew">Gia hạn thêm {{ offer.weeks.length }} tuần</button>

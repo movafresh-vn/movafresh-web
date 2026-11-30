@@ -4,9 +4,9 @@
       <section v-if="!loaded" class="pl-card" role="status"><p class="pl-lead">Đang tải thông tin nguồn gốc…</p></section>
 
       <section v-else-if="!lot" class="pl-card">
-        <h1 class="pl-h1">{{ isBrowseMode ? 'Tra cứu nguồn gốc lô hàng MOVA' : 'Không tìm thấy mã QR này' }}</h1>
+        <h1 class="pl-h1">{{ isBrowseMode ? 'Tra cứu nguồn gốc lô hàng Mova Fresh' : 'Không tìm thấy mã QR này' }}</h1>
         <p class="pl-lead">
-          <template v-if="isBrowseMode">Chọn một lô nguyên liệu mẫu bên dưới để xem nhật ký thu hoạch, kiểm định và chuỗi xe lạnh từ Đắk Lắk:</template>
+          <template v-if="isBrowseMode">Chọn một lô nguyên liệu mẫu bên dưới để xem nhật ký thu hoạch, kiểm định và chuỗi xe lạnh về kho TP.HCM:</template>
           <template v-else>Mã <b class="code">{{ code }}</b> chưa có trong hệ thống. Bạn kiểm tra lại nhãn trên hộp hoặc thử một mã mẫu:</template>
         </p>
         <ul class="samples">
@@ -19,7 +19,7 @@
           <p class="kicker">Truy xuất nguồn gốc</p>
           <h1 class="pl-h1">{{ lot.product_name }}</h1>
           <p class="pl-note">Mã lô <b class="code">{{ lot.qr_code }}</b></p>
-          <p v-if="lot.sample" class="pl-panel sample">Dữ liệu truy xuất minh họa cho lô nguyên liệu mẫu. Trên đơn thật, trang hiện nhật ký trực tiếp do xưởng Đắk Lắk ghi lúc sơ chế.</p>
+          <p v-if="lot.sample" class="pl-panel sample">Dữ liệu truy xuất minh họa cho lô nguyên liệu mẫu. Trên đơn thật, trang hiện nhật ký trực tiếp do xưởng sơ chế Mova Fresh ghi lúc sơ chế.</p>
         </header>
 
         <!-- 1. Công thức nấu 15 phút -->
@@ -44,7 +44,7 @@
             <div><dt>{{ harvestLabel }}</dt><dd class="num">{{ lot.harvest_or_slaughter_at ? fmtDate(new Date(lot.harvest_or_slaughter_at)) : 'Chưa ghi' }}</dd></div>
             <div><dt>Ngày sơ chế</dt><dd class="num">{{ lot.processed_at ? fmtDate(new Date(lot.processed_at)) : 'Chưa ghi' }}</dd></div>
             <div><dt>Xác nhận chéo từ nông hộ lân cận</dt><dd class="num">{{ lot.peer_validations_count }} lượt<small v-if="lot.last_peer_check">Gần nhất {{ fmtDeadline(new Date(lot.last_peer_check)) }}</small></dd></div>
-            <div v-if="lot.inspector.verified"><dt>Cán bộ MOVA kiểm tra</dt><dd>Đã kiểm<small>Test tồn dư kháng sinh: {{ testText }}</small></dd></div>
+            <div v-if="lot.inspector.verified"><dt>Cán bộ Mova Fresh kiểm tra</dt><dd>Đã kiểm<small>Test tồn dư kháng sinh: {{ testText }}</small></dd></div>
             <div v-if="lot.trust_score != null"><dt>Điểm tin cậy</dt><dd class="num">{{ lot.trust_score }} trên 100</dd></div>
           </dl>
           <p class="pl-note">Các hộ nông dân ở ô đất, chuồng trại lân cận xác nhận chéo nhật ký canh tác, tương tự cách người dùng Waze xác nhận tình trạng đường.</p>
@@ -110,7 +110,7 @@ async function load() {
     samples.value = await api.customer.sampleLotCodes();
     message.value = '';
     loaded.value = true;
-    document.title = 'Truy xuất nguồn gốc | MOVA FRESH';
+    document.title = 'Truy xuất nguồn gốc | Mova Fresh';
     return;
   }
   const res = await api.customer.traceLot(code.value);
@@ -118,7 +118,7 @@ async function load() {
   samples.value = lot.value ? [] : await api.customer.sampleLotCodes();
   message.value = '';
   loaded.value = true;
-  document.title = lot.value ? `${lot.value.product_name} | MOVA FRESH` : 'Truy xuất nguồn gốc | MOVA FRESH';
+  document.title = lot.value ? `${lot.value.product_name} | Mova Fresh` : 'Truy xuất nguồn gốc | Mova Fresh';
 }
 load();
 watch(code, load);
@@ -127,7 +127,7 @@ async function share() {
   busy.value = true;
   message.value = '';
   const url = location.href;
-  const text = `Mình vừa quét QR trên hộp MOVA FRESH: ${lot.value.product_name} từ ${lot.value.farm.location}. Xem nguồn gốc và công thức 15 phút:`;
+  const text = `Mình vừa quét QR trên hộp Mova Fresh: ${lot.value.product_name} từ ${lot.value.farm.location}. Xem nguồn gốc và công thức 15 phút:`;
   try {
     if (navigator.share) await navigator.share({ title: lot.value.product_name, text, url });
     else await navigator.clipboard.writeText(`${text} ${url}`);
@@ -137,12 +137,12 @@ async function share() {
     return;
   }
   if (!store.isLoggedIn) {
-    message.value = 'Đã chia sẻ. Đăng nhập để MOVA cộng thưởng vào Fresh Credit.';
+    message.value = 'Đã chia sẻ. Đăng nhập để Mova Fresh cộng thưởng vào Fresh Credit.';
   } else {
     const res = await api.customer.claimShare({ kind: 'qr', ref: lot.value.qr_code });
     if (res.status === 'error') message.value = `Đã chia sẻ. ${res.error.message}.`;
     else {
-      message.value = `Đã chia sẻ. MOVA cộng ${fmt(res.data.reward_vnd)} vào Fresh Credit (khuyến mãi).`;
+      message.value = `Đã chia sẻ. Mova Fresh cộng ${fmt(res.data.reward_vnd)} vào Fresh Credit (khuyến mãi).`;
       await store.refresh();
     }
   }

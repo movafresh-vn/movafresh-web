@@ -43,21 +43,21 @@ const inputId = computed(() => props.id || auto);
 
 <style scoped>
 .binput { display: block; }
-.binput-label { display: block; margin-bottom: 6px; font-size: 13.5px; font-weight: var(--fw-semibold); color: var(--ink); }
+.binput-label { display: block; margin-bottom: 6px; font-size: var(--text-sm); font-weight: var(--fw-semibold); color: var(--ink); }
 .binput-field {
   width: 100%;
   min-height: 44px;
   padding: 10px 14px;
   border: 1.5px solid var(--line-strong);
-  border-radius: var(--r-ctl);
+  border-radius: var(--radius-sm);
   background: var(--card);
   color: var(--ink);
-  font: var(--fw-regular) 16px/1.3 var(--font);
+  font: var(--fw-regular) var(--text-base)/1.3 var(--font);
 }
 .binput-field::placeholder { color: var(--faint); }
 .binput-field:focus { outline: none; border-color: var(--green-d); box-shadow: 0 0 0 3px var(--green-soft); }
 .binput-field:disabled { background: var(--surface); opacity: .7; }
 .binput-err .binput-field { border-color: var(--red); }
-.binput-msg { margin-top: 6px; font-size: 12.5px; color: var(--muted); }
+.binput-msg { margin-top: 6px; font-size: var(--text-xs); color: var(--ink-muted); }
 .binput-error { color: var(--red); }
 </style>

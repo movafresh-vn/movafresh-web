@@ -9,7 +9,7 @@
   >
     <div class="wrap hdr-wrap">
       <!-- Logo + Nhãn TP.HCM -->
-      <router-link to="/" class="logo" aria-label="MOVA FRESH, về đầu trang">
+      <router-link to="/" class="logo" aria-label="Mova Fresh, về đầu trang">
         <BrandLogo :variant="logoVariantName" :width="inMiniApp ? 68 : 96" />
         <span v-if="!inMiniApp" class="city-tag">TP.HCM</span>
       </router-link>
@@ -180,7 +180,7 @@ const openAccount = () => {
   else store.openModal('login');
 };
 
-const displayName = computed(() => store.userName || store.authUser?.email || store.authUser?.phone || (isHomeRoute.value ? 'Mova Fresh' : 'MOVA'));
+const displayName = computed(() => store.userName || store.authUser?.email || store.authUser?.phone || 'Mova Fresh');
 const userAvatar = computed(() => {
   const d = displayName.value.trim();
   const token = d.split(/\s+/).pop() || '';

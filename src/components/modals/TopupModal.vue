@@ -11,7 +11,7 @@
         <p v-if="sum.alert_unavailable" class="pl-error" role="alert">Không tải được cảnh báo số dư cho tuần giao. Vui lòng thử lại.</p>
         <p v-if="alert" class="pl-panel warn" role="status">
           Tuần {{ alert.week_index + 1 }} cần <b class="num">{{ fmt(alert.amount_vnd) }}</b>, bạn đang có <b class="num">{{ fmt(alert.balance_vnd) }}</b>.
-          Bổ sung trước <b>{{ alert.charge_label }}</b> để MOVA trừ được điểm bữa ăn.
+          Bổ sung trước <b>{{ alert.charge_label }}</b> để Mova Fresh trừ được điểm bữa ăn.
         </p>
         <p v-else class="pl-note">Số dư hiện tại <b class="num">{{ fmt(store.balance.total_vnd) }}</b>. Chọn Gói Suất ăn trả trước cố định để nhận ưu đãi chiết khấu khoảng {{ Math.round(sum.bonus_pct * 100) }}% điểm tặng thêm.</p>
 
@@ -34,7 +34,7 @@
         <div class="qr"><VietQrSvg :seed="order.pay_vnd" /></div>
         <p class="pl-note">Nội dung chuyển khoản: <b class="ref">{{ order.transfer_content }}</b></p>
         <p class="pl-note">
-          Chuyển đúng số tiền và nội dung trên. Khi ngân hàng báo tiền về, MOVA tự cộng <b class="num">{{ fmt(order.credit_received_vnd) }}</b> vào Fresh Credit của bạn
+          Chuyển đúng số tiền và nội dung trên. Khi ngân hàng báo tiền về, Mova Fresh tự cộng <b class="num">{{ fmt(order.credit_received_vnd) }}</b> vào Fresh Credit của bạn
           (lệnh có hiệu lực đến {{ fmtDeadline(new Date(order.expires_at)) }}).
         </p>
         <button class="pl-btn primary" type="button" @click="done">Đã hiểu</button>
@@ -89,13 +89,13 @@ async function prepare() {
 
 function done() {
   store.closeModal();
-  store.toast('MOVA sẽ cộng Fresh Credit ngay khi ngân hàng báo tiền về');
+  store.toast('Mova Fresh sẽ cộng Fresh Credit ngay khi ngân hàng báo tiền về');
 }
 </script>
 
 <style scoped>
 .box { max-width: 480px; padding: 26px 22px; display: grid; gap: 14px; }
 .opts { margin-top: 2px; }
-.qr { width: 190px; height: 190px; margin: 0 auto; background: var(--white); padding: 8px; border-radius: 12px; border: 1px solid var(--line); }
-.ref { background: var(--butter); padding: 2px 8px; border-radius: 8px; letter-spacing: .03em; }
+.qr { width: 190px; height: 190px; margin: 0 auto; background: var(--white); padding: 8px; border-radius: var(--radius-sm); border: 1px solid var(--border); }
+.ref { background: var(--butter); padding: 2px 8px; border-radius: var(--radius-sm); letter-spacing: .03em; }
 </style>

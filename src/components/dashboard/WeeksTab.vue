@@ -192,7 +192,7 @@ async function afterUnlink() {
 }
 
 async function unlinkCardAction() {
-  if (window.confirm('Bạn có chắc chắn muốn hủy liên kết thẻ/ví đối tác? Sau khi hủy, MOVA sẽ không tự động trừ tiền các tuần tiếp theo.')) {
+  if (window.confirm('Bạn có chắc chắn muốn hủy liên kết thẻ/ví đối tác? Sau khi hủy, Mova Fresh sẽ không tự động trừ tiền các tuần tiếp theo.')) {
     const res = await api.customer.unlinkCard();
     if (res.status === 'success') {
       store.toast('Đã hủy liên kết thẻ/ví đối tác thành công');

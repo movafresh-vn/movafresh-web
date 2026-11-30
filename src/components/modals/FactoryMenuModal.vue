@@ -6,9 +6,9 @@
 
       <!-- Tiêu đề Header -->
       <div class="f-modal-head">
-        <span class="factory-badge">DANH MỤC THỰC ĐƠN NHÀ MÁY ĐẮK LẮK &amp; KHO TP.HCM</span>
-        <h2 id="f-modal-title" class="f-modal-title">Toàn bộ thực đơn sơ chế chuẩn Terroir</h2>
-        <p class="f-modal-sub">Sơ chế sạch 100% · Đóng khay vô trùng · Chuỗi xe lạnh 0–4°C · Gói xốt MOVA đặc biệt đi kèm</p>
+        <span class="factory-badge">DANH MỤC THỰC ĐƠN ĐẦY ĐỦ · MOVA FRESH</span>
+        <h2 id="f-modal-title" class="f-modal-title">Toàn bộ thực đơn sơ chế chuẩn vị</h2>
+        <p class="f-modal-sub">Sơ chế sạch 100% · Đóng khay vô trùng · Chuỗi xe lạnh 0–4°C · Gói xốt Mova Fresh đặc biệt đi kèm</p>
       </div>
 
       <!-- Ô tìm kiếm nhanh -->
@@ -58,7 +58,7 @@
         >
           <div class="f-card-top">
             <div class="f-card-header">
-              <span class="f-region-pill"><MapPin :size="12" aria-hidden="true" /> {{ d.terroir_region || 'Đắk Lắk' }}</span>
+              <span class="f-region-pill"><MapPin :size="12" aria-hidden="true" /> {{ d.terroir_region || 'Nông trại tuyển chọn' }}</span>
               <span v-if="isCurrent(d.id)" class="f-current-pill">Đang chọn</span>
               <span
                 v-else
@@ -196,7 +196,7 @@ function sauceName(d) {
   if (d.kind === 'carb') {
     return 'Tinh bột hữu cơ đóng gói chân không';
   }
-  return 'Gói xốt MOVA đặc biệt đi kèm';
+  return 'Gói xốt Mova Fresh đặc biệt đi kèm';
 }
 
 // Giá lẻ từng món không hiện cho khách: hiện hạng món (tiền vẫn do máy chủ tính).
@@ -240,7 +240,7 @@ function selectDish(dish) {
 
 .f-modal-box {
   background: var(--white);
-  border-radius: 20px;
+  border-radius: var(--radius-lg);
   max-width: 780px;
   width: 100%;
   max-height: 90vh;
@@ -254,30 +254,32 @@ function selectDish(dish) {
 .f-modal-head {
   flex-shrink: 0;
   padding: 24px 24px 14px;
-  border-bottom: 1px solid var(--line-2);
+  border-bottom: 1px solid var(--border);
 }
 .factory-badge {
   display: inline-block;
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 800;
   color: var(--green-d);
   background: var(--green-soft);
-  padding: 3px 8px;
-  border-radius: 6px;
+  padding: 3px 10px;
+  border-radius: var(--radius-sm);
   letter-spacing: 0.05em;
   margin-bottom: 6px;
 }
 .f-modal-title {
-  font-size: 20px;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-variant-numeric: lining-nums;
+  font-size: var(--text-xl);
+  font-weight: 700;
   color: var(--ink);
   margin: 0 0 4px;
 }
 .f-modal-sub {
-  font-size: 13px;
-  color: var(--muted);
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
   margin: 0;
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 .f-search-row {
@@ -322,12 +324,12 @@ function selectDish(dish) {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 28px;
-  height: 28px;
+  width: 44px;
+  height: 44px;
   background: none;
   border: none;
-  font-size: 18px;
-  color: var(--muted);
+  font-size: var(--text-md);
+  color: var(--ink-muted);
   cursor: pointer;
 }
 .clear-btn :deep(svg) {
@@ -341,18 +343,19 @@ function selectDish(dish) {
   gap: 8px;
   padding: 4px 24px 12px;
   overflow-x: auto;
-  border-bottom: 1px solid var(--line-2);
+  border-bottom: 1px solid var(--border);
   scrollbar-width: thin;
 }
 .f-tab {
+  min-height: 44px;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
-  padding: 6px 12px;
-  border-radius: 99px;
-  border: 1px solid var(--line);
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line-strong);
   background: var(--white);
-  color: var(--muted);
+  color: var(--ink-muted);
   cursor: pointer;
   transition: all 0.15s ease;
 }
@@ -522,11 +525,12 @@ function selectDish(dish) {
   padding-top: 6px;
 }
 .f-btn-detail {
-  padding: 7px 12px;
-  font-size: 12px;
+  min-height: 44px;
+  padding: 10px 14px;
+  font-size: var(--text-xs);
   font-weight: 600;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
   background: var(--white);
   color: var(--ink);
   cursor: pointer;
@@ -534,15 +538,16 @@ function selectDish(dish) {
 }
 .f-btn-detail:hover {
   background: var(--surface);
-  border-color: var(--line-strong);
+  border-color: var(--ink);
 }
 .f-btn-select {
   flex: 1;
-  padding: 7px 12px;
-  font-size: 12px;
+  min-height: 44px;
+  padding: 10px 14px;
+  font-size: var(--text-xs);
   font-weight: 700;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--green-d);
   color: var(--white);
   cursor: pointer;

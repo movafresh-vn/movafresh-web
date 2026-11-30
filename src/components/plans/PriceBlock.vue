@@ -68,7 +68,7 @@
         <b class="num text-green">{{ fmt(quote.per_meal_pay_vnd) }}</b>
         <span class="serving-rate num"> (~{{ fmt(Math.round(quote.per_meal_pay_vnd / effectiveHouseholdSize)) }}/suất)</span>
       </p>
-      <small class="muted">Đã gồm sơ chế sạch 100%, định lượng chuẩn &amp; gói xốt MOVA đặc biệt</small>
+      <small class="muted">Đã gồm sơ chế sạch 100%, định lượng chuẩn &amp; gói xốt Mova Fresh đặc biệt</small>
     </div>
 
     <!-- Gói Suất ăn trả trước Fresh Credit -->

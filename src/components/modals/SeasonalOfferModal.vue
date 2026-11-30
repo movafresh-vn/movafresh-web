@@ -5,7 +5,7 @@
       <h2 id="season-title" class="pl-h2">{{ offer.title }}</h2>
 
       <template v-if="picks.length">
-        <p class="pl-lead">Nguyên liệu đang vào mùa, Đầu bếp MOVA gợi ý cho thực đơn của bạn:</p>
+        <p class="pl-lead">Nguyên liệu đang vào mùa, Đầu bếp Mova Fresh gợi ý cho thực đơn của bạn:</p>
         <ul class="picks" data-testid="seasonal-picks">
           <li v-for="p in picks" :key="p.dish.id">
             <b>{{ p.dish.name }}</b>
@@ -39,6 +39,6 @@ defineEmits(['accept', 'decline', 'close']);
 <style scoped>
 .box { max-width: 500px; padding: 26px 20px; display: grid; gap: 14px; }
 .picks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.picks li { display: grid; gap: 2px; padding: 10px 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--green-soft); }
+.picks li { display: grid; gap: 2px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--green-soft); }
 .btns { display: grid; gap: 10px; }
 </style>

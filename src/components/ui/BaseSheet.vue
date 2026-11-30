@@ -46,12 +46,12 @@ function close() {
   flex-direction: column;
   background: var(--card);
   color: var(--ink);
-  border-radius: var(--r-card) var(--r-card) 0 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
   box-shadow: var(--shadow-2);
 }
 .bsheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px 8px; }
-.bsheet-title { font-size: var(--fs-20); font-weight: var(--fw-semibold); }
-.bsheet-x { width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--surface); font-size: 22px; line-height: 1; }
+.bsheet-title { font-family: var(--font-display); font-variant-numeric: lining-nums; font-size: var(--text-lg); font-weight: var(--fw-semibold); }
+.bsheet-x { width: 44px; height: 44px; border: 0; border-radius: var(--radius-pill); background: var(--surface); font-size: var(--text-lg); line-height: 1; }
 .bsheet-body { padding: 8px 20px 20px; overflow-y: auto; }
 .bsheet-foot { padding: 12px 20px calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
 @media (min-width: 640px) {

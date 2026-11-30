@@ -130,15 +130,15 @@ function isTabActive(target) {
 .zmp-bnav-item {
   min-height: 48px;
   padding: 5px 4px;
-  border-radius: 14px;
+  border-radius: var(--radius-sm);
   text-decoration: none;
-  color: var(--muted);
+  color: var(--ink-muted);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 3px;
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 700;
   transition: background-color 0.16s ease, color 0.16s ease;
 }
