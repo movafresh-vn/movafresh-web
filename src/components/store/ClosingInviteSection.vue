@@ -1,22 +1,19 @@
 <template>
-  <section ref="sectionRef" class="closing-invite" aria-labelledby="closing-heading">
-    <div class="invite-glow" aria-hidden="true"></div>
+  <section ref="sectionRef" class="closing-warm" aria-labelledby="closing-heading">
+    <div class="closing-aura" aria-hidden="true"></div>
     <div class="wrap invite-wrap">
       <div class="invite-inner" data-reveal>
         <p class="sec-index">06 · BẮT ĐẦU TỪ BỮA CƠM NHÀ BẠN</p>
         <h2 id="closing-heading" class="sec-title font-display">
-          Để Đầu bếp MOVA thử lên một thực đơn vừa vặn với nhịp sống gia đình bạn.
+          Để Đầu bếp MOVA lên thực đơn vừa vặn với nhịp sống gia đình bạn.
         </h2>
         <p class="sec-lead">
-          Chọn số người ăn, khẩu vị quen thuộc và những nguyên liệu gia đình muốn tránh — xem trọn lịch trình từng bữa ăn trước khi quyết định.
+          Chọn số người ăn, khẩu vị quen thuộc và những nguyên liệu muốn tránh — xem trọn mâm cơm từng bữa trước khi bắt đầu.
         </p>
         <div class="invite-actions">
           <router-link to="/plans" class="invite-primary">
             <span>Thiết kế thực đơn cho nhà bạn</span>
             <ArrowRight :size="18" :stroke-width="2" aria-hidden="true" />
-          </router-link>
-          <router-link to="/menus" class="invite-secondary">
-            Xem trước thực đơn mẫu
           </router-link>
         </div>
       </div>
@@ -28,25 +25,27 @@
 import { ref } from 'vue';
 import { ArrowRight } from 'lucide-vue-next';
 import { useScrollReveal } from '../../composables/useScrollReveal';
+import { useObserveChapterTheme } from '../../composables/useHomeChapterTheme';
 
 const sectionRef = ref(null);
 useScrollReveal(sectionRef);
+useObserveChapterTheme(sectionRef, 'carrot', 'closing');
 </script>
 
 <style scoped>
-.closing-invite {
+.closing-warm {
   position: relative;
   overflow: hidden;
-  background: var(--cinema-bg, #0A0E0C);
-  color: var(--cinema-ink, #F3EDE2);
-  padding: clamp(52px, 8vw, 108px) 0;
-  border-bottom: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
+  background: var(--warm-carrot, #F25A29);
+  color: var(--warm-ink, #18201B);
+  padding: clamp(64px, 9vw, 128px) 0;
+  border-bottom: 1px solid rgba(24, 32, 27, 0.14);
 }
 
-.invite-glow {
+.closing-aura {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at 50% 45%, rgba(216, 183, 126, 0.09) 0%, rgba(28, 49, 36, 0.16) 40%, transparent 70%);
+  background: radial-gradient(ellipse at 50% 42%, rgba(248, 145, 34, 0.45) 0%, rgba(242, 90, 41, 0) 68%);
   pointer-events: none;
 }
 
@@ -56,7 +55,7 @@ useScrollReveal(sectionRef);
 }
 
 .invite-inner {
-  max-width: 720px;
+  max-width: 820px;
   margin: 0 auto;
   text-align: center;
   display: flex;
@@ -66,26 +65,27 @@ useScrollReveal(sectionRef);
 
 .sec-index {
   font-size: var(--text-micro);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  color: var(--cinema-gold, #D8B77E);
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: var(--warm-ink, #18201B);
   margin: 0 0 14px;
 }
 
 .sec-title {
-  font-size: var(--text-h2);
-  font-weight: 600;
-  line-height: 1.18;
-  letter-spacing: -0.01em;
-  color: var(--cinema-ink, #F3EDE2);
-  margin: 0 0 16px;
+  font-size: clamp(2rem, 4.4vw, 3.35rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--warm-cream, #F9F7EC);
+  margin: 0 0 18px;
   text-wrap: balance;
 }
 
 .sec-lead {
   font-size: var(--text-lead);
-  line-height: 1.62;
-  color: var(--cinema-muted, #A7A092);
+  font-weight: 500;
+  line-height: 1.58;
+  color: var(--warm-ink, #18201B);
   margin: 0 0 32px;
   max-width: 52ch;
   text-wrap: pretty;
@@ -93,10 +93,7 @@ useScrollReveal(sectionRef);
 
 .invite-actions {
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
-  align-items: center;
-  gap: 14px 28px;
 }
 
 .invite-primary {
@@ -104,43 +101,27 @@ useScrollReveal(sectionRef);
   align-items: center;
   justify-content: center;
   gap: 10px;
-  min-height: 48px;
-  padding: 0 28px;
+  min-height: 52px;
+  padding: 0 30px;
   border-radius: 999px;
-  background: var(--cinema-ember, #D95326);
-  color: #FFFDF8;
+  background: var(--warm-ink, #18201B);
+  color: var(--warm-cream, #F9F7EC);
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
-  box-shadow: 0 12px 28px rgba(217, 83, 38, 0.28);
-  transition: background-color 0.18s ease, transform 0.18s ease;
+  box-shadow: 0 14px 32px rgba(24, 32, 27, 0.28);
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
 }
 
 .invite-primary:hover {
-  background: var(--cinema-ember-hover, #E86335);
+  background: var(--warm-cream, #F9F7EC);
+  color: var(--warm-ink, #18201B);
   transform: translate3d(0, -1px, 0);
 }
 
 .invite-primary :deep(svg) {
   display: block;
   flex-shrink: 0;
-}
-
-.invite-secondary {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-size: var(--text-meta);
-  font-weight: 600;
-  color: var(--cinema-gold, #D8B77E);
-  text-decoration: underline;
-  text-decoration-color: rgba(216, 183, 126, 0.45);
-  text-underline-offset: 4px;
-}
-
-.invite-secondary:hover {
-  color: var(--cinema-ink, #F3EDE2);
-  text-decoration-color: var(--cinema-gold, #D8B77E);
 }
 
 [data-reveal].reveal-pending {
@@ -155,16 +136,9 @@ useScrollReveal(sectionRef);
 }
 
 @media (max-width: 640px) {
-  .invite-actions {
-    width: 100%;
-    flex-direction: column;
-    align-items: stretch;
-  }
+  .invite-actions,
   .invite-primary {
     width: 100%;
-  }
-  .invite-secondary {
-    justify-content: center;
   }
 }
 

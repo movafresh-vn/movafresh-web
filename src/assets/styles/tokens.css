@@ -191,15 +191,17 @@
   }
 }
 
-/* 10. Bảng màu Dark Luxury Culinary (đóng gói riêng cho trang chủ /, không ảnh hưởng trang con) */
-.home-dark-cinema {
-  --cinema-bg: #0A0E0C;
-  --cinema-surface: #121815;
-  --cinema-surface-2: #161D19;
-  --cinema-hairline: rgba(243, 237, 226, 0.12);
-  --cinema-ink: #F3EDE2;
-  --cinema-muted: #A7A092;
-  --cinema-gold: #D8B77E;
-  --cinema-ember: #D95326;
-  --cinema-ember-hover: #E86335;
+/* 10. Bảng màu Warm Full-Bleed Storytelling (đóng gói riêng cho trang chủ /, không ảnh hưởng trang con) */
+/* 6 màu gốc Figma DFL24-web · node 5358-1235 */
+.home-warm-3d {
+  --warm-orange: #F89122;   /* Harvest Orange */
+  --warm-carrot: #F25A29;   /* Carrot Red */
+  --warm-green: #0B9C63;    /* Fresh Green */
+  --warm-brown: #543F18;    /* Earth Brown */
+  --warm-cream: #F9F7EC;    /* Cream */
+  --warm-ink: #18201B;      /* Ink */
+  --warm-hairline: rgba(24, 32, 27, 0.14);
+  --warm-hairline-light: rgba(249, 247, 236, 0.22);
+  --warm-glow-orange: rgba(248, 145, 34, 0.22);
+  --warm-glow-carrot: rgba(242, 90, 41, 0.16);
 }

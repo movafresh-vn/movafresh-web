@@ -25,6 +25,12 @@ describe('Figma DFL24 Design Tokens, Contrast & Storytelling Home', () => {
       '--cream:',
       '--cream-warm:',
       '--sand:',
+      '--warm-orange: #F89122',
+      '--warm-carrot: #F25A29',
+      '--warm-green: #0B9C63',
+      '--warm-brown: #543F18',
+      '--warm-cream: #F9F7EC',
+      '--warm-ink: #18201B',
       '--text-on-primary:',
       '--text-on-accent:',
       '--text-on-dark:',
@@ -102,12 +108,13 @@ describe('Figma DFL24 Design Tokens, Contrast & Storytelling Home', () => {
 
     const hero = readRoot('src/components/store/HeroSection.vue');
     expect(hero).toContain('prefers-reduced-motion');
-    expect(hero).toContain('hero-media-frame');
+    expect(hero).toContain('hero-backdrop-display');
+    expect(hero).toContain('HeroArtifact3D');
     expect(hero).not.toContain('produce-basket-cutout');
     expect(hero).not.toContain('depth-seal');
   });
 
-  it('Chương 2 (MealPhilosophySection) triển khai đầy đủ tablist 5 phần chuẩn ARIA & dữ liệu thật catalog.js', () => {
+  it('Chương 2 (MealPhilosophySection) triển khai đầy đủ tablist 5 màu tràn nền chuẩn ARIA & dữ liệu thật catalog.js', () => {
     const src = readRoot('src/components/store/MealPhilosophySection.vue');
     expect(src).toContain('role="tablist"');
     expect(src).toContain('role="tab"');
@@ -119,6 +126,9 @@ describe('Figma DFL24 Design Tokens, Contrast & Storytelling Home', () => {
     expect(src).toContain('End');
     for (const id of ['protein', 'veg', 'soup', 'carb', 'dessert']) {
       expect(src).toContain(`id: '${id}'`);
+    }
+    for (const theme of ['carrot', 'green', 'orange', 'brown', 'cream']) {
+      expect(src).toContain(`theme: '${theme}'`);
     }
     expect(src).toContain("from '../../shared/data/catalog'");
     expect(src).toContain('.grams');
@@ -133,7 +143,9 @@ describe('Figma DFL24 Design Tokens, Contrast & Storytelling Home', () => {
     const homeFiles = [
       'src/views/HomeView.vue',
       'src/components/store/HeroSection.vue',
+      'src/components/store/HeroArtifact3D.vue',
       'src/components/store/MealPhilosophySection.vue',
+      'src/components/store/FiveFlavorFlood3D.vue',
       'src/components/store/HighlandStorySection.vue',
       'src/components/store/BoxInsideSection.vue',
       'src/components/store/MovaBox3D.vue',
@@ -159,13 +171,16 @@ describe('Figma DFL24 Design Tokens, Contrast & Storytelling Home', () => {
     expect(showcaseTemplate).not.toContain('Chi tiết');
   });
 
-  it('Tông Dark Luxury chỉ khóa ở / thông qua .home-dark-cinema; Chương 2 chuẩn chính tả danh từ riêng; Chương 5 khớp ảnh thật 100%', () => {
+  it('Tông Warm Full-Bleed chỉ khóa ở / thông qua .home-warm-3d; Chương 2 chuẩn chính tả danh từ riêng; Chương 5 khớp ảnh thật 100%', () => {
     const appSrc = readRoot('src/App.vue');
     expect(appSrc).toContain('isHomeRoute');
-    expect(appSrc).toContain('home-dark-cinema');
+    expect(appSrc).toContain('home-warm-3d');
 
     const headerSrc = readRoot('src/components/common/AppHeader.vue');
-    expect(headerSrc).toContain('is-cinema');
+    expect(headerSrc).toContain('is-warm-home');
+
+    const zaloBtnSrc = readRoot('src/components/common/FloatingZaloBtn.vue');
+    expect(zaloBtnSrc).toContain('is-warm-home');
 
     // Kiểm tra danh từ riêng tiếng Việt không bị .name.toLowerCase() trên trang chủ
     for (const rel of [
@@ -182,7 +197,7 @@ describe('Figma DFL24 Design Tokens, Contrast & Storytelling Home', () => {
       expect(src).not.toMatch(/Đắk Lạt|đắk lạt|đắk lắk|đà lạt|nam bộ|tây nguyên|vũng tàu|chư sê|buôn đôn|cư m'gar/);
     }
 
-    // Chú thích ảnh Hero khớp đúng ảnh thật (không ghi tráng miệng / cải xanh xào tỏi)
+    // Chú thích ảnh Hero khớp đúng ảnh thật
     const heroSrc = readRoot('src/components/store/HeroSection.vue');
     expect(heroSrc).toContain('rau củ luộc theo mùa, gỏi trộn đậu phộng');
 

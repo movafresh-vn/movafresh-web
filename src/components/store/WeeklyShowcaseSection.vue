@@ -1,5 +1,5 @@
 <template>
-  <section ref="sectionRef" class="showcase" id="mam-com-mau" aria-labelledby="showcase-heading">
+  <section ref="sectionRef" class="showcase-warm" id="mam-com-mau" aria-labelledby="showcase-heading">
     <div class="wrap">
       <header class="sec-head" data-reveal>
         <p class="sec-index">05 · HAI MÂM CƠM ĐẶC TRƯNG TUẦN NÀY</p>
@@ -8,12 +8,11 @@
             Từ niêu thịt kho quê đến gà đồi mật ong rừng
           </h2>
           <p class="sec-lead">
-            Bấm vào từng bức ảnh để xem chi tiết định lượng từng gram, nguồn gốc nông sản Đắk Lắk và 3 bước nấu gọn trong 15 phút.
+            Bấm vào từng bức ảnh để xem định lượng từng gram, nguồn gốc nông sản Đắk Lắk và 3 bước nấu gọn trong 15 phút.
           </p>
         </div>
       </header>
 
-      <!-- Chỉ hiển thị các món có ảnh thật khớp 100% đúng tên món ngoài đời -->
       <div class="dish-grid" data-reveal>
         <button
           v-for="(item, idx) in showcaseDishes"
@@ -35,7 +34,6 @@
               loading="lazy"
               decoding="async"
             />
-            <div class="tile-vignette" aria-hidden="true"></div>
           </div>
           <div class="tile-meta">
             <span class="tile-origin num">{{ item.dish.terroir_region }} · {{ item.minutes }} phút</span>
@@ -70,9 +68,11 @@ import { recipeFor } from '../../shared/data/recipes';
 import { figmaImg } from '../../shared/utils/assets';
 import { isZaloMiniApp } from '../../services/zaloMiniApp';
 import { useScrollReveal } from '../../composables/useScrollReveal';
+import { useObserveChapterTheme } from '../../composables/useHomeChapterTheme';
 
 const sectionRef = ref(null);
 useScrollReveal(sectionRef);
+useObserveChapterTheme(sectionRef, 'cream', 'showcase');
 
 const activeDish = ref(null);
 const allowTilt = ref(false);
@@ -92,15 +92,15 @@ const showcaseDishes = [
     minutes: getMinutes('D-PRT-001'),
     image: figmaImg('meal-mam-com-viet.webp'),
     alt: 'Mâm cơm Việt với ba rọi heo thảo mộc Đắk Lắk kho củ sen, canh rau củ và gạo thơm ST25',
-    summary: 'Đậm đà Xốt Kho Tàu Củ Sen, dịu vị khi ghép cùng Cải ngọt hữu cơ Đắk Lắk xào tỏi và Gạo thơm ST25.'
+    summary: 'Đậm đà Xốt Kho Tàu Củ Sen, dịu vị khi ghép cùng Cải ngọt hữu cơ Đắk Lắk xào tỏi và Gạo thơm ST25.',
   },
   {
     dish: DISHES['D-PRT-003'],
     minutes: getMinutes('D-PRT-003'),
     image: figmaImg('meal-ga-nuong-mat-ong.webp'),
     alt: 'Đĩa gà đồi thả vườn Đắk Lắk nướng sả mật ong rừng dùng kèm cải chip nướng và gừng tươi',
-    summary: 'Da vàng óng mật ong rừng, thơm sả gừng; ăn hợp cả cơm gạo ST25 lẫn Khoai lang mật Krông Búk.'
-  }
+    summary: 'Da vàng óng mật ong rừng, thơm sả gừng; ăn hợp cả cơm gạo ST25 lẫn Khoai lang mật Krông Búk.',
+  },
 ];
 
 function onTileMove(e, idx) {
@@ -132,11 +132,11 @@ function tileTransformStyle(idx) {
 </script>
 
 <style scoped>
-.showcase {
-  background: var(--cinema-surface, #121815);
-  color: var(--cinema-ink, #F3EDE2);
-  padding: clamp(44px, 7vw, 96px) 0;
-  border-bottom: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
+.showcase-warm {
+  background: var(--warm-cream, #F9F7EC);
+  color: var(--warm-ink, #18201B);
+  padding: clamp(48px, 7vw, 96px) 0;
+  border-bottom: 1px solid var(--warm-hairline, rgba(24, 32, 27, 0.14));
 }
 
 .sec-head {
@@ -145,9 +145,9 @@ function tileTransformStyle(idx) {
 
 .sec-index {
   font-size: var(--text-micro);
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.08em;
-  color: var(--cinema-gold, #D8B77E);
+  color: var(--warm-brown, #543F18);
   margin: 0 0 12px;
 }
 
@@ -163,7 +163,7 @@ function tileTransformStyle(idx) {
   font-weight: 600;
   line-height: 1.18;
   letter-spacing: -0.01em;
-  color: var(--cinema-ink, #F3EDE2);
+  color: var(--warm-ink, #18201B);
   margin: 0;
   text-wrap: balance;
 }
@@ -171,7 +171,7 @@ function tileTransformStyle(idx) {
 .sec-lead {
   font-size: var(--text-body);
   line-height: 1.62;
-  color: var(--cinema-muted, #A7A092);
+  color: var(--warm-brown, #543F18);
   text-wrap: pretty;
   margin: 0;
 }
@@ -179,7 +179,7 @@ function tileTransformStyle(idx) {
 .dish-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(22px, 3vw, 34px);
+  gap: clamp(24px, 3.2vw, 36px);
 }
 
 .dish-tile {
@@ -200,10 +200,11 @@ function tileTransformStyle(idx) {
   position: relative;
   width: 100%;
   aspect-ratio: 4 / 3;
-  border-radius: var(--r-md, 12px);
+  border-radius: var(--r-lg, 20px);
   overflow: hidden;
-  border: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.14));
-  background: #0E1411;
+  border: 1px solid var(--warm-hairline, rgba(24, 32, 27, 0.14));
+  background: #EFEAD7;
+  box-shadow: 0 18px 40px rgba(84, 63, 24, 0.12);
   margin-bottom: 16px;
 }
 
@@ -212,22 +213,11 @@ function tileTransformStyle(idx) {
   height: 100%;
   object-fit: cover;
   display: block;
-  filter: brightness(0.92) contrast(1.03);
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dish-tile:hover .tile-img {
   transform: scale(1.03);
-  filter: brightness(0.98) contrast(1.04);
-}
-
-.tile-vignette {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse at center, transparent 48%, rgba(10, 14, 12, 0.56) 100%),
-    linear-gradient(to top, rgba(10, 14, 12, 0.72) 0%, transparent 42%);
 }
 
 .tile-meta {
@@ -237,34 +227,36 @@ function tileTransformStyle(idx) {
 
 .tile-origin {
   font-size: var(--text-micro);
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.06em;
-  color: var(--cinema-gold, #D8B77E);
+  color: var(--warm-brown, #543F18);
 }
 
 .tile-title {
   font-size: var(--text-h3);
   font-weight: 600;
   line-height: 1.28;
-  color: var(--cinema-ink, #F3EDE2);
+  color: var(--warm-ink, #18201B);
   transition: color 0.16s ease;
 }
 
 .dish-tile:hover .tile-title {
-  color: var(--cinema-ember-hover, #E86335);
+  color: var(--warm-brown, #543F18);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .tile-note {
   font-size: var(--text-meta);
   line-height: 1.55;
-  color: var(--cinema-muted, #A7A092);
+  color: var(--warm-brown, #543F18);
   text-wrap: pretty;
 }
 
 .showcase-more {
-  margin-top: 32px;
+  margin-top: 34px;
   padding-top: 24px;
-  border-top: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
+  border-top: 1px solid var(--warm-hairline, rgba(24, 32, 27, 0.14));
 }
 
 .more-link {
@@ -272,18 +264,19 @@ function tileTransformStyle(idx) {
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  font-size: var(--text-body);
+  padding: 0 20px;
+  border-radius: 999px;
+  background: var(--warm-ink, #18201B);
+  color: var(--warm-cream, #F9F7EC);
+  font-size: var(--text-meta);
   font-weight: 600;
-  color: var(--cinema-gold, #D8B77E);
-  text-decoration: underline;
-  text-decoration-color: rgba(216, 183, 126, 0.45);
-  text-underline-offset: 4px;
-  transition: color 0.16s ease, text-decoration-color 0.16s ease;
+  text-decoration: none;
+  transition: background-color 0.16s ease, color 0.16s ease;
 }
 
 .more-link:hover {
-  color: var(--cinema-ink, #F3EDE2);
-  text-decoration-color: var(--cinema-gold, #D8B77E);
+  background: var(--warm-carrot, #F25A29);
+  color: var(--warm-ink, #18201B);
 }
 
 .more-link :deep(svg) {
@@ -313,6 +306,7 @@ function tileTransformStyle(idx) {
 @media (prefers-reduced-motion: reduce) {
   .tile-img,
   .dish-tile,
+  .more-link,
   [data-reveal].reveal-pending {
     transition: none;
     transform: none;

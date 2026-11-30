@@ -1,9 +1,9 @@
 <template>
-  <section ref="sectionRef" class="box-band" id="ben-trong" aria-labelledby="box-heading">
-    <div class="box-ambient" aria-hidden="true"></div>
+  <section ref="sectionRef" class="box-band-warm" id="ben-trong" aria-labelledby="box-heading">
+    <div class="box-warm-halo" aria-hidden="true"></div>
     <div class="wrap box-wrap">
       <div class="box-grid-layout">
-        <!-- Cột Trái: Thùng bảo ôn MOVA WebGL phóng lớn trên nền obsidian -->
+        <!-- Cột Trái >= 60%: Thùng bảo ôn MOVA 3D tương tác trên nền Cream với bóng đổ ShadowMaterial -->
         <div class="box-stage-col">
           <div v-if="enable3D && !webglFallback" class="webgl-open-stage">
             <MovaBoxWebGL
@@ -35,14 +35,14 @@
           <MovaBox3D v-else />
         </div>
 
-        <!-- Cột Phải: 4 tầng bên trong hộp — hover/chạm từng dòng để làm nổi tầng tương ứng trên thùng 3D -->
+        <!-- Cột Phải: 4 tầng bên trong hộp — tương tác 2 chiều -->
         <div class="box-narrative">
           <p class="box-index">04 · MỞ HỘP GIAO BUỔI SÁNG</p>
           <h2 id="box-heading" class="box-title font-display">
-            Mọi thứ được xếp lớp gọn gàng để bạn chỉ mất 30 giây cất vào tủ lạnh.
+            Xếp lớp gọn gàng — 30 giây cất vào tủ lạnh.
           </h2>
           <p class="box-lead">
-            Thùng cách nhiệt 3 lớp kèm đá gel -18°C giữ mát ổn định nhiều giờ, kể cả khi bạn nhận hộp từ sáng sớm trước giờ đi làm. Trên mỗi khay thực tế tại nhà máy đã dán sẵn tem màu phân loại giúp cất gọn đúng chỗ chỉ trong nháy mắt.
+            Thùng bảo ôn 3 lớp kèm đá gel -18°C giữ mát ổn định suốt hành trình sáng sớm. Trên mỗi khay tại nhà máy đã dán sẵn tem màu phân loại giúp cất gọn đúng chỗ chỉ trong nháy mắt.
           </p>
 
           <ul class="box-layers-list" aria-label="Bốn tầng đóng gói bên trong thùng MOVA Fresh">
@@ -78,6 +78,7 @@
 import { defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue';
 import { Leaf, Snowflake, Sparkles, UtensilsCrossed } from 'lucide-vue-next';
 import { canUseWebGL } from '../../shared/3d/sceneCore.js';
+import { useObserveChapterTheme } from '../../composables/useHomeChapterTheme';
 import MovaBox3D from './MovaBox3D.vue';
 
 const MovaBoxWebGL = defineAsyncComponent(() => import('./MovaBoxWebGL.vue'));
@@ -87,29 +88,30 @@ const boxLayers = [
     id: 'protein',
     icon: UtensilsCrossed,
     title: 'Đạm tươi cắt miếng chuẩn cỡ',
-    desc: 'Hút chân không từng bữa theo khẩu phần nhà bạn — mở túi là vào chảo.'
+    desc: 'Hút chân không từng bữa theo khẩu phần nhà bạn — mở túi là vào chảo.',
   },
   {
     id: 'produce',
     icon: Leaf,
     title: 'Rau củ sạch & trái cây theo mùa',
-    desc: 'Rau rửa sạch bỏ cuống; trái cây gọn tay như chuối chín cây hoặc vải thiều cấp đông sâu.'
+    desc: 'Rau rửa sạch bỏ cuống; trái cây gọn tay như chuối chín cây hoặc vải thiều cấp đông sâu.',
   },
   {
     id: 'sauce',
     icon: Sparkles,
     title: 'Gói xốt MOVA đặc biệt',
-    desc: 'Pha chuẩn gram theo công thức đầu bếp; không đóng gói gia vị bếp cơ bản dư thừa.'
+    desc: 'Pha chuẩn gram theo công thức đầu bếp; không đóng gói gia vị bếp cơ bản dư thừa.',
   },
   {
     id: 'gel',
     icon: Snowflake,
     title: 'Thùng bảo ôn 3 lớp & đá gel',
-    desc: 'Giữ lạnh suốt chuyến xe đêm từ Đắk Lắk và nhiều giờ sau khi bàn giao tận cửa.'
-  }
+    desc: 'Giữ lạnh suốt chuyến xe đêm từ Đắk Lắk và nhiều giờ sau khi bàn giao tận cửa.',
+  },
 ];
 
 const sectionRef = ref(null);
+useObserveChapterTheme(sectionRef, 'cream', 'box');
 const enable3D = ref(false);
 const webglFallback = ref(false);
 const boxProgress = ref(0.28);
@@ -140,6 +142,7 @@ let scrollCleanup = null;
 
 onMounted(async () => {
   enable3D.value = canUseWebGL();
+
   if (!enable3D.value || !sectionRef.value) return;
 
   try {
@@ -164,28 +167,32 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
-  if (scrollCleanup) {
-    scrollCleanup();
-    scrollCleanup = null;
-  }
+  scrollCleanup?.();
 });
 </script>
 
 <style scoped>
-.box-band {
+.box-band-warm {
   position: relative;
   overflow: hidden;
-  background: var(--cinema-bg, #0A0E0C);
-  color: var(--cinema-ink, #F3EDE2);
-  padding: clamp(44px, 7vw, 100px) 0;
-  border-bottom: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
+  background: var(--warm-cream, #F9F7EC);
+  color: var(--warm-ink, #18201B);
+  padding: clamp(48px, 7vw, 100px) 0;
+  border-bottom: 1px solid var(--warm-hairline, rgba(24, 32, 27, 0.14));
 }
 
-.box-ambient {
+.box-warm-halo {
   position: absolute;
-  inset: 0 auto 0 -6%;
-  width: 64%;
-  background: radial-gradient(ellipse at 45% 50%, rgba(216, 183, 126, 0.11) 0%, rgba(26, 46, 35, 0.2) 38%, transparent 72%);
+  inset: 8% auto auto 4%;
+  width: min(62vw, 680px);
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at center,
+    rgba(248, 145, 34, 0.22) 0%,
+    rgba(242, 90, 41, 0.08) 45%,
+    rgba(249, 247, 236, 0) 72%
+  );
   pointer-events: none;
 }
 
@@ -196,7 +203,7 @@ onBeforeUnmount(() => {
 
 .box-grid-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.96fr);
   gap: clamp(28px, 4.5vw, 56px);
   align-items: center;
 }
@@ -207,7 +214,7 @@ onBeforeUnmount(() => {
 
 .webgl-open-stage {
   display: grid;
-  gap: 12px;
+  gap: 14px;
 }
 
 .box-control-bar {
@@ -224,9 +231,8 @@ onBeforeUnmount(() => {
   min-height: 36px;
   padding: 0 12px;
   border-radius: 999px;
-  background: rgba(162, 212, 207, 0.1);
-  border: 1px solid rgba(162, 212, 207, 0.28);
-  color: #B9E3DE;
+  background: var(--warm-green, #0B9C63);
+  color: var(--warm-ink, #18201B);
   font-size: var(--text-micro);
   font-weight: 700;
 }
@@ -241,27 +247,28 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  padding: 0 18px;
+  padding: 0 20px;
   border-radius: 999px;
-  border: 1px solid var(--cinema-gold, #D8B77E);
-  background: rgba(216, 183, 126, 0.12);
-  color: var(--cinema-ink, #F3EDE2);
+  border: 1.5px solid var(--warm-ink, #18201B);
+  background: var(--warm-ink, #18201B);
+  color: var(--warm-cream, #F9F7EC);
   font-size: var(--text-meta);
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.18s ease, border-color 0.18s ease;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
 }
 
 .box-toggle-btn[aria-pressed='true'],
 .box-toggle-btn:hover {
-  background: var(--cinema-ember, #D95326);
-  border-color: var(--cinema-ember, #D95326);
-  color: #FFFDF8;
+  background: var(--warm-carrot, #F25A29);
+  border-color: var(--warm-carrot, #F25A29);
+  color: var(--warm-ink, #18201B);
 }
 
 .drag-whisper {
   font-size: var(--text-meta);
-  color: var(--cinema-muted, #A7A092);
+  font-weight: 600;
+  color: var(--warm-brown, #543F18);
 }
 
 .box-narrative {
@@ -272,28 +279,27 @@ onBeforeUnmount(() => {
 
 .box-index {
   font-size: var(--text-micro);
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.08em;
-  color: var(--cinema-gold, #D8B77E);
-  margin: 0 0 12px;
+  color: var(--warm-brown, #543F18);
+  margin: 0 0 10px;
 }
 
 .box-title {
   font-size: var(--text-h2);
   font-weight: 600;
   line-height: 1.18;
-  letter-spacing: -0.01em;
-  color: var(--cinema-ink, #F3EDE2);
-  margin: 0 0 16px;
+  color: var(--warm-ink, #18201B);
+  margin: 0 0 14px;
   text-wrap: balance;
 }
 
 .box-lead {
   font-size: var(--text-body);
-  line-height: 1.65;
-  color: var(--cinema-muted, #A7A092);
-  margin: 0 0 24px;
-  max-width: 52ch;
+  line-height: 1.62;
+  color: var(--warm-brown, #543F18);
+  margin: 0 0 22px;
+  max-width: 48ch;
   text-wrap: pretty;
 }
 
@@ -301,27 +307,27 @@ onBeforeUnmount(() => {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
+  border-top: 1px solid var(--warm-hairline, rgba(24, 32, 27, 0.14));
 }
 
 .layer-row {
   display: flex;
   align-items: flex-start;
   gap: 14px;
-  padding: 15px 12px;
-  border-bottom: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
-  border-left: 2px solid transparent;
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--warm-hairline, rgba(24, 32, 27, 0.14));
+  border-left: 3px solid transparent;
   cursor: pointer;
   transition: background-color 0.18s ease, border-left-color 0.18s ease;
 }
 
 .layer-row.is-highlighted {
-  background: rgba(216, 183, 126, 0.08);
-  border-left-color: var(--cinema-gold, #D8B77E);
+  background: rgba(248, 145, 34, 0.16);
+  border-left-color: var(--warm-carrot, #F25A29);
 }
 
 .layer-row:focus-visible {
-  outline: 2px solid var(--cinema-gold, #D8B77E);
+  outline: 2px solid var(--warm-ink, #18201B);
   outline-offset: -2px;
 }
 
@@ -329,9 +335,8 @@ onBeforeUnmount(() => {
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  border: 1px solid rgba(216, 183, 126, 0.25);
-  background: rgba(216, 183, 126, 0.08);
-  color: var(--cinema-gold, #D8B77E);
+  background: var(--warm-ink, #18201B);
+  color: var(--warm-orange, #F89122);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -339,8 +344,8 @@ onBeforeUnmount(() => {
 }
 
 .layer-row.is-highlighted .layer-ico {
-  background: rgba(216, 183, 126, 0.2);
-  border-color: var(--cinema-gold, #D8B77E);
+  background: var(--warm-carrot, #F25A29);
+  color: var(--warm-ink, #18201B);
 }
 
 .layer-ico :deep(svg) {
@@ -351,25 +356,25 @@ onBeforeUnmount(() => {
 .layer-row b {
   display: block;
   font-size: var(--text-body);
-  font-weight: 600;
-  color: var(--cinema-ink, #F3EDE2);
-  margin-bottom: 3px;
+  font-weight: 700;
+  color: var(--warm-ink, #18201B);
+  margin-bottom: 2px;
 }
 
 .layer-row p {
   font-size: var(--text-meta);
   line-height: 1.5;
-  color: var(--cinema-muted, #A7A092);
+  color: var(--warm-brown, #543F18);
+  margin: 0;
 }
 
 @media (max-width: 980px) {
   .box-grid-layout {
     grid-template-columns: minmax(0, 1fr);
   }
-  .box-ambient {
+  .box-warm-halo {
     width: 100%;
     inset: 0 0 auto 0;
-    height: 460px;
   }
 }
 

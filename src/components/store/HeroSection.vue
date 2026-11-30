@@ -1,77 +1,65 @@
 <template>
-  <section class="hero" aria-labelledby="hero-heading">
-    <div class="hero-glow" aria-hidden="true"></div>
+  <section ref="sectionRef" class="hero-warm" aria-labelledby="hero-heading">
+    <!-- Ánh tỏa ấm Harvest Orange phía sau vật thể trung tâm -->
+    <div class="hero-warm-aura" aria-hidden="true"></div>
 
-    <div class="wrap hero-wrap">
-      <div class="hero-grid">
-        <!-- Cột Trái: Dẫn chuyện điện ảnh -->
-        <div class="hero-copy">
-          <p class="hero-index">
-            <span class="origin-dot" aria-hidden="true"></span>
-            <span>01 · TỪ CAO NGUYÊN ĐẮK LẮK ĐẾN GIAN BẾP SÀI GÒN</span>
-          </p>
+    <!-- Nhãn khởi đầu gọn phía trên -->
+    <div class="hero-top-bar">
+      <p class="hero-eyebrow">
+        <span class="eyebrow-dot" aria-hidden="true"></span>
+        <span>01 · CAO NGUYÊN ĐẮK LẮK → GIAN BẾP SÀI GÒN</span>
+      </p>
+    </div>
 
-          <h1 id="hero-heading" class="hero-title font-display">
-            Mâm cơm 5 món Việt,<br />
-            <em class="h1-accent">nấu xong trong 15 phút.</em>
-          </h1>
+    <!-- Sân khấu toàn màn hình: Chữ khổng lồ phía sau lớp vật thể 3D tương tác -->
+    <div class="hero-stage-field">
+      <h1 id="hero-heading" class="hero-backdrop-display font-display">
+        <span class="display-line">MÂM CƠM 15 PHÚT</span>
+        <span class="display-line display-sub">VỊ NHÀ ĐẮK LẮK</span>
+      </h1>
 
-          <p class="hero-lead">
-            Thịt heo thảo mộc Cư M'gar, gà đồi Buôn Đôn và rau cải xanh Đà Lạt được Đầu bếp MOVA sơ chế sạch sẽ, cân sẵn gói xốt đặc trưng. Chiều đi làm về, một chiếc chảo là đủ dọn trọn mâm cơm nóng.
-          </p>
+      <div class="hero-object-layer">
+        <HeroArtifact3D
+          v-if="enable3D && !webglFallback"
+          @ready="webglReady = true"
+          @fallback="webglFallback = true"
+        />
 
-          <div class="hero-actions">
-            <router-link to="/menus" class="hero-cta-primary">
-              <span>Khám phá thực đơn tuần</span>
-              <ArrowRight :size="18" :stroke-width="2" aria-hidden="true" />
-            </router-link>
-            <router-link to="/plans" class="hero-cta-secondary">
-              Hoặc tự thiết kế thực đơn riêng
-            </router-link>
-          </div>
-        </div>
-
-        <!-- Cột Phải: Sân khấu 3D WebGL (hoặc poster ảnh tĩnh trên ZMP / giảm chuyển động) -->
-        <figure class="hero-figure">
-          <div class="hero-media-frame" :class="{ 'is-3d-live': webglReady }">
+        <!-- Fallback tĩnh GPU ấm áp trên Zalo Mini App hoặc prefers-reduced-motion -->
+        <div v-else class="hero-static-medallion">
+          <div class="medallion-ring">
             <img
               :src="heroImage"
               alt="Mâm cơm gia đình Việt 5 món gồm ba rọi kho tàu, canh rau củ, rau củ luộc theo mùa, gỏi trộn đậu phộng và cơm gạo thơm ST25"
-              width="960"
+              width="720"
               height="720"
-              class="hero-img"
-              :class="{ 'is-stage-ready': webglReady }"
+              class="medallion-img"
               loading="eager"
               fetchpriority="high"
               decoding="async"
             />
-            <div v-if="enable3D && !webglFallback" class="hero-3d-overlay">
-              <Hero3DStage
-                @ready="webglReady = true"
-                @fallback="webglFallback = true"
-              />
-            </div>
-            <div v-if="!webglReady" class="hero-vignette" aria-hidden="true"></div>
           </div>
-          <div class="hero-fig-foot">
-            <figcaption class="hero-caption">
-              Mâm cơm mẫu: Ba rọi kho tàu, canh rau củ, rau củ luộc theo mùa, gỏi trộn đậu phộng và cơm gạo thơm ST25.
-            </figcaption>
-            <a href="#triet-ly-mam-com" class="scroll-cue">
-              <span>Cuộn để mở mâm cơm</span>
-              <ArrowDown :size="15" :stroke-width="2" aria-hidden="true" />
-            </a>
-          </div>
-        </figure>
+          <span class="medallion-stamp">GÓI XỐT MOVA · SƠ CHẾ SẠCH ĐẮK LẮK</span>
+        </div>
       </div>
+    </div>
 
-      <!-- Dải thông số biên tập gọn gàng phân tách bằng đường chỉ mảnh -->
-      <div class="hero-bottom">
-        <ul class="hero-editorial-metrics" aria-label="Tiêu chuẩn mâm cơm MOVA Fresh">
-          <li>16 giờ xe lạnh 0–4°C</li>
-          <li>Sơ chế sạch 100%</li>
-          <li>Đủ 5 phần cân bằng</li>
-        </ul>
+    <!-- Chân màn hình Hero tinh gọn -->
+    <div class="wrap hero-dock">
+      <p class="hero-story-line">
+        Sơ chế sạch từ Đắk Lắk, kèm gói xốt MOVA cân sẵn từng gram — chiều về chỉ một chiếc chảo là đủ dọn trọn mâm cơm nóng.
+      </p>
+
+      <div class="hero-dock-actions">
+        <router-link to="/menus" class="hero-cta-carrot">
+          <span>Khám phá thực đơn tuần</span>
+          <ArrowRight :size="18" :stroke-width="2.2" aria-hidden="true" />
+        </router-link>
+
+        <a href="#triet-ly-mam-com" class="hero-whisper-cue">
+          <span>{{ enable3D && !webglFallback ? 'Kéo để xoay 3D · Cuộn để khám phá vị nhà' : 'Cuộn để khám phá vị nhà' }}</span>
+          <ArrowDown :size="15" :stroke-width="2" aria-hidden="true" />
+        </a>
       </div>
     </div>
   </section>
@@ -82,13 +70,17 @@ import { defineAsyncComponent, onMounted, ref } from 'vue';
 import { ArrowDown, ArrowRight } from 'lucide-vue-next';
 import { figmaImg } from '../../shared/utils/assets';
 import { canUseWebGL } from '../../shared/3d/sceneCore.js';
+import { useObserveChapterTheme } from '../../composables/useHomeChapterTheme';
 
-const Hero3DStage = defineAsyncComponent(() => import('./Hero3DStage.vue'));
+const HeroArtifact3D = defineAsyncComponent(() => import('./HeroArtifact3D.vue'));
 
+const sectionRef = ref(null);
 const heroImage = figmaImg('meal-mam-com-viet.webp');
 const enable3D = ref(false);
 const webglReady = ref(false);
 const webglFallback = ref(false);
+
+useObserveChapterTheme(sectionRef, 'cream', 'hero');
 
 onMounted(() => {
   enable3D.value = canUseWebGL();
@@ -96,107 +88,182 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.hero {
+.hero-warm {
   position: relative;
   overflow: hidden;
-  background: var(--cinema-bg, #0A0E0C);
-  color: var(--cinema-ink, #F3EDE2);
-  padding: clamp(20px, 3vw, 40px) 0 0;
-  border-bottom: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
+  background: var(--warm-cream, #F9F7EC);
+  color: var(--warm-ink, #18201B);
   min-height: calc(100svh - 68px);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.hero-glow {
-  position: absolute;
-  inset: -12% -10% auto 32%;
-  height: 540px;
-  background: radial-gradient(ellipse at center, rgba(216, 183, 126, 0.12) 0%, rgba(28, 49, 36, 0.18) 38%, transparent 72%);
-  pointer-events: none;
-}
-
-.hero-wrap {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  flex: 1 0 auto;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: clamp(20px, 3.8vw, 52px);
-  align-items: center;
-  padding: clamp(8px, 1.8vw, 24px) 0 clamp(24px, 3vw, 40px);
+  grid-template-rows: auto 1fr auto;
+  padding: clamp(14px, 2.2vw, 26px) 0 clamp(22px, 3vw, 34px);
+  border-bottom: 1px solid var(--warm-hairline, rgba(24, 32, 27, 0.14));
 }
 
-.hero-copy {
+.hero-warm-aura {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: min(86vw, 760px);
+  aspect-ratio: 1 / 1;
+  transform: translate3d(-50%, -52%, 0);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at center,
+    rgba(248, 145, 34, 0.34) 0%,
+    rgba(242, 90, 41, 0.12) 42%,
+    rgba(249, 247, 236, 0) 72%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hero-top-bar {
+  position: relative;
+  z-index: 3;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  min-width: 0;
+  justify-content: center;
+  padding-inline: 20px;
 }
 
-.hero-index {
+.hero-eyebrow {
   display: inline-flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(84, 63, 24, 0.24);
+  background: rgba(249, 247, 236, 0.84);
   font-size: var(--text-micro);
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.08em;
-  line-height: 1.45;
-  color: var(--cinema-gold, #D8B77E);
-  margin: 0 0 16px;
+  color: var(--warm-brown, #543F18);
+  margin: 0;
 }
 
-.origin-dot {
+.eyebrow-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--cinema-gold, #D8B77E);
-  box-shadow: 0 0 10px rgba(216, 183, 126, 0.7);
+  background: var(--warm-carrot, #F25A29);
   flex-shrink: 0;
-  margin-top: 5px;
 }
 
-.hero-title {
-  font-size: var(--text-hero);
-  font-weight: 600;
-  line-height: 1.12;
-  letter-spacing: -0.01em;
-  color: var(--cinema-ink, #F3EDE2);
-  margin: 0 0 18px;
-  text-wrap: balance;
+.hero-stage-field {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: clamp(360px, 58svh, 580px);
+  padding-inline: clamp(12px, 3vw, 36px);
 }
 
-.h1-accent {
+/* Chữ khổng lồ lớp phía sau vật thể 3D */
+.hero-backdrop-display {
+  position: relative;
+  z-index: 1;
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin: 0;
+  font-size: clamp(44px, 9.6vw, 138px);
+  font-weight: 700;
+  line-height: 0.96;
+  letter-spacing: -0.025em;
+  color: var(--warm-ink, #18201B);
+  user-select: none;
+  pointer-events: none;
+  max-width: 100%;
+}
+
+.display-line {
+  display: block;
+}
+
+.display-sub {
+  color: var(--warm-brown, #543F18);
   font-style: italic;
   font-weight: 600;
-  color: var(--cinema-ember-hover, #E86335);
+  font-size: 0.72em;
+  margin-top: 0.08em;
 }
 
-.hero-lead {
-  font-size: var(--text-lead);
-  line-height: 1.6;
-  color: var(--cinema-muted, #A7A092);
-  max-width: 48ch;
-  margin: 0 0 28px;
+/* Lớp 3D nằm trước chữ khổng lồ */
+.hero-object-layer {
+  position: relative;
+  z-index: 2;
+  grid-area: 1 / 1;
+  width: min(100%, 960px);
+  height: clamp(340px, 56svh, 540px);
+  display: grid;
+  place-items: center;
+}
+
+.hero-static-medallion {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
+.medallion-ring {
+  width: clamp(220px, 36vw, 340px);
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  padding: 10px;
+  background: linear-gradient(145deg, var(--warm-orange, #F89122), var(--warm-cream, #F9F7EC));
+  box-shadow: 0 22px 48px rgba(84, 63, 24, 0.22);
+}
+
+.medallion-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+
+.medallion-stamp {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--warm-ink, #18201B);
+  color: var(--warm-cream, #F9F7EC);
+  font-size: var(--text-micro);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+/* Chân màn hình gọn sắc nét, chừa khoảng trống cho nút nổi Chat Zalo bên phải */
+.hero-dock {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 28px;
+  padding-top: 16px;
+  padding-right: 152px;
+  border-top: 1px solid var(--warm-hairline, rgba(24, 32, 27, 0.14));
+}
+
+.hero-story-line {
+  margin: 0;
+  max-width: 52ch;
+  font-size: var(--text-body);
+  line-height: 1.55;
+  color: var(--warm-brown, #543F18);
+  font-weight: 500;
   text-wrap: pretty;
 }
 
-.hero-actions {
+.hero-dock-actions {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 12px 24px;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  flex-shrink: 0;
 }
 
-.hero-cta-primary {
+.hero-cta-carrot {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -204,241 +271,107 @@ onMounted(() => {
   min-height: 48px;
   padding: 0 26px;
   border-radius: 999px;
-  background: var(--cinema-ember, #D95326);
-  color: #FFFDF8;
+  background: var(--warm-carrot, #F25A29);
+  color: var(--warm-ink, #18201B);
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
-  box-shadow: 0 12px 28px rgba(217, 83, 38, 0.28);
-  transition: background-color 0.18s ease, transform 0.18s ease;
+  box-shadow: 0 12px 26px rgba(242, 90, 41, 0.28);
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
 }
 
-.hero-cta-primary:hover {
-  background: var(--cinema-ember-hover, #E86335);
+.hero-cta-carrot:hover {
+  background: var(--warm-ink, #18201B);
+  color: var(--warm-cream, #F9F7EC);
   transform: translate3d(0, -1px, 0);
 }
 
-.hero-cta-primary :deep(svg) {
+.hero-cta-carrot :deep(svg),
+.hero-whisper-cue :deep(svg) {
   display: block;
   flex-shrink: 0;
 }
 
-.hero-cta-secondary {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-size: var(--text-meta);
-  font-weight: 600;
-  color: var(--cinema-gold, #D8B77E);
-  text-decoration: underline;
-  text-decoration-color: rgba(216, 183, 126, 0.45);
-  text-underline-offset: 4px;
-  transition: color 0.16s ease, text-decoration-color 0.16s ease;
-}
-
-.hero-cta-secondary:hover {
-  color: var(--cinema-ink, #F3EDE2);
-  text-decoration-color: var(--cinema-gold, #D8B77E);
-}
-
-.hero-figure {
-  margin: 0;
-  min-width: 0;
-}
-
-.hero-media-frame {
-  position: relative;
-  border-radius: var(--r-md);
-  overflow: hidden;
-  border: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
-  background: radial-gradient(circle at 50% 45%, #161D19 0%, #0A0E0C 85%);
-  aspect-ratio: 4 / 3;
-}
-
-.hero-media-frame.is-3d-live {
-  border-color: transparent;
-  background: transparent;
-}
-
-.hero-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  transition: opacity 0.55s ease;
-}
-
-.hero-img.is-stage-ready {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.hero-3d-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-}
-
-.hero-vignette {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse at center, transparent 58%, rgba(10, 14, 12, 0.52) 100%),
-    linear-gradient(to top, rgba(10, 14, 12, 0.55) 0%, transparent 28%);
-}
-
-.hero-fig-foot {
-  margin-top: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.hero-caption {
-  margin: 0;
-  font-size: var(--text-meta);
-  line-height: 1.5;
-  color: var(--cinema-muted, #A7A092);
-}
-
-.hero-bottom {
-  border-top: 1px solid var(--cinema-hairline, rgba(243, 237, 226, 0.12));
-  padding: 18px 0 22px;
-}
-
-.hero-editorial-metrics {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  font-size: var(--text-meta);
-  font-weight: 500;
-  color: var(--cinema-muted, #A7A092);
-  font-variant-numeric: lining-nums;
-}
-
-.hero-editorial-metrics li {
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.hero-editorial-metrics li + li::before {
-  content: '·';
-  color: var(--cinema-gold, #D8B77E);
-  font-weight: 700;
-}
-
-.scroll-cue {
+.hero-whisper-cue {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   min-height: 44px;
   padding: 0 14px;
-  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(24, 32, 27, 0.22);
+  background: rgba(249, 247, 236, 0.72);
+  color: var(--warm-ink, #18201B);
   font-size: var(--text-meta);
   font-weight: 600;
-  color: var(--cinema-gold, #D8B77E);
   text-decoration: none;
-  border: 1px solid rgba(216, 183, 126, 0.24);
-  border-radius: 999px;
-  transition: border-color 0.16s ease, color 0.16s ease;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 
-.scroll-cue:hover {
-  border-color: var(--cinema-gold, #D8B77E);
-  color: var(--cinema-ink, #F3EDE2);
+.hero-whisper-cue:hover {
+  border-color: var(--warm-ink, #18201B);
+  background: var(--warm-cream, #F9F7EC);
 }
 
-.scroll-cue :deep(svg) {
-  display: block;
-  flex-shrink: 0;
-}
-
-@media (max-width: 1080px) {
-  .hero-bottom {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-  }
-  .scroll-cue {
-    display: none;
-  }
-}
-
-/* Mobile 375x812: ảnh/sân khấu + H1 + CTA nằm gọn ngay màn hình đầu */
-@media (max-width: 900px) {
-  .hero {
+@media (max-width: 960px) {
+  .hero-warm {
     min-height: auto;
     padding-top: 14px;
   }
-  .hero-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-    padding-bottom: 20px;
+  .hero-stage-field {
+    min-height: 360px;
   }
-  .hero-figure {
-    order: -1;
+  .hero-object-layer {
+    height: 340px;
   }
-  .hero-media-frame {
-    aspect-ratio: 16 / 10;
-    max-height: 224px;
+  .hero-dock {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    padding-right: 16px;
   }
-  .hero-fig-foot,
-  .hero-caption {
-    display: none;
-  }
-  .hero-index {
-    margin-bottom: 8px;
-  }
-  .hero-title {
-    margin-bottom: 10px;
-  }
-  .hero-lead {
-    font-size: var(--text-body);
-    line-height: 1.5;
-    margin-bottom: 16px;
-  }
-  .hero-actions {
+  .hero-dock-actions {
     width: 100%;
     flex-direction: column;
     align-items: stretch;
-    gap: 8px;
   }
-  .hero-cta-primary {
+  .hero-cta-carrot,
+  .hero-whisper-cue {
+    justify-content: center;
     width: 100%;
   }
-  .hero-cta-secondary {
-    justify-content: center;
-    padding-inline: 52px;
-    text-align: center;
+}
+
+@media (max-width: 480px) {
+  .hero-backdrop-display {
+    font-size: clamp(32px, 8.8vw, 44px);
+    align-self: start;
+    padding-top: 8px;
   }
-  .hero-bottom {
-    padding: 14px 0 18px;
+  .hero-stage-field {
+    min-height: 310px;
+    padding-inline: 12px;
   }
-  .hero-editorial-metrics {
-    gap: 6px 10px;
-    font-size: var(--text-meta);
+  .hero-object-layer {
+    height: 290px;
+    margin-top: 28px;
   }
-  .hero-editorial-metrics li {
+  .hero-static-medallion {
+    padding-top: 64px;
     gap: 10px;
+  }
+  .medallion-ring {
+    width: 188px;
+    padding: 8px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-cta-primary,
-  .hero-cta-secondary,
-  .hero-img,
-  .scroll-cue {
+  .hero-cta-carrot,
+  .hero-whisper-cue {
     transition: none;
   }
-  .hero-cta-primary:hover {
+  .hero-cta-carrot:hover {
     transform: none;
   }
 }

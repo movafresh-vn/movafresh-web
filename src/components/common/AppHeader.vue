@@ -1,13 +1,16 @@
 <template>
   <header
     class="hdr"
-    :class="{ 'is-cinema': isHomeRoute, 'zmp-hdr': inMiniApp }"
+    :class="[
+      { 'is-warm-home': isHomeRoute, 'zmp-hdr': inMiniApp },
+      isHomeRoute ? `warm-theme-${chapterTheme}` : '',
+    ]"
     :data-zmp="inMiniApp ? 'true' : undefined"
   >
     <div class="wrap hdr-wrap">
       <!-- Logo + Nhãn TP.HCM -->
       <router-link to="/" class="logo" aria-label="MOVA FRESH, về đầu trang">
-        <BrandLogo :variant="isHomeRoute ? 'onBlack' : 'onWhite'" :width="inMiniApp ? 68 : 96" />
+        <BrandLogo :variant="logoVariantName" :width="inMiniApp ? 68 : 96" />
         <span v-if="!inMiniApp" class="city-tag">TP.HCM</span>
       </router-link>
 
@@ -102,6 +105,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { Bell, User } from 'lucide-vue-next';
 import { useMovaStore } from '../../stores/useMovaStore';
 import { isZaloMiniApp } from '../../services/zaloMiniApp';
+import { useHomeChapterTheme } from '../../composables/useHomeChapterTheme';
 import BrandLogo from './BrandLogo.vue';
 
 const store = useMovaStore();
@@ -109,6 +113,14 @@ const route = useRoute();
 const router = useRouter();
 const inMiniApp = isZaloMiniApp();
 const isHomeRoute = computed(() => route.path === '/');
+const { chapterTheme } = useHomeChapterTheme();
+
+const logoVariantName = computed(() => {
+  if (!isHomeRoute.value) return 'onWhite';
+  if (chapterTheme.value === 'brown') return 'onBrown';
+  if (chapterTheme.value === 'ink') return 'onBlack';
+  return 'onWhite';
+});
 
 const openAccount = () => {
   if (store.hasMovaSession) router.push('/account');
@@ -452,77 +464,162 @@ const userLineText = computed(() => {
   display: inline;
 }
 
-/* Dark Luxury Glass Header (chỉ bật khi ở route /) */
-.hdr.is-cinema {
+/* Warm Adaptive Glass Header (chỉ kích hoạt trên /) */
+.hdr.is-warm-home {
   position: sticky;
-  background: rgba(10, 14, 12, 0.72);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-bottom: 1px solid rgba(243, 237, 226, 0.12);
+  background: rgba(249, 247, 236, 0.8);
+  backdrop-filter: saturate(1.15) blur(14px);
+  -webkit-backdrop-filter: saturate(1.15) blur(14px);
+  border-bottom: 1px solid rgba(24, 32, 27, 0.12);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
-.hdr.is-cinema .city-tag {
-  background: rgba(216, 183, 126, 0.12);
-  color: var(--cinema-gold);
-  border: 1px solid rgba(216, 183, 126, 0.32);
+.hdr.is-warm-home.warm-theme-carrot {
+  background: rgba(242, 90, 41, 0.88);
+  border-bottom-color: rgba(24, 32, 27, 0.16);
 }
 
-.hdr.is-cinema .nav-link {
-  color: var(--cinema-muted);
+.hdr.is-warm-home.warm-theme-green {
+  background: rgba(11, 156, 99, 0.88);
+  border-bottom-color: rgba(24, 32, 27, 0.16);
 }
 
-.hdr.is-cinema .nav-link:hover,
-.hdr.is-cinema .nav-link.active {
-  color: var(--cinema-ink);
+.hdr.is-warm-home.warm-theme-orange {
+  background: rgba(248, 145, 34, 0.88);
+  border-bottom-color: rgba(24, 32, 27, 0.16);
 }
 
-.hdr.is-cinema .nav-link.active::after {
-  border-bottom-color: var(--cinema-gold);
+.hdr.is-warm-home.warm-theme-brown {
+  background: rgba(84, 63, 24, 0.88);
+  border-bottom-color: rgba(249, 247, 236, 0.2);
 }
 
-.hdr.is-cinema .icon-btn {
-  background: var(--cinema-surface);
-  border-color: rgba(243, 237, 226, 0.16);
-  color: var(--cinema-ink);
+.hdr.is-warm-home.warm-theme-ink {
+  background: rgba(24, 32, 27, 0.86);
+  border-bottom-color: rgba(249, 247, 236, 0.18);
 }
 
-.hdr.is-cinema .icon-btn:hover {
-  background: var(--cinema-surface-2);
-  border-color: rgba(216, 183, 126, 0.45);
+.hdr.is-warm-home.warm-theme-carrot .logo,
+.hdr.is-warm-home.warm-theme-green .logo,
+.hdr.is-warm-home.warm-theme-orange .logo {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(249, 247, 236, 0.94);
 }
 
-.hdr.is-cinema .badge-num {
-  background: var(--cinema-ember);
-  border-color: var(--cinema-bg);
+.hdr.is-warm-home .city-tag {
+  background: var(--warm-ink, #18201B);
+  color: var(--warm-cream, #F9F7EC);
 }
 
-.hdr.is-cinema .login-hdr-btn {
-  color: var(--cinema-ink);
-  border-color: rgba(243, 237, 226, 0.22);
+.hdr.is-warm-home .nav-link {
+  color: var(--warm-ink, #18201B);
+  opacity: 0.82;
 }
 
-.hdr.is-cinema .login-hdr-btn:hover {
-  background: var(--cinema-surface-2);
-  border-color: var(--cinema-gold);
+.hdr.is-warm-home .nav-link:hover,
+.hdr.is-warm-home .nav-link.active {
+  opacity: 1;
+  color: var(--warm-ink, #18201B);
 }
 
-.hdr.is-cinema .user-btn {
-  background: var(--cinema-surface);
-  border-color: rgba(243, 237, 226, 0.18);
-  color: var(--cinema-ink);
+.hdr.is-warm-home .nav-link.active::after {
+  border-bottom-color: var(--warm-carrot, #F25A29);
 }
 
-.hdr.is-cinema .user-btn .avatar {
-  background: rgba(216, 183, 126, 0.18);
-  color: var(--cinema-gold);
+.hdr.is-warm-home.warm-theme-carrot .nav-link.active::after,
+.hdr.is-warm-home.warm-theme-green .nav-link.active::after,
+.hdr.is-warm-home.warm-theme-orange .nav-link.active::after {
+  border-bottom-color: var(--warm-ink, #18201B);
 }
 
-.hdr.is-cinema .cartbtn {
-  background: var(--cinema-ember);
-  color: #FFFFFF;
+.hdr.is-warm-home .icon-btn,
+.hdr.is-warm-home .user-btn {
+  background: rgba(249, 247, 236, 0.78);
+  border-color: rgba(24, 32, 27, 0.2);
+  color: var(--warm-ink, #18201B);
 }
 
-.hdr.is-cinema .cartbtn:hover {
-  background: var(--cinema-ember-hover);
+.hdr.is-warm-home .icon-btn:hover,
+.hdr.is-warm-home .user-btn:hover {
+  background: var(--warm-cream, #F9F7EC);
+  border-color: var(--warm-ink, #18201B);
+}
+
+.hdr.is-warm-home .login-hdr-btn {
+  color: var(--warm-ink, #18201B);
+  border-color: rgba(24, 32, 27, 0.28);
+  background: rgba(249, 247, 236, 0.88);
+}
+
+.hdr.is-warm-home .login-hdr-btn:hover {
+  background: var(--warm-cream, #F9F7EC);
+  border-color: var(--warm-ink, #18201B);
+}
+
+.hdr.is-warm-home .badge-num {
+  background: var(--warm-carrot, #F25A29);
+  color: var(--warm-ink, #18201B);
+  border-color: var(--warm-cream, #F9F7EC);
+}
+
+.hdr.is-warm-home .cartbtn {
+  background: var(--warm-carrot, #F25A29);
+  color: var(--warm-ink, #18201B);
+}
+
+.hdr.is-warm-home .cartbtn:hover {
+  background: var(--warm-ink, #18201B);
+  color: var(--warm-cream, #F9F7EC);
+}
+
+/* Nền tối ấm (Earth Brown / Ink): chữ Cream sắc nét */
+.hdr.is-warm-home.warm-theme-brown .nav-link,
+.hdr.is-warm-home.warm-theme-ink .nav-link {
+  color: var(--warm-cream, #F9F7EC);
+}
+
+.hdr.is-warm-home.warm-theme-brown .nav-link.active::after,
+.hdr.is-warm-home.warm-theme-ink .nav-link.active::after {
+  border-bottom-color: var(--warm-orange, #F89122);
+}
+
+.hdr.is-warm-home.warm-theme-brown .login-hdr-btn,
+.hdr.is-warm-home.warm-theme-ink .login-hdr-btn {
+  background: rgba(24, 32, 27, 0.42);
+  color: var(--warm-cream, #F9F7EC);
+  border-color: rgba(249, 247, 236, 0.36);
+}
+
+.hdr.is-warm-home.warm-theme-brown .login-hdr-btn:hover,
+.hdr.is-warm-home.warm-theme-ink .login-hdr-btn:hover {
+  background: var(--warm-cream, #F9F7EC);
+  color: var(--warm-ink, #18201B);
+}
+
+.hdr.is-warm-home.warm-theme-carrot .cartbtn,
+.hdr.is-warm-home.warm-theme-green .cartbtn,
+.hdr.is-warm-home.warm-theme-orange .cartbtn {
+  background: var(--warm-ink, #18201B);
+  color: var(--warm-cream, #F9F7EC);
+}
+
+.hdr.is-warm-home.warm-theme-carrot .cartbtn:hover,
+.hdr.is-warm-home.warm-theme-green .cartbtn:hover,
+.hdr.is-warm-home.warm-theme-orange .cartbtn:hover {
+  background: var(--warm-cream, #F9F7EC);
+  color: var(--warm-ink, #18201B);
+}
+
+.hdr.is-warm-home.warm-theme-brown .cartbtn,
+.hdr.is-warm-home.warm-theme-ink .cartbtn {
+  background: var(--warm-orange, #F89122);
+  color: var(--warm-ink, #18201B);
+}
+
+.hdr.is-warm-home.warm-theme-brown .cartbtn:hover,
+.hdr.is-warm-home.warm-theme-ink .cartbtn:hover {
+  background: var(--warm-cream, #F9F7EC);
+  color: var(--warm-ink, #18201B);
 }
 </style>

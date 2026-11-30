@@ -64,9 +64,13 @@ export function setupStudioEnvironment(
   {
     envIntensity = 0.72,
     keyIntensity = 2.25,
-    rimColor = 0xD8B77E,
+    keyColor = 0xFFE8C8,
+    rimColor = 0xF89122,
     rimIntensity = 1.35,
-    fillColor = 0x163022
+    fillColor = 0x543F18,
+    hemiSkyColor = 0xF9F7EC,
+    bottomColor = 0xF89122,
+    bottomIntensity = 0.45
   } = {}
 ) {
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -78,10 +82,10 @@ export function setupStudioEnvironment(
   scene.environment = envTarget.texture;
   scene.environmentIntensity = envIntensity;
 
-  const hemi = new THREE.HemisphereLight(0xF3EDE2, fillColor, 0.62);
+  const hemi = new THREE.HemisphereLight(hemiSkyColor, fillColor, 0.68);
   scene.add(hemi);
 
-  const keyLight = new THREE.DirectionalLight(0xFFE4C4, keyIntensity);
+  const keyLight = new THREE.DirectionalLight(keyColor, keyIntensity);
   keyLight.position.set(3.8, 5.4, 3.6);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.set(1024, 1024);
@@ -98,7 +102,7 @@ export function setupStudioEnvironment(
   rimLight.position.set(-4.2, 3.2, -3.5);
   scene.add(rimLight);
 
-  const bottomWarm = new THREE.PointLight(0xD95326, 0.45, 9, 2);
+  const bottomWarm = new THREE.PointLight(bottomColor, bottomIntensity, 9, 2);
   bottomWarm.position.set(0, -1.5, 2.2);
   scene.add(bottomWarm);
 

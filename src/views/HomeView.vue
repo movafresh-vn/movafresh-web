@@ -20,12 +20,14 @@ import WeeklyShowcaseSection from '../components/store/WeeklyShowcaseSection.vue
 import ClosingInviteSection from '../components/store/ClosingInviteSection.vue';
 import FaqSection from '../components/store/FaqSection.vue';
 import { canUseWebGL } from '../shared/3d/sceneCore.js';
+import { resetHomeChapterTheme } from '../composables/useHomeChapterTheme';
 
 let lenisInstance = null;
 let tickerCleanup = null;
 let isUnmounted = false;
 
 onMounted(async () => {
+  resetHomeChapterTheme();
   if (!canUseWebGL()) return;
 
   try {
@@ -64,6 +66,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   isUnmounted = true;
+  resetHomeChapterTheme();
   if (tickerCleanup) {
     tickerCleanup();
     tickerCleanup = null;

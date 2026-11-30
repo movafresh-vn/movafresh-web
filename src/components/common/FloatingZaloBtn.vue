@@ -3,7 +3,7 @@
     v-if="!inMiniApp && !isCheckoutStep"
     type="button"
     class="float-help"
-    :class="{ 'is-cinema': isHomeRoute }"
+    :class="{ 'is-warm-home': isHomeRoute }"
     @click="openZaloHelp"
     aria-label="Chat Zalo hỗ trợ"
     title="Chat Zalo hỗ trợ"
@@ -71,22 +71,22 @@ const openZaloHelp = () => {
   display: block;
 }
 
-/* Phiên bản tối giản đồng bộ Dark Luxury trên / */
-.float-help.is-cinema {
-  background: var(--cinema-surface-2);
-  color: var(--cinema-ink);
-  border: 1px solid rgba(216, 183, 126, 0.35);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+/* Nút gọn Ink + Cream đồng bộ bảng màu Figma trên / (không xanh dương gắt) */
+.float-help.is-warm-home {
+  background: var(--warm-ink, #18201B);
+  color: var(--warm-cream, #F9F7EC);
+  border: 1px solid rgba(249, 247, 236, 0.28);
+  box-shadow: 0 12px 28px rgba(24, 32, 27, 0.28);
   font-weight: 600;
 }
 
-.float-help.is-cinema svg {
-  color: var(--cinema-gold);
+.float-help.is-warm-home svg {
+  color: var(--warm-orange, #F89122);
 }
 
-.float-help.is-cinema:hover {
-  background: var(--cinema-surface);
-  border-color: var(--cinema-gold);
+.float-help.is-warm-home:hover {
+  background: var(--warm-brown, #543F18);
+  border-color: var(--warm-orange, #F89122);
 }
 
 @media (max-width: 980px) {
@@ -111,8 +111,8 @@ const openZaloHelp = () => {
     bottom: max(18px, env(safe-area-inset-bottom, 0px));
     box-shadow: 0 6px 16px rgba(0, 104, 255, .34);
   }
-  .float-help.is-cinema {
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.52);
+  .float-help.is-warm-home {
+    box-shadow: 0 10px 22px rgba(24, 32, 27, 0.34);
   }
   .float-help svg {
     width: 22px;

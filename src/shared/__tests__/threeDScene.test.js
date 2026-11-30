@@ -98,8 +98,8 @@ describe('3D WebGL Architecture, .glb Slots & ZMP Guardrails', () => {
 
   it('Mọi stage 3D dùng cleanup dispose, slot registry và tách async chunk ngoài /plans & ops', () => {
     const stageFiles = [
-      'src/components/store/Hero3DStage.vue',
-      'src/components/store/FiveElementTray3D.vue',
+      'src/components/store/HeroArtifact3D.vue',
+      'src/components/store/FiveFlavorFlood3D.vue',
       'src/components/store/HighlandRoute3D.vue',
       'src/components/store/MovaBoxWebGL.vue',
     ];

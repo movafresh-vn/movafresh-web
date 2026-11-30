@@ -1,5 +1,5 @@
 <template>
-  <div id="mova-app" :class="{ 'home-dark-cinema': isHomeRoute, 'zmp-env': inMiniApp, 'has-zmp-nav': hasZmpNav }">
+  <div id="mova-app" :class="{ 'home-warm-3d': isHomeRoute, 'zmp-env': inMiniApp, 'has-zmp-nav': hasZmpNav }">
     <!-- Thanh ưu đãi thẻ quà tặng (ẩn trên trang chủ / và Zalo Mini App, chỉ hiện ở phễu /plans) -->
     <PromoBar v-if="route.path.startsWith('/plans') && !inMiniApp" />
 
@@ -33,7 +33,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted } from 'vue';
+import { computed, onMounted, onUnmounted, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import PromoBar from './components/common/PromoBar.vue';
 import AppHeader from './components/common/AppHeader.vue';
@@ -49,11 +49,20 @@ import TopupModal from './components/modals/TopupModal.vue';
 
 import { useMovaStore } from './stores/useMovaStore';
 import { isZaloMiniApp } from './services/zaloMiniApp';
+import { resetHomeChapterTheme } from './composables/useHomeChapterTheme';
 
 const store = useMovaStore();
 const route = useRoute();
 const inMiniApp = isZaloMiniApp();
 const isHomeRoute = computed(() => route?.path === '/');
+
+watch(
+  isHomeRoute,
+  (isHome) => {
+    if (!isHome) resetHomeChapterTheme();
+  },
+  { immediate: true },
+);
 
 const hasZmpNav = computed(() => {
   if (!inMiniApp) return false;
@@ -86,28 +95,28 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-#mova-app.home-dark-cinema {
-  background: var(--cinema-bg);
-  color: var(--cinema-ink);
+#mova-app.home-warm-3d {
+  background: var(--warm-cream, #F9F7EC);
+  color: var(--warm-ink, #18201B);
   min-height: 100vh;
 }
 
-#mova-app.home-dark-cinema :deep(.zmp-bnav) {
-  background: rgba(10, 14, 12, 0.94);
-  border-top: 1px solid rgba(216, 183, 126, 0.22);
+#mova-app.home-warm-3d :deep(.zmp-bnav) {
+  background: rgba(249, 247, 236, 0.96);
+  border-top: 1px solid rgba(24, 32, 27, 0.14);
   backdrop-filter: blur(12px);
 }
 
-#mova-app.home-dark-cinema :deep(.zmp-bnav a),
-#mova-app.home-dark-cinema :deep(.zmp-bnav button),
-#mova-app.home-dark-cinema :deep(.zmp-bnav .bnav-item) {
-  color: #A7A092;
+#mova-app.home-warm-3d :deep(.zmp-bnav a),
+#mova-app.home-warm-3d :deep(.zmp-bnav button),
+#mova-app.home-warm-3d :deep(.zmp-bnav .bnav-item) {
+  color: #543F18;
   background: transparent;
 }
 
-#mova-app.home-dark-cinema :deep(.zmp-bnav .router-link-active),
-#mova-app.home-dark-cinema :deep(.zmp-bnav .active) {
-  color: #D8B77E;
-  background: rgba(216, 183, 126, 0.14);
+#mova-app.home-warm-3d :deep(.zmp-bnav .router-link-active),
+#mova-app.home-warm-3d :deep(.zmp-bnav .active) {
+  color: #18201B;
+  background: rgba(248, 145, 34, 0.22);
 }
 </style>

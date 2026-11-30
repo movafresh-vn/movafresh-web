@@ -1,5 +1,5 @@
 <template>
-  <footer class="site-footer" :class="{ 'is-cinema': isHomeRoute, 'is-commerce': isCommerceRoute }">
+  <footer class="site-footer" :class="{ 'is-warm-home': isHomeRoute, 'is-commerce': isCommerceRoute }">
     <!-- Dải sổ tay công thức Đầu bếp MOVA (chỉ thuật chuyện bếp núc, không khuyến mãi tín dụng trên /) -->
     <div class="newsletter-strip">
       <div class="wrap newsletter-inner">
@@ -604,92 +604,101 @@ function submitNewsletter() {
   }
 }
 
-/* Dark Luxury Footer trên / */
-.site-footer.is-cinema {
-  background: #070A08;
-  border-top: 1px solid rgba(243, 237, 226, 0.12);
-  color: var(--cinema-ink);
+/* Warm Storytelling Footer trên / (Cream -> Ink) */
+.site-footer.is-warm-home {
+  background: var(--warm-ink, #18201B);
+  border-top: 1px solid rgba(24, 32, 27, 0.14);
+  color: var(--warm-cream, #F9F7EC);
 }
 
-.site-footer.is-cinema .newsletter-strip {
-  background: var(--cinema-surface);
-  border-bottom: 1px solid rgba(243, 237, 226, 0.12);
+.site-footer.is-warm-home .newsletter-strip {
+  background: var(--warm-cream, #F9F7EC);
+  border-bottom: 1px solid rgba(24, 32, 27, 0.14);
 }
 
-.site-footer.is-cinema .nl-icon {
-  background: var(--cinema-surface-2);
-  border-color: rgba(216, 183, 126, 0.28);
-  color: var(--cinema-gold);
+.site-footer.is-warm-home .nl-icon {
+  background: var(--warm-ink, #18201B);
+  border-color: var(--warm-ink, #18201B);
+  color: var(--warm-orange, #F89122);
 }
 
-.site-footer.is-cinema .nl-title,
-.site-footer.is-cinema .f-col-title,
-.site-footer.is-cinema .contact-item b {
-  color: var(--cinema-ink);
+.site-footer.is-warm-home .nl-title {
+  color: var(--warm-ink, #18201B);
 }
 
-.site-footer.is-cinema .nl-desc,
-.site-footer.is-cinema .f-brand-desc,
-.site-footer.is-cinema .contact-item span,
-.site-footer.is-cinema .footer-bottom,
-.site-footer.is-cinema .bottom-quick-links a {
-  color: var(--cinema-muted);
+.site-footer.is-warm-home .nl-desc {
+  color: var(--warm-brown, #543F18);
 }
 
-.site-footer.is-cinema .nl-input {
-  background: var(--cinema-bg);
-  border-color: rgba(243, 237, 226, 0.18);
-  color: var(--cinema-ink);
+.site-footer.is-warm-home .nl-input {
+  background: #FFFFFF;
+  border-color: rgba(24, 32, 27, 0.24);
+  color: var(--warm-ink, #18201B);
 }
 
-.site-footer.is-cinema .nl-input::placeholder {
-  color: var(--cinema-muted);
+.site-footer.is-warm-home .nl-input:focus {
+  border-color: var(--warm-carrot, #F25A29);
 }
 
-.site-footer.is-cinema .nl-input:focus {
-  border-color: var(--cinema-gold);
+.site-footer.is-warm-home .nl-btn {
+  background: var(--warm-carrot, #F25A29);
+  color: var(--warm-ink, #18201B);
 }
 
-.site-footer.is-cinema .nl-btn {
-  background: var(--cinema-ember);
-  color: #FFFFFF;
+.site-footer.is-warm-home .nl-btn:hover:not(:disabled) {
+  background: var(--warm-ink, #18201B);
+  color: var(--warm-cream, #F9F7EC);
 }
 
-.site-footer.is-cinema .nl-btn:hover:not(:disabled) {
-  background: var(--cinema-ember-hover);
+.site-footer.is-warm-home .nl-btn:disabled {
+  background: var(--warm-green, #0B9C63);
+  color: var(--warm-ink, #18201B);
 }
 
-.site-footer.is-cinema .nl-btn:disabled {
-  background: rgba(216, 183, 126, 0.2);
-  color: var(--cinema-gold);
+.site-footer.is-warm-home .nl-success-msg {
+  color: var(--warm-ink, #18201B);
 }
 
-.site-footer.is-cinema .nl-success-msg,
-.site-footer.is-cinema .f-tagline,
-.site-footer.is-cinema .c-ico {
-  color: var(--cinema-gold);
+.site-footer.is-warm-home .f-col-title,
+.site-footer.is-warm-home .contact-item b,
+.site-footer.is-warm-home .f-links a {
+  color: var(--warm-cream, #F9F7EC);
 }
 
-.site-footer.is-cinema .f-city-tag {
-  background: rgba(216, 183, 126, 0.12);
-  color: var(--cinema-gold);
-  border: 1px solid rgba(216, 183, 126, 0.3);
+.site-footer.is-warm-home .f-brand-desc,
+.site-footer.is-warm-home .contact-item span,
+.site-footer.is-warm-home .footer-bottom,
+.site-footer.is-warm-home .bottom-quick-links a {
+  color: rgba(249, 247, 236, 0.78);
 }
 
-.site-footer.is-cinema .f-links a {
-  color: var(--cinema-ink);
+.site-footer.is-warm-home .f-tagline,
+.site-footer.is-warm-home .c-ico,
+.site-footer.is-warm-home .hotline-link {
+  color: var(--warm-orange, #F89122);
 }
 
-.site-footer.is-cinema .f-links a:hover,
-.site-footer.is-cinema .bottom-quick-links a:hover {
-  color: var(--cinema-gold);
+.site-footer.is-warm-home .f-city-tag {
+  background: var(--warm-green, #0B9C63);
+  color: var(--warm-ink, #18201B);
 }
 
-.site-footer.is-cinema .hotline-link {
-  color: var(--cinema-ember-hover);
+.site-footer.is-warm-home .f-links a:hover,
+.site-footer.is-warm-home .bottom-quick-links a:hover {
+  color: var(--warm-orange, #F89122);
 }
 
-.site-footer.is-cinema .footer-bottom {
-  border-top: 1px solid rgba(243, 237, 226, 0.12);
+.site-footer.is-warm-home .footer-bottom {
+  border-top: 1px solid rgba(249, 247, 236, 0.16);
+}
+
+.site-footer.is-warm-home .footer-bottom-inner {
+  padding-right: 148px;
+}
+
+@media (max-width: 768px) {
+  .site-footer.is-warm-home .footer-bottom-inner {
+    padding-right: 0;
+  }
 }
 </style>
