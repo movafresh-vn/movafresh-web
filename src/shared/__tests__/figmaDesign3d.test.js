@@ -229,6 +229,7 @@ describe('Figma DFL24 Design Tokens, Contrast & Storytelling Home', () => {
     for (const extraCut of ['mova-sauce-pouch.webp', 'ing-rice-stalks.webp', 'ing-pandan.webp', 'ing-lychee-branch.webp', 'ing-mint.webp']) {
       expect(statSync(resolve(ROOT, 'public/images/cutouts', extraCut)).size).toBeLessThanOrEqual(120 * 1024);
     }
+    expect(statSync(resolve(ROOT, 'public/images/cutouts/mova-sauce-pouch.webp')).size).toBeLessThanOrEqual(90 * 1024);
 
     const hero3dSrc = readRoot('src/components/store/HeroArtifact3D.vue');
     expect(hero3dSrc).not.toContain('buildMovaSaucePouch');
@@ -254,5 +255,75 @@ describe('Figma DFL24 Design Tokens, Contrast & Storytelling Home', () => {
     expect(bnavSrc).not.toContain('Thiết kế gói');
     expect(headerSrc).toContain('Thực đơn tuần');
     expect(headerSrc).not.toContain('Đặt gói');
+  });
+
+  it('Định vị thương hiệu trên /: 0 Đắk Lắk/cao nguyên, 0 MOVA/Mova đứng một mình & đủ Animation chuẩn Awwwards', () => {
+    const homeBrandFiles = [
+      'src/views/HomeView.vue',
+      'src/components/store/HeroSection.vue',
+      'src/components/store/HeroArtifact3D.vue',
+      'src/components/store/MealPhilosophySection.vue',
+      'src/components/store/FiveFlavorFlood3D.vue',
+      'src/components/store/HighlandStorySection.vue',
+      'src/components/store/HighlandRoute3D.vue',
+      'src/components/store/BoxInsideSection.vue',
+      'src/components/store/MovaBoxWebGL.vue',
+      'src/components/store/MovaBox3D.vue',
+      'src/components/store/WeeklyShowcaseSection.vue',
+      'src/components/store/ClosingInviteSection.vue',
+      'src/components/store/FaqSection.vue',
+      'src/components/common/FloatingZaloBtn.vue',
+    ];
+
+    for (const rel of homeBrandFiles) {
+      const code = readRoot(rel);
+      const visibleTemplate = (code.match(/<template>[\s\S]*<\/template>/)?.[0] || '').replace(/<!--[\s\S]*?-->/g, '');
+      const scriptBlock = (code.match(/<script setup>[\s\S]*<\/script>/)?.[0] || '')
+        .replace(/\/\/.*$/gm, '')
+        .replace(/\/\*[\s\S]*?\*\//g, '');
+
+      // 1. 0 xuất hiện của Đắk Lắk / địa danh vùng cao / cao nguyên trên các component /
+      const sourceText = `${visibleTemplate}\n${scriptBlock}`;
+      expect(sourceText, `${rel} vẫn còn từ khóa cao nguyên/Đắk Lắk`).not.toMatch(
+        /Đắk Lắk|Đak Lak|Daklak|Cư M'gar|Buôn Đôn|Chư Sê|Krông Búk|cao nguyên|Tây Nguyên/i,
+      );
+
+      // 2. 0 xuất hiện của MOVA / Mova đứng một mình không có Fresh theo sau trong văn bản hiển thị
+      const templateUserText = visibleTemplate
+        .replace(/<style[\s\S]*?<\/style>/g, '')
+        .replace(/\b(?:class|id|ref|key|for|to|href|aria-labelledby|aria-controls|v-[a-z-]+|:[a-zA-Z0-9_-]+|@[a-zA-Z0-9_.-]+)="[^"]*"/g, '');
+      const quotedCopyLiterals = [...scriptBlock.matchAll(/'([^'\\\n]+)'|`([^`\\]+)`/g)]
+        .map((m) => m[1] || m[2] || '')
+        .filter((s) => !s.includes('.webp') && !s.includes('.glb') && !s.startsWith('#') && !s.startsWith('.'));
+
+      const userFacing = [templateUserText, ...quotedCopyLiterals].join('\n');
+      expect(userFacing, `${rel} vẫn còn MOVA/Mova đứng lẻ không kèm Fresh`).not.toMatch(
+        /\bMOVA\b(?!\s+FRESH)/i,
+      );
+    }
+
+    // Kiểm tra đúng copywriting chuỗi lạnh & Mova Fresh trên từng điểm chạm chính
+    const heroSrc = readRoot('src/components/store/HeroSection.vue');
+    expect(heroSrc).toContain('TỪ NÔNG TRẠI SẠCH → GIAN BẾP NHÀ BẠN');
+    expect(heroSrc).toContain('CHUẨN VỊ CƠM NHÀ');
+    expect(heroSrc).toContain('display-line-inner');
+    expect(heroSrc).toContain('useMagneticHover');
+
+    const storySrc = readRoot('src/components/store/HighlandStorySection.vue');
+    expect(storySrc).toContain('03 · CHUỖI LẠNH KHÉP KÍN 0–4°C');
+    expect(storySrc).toContain('BẾP TRƯỞNG MOVA FRESH');
+    expect(storySrc).not.toContain('Bếp trưởng MOVA</p>');
+
+    const boxWebGlSrc = readRoot('src/components/store/MovaBoxWebGL.vue');
+    expect(boxWebGlSrc).toContain('CHUỖI LẠNH TẬN BẾP · 0–4°C');
+    expect(boxWebGlSrc).toContain('MOVA FRESH · XỐT CHUẨN VỊ');
+
+    const headerSrc = readRoot('src/components/common/AppHeader.vue');
+    expect(headerSrc).toContain('home-scroll-progress');
+    expect(headerSrc).toContain('animation-timeline: scroll');
+
+    const faqSrc = readRoot('src/components/store/FaqSection.vue');
+    expect(faqSrc).toContain('grid-template-rows: 1fr');
+    expect(faqSrc).toContain('cubic-bezier(0.34, 1.56, 0.64, 1)');
   });
 });

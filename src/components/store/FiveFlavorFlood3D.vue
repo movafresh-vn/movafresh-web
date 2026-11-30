@@ -4,7 +4,7 @@
       ref="canvasRef"
       class="flood-webgl-canvas"
       :class="{ 'is-dragging': isDragging }"
-      aria-label="Sân khấu 3D món ăn thật tách nền MOVA Fresh — kéo nhẹ để khám phá chiều sâu parallax"
+      aria-label="Sân khấu 3D món ăn thật tách nền Mova Fresh — kéo nhẹ để khám phá chiều sâu parallax"
     />
   </div>
 </template>
@@ -53,9 +53,29 @@ let velY = 0;
 let velX = 0;
 let targetScroll = Math.min(1, Math.max(0, Number(props.scrollProgress) || 0));
 
-function applyFlavorFocus(idx) {
+const swapMotion = { rotY: 0, offsetX: 0, scale: 1 };
+let swapTween = null;
+let gsapModule = null;
+
+function applyFlavorFocus(idx, prevIdx = activeIdx) {
+  const dir = idx >= prevIdx ? 1 : -1;
   activeIdx = idx;
   transitionSpring = 1;
+
+  if (gsapModule) {
+    swapTween?.kill?.();
+    swapMotion.rotY = dir * 0.44;
+    swapMotion.offsetX = dir * 0.42;
+    swapMotion.scale = 0.89;
+    swapTween = gsapModule.to(swapMotion, {
+      rotY: 0,
+      offsetX: 0,
+      scale: 1,
+      duration: 0.62,
+      ease: 'back.out(1.4)',
+    });
+  }
+
   if (studioEnv) {
     const f = props.flavors[idx];
     if (f?.rimHex && studioEnv.rimLight) {
@@ -66,8 +86,8 @@ function applyFlavorFocus(idx) {
 
 watch(
   () => props.modelValue,
-  (idx) => {
-    applyFlavorFocus(idx);
+  (idx, oldIdx) => {
+    applyFlavorFocus(idx, typeof oldIdx === 'number' ? oldIdx : idx);
   },
 );
 
@@ -87,8 +107,12 @@ onMounted(async () => {
   }
 
   try {
-    const stack = await loadThreeStack();
+    const [stack, gsapMod] = await Promise.all([
+      loadThreeStack(),
+      import('gsap').catch(() => null),
+    ]);
     if (isUnmounted) return;
+    gsapModule = gsapMod?.default || null;
 
     const { THREE, RoomEnvironment } = stack;
     const rect = container.getBoundingClientRect();
@@ -161,21 +185,21 @@ onMounted(async () => {
         dishHeight: 1.56,
         dishPos: [-0.22, -0.05, 0.08],
         hasPouch: true,
-        pouchPos: [0.88, -0.02, 0.28],
-        pouchHeight: 1.12,
+        pouchPos: [0.84, 0.0, 0.28],
+        pouchHeight: 1.2,
         floaters: [
           { file: STUDIO_CUTOUTS.chili, height: 0.5, pos: [-0.96, 0.42, 0.48], rot: [0.04, 0.08, -0.18], blurPx: 2.4, phase: 0.2 },
           { file: STUDIO_CUTOUTS.pepper, height: 0.54, pos: [0.92, 0.62, -0.24], rot: [-0.04, -0.1, 0.16], blurPx: 0, phase: 1.4 },
           { file: STUDIO_CUTOUTS.lotusRoot, height: 0.5, pos: [-0.92, -0.4, 0.18], rot: [0.06, 0.08, 0.12], blurPx: 0, phase: 2.6 },
-          { file: STUDIO_CUTOUTS.gingerGarlic, height: 0.52, pos: [0.58, -0.54, 0.36], rot: [-0.04, -0.08, -0.1], blurPx: 2.0, phase: 3.7 },
+          { file: STUDIO_CUTOUTS.gingerGarlic, height: 0.52, pos: [0.38, -0.68, -0.24], rot: [-0.04, -0.08, -0.1], blurPx: 1.8, phase: 3.7 },
         ],
       },
       veg: {
         dishHeight: 1.56,
         dishPos: [-0.2, -0.06, 0.08],
         hasPouch: true,
-        pouchPos: [0.88, -0.02, 0.28],
-        pouchHeight: 1.12,
+        pouchPos: [0.84, 0.0, 0.28],
+        pouchHeight: 1.2,
         floaters: [
           { file: STUDIO_CUTOUTS.herbs, height: 0.62, pos: [-0.96, 0.46, 0.46], rot: [0.05, 0.08, -0.16], blurPx: 2.2, phase: 0.4 },
           { file: STUDIO_CUTOUTS.gingerGarlic, height: 0.52, pos: [0.9, 0.6, -0.22], rot: [-0.05, -0.1, 0.14], blurPx: 0, phase: 1.8 },
@@ -413,11 +437,12 @@ onMounted(async () => {
           dragRotX += (0.025 - dragRotX) * Math.min(1, delta * 3.6) + velX * 0.35;
         }
 
-        group.rotation.y = dragRotY + pointerSmooth.x * 0.075 + Math.sin(time * 0.45) * 0.03;
+        group.rotation.y = dragRotY + pointerSmooth.x * 0.075 + Math.sin(time * 0.45) * 0.03 + swapMotion.rotY;
         group.rotation.x = dragRotX + pointerSmooth.y * 0.035;
+        group.position.x = swapMotion.offsetX;
         group.position.y = Math.sin(time * 0.85) * 0.024 + (smoothScroll - 0.5) * 0.14;
 
-        const popScale = 1 + Math.sin(transitionSpring * Math.PI) * 0.075;
+        const popScale = (1 + Math.sin(transitionSpring * Math.PI) * 0.075) * swapMotion.scale;
         group.scale.setScalar(popScale);
 
         flavorMeshes.forEach((entry, idx) => {
@@ -464,6 +489,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   isUnmounted = true;
+  swapTween?.kill?.();
   cleanupEvents?.();
   loopHandle?.dispose();
   disposeSceneGraph(scene, renderer, [studioEnv]);

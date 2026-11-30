@@ -3,7 +3,7 @@
     <div class="box-warm-halo" aria-hidden="true"></div>
     <div class="wrap box-wrap">
       <div class="box-grid-layout">
-        <!-- Cột Trái >= 60%: Thùng bảo ôn MOVA 3D tương tác trên nền Cream với bóng đổ ShadowMaterial -->
+        <!-- Cột Trái >= 60%: Thùng bảo ôn Mova Fresh 3D tương tác trên nền Cream với bóng đổ ShadowMaterial -->
         <div class="box-stage-col">
           <div v-if="enable3D && !webglFallback" class="webgl-open-stage">
             <MovaBoxWebGL
@@ -45,7 +45,7 @@
             Thùng bảo ôn 3 lớp kèm đá gel -18°C giữ mát ổn định suốt hành trình sáng sớm. Trên mỗi khay tại nhà máy đã dán sẵn tem màu phân loại giúp cất gọn đúng chỗ chỉ trong nháy mắt.
           </p>
 
-          <ul class="box-layers-list" aria-label="Bốn tầng đóng gói bên trong thùng MOVA Fresh">
+          <ul class="box-layers-list" aria-label="Bốn tầng đóng gói bên trong thùng Mova Fresh">
             <li
               v-for="(item, idx) in boxLayers"
               :key="item.id"
@@ -99,14 +99,14 @@ const boxLayers = [
   {
     id: 'sauce',
     icon: Sparkles,
-    title: 'Gói xốt MOVA đặc biệt',
+    title: 'Gói xốt Mova Fresh chuẩn vị',
     desc: 'Pha chuẩn gram theo công thức đầu bếp; không đóng gói gia vị bếp cơ bản dư thừa.',
   },
   {
     id: 'gel',
     icon: Snowflake,
     title: 'Thùng bảo ôn 3 lớp & đá gel',
-    desc: 'Giữ lạnh suốt chuyến xe đêm từ Đắk Lắk và nhiều giờ sau khi bàn giao tận cửa.',
+    desc: 'Giữ lạnh ổn định 0–4°C xuyên suốt hành trình giao và nhiều giờ sau khi bàn giao tận cửa.',
   },
 ];
 

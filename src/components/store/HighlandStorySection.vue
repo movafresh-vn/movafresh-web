@@ -1,6 +1,6 @@
 <template>
-  <section ref="sectionRef" class="highland-warm" id="tu-cao-nguyen" aria-labelledby="highland-heading">
-    <!-- Tầng 1: Toàn màn hình Earth Brown với địa hình 3D đường đồng mức phát sáng -->
+  <section ref="sectionRef" class="highland-warm" id="chuoi-lanh" aria-labelledby="coldchain-heading">
+    <!-- Tầng 1: Toàn màn hình Earth Brown với tuyến đường 3D đường đồng mức phát sáng -->
     <div ref="mapBandRef" class="highland-map-band">
       <div class="highland-canvas-bg">
         <HighlandRoute3D
@@ -17,20 +17,20 @@
             <circle cx="496" cy="130" r="8" fill="#F89122" />
             <circle cx="882" cy="182" r="9" fill="#F25A29" />
           </svg>
-          <p class="fallback-route-note num">ĐẮK LẮK 05:00 → XƯỞNG SƠ CHẾ → XE LẠNH 0–4°C TP.HCM</p>
+          <p class="fallback-route-note num">NÔNG TRẠI 05:00 → XƯỞNG SƠ CHẾ → GIAO LẠNH 0–4°C TẬN BẾP</p>
         </div>
         <div class="map-vignette" aria-hidden="true"></div>
       </div>
 
       <div class="wrap map-overlay-grid">
         <header class="map-head" data-reveal>
-          <p class="map-index">03 · HÀNH TRÌNH ĐẤT ĐỎ ĐẮK LẮK → TP.HCM</p>
-          <h2 id="highland-heading" class="map-title font-display">
-            Không qua chợ đầu mối. Sương sáng cao nguyên giữ lạnh 16 giờ về đến căn bếp bạn.
+          <p class="map-index">03 · CHUỖI LẠNH KHÉP KÍN 0–4°C</p>
+          <h2 id="coldchain-heading" class="map-title font-display">
+            Không qua chợ đầu mối. Nguyên liệu giữ trọn độ tươi từ nông trại về đến gian bếp bạn.
           </h2>
         </header>
 
-        <ol class="milestones-dock timeline-list" aria-label="Ba chặng hành trình nông sản MOVA Fresh">
+        <ol class="milestones-dock timeline-list" aria-label="Ba chặng chuỗi lạnh nguyên liệu Mova Fresh">
           <li
             v-for="(step, idx) in milestones"
             :key="step.stamp"
@@ -53,10 +53,10 @@
       <div class="wrap">
         <div class="story-pair" data-reveal>
           <figure class="media-card">
-            <div class="media-frame farm-frame" :style="parallaxFarmStyle">
+            <div ref="farmFrameRef" class="media-frame farm-frame" :style="parallaxFarmStyle">
               <img
                 :src="harvestImg"
-                alt="Đôi tay người nông dân thu hoạch rau xanh buổi sớm trên rẫy cao nguyên Đắk Lắk"
+                alt="Đôi tay người nông dân thu hoạch rau củ tươi buổi sớm tại nông trại liên kết"
                 width="800"
                 height="1066"
                 class="story-img"
@@ -65,24 +65,24 @@
               />
             </div>
             <figcaption class="story-caption">
-              Thu hoạch buổi sớm trên rẫy Cư M'gar — nông sản đi thẳng vào dây chuyền sơ chế sạch trong ngày.
+              Thu hoạch buổi sớm tại nông trại liên kết — rau củ đi thẳng vào dây chuyền làm sạch ngay trong ngày.
             </figcaption>
           </figure>
 
-          <blockquote class="chef-quote">
-            <p class="quote-label">GHI CHÉP BẾP TRƯỞNG MOVA</p>
+          <blockquote class="chef-quote" :style="parallaxQuoteStyle">
+            <p class="quote-label">GHI CHÉP BẾP TRƯỞNG MOVA FRESH</p>
             <p class="quote-text font-display">
-              “Gà thả đồi Buôn Đôn vận động nhiều nên thớ thịt chắc ngọt, nhưng nếu tẩm ướp vội rất dễ khô. Đầu bếp ướp khóa ẩm cùng mật ong rừng và gừng tươi trước — để chiều về bạn đảo đúng 15 phút là da vàng óng.”
+              “Gà thả vườn săn chắc thớ thịt, nhưng nếu tẩm ướp vội rất dễ khô. Đầu bếp Mova Fresh ướp khóa ẩm cùng mật ong rừng và gừng tươi trước — để chiều về bạn đảo đúng 15 phút là da vàng óng.”
             </p>
             <footer class="quote-meta">
-              Về món <b>{{ chickenDish.name }}</b> ({{ chickenDish.terroir_region }})
+              Về món <b>Gà thả vườn nướng sả mật ong rừng</b>
             </footer>
 
             <figure class="dish-mini-figure">
-              <div class="media-frame dish-frame" :style="parallaxDishStyle">
+              <div ref="dishFrameRef" class="media-frame dish-frame">
                 <img
                   :src="honeyChickenImg"
-                  alt="Đĩa gà đồi Buôn Đôn nướng sả mật ong rừng dùng kèm cải chip nướng và gừng tươi"
+                  alt="Đĩa gà thả vườn nướng sả mật ong rừng dùng kèm cải chip nướng và gừng tươi"
                   width="880"
                   height="660"
                   class="story-img"
@@ -100,9 +100,9 @@
 
 <script setup>
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue';
-import { DISHES } from '../../shared/data/catalog';
 import { figmaImg } from '../../shared/utils/assets';
 import { canUseWebGL } from '../../shared/3d/sceneCore.js';
+import { isZaloMiniApp } from '../../services/zaloMiniApp';
 import { useScrollReveal } from '../../composables/useScrollReveal';
 import { useObserveChapterTheme } from '../../composables/useHomeChapterTheme';
 
@@ -111,37 +111,39 @@ const HighlandRoute3D = defineAsyncComponent(() => import('./HighlandRoute3D.vue
 const sectionRef = ref(null);
 const mapBandRef = ref(null);
 const editorialBandRef = ref(null);
+const farmFrameRef = ref(null);
+const dishFrameRef = ref(null);
 useScrollReveal(sectionRef);
 useObserveChapterTheme(mapBandRef, 'brown', 'highland-map');
 useObserveChapterTheme(editorialBandRef, 'cream', 'highland-spread');
 
 const harvestImg = figmaImg('brand-farm-harvest.webp');
 const honeyChickenImg = figmaImg('meal-ga-nuong-mat-ong.webp');
-const chickenDish = DISHES['D-PRT-003'];
 
 const milestones = [
   {
-    stamp: '05:00 · Cao nguyên Đắk Lắk',
+    stamp: '05:00 · Thu hoạch tuyển chọn',
     progress: 0.14,
-    title: 'Thu hoạch sáng tại vùng trồng liên kết',
-    desc: 'Gà đồi Buôn Đôn, thịt heo thảo mộc Cư M\'gar, tiêu Chư Sê và rau Đà Lạt hòa nhịp cùng hải sản Vũng Tàu, gạo ST25 Sóc Trăng.',
+    title: 'Tuyển chọn sáng sớm tại nông trại liên kết',
+    desc: 'Rau củ tươi, thịt sạch và hải sản được tuyển chọn trực tiếp từ vùng trồng & nhà cung cấp đạt chuẩn ngay trong sáng sớm.',
   },
   {
-    stamp: 'Trong ngày · Xưởng sơ chế',
+    stamp: 'Trong ngày · Xưởng sơ chế chuẩn sạch',
     progress: 0.52,
-    title: 'Sơ chế sạch & Gói xốt MOVA đặc biệt',
-    desc: 'Rửa sạch ba nước, cắt khúc đồng đều, không đóng gói mắm muối dầu ăn mà cô sẵn gói xốt chuẩn gram từng bữa.',
+    title: 'Rửa ba nước & Gói xốt Mova Fresh',
+    desc: 'Rửa sạch ba nước, cắt khúc đồng đều theo từng món và cô sẵn gói xốt Mova Fresh chuẩn gram — không đóng gói mắm muối dầu ăn dư thừa.',
   },
   {
-    stamp: '16 giờ · Xe lạnh 0–4°C',
+    stamp: '0–4°C · Giao lạnh tận gian bếp',
     progress: 0.90,
-    title: 'Chuyến xe đêm về TP.HCM tận bếp',
-    desc: 'Thực phẩm giữ mát xuyên đêm về Sài Gòn. Chiều tan làm bạn mở hộp nấu thẳng — gọn trọn trên 1 chiếc chảo.',
+    title: 'Bảo ôn khép kín về thẳng căn bếp',
+    desc: 'Thực phẩm nằm gọn trong thùng bảo ôn giữ mát xuyên suốt hành trình về đến cửa. Chiều tan làm mở hộp nấu thẳng trong 15 phút.',
   },
 ];
 
 const enable3D = ref(false);
 const webglFallback = ref(false);
+const allowMotion = ref(false);
 const scrollProgress = ref(0.28);
 const parallaxShift = ref(0);
 const pinnedProgress = ref(null);
@@ -158,21 +160,23 @@ const activeMilestone = computed(() => {
 });
 
 const parallaxFarmStyle = computed(() => {
-  if (!enable3D.value) return undefined;
-  return { transform: `translate3d(0, ${(parallaxShift.value * -14).toFixed(1)}px, 0)` };
+  if (!allowMotion.value) return undefined;
+  return { transform: `translate3d(0, ${(parallaxShift.value * -18).toFixed(1)}px, 0)` };
 });
 
-const parallaxDishStyle = computed(() => {
-  if (!enable3D.value) return undefined;
-  return { transform: `translate3d(0, ${(parallaxShift.value * 12).toFixed(1)}px, 0)` };
+const parallaxQuoteStyle = computed(() => {
+  if (!allowMotion.value) return undefined;
+  return { transform: `translate3d(0, ${(parallaxShift.value * 18).toFixed(1)}px, 0)` };
 });
 
 let scrollTriggerCleanup = null;
 
 onMounted(async () => {
+  const reduced = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+  allowMotion.value = !reduced && !isZaloMiniApp();
   enable3D.value = canUseWebGL();
 
-  if (!enable3D.value || !sectionRef.value) return;
+  if (!allowMotion.value || !sectionRef.value) return;
 
   try {
     const [{ default: gsap }, { ScrollTrigger }] = await Promise.all([
@@ -184,7 +188,7 @@ onMounted(async () => {
       trigger: mapBandRef.value || sectionRef.value,
       start: 'top 76%',
       end: 'bottom 42%',
-      scrub: true,
+      scrub: 0.8,
       onUpdate: (self) => {
         scrollProgress.value = self.progress;
       },
@@ -201,12 +205,46 @@ onMounted(async () => {
         })
       : null;
 
+    // Soft mask + scale reveal trên 2 khung ảnh biên tập khi cuộn vào tầm nhìn
+    const imgsToReveal = [farmFrameRef.value, dishFrameRef.value]
+      .filter(Boolean)
+      .map((frame) => frame.querySelector('.story-img'))
+      .filter(Boolean);
+
+    const stReveal = imgsToReveal.length
+      ? ScrollTrigger.create({
+          trigger: editorialBandRef.value,
+          start: 'top 84%',
+          once: true,
+          onEnter: () => {
+            gsap.fromTo(
+              imgsToReveal,
+              {
+                scale: 1.08,
+                opacity: 0,
+                clipPath: 'inset(6% 0% 6% 0% round 18px)',
+              },
+              {
+                scale: 1,
+                opacity: 1,
+                clipPath: 'inset(0% 0% 0% 0% round 0px)',
+                duration: 0.9,
+                stagger: 0.14,
+                ease: 'power3.out',
+                clearProps: 'transform,opacity,clipPath',
+              },
+            );
+          },
+        })
+      : null;
+
     scrollTriggerCleanup = () => {
       stMap.kill();
       stParallax?.kill();
+      stReveal?.kill();
     };
   } catch {
-    // Giữ giá trị mặc định nếu GSAP chưa tải
+    // Giữ trạng thái tĩnh an toàn nếu GSAP chưa tải
   }
 });
 

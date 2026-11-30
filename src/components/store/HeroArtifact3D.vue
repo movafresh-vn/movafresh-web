@@ -4,7 +4,7 @@
       ref="canvasRef"
       class="hero-artifact-canvas"
       :class="{ 'is-dragging': isDragging }"
-      aria-label="Mô hình parallax 3D niêu thịt kho Đắk Lắk, gói xốt MOVA Fresh và nguyên liệu tươi — rê chuột hoặc kéo để khám phá"
+      aria-label="Mô hình parallax 3D niêu thịt kho, gói xốt Mova Fresh và nguyên liệu tươi — rê chuột hoặc kéo để khám phá"
     />
   </div>
 </template>
@@ -147,11 +147,11 @@ onMounted(async () => {
       disposables.push(...dishLayer.disposables);
       root.add(dishLayer.group);
 
-      // 2. Gói XỐT MOVA chụp studio thật tách nền sắc nét kèm đổ bóng mềm & parallax đồng bộ
+      // 2. Gói XỐT CHUẨN VỊ Mova Fresh chụp studio thật tách nền sắc nét kèm đổ bóng mềm & parallax đồng bộ
       pouchLayer = createStudioCutoutLayer(THREE, rawTex[STUDIO_CUTOUTS.saucePouch], {
-        height: 1.38,
-        pos: [0.84, -0.16, 0.34],
-        rot: [0.02, -0.08, 0.06],
+        height: 1.46,
+        pos: [0.82, -0.1, 0.34],
+        rot: [0.02, -0.06, 0.05],
         withShadow: true,
         shadowColor: 'rgba(24, 32, 27, 0.22)',
         depthWeight: 1.15,
@@ -505,6 +505,7 @@ onMounted(async () => {
               pouchLayer.basePos.y + Math.cos(time * 1.18) * 0.028 + impulseBounce * 0.2 + smoothScroll * 0.18;
             pouchLayer.group.position.x =
               pouchLayer.basePos.x - pointerSmooth.x * 0.13 + smoothScroll * 0.22;
+            pouchLayer.group.position.z = pouchLayer.basePos.z + smoothScroll * 0.22;
             pouchLayer.group.rotation.z =
               pouchLayer.baseRot.z + Math.sin(time * 0.82) * 0.03 + smoothScroll * 0.12;
           }
@@ -517,7 +518,7 @@ onMounted(async () => {
             const mouseShiftY = pointerSmooth.y * 0.13 * item.depthWeight;
             const burstX = item.expandVec.x * smoothScroll + Math.sign(item.basePos.x || 1) * impulseBounce * 0.24;
             const burstY = item.expandVec.y * smoothScroll + impulseBounce * 0.2;
-            const burstZ = item.expandVec.z * smoothScroll;
+            const burstZ = item.expandVec.z * smoothScroll * 1.45;
 
             const tx = item.basePos.x + floatX + mouseShiftX + burstX;
             const ty = item.basePos.y + floatY + mouseShiftY + burstY;

@@ -3,7 +3,7 @@
     <canvas
       ref="canvasRef"
       class="box-webgl-canvas"
-      aria-label="Mô hình 3D thùng bảo ôn MOVA Fresh — kéo để xoay"
+      aria-label="Mô hình 3D thùng bảo ôn Mova Fresh — kéo để xoay"
     ></canvas>
   </div>
 </template>
@@ -109,12 +109,12 @@ function createQuiltedFoilMaps(THREE) {
 }
 
 /**
- * Tạo nhãn thương hiệu MOVA FRESH siêu nét 1536x768 đồng bộ 6 sắc Figma.
+ * Tạo nhãn thương hiệu Mova Fresh siêu nét 1536x768 đồng bộ 6 sắc Figma.
  */
 function createMovaBrandTexture(
   THREE,
   maxAniso = 8,
-  { subtitle = 'ĐẮK LẮK → TP.HCM · 0–4°C', bgHex = '#18201B' } = {},
+  { subtitle = 'CHUỖI LẠNH TẬN BẾP · 0–4°C', bgHex = '#18201B' } = {},
 ) {
   const w = 1536;
   const h = 768;
@@ -157,9 +157,9 @@ function createMovaBrandTexture(
   ctx.lineWidth = 3;
   ctx.strokeRect(w * 0.14, h * 0.68, w * 0.72, 108);
 
-  ctx.font = '700 46px "Be Vietnam Pro", system-ui, sans-serif';
+  ctx.font = '700 44px "Be Vietnam Pro", system-ui, sans-serif';
   ctx.fillStyle = '#F9F7EC';
-  ctx.fillText(subtitle, w * 0.5, h * 0.68 + 54);
+  ctx.fillText(subtitle, w * 0.5, h * 0.68 + 54, w * 0.68);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -197,13 +197,13 @@ function createPackLabelTexture(
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'center';
   ctx.fillStyle = fg;
-  ctx.font = '800 66px "Be Vietnam Pro", system-ui, sans-serif';
-  ctx.fillText(title, w * 0.515, sub ? h * 0.39 : h * 0.5);
+  ctx.font = title.length > 18 ? '800 50px "Be Vietnam Pro", system-ui, sans-serif' : '800 66px "Be Vietnam Pro", system-ui, sans-serif';
+  ctx.fillText(title, w * 0.515, sub ? h * 0.39 : h * 0.5, w * 0.86);
 
   if (sub) {
     ctx.fillStyle = subColor;
     ctx.font = '700 42px "Be Vietnam Pro", system-ui, sans-serif';
-    ctx.fillText(sub, w * 0.515, h * 0.68);
+    ctx.fillText(sub, w * 0.515, h * 0.68, w * 0.86);
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -242,7 +242,7 @@ function buildProductGradeMovaBox(THREE, RoundedBoxGeometry, maxAniso) {
     accent: '#F9F7EC',
   });
   const sauceLabelTex = createPackLabelTexture(THREE, maxAniso, {
-    title: 'XỐT MOVA',
+    title: 'MOVA FRESH · XỐT CHUẨN VỊ',
     sub: 'CÔ ĐẶC CHUẨN GRAM',
     bg: '#F89122',
     fg: '#18201B',
@@ -464,9 +464,9 @@ function buildProductGradeMovaBox(THREE, RoundedBoxGeometry, maxAniso) {
   const gelHighlight = createHighlightFrame(gelW, gelD, -0.36);
   gelLayer.add(gelHighlight.ring);
   root.add(gelLayer);
-  trayLayers[3] = { group: gelLayer, baseLift: 0.56, highlightMat: gelHighlight.ringMat };
+  trayLayers[3] = { group: gelLayer, baseLift: 0.56, highlightRing: gelHighlight.ring, highlightMat: gelHighlight.ringMat };
 
-  // [2] Tầng 3: 3 túi xốt MOVA ép biên
+  // [2] Tầng 3: 3 túi xốt Mova Fresh ép biên
   const sauceLayer = new THREE.Group();
   const pouchLblGeo = new THREE.PlaneGeometry(0.32, 0.16);
   const pouchLblMat = makeMatteLabelMat(sauceLabelTex);
@@ -490,7 +490,7 @@ function buildProductGradeMovaBox(THREE, RoundedBoxGeometry, maxAniso) {
   const sauceHighlight = createHighlightFrame(1.3, 0.85, -0.14);
   sauceLayer.add(sauceHighlight.ring);
   root.add(sauceLayer);
-  trayLayers[2] = { group: sauceLayer, baseLift: 0.88, highlightMat: sauceHighlight.ringMat };
+  trayLayers[2] = { group: sauceLayer, baseLift: 0.88, highlightRing: sauceHighlight.ring, highlightMat: sauceHighlight.ringMat };
 
   // [1] Tầng 2: Khay rau củ & trái cây tem Fresh Green
   const vegLayer = new THREE.Group();
@@ -517,7 +517,7 @@ function buildProductGradeMovaBox(THREE, RoundedBoxGeometry, maxAniso) {
   const vegHighlight = createHighlightFrame(trayW, trayD, 0.02);
   vegLayer.add(vegHighlight.ring);
   root.add(vegLayer);
-  trayLayers[1] = { group: vegLayer, baseLift: 1.24, highlightMat: vegHighlight.ringMat };
+  trayLayers[1] = { group: vegLayer, baseLift: 1.24, highlightRing: vegHighlight.ring, highlightMat: vegHighlight.ringMat };
 
   // [0] Tầng 1: Khay đạm tươi hút chân không tem Carrot Red
   const proteinLayer = new THREE.Group();
@@ -540,30 +540,36 @@ function buildProductGradeMovaBox(THREE, RoundedBoxGeometry, maxAniso) {
   const protHighlight = createHighlightFrame(trayW, trayD, 0.21);
   proteinLayer.add(protHighlight.ring);
   root.add(proteinLayer);
-  trayLayers[0] = { group: proteinLayer, baseLift: 1.58, highlightMat: protHighlight.ringMat };
+  trayLayers[0] = { group: proteinLayer, baseLift: 1.58, highlightRing: protHighlight.ring, highlightMat: protHighlight.ringMat };
 
   const layerLiftSmooth = [0, 0, 0, 0];
 
-  root.userData.applyOpenness = (t, activeIdx, dt) => {
+  root.userData.applyOpenness = (t, activeIdx, dt, elapsed = 0) => {
     const clamped = Math.min(1, Math.max(0, t));
-    const lidFactor = Math.min(1, clamped / 0.58);
+    const lidFactor = Math.min(1, clamped / 0.54);
     const lidEased = 1 - Math.pow(1 - lidFactor, 3);
     lidPivot.rotation.x = -lidEased * ((68 * Math.PI) / 180);
 
-    const ex = Math.max(0, (clamped - 0.22) / 0.78);
-    const exEased = 1 - Math.pow(1 - ex, 2.3);
-
-    const lerpRate = Math.min(1, (dt || 0.016) * 7.5);
+    const lerpRate = Math.min(1, (dt || 0.016) * 7.8);
     trayLayers.forEach((layer, idx) => {
       if (!layer) return;
+      // Staggered elevation mượt từ tầng 1 -> tầng 4 sau khi nắp thùng mở lên
+      const delay = idx * 0.065;
+      const localEx = Math.min(1, Math.max(0, (clamped - (0.18 + delay)) / 0.56));
+      const exEased = 1 - Math.pow(1 - localEx, 2.5);
+
       const isFocused = activeIdx === idx;
-      const goalExtra = isFocused ? 0.14 : 0;
+      const goalExtra = isFocused ? 0.16 : 0;
       layerLiftSmooth[idx] += (goalExtra - layerLiftSmooth[idx]) * lerpRate;
       layer.group.position.y = exEased * layer.baseLift + layerLiftSmooth[idx];
 
       if (layer.highlightMat) {
-        const goalOp = isFocused ? 0.9 : 0.0;
+        const goalOp = isFocused ? 0.94 : 0.0;
         layer.highlightMat.opacity += (goalOp - layer.highlightMat.opacity) * lerpRate;
+      }
+      if (layer.highlightRing) {
+        const pulse = isFocused ? 1 + 0.045 * Math.sin(elapsed * 3.8) : 1;
+        layer.highlightRing.scale.setScalar(pulse);
       }
     });
   };
@@ -657,7 +663,7 @@ onMounted(async () => {
         currentOpen += (desiredOpen.value - currentOpen) * Math.min(1, (dt || 0.016) * 5.2);
 
         if (typeof boxGroup.userData.applyOpenness === 'function') {
-          boxGroup.userData.applyOpenness(currentOpen, targetLayerIdx, dt);
+          boxGroup.userData.applyOpenness(currentOpen, targetLayerIdx, dt, elapsed);
         } else {
           boxGroup.rotation.y = Math.sin(elapsed * 0.32) * 0.14 + currentOpen * 0.38;
         }

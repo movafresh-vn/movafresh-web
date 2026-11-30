@@ -4,18 +4,18 @@
     <div class="hero-warm-aura" aria-hidden="true"></div>
 
     <!-- Nhãn khởi đầu gọn phía trên -->
-    <div class="hero-top-bar">
+    <div ref="topBarRef" class="hero-top-bar">
       <p class="hero-eyebrow">
         <span class="eyebrow-dot" aria-hidden="true"></span>
-        <span>01 · CAO NGUYÊN ĐẮK LẮK → GIAN BẾP SÀI GÒN</span>
+        <span>01 · TỪ NÔNG TRẠI SẠCH → GIAN BẾP NHÀ BẠN</span>
       </p>
     </div>
 
     <!-- Sân khấu toàn màn hình: Chữ khổng lồ phía sau lớp vật thể 3D tương tác -->
     <div class="hero-stage-field">
-      <h1 id="hero-heading" class="hero-backdrop-display font-display">
-        <span class="display-line">MÂM CƠM 15 PHÚT</span>
-        <span class="display-line display-sub">VỊ NHÀ ĐẮK LẮK</span>
+      <h1 id="hero-heading" ref="headingRef" class="hero-backdrop-display font-display" :style="displayParallaxStyle">
+        <span class="display-line"><span class="display-line-inner">MÂM CƠM 15 PHÚT</span></span>
+        <span class="display-line display-sub"><span class="display-line-inner">CHUẨN VỊ CƠM NHÀ</span></span>
       </h1>
 
       <div class="hero-object-layer">
@@ -31,7 +31,7 @@
           <div class="medallion-ring">
             <img
               :src="heroImage"
-              alt="Mâm cơm gia đình Việt 5 món gồm ba rọi kho tàu, canh rau củ, rau củ luộc theo mùa, gỏi trộn đậu phộng và cơm gạo thơm ST25"
+              alt="Mâm cơm gia đình Việt 5 món gồm ba rọi kho tàu, canh bí đỏ hầm, rau củ luộc theo mùa, gỏi trộn đậu phộng và cơm gạo thơm ST25"
               width="720"
               height="720"
               class="medallion-img"
@@ -40,19 +40,19 @@
               decoding="async"
             />
           </div>
-          <span class="medallion-stamp">GÓI XỐT MOVA · SƠ CHẾ SẠCH ĐẮK LẮK</span>
+          <span class="medallion-stamp">GÓI XỐT MOVA FRESH · SƠ CHẾ SẠCH 100%</span>
         </div>
       </div>
     </div>
 
     <!-- Chân màn hình Hero tinh gọn -->
-    <div class="wrap hero-dock">
+    <div ref="dockRef" class="wrap hero-dock">
       <p class="hero-story-line">
-        Sơ chế sạch từ Đắk Lắk, kèm gói xốt MOVA cân sẵn từng gram — chiều về chỉ một chiếc chảo là đủ dọn trọn mâm cơm nóng.
+        Nguyên liệu tuyển chọn sơ chế sạch 100%, kèm gói xốt Mova Fresh cân sẵn từng gram — chiều về chỉ một chiếc chảo là đủ dọn trọn mâm cơm nóng.
       </p>
 
       <div class="hero-dock-actions">
-        <router-link to="/menus" class="hero-cta-carrot">
+        <router-link ref="heroCtaRef" to="/menus" class="hero-cta-carrot">
           <span>Khám phá thực đơn tuần</span>
           <ArrowRight :size="18" :stroke-width="2.2" aria-hidden="true" />
         </router-link>
@@ -67,28 +67,51 @@
 </template>
 
 <script setup>
-import { defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue';
 import { ArrowDown, ArrowRight } from 'lucide-vue-next';
 import { figmaImg } from '../../shared/utils/assets';
 import { canUseWebGL } from '../../shared/3d/sceneCore.js';
+import { isZaloMiniApp } from '../../services/zaloMiniApp';
+import { useMagneticHover } from '../../composables/useMagneticHover';
 import { useObserveChapterTheme } from '../../composables/useHomeChapterTheme';
 
 const HeroArtifact3D = defineAsyncComponent(() => import('./HeroArtifact3D.vue'));
 
 const sectionRef = ref(null);
+const topBarRef = ref(null);
+const headingRef = ref(null);
+const dockRef = ref(null);
+const heroCtaRef = ref(null);
+
 const heroImage = figmaImg('meal-mam-com-viet.webp');
 const enable3D = ref(false);
 const webglReady = ref(false);
 const webglFallback = ref(false);
 const heroScrollProgress = ref(0);
+const allowMotion = ref(false);
 
 useObserveChapterTheme(sectionRef, 'cream', 'hero');
+useMagneticHover(heroCtaRef, 6);
+
+const displayParallaxStyle = computed(() => {
+  if (!allowMotion.value || heroScrollProgress.value <= 0) return undefined;
+  const p = Math.min(1, Math.max(0, heroScrollProgress.value));
+  return {
+    transform: `translate3d(0, ${(p * 34).toFixed(1)}px, 0)`,
+    opacity: (1 - p * 0.62).toFixed(3),
+  };
+});
 
 let scrollCleanup = null;
+let entranceCtx = null;
 
 onMounted(async () => {
+  const reduced = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+  const inZmp = isZaloMiniApp();
+  allowMotion.value = !reduced && !inZmp;
   enable3D.value = canUseWebGL();
-  if (!enable3D.value || !sectionRef.value) return;
+
+  if (!allowMotion.value || !sectionRef.value) return;
 
   try {
     const [{ default: gsap }, { ScrollTrigger }] = await Promise.all([
@@ -96,11 +119,33 @@ onMounted(async () => {
       import('gsap/ScrollTrigger'),
     ]);
     gsap.registerPlugin(ScrollTrigger);
+
+    // Kinetic Typography Reveal: trượt lên từ mặt nạ gọn gàng, luôn kết thúc về trạng thái tĩnh rõ 100%
+    const lineEls = headingRef.value?.querySelectorAll('.display-line-inner');
+    entranceCtx = gsap.context(() => {
+      const tl = gsap.timeline({ defaults: { clearProps: 'transform,opacity' } });
+      if (topBarRef.value) {
+        tl.from(topBarRef.value, { y: -12, opacity: 0, duration: 0.55, ease: 'power3.out' }, 0);
+      }
+      if (lineEls?.length) {
+        tl.from(lineEls, {
+          yPercent: 105,
+          opacity: 0.01,
+          duration: 0.9,
+          ease: 'power4.out',
+          stagger: 0.12,
+        }, 0.04);
+      }
+      if (dockRef.value) {
+        tl.from(dockRef.value, { y: 18, opacity: 0, duration: 0.68, ease: 'power3.out' }, 0.34);
+      }
+    }, sectionRef.value);
+
     const st = ScrollTrigger.create({
       trigger: sectionRef.value,
       start: 'top top',
       end: 'bottom top',
-      scrub: true,
+      scrub: 1,
       onUpdate: (self) => {
         heroScrollProgress.value = self.progress;
       },
@@ -113,6 +158,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   scrollCleanup?.();
+  entranceCtx?.revert?.();
 });
 </script>
 
@@ -209,6 +255,12 @@ onBeforeUnmount(() => {
 
 .display-line {
   display: block;
+  overflow: hidden;
+  padding-bottom: 0.06em;
+}
+
+.display-line-inner {
+  display: inline-block;
 }
 
 .display-sub {
@@ -297,6 +349,8 @@ onBeforeUnmount(() => {
 }
 
 .hero-cta-carrot {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -310,13 +364,39 @@ onBeforeUnmount(() => {
   font-weight: 700;
   text-decoration: none;
   box-shadow: 0 12px 26px rgba(242, 90, 41, 0.28);
-  transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.hero-cta-carrot::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 -35%;
+  width: 34%;
+  background: linear-gradient(90deg, rgba(249, 247, 236, 0) 0%, rgba(249, 247, 236, 0.34) 50%, rgba(249, 247, 236, 0) 100%);
+  transform: translate3d(-160%, 0, 0) skewX(-22deg);
+  pointer-events: none;
+  opacity: 0;
 }
 
 .hero-cta-carrot:hover {
   background: var(--warm-ink, #18201B);
   color: var(--warm-cream, #F9F7EC);
-  transform: translate3d(0, -1px, 0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-cta-carrot:hover::after {
+    opacity: 1;
+    animation: ctaWarmSheen 0.68s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+}
+
+@keyframes ctaWarmSheen {
+  from {
+    transform: translate3d(-160%, 0, 0) skewX(-22deg);
+  }
+  to {
+    transform: translate3d(440%, 0, 0) skewX(-22deg);
+  }
 }
 
 .hero-cta-carrot :deep(svg),
@@ -406,6 +486,10 @@ onBeforeUnmount(() => {
   .hero-cta-carrot,
   .hero-whisper-cue {
     transition: none;
+  }
+  .hero-cta-carrot::after {
+    display: none;
+    animation: none;
   }
   .hero-cta-carrot:hover {
     transform: none;

@@ -37,7 +37,7 @@
       class="box3d-viewport"
       role="button"
       tabindex="0"
-      :aria-label="isOpen ? 'Đóng nắp hộp 3D MOVA' : 'Mở nắp hộp 3D MOVA'"
+      :aria-label="isOpen ? 'Đóng nắp hộp 3D Mova Fresh' : 'Mở nắp hộp 3D Mova Fresh'"
       @pointermove="onStageMove"
       @pointerleave="onStageLeave"
       @click="toggleOpen"
@@ -53,7 +53,7 @@
         <div class="carton-body">
           <div class="face face-front">
             <img :src="logoUrl" alt="MOVA FRESH" class="box-logo" />
-            <span class="face-stamp">ĐẮK LẮK → TP.HCM · 0–4°C</span>
+            <span class="face-stamp">CHUỖI LẠNH TẬN BẾP · 0–4°C</span>
           </div>
           <div class="face face-side">
             <span class="side-badge">BB-THUNG-01</span>
@@ -65,7 +65,7 @@
         <!-- Nắp hộp quay mở/đóng từ bản lề sau theo biến --open-p (0 -> 1) -->
         <div class="carton-lid">
           <div class="lid-top">
-            <span class="lid-tape">NIÊM PHONG CHUỖI LẠNH MOVA</span>
+            <span class="lid-tape">NIÊM PHONG CHUỖI LẠNH MOVA FRESH</span>
           </div>
         </div>
 
@@ -101,8 +101,8 @@ const layers = [
   {
     id: 'protein',
     tag: 'Tầng 1 · Hút chân không',
-    title: 'Đạm tươi sơ chế Đắk Lắk',
-    desc: 'Thịt heo thảo mộc, bò Chư Sê, cá bớp Vũng Tàu định lượng chuẩn gram.'
+    title: 'Đạm tươi sơ chế sạch',
+    desc: 'Thịt heo thảo mộc, thăn bò tươi, cá bớp biển định lượng chuẩn gram.'
   },
   {
     id: 'greens',
@@ -112,15 +112,15 @@ const layers = [
   },
   {
     id: 'sauce',
-    tag: 'Tầng 3 · Độc quyền',
-    title: 'Gói xốt MOVA đặc biệt',
+    tag: 'Tầng 3 · Chuẩn vị',
+    title: 'Gói xốt Mova Fresh chuẩn vị',
     desc: 'Pha sẵn chuẩn vị từng món; không đóng gói mắm muối dầu ăn thừa thãi.'
   },
   {
     id: 'gel',
     tag: 'Tầng đáy · Bảo ôn',
     title: 'Đá gel -18°C & Túi xốp bạc',
-    desc: 'Giữ nhiệt độ 0–4°C ổn định suốt chuyến xe lạnh xuyên đêm.'
+    desc: 'Giữ nhiệt độ 0–4°C ổn định suốt hành trình giao lạnh tận bếp.'
   }
 ];
 

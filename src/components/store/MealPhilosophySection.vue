@@ -18,7 +18,7 @@
     <div class="wrap flood-wrap">
       <!-- Đầu chương ngắn gọn -->
       <header class="flood-head">
-        <p class="flood-eyebrow">02 · MÂM NGŨ VỊ ĐẦU BẾP MOVA</p>
+        <p class="flood-eyebrow">02 · MÂM NGŨ VỊ MOVA FRESH</p>
         <h2 id="philosophy-heading" class="flood-title font-display">
           Năm sắc, năm vị — cân bằng từng bữa cơm tối
         </h2>
@@ -58,17 +58,17 @@
           tabindex="0"
           class="flood-panel"
         >
-          <Transition name="flavor-fade" mode="out-in">
+          <Transition name="flavor-fade" mode="out-in" @enter="onFlavorEnter">
             <div :key="activePart.id" class="flavor-story-card">
-              <span class="flavor-step-tag num">{{ activePart.num }} / 05 · {{ activePart.shortLabel }}</span>
-              <h3 class="flavor-role-title font-display">{{ activePart.roleTitle }}</h3>
-              <p class="flavor-role-copy">{{ activePart.roleCopy }}</p>
+              <span class="flavor-step-tag flavor-stagger num">{{ activePart.num }} / 05 · {{ activePart.shortLabel }}</span>
+              <h3 class="flavor-role-title flavor-stagger font-display">{{ activePart.roleTitle }}</h3>
+              <p class="flavor-role-copy flavor-stagger">{{ activePart.roleCopy }}</p>
 
-              <div class="flavor-dish-plaque">
+              <div class="flavor-dish-plaque flavor-stagger">
                 <div class="plaque-top">
-                  <b class="plaque-dish-name">{{ activePart.featuredDish.name }}</b>
+                  <b class="plaque-dish-name">{{ activePart.dishTitle }}</b>
                   <span class="plaque-meta num">
-                    {{ activePart.featuredDish.terroir_region }} · {{ activePart.featuredDish.nutrition_per_serving.calories }} kcal
+                    {{ activePart.originLabel }} · {{ activePart.featuredDish.nutrition_per_serving.calories }} kcal
                   </span>
                 </div>
                 <p v-if="activePart.sauceLine" class="plaque-sauce">
@@ -86,9 +86,16 @@
         <div
           ref="tablistRef"
           class="flood-tablist"
+          :class="{ 'has-floating-pill': pillStyle.ready }"
           role="tablist"
           aria-label="Năm thành phần trên mâm cơm Việt"
         >
+          <span
+            v-if="pillStyle.ready"
+            class="flood-active-pill"
+            :style="pillTransformStyle"
+            aria-hidden="true"
+          ></span>
           <button
             v-for="(part, idx) in trayParts"
             :id="`tab-${part.id}`"
@@ -113,11 +120,12 @@
 </template>
 
 <script setup>
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { Sparkles } from 'lucide-vue-next';
 import { DISHES, SAUCES } from '../../shared/data/catalog';
 import { cutoutImg } from '../../shared/utils/assets';
 import { canUseWebGL } from '../../shared/3d/sceneCore.js';
+import { isZaloMiniApp } from '../../services/zaloMiniApp';
 import { FIGMA_WARM_HEX } from '../../shared/3d/warmMaterials';
 import { setHomeChapterTheme, useObserveChapterTheme } from '../../composables/useHomeChapterTheme';
 
@@ -129,6 +137,43 @@ const activeIndex = ref(0);
 const enable3D = ref(false);
 const webglFallback = ref(false);
 const floodScrollProgress = ref(0.5);
+const allowMotion = ref(false);
+let gsapModule = null;
+
+const pillStyle = ref({ ready: false, x: 0, y: 0, w: 0, h: 0 });
+const activePillStyle = computed(() => ({
+  transform: `translate3d(${pillStyle.value.x}px, ${pillStyle.value.y}px, 0)`,
+  width: `${pillStyle.value.w}px`,
+  height: `${pillStyle.value.h}px`,
+}));
+const pillTransformStyle = activePillStyle;
+
+function measureActivePill() {
+  if (!allowMotion.value || !tablistRef.value) {
+    pillStyle.value = { ready: false, x: 0, y: 0, w: 0, h: 0 };
+    return;
+  }
+  const btn = tablistRef.value.querySelectorAll('[role="tab"]')?.[activeIndex.value];
+  if (!btn || !btn.offsetWidth || !btn.offsetHeight) return;
+  pillStyle.value = {
+    ready: true,
+    x: btn.offsetLeft,
+    y: btn.offsetTop,
+    w: btn.offsetWidth,
+    h: btn.offsetHeight,
+  };
+}
+
+function onFlavorEnter(el) {
+  if (!allowMotion.value || !gsapModule || !el) return;
+  const targets = el.querySelectorAll('.flavor-stagger');
+  if (!targets.length) return;
+  gsapModule.fromTo(
+    targets,
+    { y: 16, opacity: 0 },
+    { y: 0, opacity: 1, duration: 0.35, stagger: 0.055, ease: 'power3.out', clearProps: 'transform,opacity' },
+  );
+}
 
 const waveState = ref({
   active: false,
@@ -160,6 +205,8 @@ const trayParts = [
     roleCopy:
       'Thịt cá cắt miếng chuẩn độ chín, mở nắp chảo là dậy mùi thơm ngay. Đủ 26g–34g đạm sạch mà không cần nêm nếm gia vị bếp cơ bản.',
     featuredDish: DISHES['D-PRT-001'],
+    dishTitle: 'Ba rọi heo thảo mộc kho củ sen',
+    originLabel: 'Thịt sạch nông trại tuyển chọn',
     sauceLine: `${SAUCES['XOT-01'].name} (${SAUCES['XOT-01'].grams}g)`,
   },
   {
@@ -173,8 +220,10 @@ const trayParts = [
     swatchHex: FIGMA_WARM_HEX.green,
     roleTitle: 'Nhịp thở xanh cân bằng vị béo',
     roleCopy:
-      'Rau củ Đà Lạt và Đắk Lắk nhặt sạch tận cuống từ nhà máy. Chiều về trút thẳng vào chảo nóng đảo 5 phút là giữ nguyên độ giòn ngọt.',
+      'Rau củ tươi ngon nhặt sạch tận cuống từ xưởng sơ chế. Chiều về trút thẳng vào chảo nóng đảo 5 phút là giữ nguyên độ giòn ngọt.',
     featuredDish: DISHES['D-VEG-001'],
+    dishTitle: 'Bông cải xanh baby xốt dầu hào nấm',
+    originLabel: 'Rau củ tươi trong ngày',
     sauceLine: `${SAUCES['XOT-04'].name} (${SAUCES['XOT-04'].grams}g)`,
   },
   {
@@ -188,8 +237,10 @@ const trayParts = [
     swatchHex: FIGMA_WARM_HEX.orange,
     roleTitle: 'Bát canh nóng làm mềm bữa tối',
     roleCopy:
-      'Sườn non và bí đỏ đất đỏ được cắt đều độ chín, thanh nước chỉ trong 10 phút đứng bếp. Dịu ấm cho cả người lớn tuổi lẫn trẻ nhỏ.',
+      'Sườn non và bí đỏ được cắt đều độ chín, thanh nước chỉ trong 10 phút đứng bếp. Dịu ấm cho cả người lớn tuổi lẫn trẻ nhỏ.',
     featuredDish: DISHES['D-SUP-001'],
+    dishTitle: 'Canh sườn non hầm bí đỏ',
+    originLabel: 'Thịt heo thảo mộc tuyển chọn',
     sauceLine: 'Sườn non & bí đỏ sơ chế chuẩn bữa — giữ trọn vị ngọt tự nhiên',
   },
   {
@@ -203,8 +254,10 @@ const trayParts = [
     swatchHex: FIGMA_WARM_HEX.brown,
     roleTitle: 'Nền ấm dẻo thơm theo từng món mặn',
     roleCopy:
-      'Từ hạt gạo ST25 Sóc Trăng thơm lá dứa đến bún gạo Ea Kar hay khoai mật Krông Búk. Tinh bột luôn ăn ý nhịp nhàng cùng món đạm chính.',
+      'Từ hạt gạo ST25 Sóc Trăng thơm lá dứa đến bún gạo dẻo hay khoai lang mật. Tinh bột luôn ăn ý nhịp nhàng cùng món đạm chính.',
     featuredDish: DISHES['D-CRB-001'],
+    dishTitle: DISHES['D-CRB-001'].name,
+    originLabel: 'Gạo thơm ST25 tuyển chọn',
     sauceLine: 'Định lượng túi chân không vừa vặn khẩu phần từng bữa',
   },
   {
@@ -218,8 +271,10 @@ const trayParts = [
     swatchHex: FIGMA_WARM_HEX.cream,
     roleTitle: 'Dư vị trái cây sạch khép lại mâm cơm',
     roleCopy:
-      'Chuối chín cây Đắk Lắk và vải thiều cấp đông nhanh -40°C tách hạt sẵn, quay lò vi sóng 1 phút tươi đến 90%. Gọn tay, không cần gọt vỏ.',
+      'Chuối chín cây tuyển chọn và vải thiều cấp đông nhanh -40°C tách hạt sẵn, quay lò vi sóng 1 phút tươi đến 90%. Gọn tay, không cần gọt vỏ.',
     featuredDish: DISHES['D-DST-003'],
+    dishTitle: DISHES['D-DST-003'].name,
+    originLabel: 'Trái cây tươi tuyển chọn',
     sauceLine: 'Trái cây ăn liền bảo quản tiện lợi, vị ngọt tự nhiên',
   },
 ];
@@ -274,8 +329,11 @@ function selectTab(idx, event = null) {
   if (isHeaderZoneActive.value) {
     setHomeChapterTheme(nextPart.theme, 'philosophy');
   }
-  const target = tablistRef.value?.children?.[idx];
-  target?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  void nextTick(() => {
+    measureActivePill();
+    const tabs = tablistRef.value?.querySelectorAll('[role="tab"]');
+    tabs?.[idx]?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  });
 }
 
 function onTabKeydown(event, idx) {
@@ -289,13 +347,26 @@ function onTabKeydown(event, idx) {
   if (nextIdx === null) return;
   event.preventDefault();
   selectTab(nextIdx);
-  tablistRef.value?.children?.[nextIdx]?.focus?.();
+  const tabs = tablistRef.value?.querySelectorAll('[role="tab"]');
+  tabs?.[nextIdx]?.focus?.();
 }
 
 let scrollCleanup = null;
+let tabResizeObserver = null;
 
 onMounted(async () => {
+  const reduced = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+  allowMotion.value = !reduced && !isZaloMiniApp();
   enable3D.value = canUseWebGL();
+
+  if (allowMotion.value && tablistRef.value) {
+    void nextTick(measureActivePill);
+    if (typeof ResizeObserver !== 'undefined') {
+      tabResizeObserver = new ResizeObserver(measureActivePill);
+      tabResizeObserver.observe(tablistRef.value);
+    }
+  }
+
   if (!enable3D.value || !sectionRef.value) return;
 
   try {
@@ -303,6 +374,7 @@ onMounted(async () => {
       import('gsap'),
       import('gsap/ScrollTrigger'),
     ]);
+    gsapModule = gsap;
     gsap.registerPlugin(ScrollTrigger);
     const st = ScrollTrigger.create({
       trigger: sectionRef.value,
@@ -321,6 +393,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   if (waveTimer) window.clearTimeout(waveTimer);
+  tabResizeObserver?.disconnect?.();
   scrollCleanup?.();
 });
 </script>
@@ -648,6 +721,7 @@ onBeforeUnmount(() => {
 }
 
 .flood-tablist {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -661,7 +735,21 @@ onBeforeUnmount(() => {
   min-width: 0;
 }
 
+.flood-active-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 999px;
+  background: var(--warm-cream, #F9F7EC);
+  box-shadow: 0 6px 16px rgba(24, 32, 27, 0.16);
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), width 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .flood-tab-pill {
+  position: relative;
+  z-index: 1;
   min-height: 44px;
   padding: 0 16px 0 10px;
   border-radius: 999px;
@@ -686,6 +774,11 @@ onBeforeUnmount(() => {
   background: var(--warm-cream, #F9F7EC);
   color: var(--warm-ink, #18201B);
   transform: translate3d(0, -1px, 0);
+}
+
+.flood-tablist.has-floating-pill .flood-tab-pill.is-selected {
+  background: transparent;
+  transform: none;
 }
 
 .swatch-dot {
@@ -745,7 +838,8 @@ onBeforeUnmount(() => {
   .flavor-fade-leave-active {
     transition: none;
   }
-  .flood-wave-disc {
+  .flood-wave-disc,
+  .flood-active-pill {
     display: none;
   }
   .flood-tab-pill.is-selected {

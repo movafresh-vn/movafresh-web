@@ -96,11 +96,19 @@
         </router-link>
       </div>
     </div>
+
+    <!-- Thanh tiến độ cuộn siêu mảnh 2px dọc sát mép dưới Header (chỉ trên / Web) -->
+    <span
+      v-if="isHomeRoute && !inMiniApp"
+      ref="scrollBarRef"
+      class="home-scroll-progress"
+      aria-hidden="true"
+    ></span>
   </header>
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Bell, User } from 'lucide-vue-next';
 import { useMovaStore } from '../../stores/useMovaStore';
@@ -114,6 +122,51 @@ const router = useRouter();
 const inMiniApp = isZaloMiniApp();
 const isHomeRoute = computed(() => route.path === '/');
 const { chapterTheme } = useHomeChapterTheme();
+const scrollBarRef = ref(null);
+let scrollTriggerCleanup = null;
+
+async function syncFallbackScrollBar() {
+  scrollTriggerCleanup?.();
+  scrollTriggerCleanup = null;
+  if (!isHomeRoute.value || inMiniApp || typeof window === 'undefined') return;
+  const reduced = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+  const nativeSupported = typeof CSS !== 'undefined' && CSS.supports?.('animation-timeline', 'scroll()');
+  if (reduced || nativeSupported) return;
+
+  try {
+    const [{ default: gsap }, { ScrollTrigger }] = await Promise.all([
+      import('gsap'),
+      import('gsap/ScrollTrigger'),
+    ]);
+    if (!scrollBarRef.value || !isHomeRoute.value) return;
+    gsap.registerPlugin(ScrollTrigger);
+    const st = ScrollTrigger.create({
+      start: 0,
+      end: 'max',
+      scrub: true,
+      onUpdate: (self) => {
+        if (scrollBarRef.value) {
+          scrollBarRef.value.style.transform = `scaleX(${self.progress.toFixed(4)})`;
+        }
+      },
+    });
+    scrollTriggerCleanup = () => st.kill();
+  } catch {
+    // Tắt thanh tiến độ nếu trình duyệt cũ không hỗ trợ
+  }
+}
+
+onMounted(() => {
+  void syncFallbackScrollBar();
+});
+
+watch(isHomeRoute, () => {
+  void syncFallbackScrollBar();
+});
+
+onBeforeUnmount(() => {
+  scrollTriggerCleanup?.();
+});
 
 const logoVariantName = computed(() => {
   if (!isHomeRoute.value) return 'onWhite';
@@ -127,7 +180,7 @@ const openAccount = () => {
   else store.openModal('login');
 };
 
-const displayName = computed(() => store.userName || store.authUser?.email || store.authUser?.phone || 'MOVA');
+const displayName = computed(() => store.userName || store.authUser?.email || store.authUser?.phone || (isHomeRoute.value ? 'Mova Fresh' : 'MOVA'));
 const userAvatar = computed(() => {
   const d = displayName.value.trim();
   const token = d.split(/\s+/).pop() || '';
@@ -628,5 +681,37 @@ const userLineText = computed(() => {
 .hdr.is-warm-home.warm-theme-ink .cartbtn:hover {
   background: var(--warm-cream, #F9F7EC);
   color: var(--warm-ink, #18201B);
+}
+
+.home-scroll-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--warm-orange, #F89122) 0%, var(--warm-carrot, #F25A29) 100%);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  pointer-events: none;
+  z-index: 2;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    @keyframes homeScrollProgressGrow {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+    .home-scroll-progress {
+      animation: homeScrollProgressGrow auto linear;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-scroll-progress {
+    display: none;
+  }
 }
 </style>

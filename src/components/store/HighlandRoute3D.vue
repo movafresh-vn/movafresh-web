@@ -63,7 +63,7 @@ function buildProceduralTerrain(THREE) {
     depthWrite: true,
     uniforms: {
       uBaseColor: { value: new THREE.Color('#423011') },     // Earth Brown đậm
-      uSlopeColor: { value: new THREE.Color('#6F5422') },    // Sườn đất đỏ cao nguyên ấm
+      uSlopeColor: { value: new THREE.Color('#6F5422') },    // Sườn địa hình nâu đất ấm
       uContourColor: { value: new THREE.Color('#F89122') },  // Harvest Orange
       uCreamColor: { value: new THREE.Color('#F9F7EC') },    // Cream
       uTime: { value: 0 },
@@ -118,7 +118,7 @@ function buildProceduralTerrain(THREE) {
   const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
   group.add(terrainMesh);
 
-  // Tuyến hành trình Carrot Red (#F25A29) nổi bật từ Đắk Lắk -> TP.HCM
+  // Tuyến chuỗi lạnh Carrot Red (#F25A29) nổi bật từ nông trại -> bếp nhà
   const routeWaypoints = [
     new THREE.Vector3(-2.45, sampleElevation(-2.45, -0.3) + 0.1, -0.3),
     new THREE.Vector3(-1.35, sampleElevation(-1.35, 0.25) + 0.1, 0.25),
@@ -140,6 +140,21 @@ function buildProceduralTerrain(THREE) {
   });
   disposables.push(tubeGeo, tubeMat);
   group.add(new THREE.Mesh(tubeGeo, tubeMat));
+
+  // Vệt sáng đuổi nhẹ dọc tuyến chuỗi lạnh đồng bộ tiến độ cuộn
+  const trailOrbGeo = new THREE.SphereGeometry(0.056, 16, 16);
+  const trailOrbMat = new THREE.MeshBasicMaterial({
+    color: 0xF89122,
+    transparent: true,
+    opacity: 0.72,
+  });
+  disposables.push(trailOrbGeo, trailOrbMat);
+  const trailOrbs = [0.06, 0.12, 0.18].map((lag, idx) => {
+    const m = new THREE.Mesh(trailOrbGeo, trailOrbMat);
+    m.scale.setScalar(0.85 - idx * 0.2);
+    group.add(m);
+    return { mesh: m, lag };
+  });
 
   const pinIndices = [0, 2, 4];
   const beaconPins = [];
@@ -194,7 +209,7 @@ function buildProceduralTerrain(THREE) {
   const carrierHalo = new THREE.Mesh(carrierHaloGeo, carrierHaloMat);
   group.add(carrierOrb, carrierHalo);
 
-  // Làn sương mát 0-4°C tông Cream ấm trôi qua cao nguyên
+  // Làn sương lạnh 0–4°C tông Cream ấm lướt dọc chuỗi bảo ôn
   const mistCount = 68;
   const mistPos = new Float32Array(mistCount * 3);
   const mistSeed = new Float32Array(mistCount);
@@ -224,11 +239,19 @@ function buildProceduralTerrain(THREE) {
     terrainMat.uniforms.uTime.value = elapsed;
 
     const p = Math.min(1, Math.max(0, prog));
+    tubeMat.emissiveIntensity = 0.68 + Math.sin(elapsed * 2.2) * 0.12;
     const pt = routeCurve.getPointAt(p);
     carrierOrb.position.set(pt.x, pt.y + 0.045 + Math.sin(elapsed * 2.6) * 0.016, pt.z);
     carrierHalo.position.set(pt.x, pt.y + 0.015, pt.z);
     const haloScale = 1 + 0.2 * Math.sin(elapsed * 3.0);
     carrierHalo.scale.setScalar(haloScale);
+
+    trailOrbs.forEach(({ mesh, lag }) => {
+      const tp = Math.max(0, p - lag);
+      const tpt = routeCurve.getPointAt(tp);
+      mesh.position.set(tpt.x, tpt.y + 0.035, tpt.z);
+      mesh.visible = p > 0.04;
+    });
 
     const activeIdx = p < 0.38 ? 0 : p < 0.78 ? 1 : 2;
     beaconPins.forEach((b, i) => {

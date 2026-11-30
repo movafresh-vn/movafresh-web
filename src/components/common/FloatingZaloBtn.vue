@@ -36,7 +36,7 @@ const isCheckoutStep = computed(() => {
 });
 
 const openZaloHelp = () => {
-  store.toast('Đang kết nối Zalo OA Chăm sóc Khách hàng MOVA (Hotline: 1900 8899)...');
+  store.toast('Đang kết nối Zalo OA Chăm sóc Khách hàng Mova Fresh (Hotline: 1900 8899)...');
 };
 </script>
 

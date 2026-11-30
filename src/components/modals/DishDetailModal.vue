@@ -37,7 +37,7 @@
         <!-- Lớp phủ đáy hiển thị thông tin -->
         <div class="hero-content-overlay">
           <div class="hero-meta-row">
-            <span class="terroir-pill"><MapPin :size="12" aria-hidden="true" /> {{ dish?.terroir_region || 'Đắk Lắk' }}</span>
+            <span class="terroir-pill"><MapPin :size="12" aria-hidden="true" /> {{ dish?.terroir_region || (cleanHome ? 'Nông trại tuyển chọn' : 'Đắk Lắk') }}</span>
             <span class="kind-pill" :class="dish?.kind">{{ getKindBadge(dish?.kind) }}</span>
           </div>
           <h2 class="hero-dish-title">{{ dish?.name }}</h2>
@@ -78,16 +78,16 @@
           </div>
         </div>
 
-        <!-- 3. Mô tả & Câu chuyện Terroir + Mẹo Đầu bếp MOVA -->
+        <!-- 3. Mô tả & Câu chuyện nguyên liệu + Mẹo Đầu bếp -->
         <div v-if="dish?.terroir_story || dish?.chef_note" class="info-section terroir-box">
-          <div class="section-badge"><Leaf :size="13" aria-hidden="true" /> CÂU CHUYỆN THỔ NHƯỠNG &amp; NÔNG SẢN ĐẶC SẢN</div>
+          <div class="section-badge"><Leaf :size="13" aria-hidden="true" /> {{ cleanHome ? 'NGUỒN NGUYÊN LIỆU SẠCH & GỢI Ý NẤU NGON' : 'CÂU CHUYỆN THỔ NHƯỠNG & NÔNG SẢN ĐẶC SẢN' }}</div>
           <p v-if="dish?.terroir_story" class="terroir-text">
             {{ dish.terroir_story }}
           </p>
           <div v-if="dish?.chef_note" class="chef-note-box">
             <span class="chef-avatar" aria-hidden="true"><ChefHat :size="18" /></span>
             <div>
-              <b>Mẹo vàng từ Đầu bếp MOVA:</b>
+              <b>Mẹo vàng từ Đầu bếp {{ brandName }}:</b>
               <p>{{ dish.chef_note }}</p>
             </div>
           </div>
@@ -114,10 +114,11 @@
             </div>
           </div>
 
-          <!-- Tầng 2: Ghi chú quy chuẩn nhà máy Đắk Lắk -->
+          <!-- Tầng 2: Ghi chú quy chuẩn xưởng sơ chế -->
           <p class="allergy-tier-2">
             <Info :size="14" aria-hidden="true" class="tier2-ico" />
-            <span><b>Ghi chú sơ chế:</b> Nguyên liệu được phân luồng vô trùng và sơ chế tách riêng tại xưởng Đắk Lắk có xử lý hải sản, đậu phộng, mè và đậu nành. Đóng khay hút chân không kèm dán nhãn phân loại màu.</span>
+            <span v-if="cleanHome"><b>Ghi chú sơ chế:</b> Nguyên liệu được phân luồng vô trùng và sơ chế tách riêng tại xưởng sơ chế đạt chuẩn có xử lý hải sản, đậu phộng, mè và đậu nành. Đóng khay hút chân không kèm dán nhãn phân loại màu.</span>
+            <span v-else><b>Ghi chú sơ chế:</b> Nguyên liệu được phân luồng vô trùng và sơ chế tách riêng tại xưởng Đắk Lắk có xử lý hải sản, đậu phộng, mè và đậu nành. Đóng khay hút chân không kèm dán nhãn phân loại màu.</span>
           </p>
         </div>
 
@@ -262,10 +263,20 @@ const props = defineProps({
   dish: { type: Object, required: true },
   householdSize: { type: Number, default: 2 },
   showSelect: { type: Boolean, default: false },
-  isCurrent: { type: Boolean, default: false }
+  isCurrent: { type: Boolean, default: false },
+  cleanHome: { type: Boolean, default: false }
 });
 
 defineEmits(['close', 'select']);
+
+const brandName = computed(() => (props.cleanHome ? 'Mova Fresh' : 'MOVA'));
+const sanitizeLabel = (text) => {
+  if (!props.cleanHome || !text) return text;
+  return String(text)
+    .replace(/\s*(Đắk Lắk|Đak Lak|Buôn Đôn|Cư M'gar|Chư Sê|Krông Búk|Tây Nguyên)/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+};
 
 const copied = ref(false);
 const dishImage = computed(() => dishImageFor(props.dish));
@@ -302,7 +313,7 @@ function getKindBadge(kind) {
     case 'soup': return 'Canh ngọt ấm';
     case 'carb': return 'Tinh bột lành mạnh';
     case 'dessert': return 'Tráng miệng IQF';
-    default: return 'Món ngon MOVA';
+    default: return `Món ngon ${brandName.value}`;
   }
 }
 
@@ -337,7 +348,7 @@ const bomItems = computed(() => {
     const totalGrams = (b.gramsPerPerson || 100) * size;
     return {
       sku: b.sku,
-      name: sku?.name || b.sku,
+      name: sanitizeLabel(sku?.name || b.sku),
       totalGrams,
       spec: props.dish?.portion_specs?.size_detail || props.dish?.spec || 'Sơ chế sạch đóng khay chân không'
     };
@@ -348,20 +359,20 @@ const sauceInfo = computed(() => {
   const sId = props.dish?.sauce;
   if (sId && SAUCES[sId]) {
     return {
-      name: `Gói xốt MOVA đặc biệt (${SAUCES[sId].name})`,
+      name: `Gói xốt ${brandName.value} chuẩn vị (${sanitizeLabel(SAUCES[sId].name)})`,
       grams: SAUCES[sId].grams || 70,
-      desc: 'Công thức độc quyền của Đầu bếp MOVA, định lượng chính xác từng gram giúp nấu nhanh không cần nêm nếm.'
+      desc: `Công thức độc quyền của Đầu bếp ${brandName.value}, định lượng chính xác từng gram giúp nấu nhanh không cần nêm nếm.`
     };
   }
   if (props.dish?.kind === 'dessert') {
     return {
-      name: 'Trái cây đặc sản cấp đông nhanh IQF',
+      name: props.cleanHome ? 'Trái cây tươi cấp đông nhanh IQF' : 'Trái cây đặc sản cấp đông nhanh IQF',
       grams: (props.householdSize || 2) * 80,
       desc: 'Công nghệ cấp đông nhanh IQF giữ trọn 95% vitamin, quay lò vi sóng 1 phút ăn liền thanh mát.'
     };
   }
   return {
-    name: 'Gói xốt xào / ướp MOVA',
+    name: `Gói xốt xào / ướp ${brandName.value}`,
     grams: 60,
     desc: 'Định lượng vừa vặn cho cả gia đình, chỉ cần đảo cùng chảo nóng.'
   };
@@ -380,7 +391,7 @@ const formattedSteps = computed(() => {
   }
   return [
     { time: '3 phút', action: 'Làm nóng chảo với 1 muỗng dầu ăn, cho nguyên liệu tươi đã để ráo vào áp chảo xém vàng đều hai mặt.' },
-    { time: '9 phút', action: 'Rưới Gói xốt MOVA đặc biệt kèm nửa chén nước lọc, đậy nắp đun lửa vừa để xốt ngấm sâu vào từng thớ thịt/rau củ.' },
+    { time: '9 phút', action: `Rưới Gói xốt ${brandName.value} chuẩn vị kèm nửa chén nước lọc, đậy nắp đun lửa vừa để xốt ngấm sâu vào từng thớ thịt/rau củ.` },
     { time: '3 phút', action: 'Mở nắp, đảo đều tay trên lửa lớn đến khi xốt sánh bóng thơm lừng rồi tắt bếp và dọn ra đĩa.' }
   ];
 });

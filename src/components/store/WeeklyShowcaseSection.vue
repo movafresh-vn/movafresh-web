@@ -5,10 +5,10 @@
         <p class="sec-index">05 · HAI MÂM CƠM ĐẶC TRƯNG TUẦN NÀY</p>
         <div class="head-split">
           <h2 id="showcase-heading" class="sec-title font-display">
-            Từ niêu thịt kho quê đến gà đồi mật ong rừng
+            Từ niêu thịt kho quê đến gà thả vườn mật ong rừng
           </h2>
           <p class="sec-lead">
-            Bấm vào từng bức ảnh để xem định lượng từng gram, nguồn gốc nông sản Đắk Lắk và 3 bước nấu gọn trong 15 phút.
+            Bấm vào từng bức ảnh để xem chi tiết định lượng từng gram, nguồn nguyên liệu và 3 bước nấu gọn trong 15 phút.
           </p>
         </div>
       </header>
@@ -19,6 +19,7 @@
           :key="item.dish.id"
           type="button"
           class="dish-tile"
+          :class="{ 'is-tilting': Boolean(activeTilt[idx]) }"
           :style="tileTransformStyle(idx)"
           @pointermove="onTileMove($event, idx)"
           @pointerleave="onTileLeave(idx)"
@@ -34,9 +35,10 @@
               loading="lazy"
               decoding="async"
             />
+            <span class="tile-glare" aria-hidden="true"></span>
           </div>
           <div class="tile-meta">
-            <span class="tile-origin num">{{ item.dish.terroir_region }} · {{ item.minutes }} phút</span>
+            <span class="tile-origin num">Sơ chế sẵn · {{ item.minutes }} phút</span>
             <h3 class="tile-title font-display">{{ item.dish.name }}</h3>
             <p class="tile-note">{{ item.summary }}</p>
           </div>
@@ -54,6 +56,7 @@
     <DishDetailModal
       v-if="activeDish"
       :dish="activeDish"
+      clean-home
       @close="activeDish = null"
     />
   </section>
@@ -88,18 +91,34 @@ const getMinutes = (id) => recipeFor(id)?.minutes || DISHES[id]?.prepMinutes || 
 
 const showcaseDishes = [
   {
-    dish: DISHES['D-PRT-001'],
+    dish: {
+      ...DISHES['D-PRT-001'],
+      name: 'Ba rọi heo thảo mộc kho củ sen',
+      terroir_region: 'Nông trại tuyển chọn',
+      terroir_story:
+        'Heo được nuôi bằng cám thảo mộc tự nhiên cho thớ thịt săn chắc, tỷ lệ nạc mỡ cân bằng và không tanh. Kết hợp cùng củ sen tươi giòn ngọt và xốt kho tàu truyền thống, mang lại mâm cơm đậm đà chuẩn vị cơm nhà.',
+    },
     minutes: getMinutes('D-PRT-001'),
     image: figmaImg('meal-mam-com-viet.webp'),
-    alt: 'Mâm cơm Việt với ba rọi heo thảo mộc Đắk Lắk kho củ sen, canh rau củ và gạo thơm ST25',
-    summary: 'Đậm đà Xốt Kho Tàu Củ Sen, dịu vị khi ghép cùng Cải ngọt hữu cơ Đắk Lắk xào tỏi và Gạo thơm ST25.',
+    alt: 'Mâm cơm Việt với ba rọi heo thảo mộc kho củ sen, canh rau củ và gạo thơm ST25',
+    summary: 'Đậm đà Xốt Kho Tàu Củ Sen, dịu vị khi ghép cùng cải ngọt hữu cơ xào tỏi và gạo thơm ST25.',
   },
   {
-    dish: DISHES['D-PRT-003'],
+    dish: {
+      ...DISHES['D-PRT-003'],
+      name: 'Gà thả vườn nướng sả mật ong rừng',
+      terroir_region: 'Sơ chế chuẩn sạch',
+      terroir_story:
+        'Gà thả vườn vận động tự nhiên giúp thớ thịt săn chắc và giữ vị ngọt dịu. Mật ong hoa rừng nguyên chất quyện cùng sả gừng tươi tạo nên hương thơm vàng óng chuẩn cơm gia đình.',
+      portion_specs: {
+        ...DISHES['D-PRT-003'].portion_specs,
+        size_detail: 'Ức và đùi gà thả vườn lọc xương thái con thoi 2.5x5cm, sơ chế sạch da và ướp lạnh nhanh',
+      },
+    },
     minutes: getMinutes('D-PRT-003'),
     image: figmaImg('meal-ga-nuong-mat-ong.webp'),
-    alt: 'Đĩa gà đồi thả vườn Đắk Lắk nướng sả mật ong rừng dùng kèm cải chip nướng và gừng tươi',
-    summary: 'Da vàng óng mật ong rừng, thơm sả gừng; ăn hợp cả cơm gạo ST25 lẫn Khoai lang mật Krông Búk.',
+    alt: 'Đĩa gà thả vườn nướng sả mật ong rừng dùng kèm cải chip nướng và gừng tươi',
+    summary: 'Da vàng óng mật ong rừng, thơm sả gừng; ăn hợp cả cơm gạo ST25 lẫn khoai lang mật nướng.',
   },
 ];
 
@@ -109,9 +128,15 @@ function onTileMove(e, idx) {
   if (!rect.width || !rect.height) return;
   const px = (e.clientX - rect.left) / rect.width - 0.5;
   const py = (e.clientY - rect.top) / rect.height - 0.5;
+  // Khóa góc nghiêng tối đa ±4deg cùng tọa độ phản chiếu ánh sáng mềm
   activeTilt.value = {
     ...activeTilt.value,
-    [idx]: { rx: (-py * 5).toFixed(2), ry: (px * 6).toFixed(2) },
+    [idx]: {
+      rx: Math.max(-4, Math.min(4, -py * 8)).toFixed(2),
+      ry: Math.max(-4, Math.min(4, px * 8)).toFixed(2),
+      gx: `${((px + 0.5) * 100).toFixed(1)}%`,
+      gy: `${((py + 0.5) * 100).toFixed(1)}%`,
+    },
   };
 }
 
@@ -127,6 +152,8 @@ function tileTransformStyle(idx) {
   if (!t) return undefined;
   return {
     transform: `perspective(920px) rotateX(${t.rx}deg) rotateY(${t.ry}deg) translate3d(0, -3px, 0)`,
+    '--glare-x': t.gx,
+    '--glare-y': t.gy,
   };
 }
 </script>
@@ -213,11 +240,29 @@ function tileTransformStyle(idx) {
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tile-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle 210px at var(--glare-x, 50%) var(--glare-y, 50%),
+    rgba(249, 247, 236, 0.26) 0%,
+    rgba(248, 145, 34, 0.08) 42%,
+    rgba(249, 247, 236, 0) 75%
+  );
+  transition: opacity 0.28s ease;
+}
+
+.dish-tile.is-tilting .tile-glare {
+  opacity: 1;
 }
 
 .dish-tile:hover .tile-img {
-  transform: scale(1.03);
+  transform: scale(1.04);
 }
 
 .tile-meta {
@@ -314,6 +359,9 @@ function tileTransformStyle(idx) {
     transition: none;
     transform: none;
     opacity: 1;
+  }
+  .tile-glare {
+    display: none;
   }
   .dish-tile:hover .tile-img {
     transform: none;
