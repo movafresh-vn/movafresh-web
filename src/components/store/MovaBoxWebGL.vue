@@ -132,34 +132,57 @@ function createMovaBrandTexture(
 
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'center';
-  ctx.font = '800 170px "Be Vietnam Pro", system-ui, sans-serif';
+  ctx.font = '800 168px "Be Vietnam Pro", system-ui, sans-serif';
   ctx.fillStyle = '#F9F7EC';
-  ctx.fillText('M   V A', w * 0.5, h * 0.34);
 
-  ctx.lineWidth = 22;
-  ctx.strokeStyle = '#F89122';
-  ctx.beginPath();
-  ctx.arc(w * 0.422, h * 0.335, 56, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.lineWidth = 12;
-  ctx.strokeStyle = '#F25A29';
-  ctx.beginPath();
-  ctx.arc(w * 0.422, h * 0.335, 31, 0, Math.PI * 2);
-  ctx.stroke();
+  // Căn khoảng cách đều 4 ký tự M O V A bằng measureText(), giữ chữ O vòng tròn 2 lớp đồng tâm không đè chữ M
+  const letters = ['M', 'O', 'V', 'A'];
+  const widths = letters.map((ch) => Math.max(118, ctx.measureText(ch).width));
+  const gap = 36;
+  const totalWordW = widths.reduce((sum, item) => sum + item, 0) + gap * (letters.length - 1);
+  let curX = (w - totalWordW) * 0.5;
+  const wordY = h * 0.335;
+
+  letters.forEach((ch, idx) => {
+    const cw = widths[idx];
+    const cx = curX + cw * 0.5;
+    if (ch === 'O') {
+      ctx.lineWidth = 20;
+      ctx.strokeStyle = '#F89122';
+      ctx.beginPath();
+      ctx.arc(cx, wordY - 2, 54, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.lineWidth = 11;
+      ctx.strokeStyle = '#F25A29';
+      ctx.beginPath();
+      ctx.arc(cx, wordY - 2, 30, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      ctx.fillText(ch, cx, wordY);
+    }
+    curX += cw + gap;
+  });
 
   ctx.font = '700 84px "Be Vietnam Pro", system-ui, sans-serif';
   ctx.fillStyle = '#0B9C63';
-  ctx.fillText('F R E S H', w * 0.5, h * 0.54);
+  ctx.fillText('F R E S H', w * 0.5, h * 0.53);
 
+  const subBoxX = w * 0.1;
+  const subBoxY = h * 0.67;
+  const subBoxW = w * 0.8;
+  const subBoxH = 114;
   ctx.fillStyle = '#543F18';
-  ctx.fillRect(w * 0.14, h * 0.68, w * 0.72, 108);
+  ctx.fillRect(subBoxX, subBoxY, subBoxW, subBoxH);
   ctx.strokeStyle = '#F89122';
   ctx.lineWidth = 3;
-  ctx.strokeRect(w * 0.14, h * 0.68, w * 0.72, 108);
+  ctx.strokeRect(subBoxX, subBoxY, subBoxW, subBoxH);
 
-  ctx.font = '700 44px "Be Vietnam Pro", system-ui, sans-serif';
+  ctx.font = '700 46px "Be Vietnam Pro", system-ui, sans-serif';
   ctx.fillStyle = '#F9F7EC';
-  ctx.fillText(subtitle, w * 0.5, h * 0.68 + 54, w * 0.68);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '2.5px';
+  ctx.fillText(subtitle, w * 0.5, subBoxY + subBoxH * 0.5, subBoxW - 56);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
