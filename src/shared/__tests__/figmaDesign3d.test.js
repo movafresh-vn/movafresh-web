@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { cutoutImg, figmaImg, STUDIO_CUTOUTS } from '../utils/assets';
@@ -431,6 +431,24 @@ describe('Figma DFL24 Design Tokens, Contrast & Storytelling Home', () => {
       if (rel !== 'src/views/TermsView.vue' && rel !== 'src/components/common/AppFooter.vue' && rel !== 'src/components/modals/DishDetailModal.vue') {
         expect(code, `${rel} vẫn còn nhắc Đắk Lắk`).not.toMatch(/Đắk Lắk|Đak Lak/i);
       }
+    }
+
+    // 4. Toàn bộ module trong src/shared/domain/ không còn MOVA/Mova đứng lẻ không kèm Fresh trong thông báo / chuỗi hiển thị
+    const domainDir = resolve(ROOT, 'src/shared/domain');
+    const domainFiles = readdirSync(domainDir)
+      .filter((name) => name.endsWith('.js'))
+      .sort()
+      .map((name) => `src/shared/domain/${name}`);
+    expect(domainFiles.length).toBeGreaterThan(0);
+
+    for (const rel of domainFiles) {
+      const code = readRoot(rel)
+        .replace(/\/\/.*$/gm, '')
+        .replace(/\/\*[\s\S]*?\*\//g, '');
+      const literals = [...code.matchAll(/'([^'\\\n]+)'|"([^"\\\n]+)"|`([^`\\]+)`/g)]
+        .map((m) => m[1] || m[2] || m[3] || '')
+        .filter((s) => !/^mova_[a-z0-9_]+$/i.test(s) && !s.startsWith('MOVA-TRACE-'));
+      expect(literals.join('\n'), `${rel} vẫn còn MOVA/Mova đứng lẻ không kèm Fresh`).not.toMatch(/\bMOVA\b(?!\s+FRESH)/i);
     }
   });
 });

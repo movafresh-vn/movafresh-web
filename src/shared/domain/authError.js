@@ -2,7 +2,7 @@
  * Chuẩn hóa thông báo lỗi từ Supabase Auth sang tiếng Việt thân thiện cho khách.
  * Giữ nguyên thông báo gốc đối với các mã khác chưa cần viết lại nếu caller dựa vào text chi tiết.
  */
-const BANNED_USER_MSG = 'Số điện thoại này hiện đang tạm khóa trên hệ thống. Vui lòng dùng số điện thoại khác hoặc liên hệ hỗ trợ MOVA.';
+const BANNED_USER_MSG = 'Số điện thoại này hiện đang tạm khóa trên hệ thống. Vui lòng dùng số điện thoại khác hoặc liên hệ hỗ trợ Mova Fresh.';
 
 export function localizeAuthError(err, fallback = 'Không thể xác thực tài khoản lúc này.') {
   const code = String((err && typeof err === 'object' ? err.code : '') || '').toLowerCase();

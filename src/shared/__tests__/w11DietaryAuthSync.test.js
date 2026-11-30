@@ -105,7 +105,7 @@ describe('W11: Đồng bộ kiêng cữ 1-1 với catalog, custom free-text & l�
   });
 
   it('localizeAuthError Việt hóa "User is banned" / "user_banned" trong OTP auth', async () => {
-    const bannedMsg = 'Số điện thoại này hiện đang tạm khóa trên hệ thống. Vui lòng dùng số điện thoại khác hoặc liên hệ hỗ trợ MOVA.';
+    const bannedMsg = 'Số điện thoại này hiện đang tạm khóa trên hệ thống. Vui lòng dùng số điện thoại khác hoặc liên hệ hỗ trợ Mova Fresh.';
     expect(localizeAuthError(new Error('User is banned'))).toBe(bannedMsg);
     expect(localizeAuthError({ code: 'user_banned', message: 'User is banned' })).toBe(bannedMsg);
 
