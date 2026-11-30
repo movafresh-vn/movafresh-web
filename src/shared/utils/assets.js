@@ -1,4 +1,23 @@
 // Helper trả về đường dẫn tài nguyên tĩnh hoạt động đồng nhất trên Web (/) và Zalo Mini App (./).
+export const STUDIO_CUTOUTS = Object.freeze({
+  dishDamKho: 'dish-dam-kho.webp',
+  dishRauXao: 'dish-rau-xao.webp',
+  dishCanhBiDo: 'dish-canh-bi-do.webp',
+  dishComSt25: 'dish-com-st25.webp',
+  dishVaiThieu: 'dish-vai-thieu.webp',
+  saucePouch: 'mova-sauce-pouch.webp',
+  chili: 'ing-chili.webp',
+  pepper: 'ing-pepper.webp',
+  herbs: 'ing-herbs.webp',
+  gingerGarlic: 'ing-ginger-garlic.webp',
+  lemongrass: 'ing-lemongrass.webp',
+  lotusRoot: 'ing-lotus-root.webp',
+  riceStalks: 'ing-rice-stalks.webp',
+  pandan: 'ing-pandan.webp',
+  lycheeBranch: 'ing-lychee-branch.webp',
+  mint: 'ing-mint.webp',
+});
+
 export function figmaImg(fileName, baseUrl) {
   const rawBase = baseUrl ?? (import.meta.env?.BASE_URL || '/');
   const normalizedBase = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
@@ -9,7 +28,8 @@ export function figmaImg(fileName, baseUrl) {
 export function cutoutImg(fileName, baseUrl) {
   const rawBase = baseUrl ?? (import.meta.env?.BASE_URL || '/');
   const normalizedBase = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
-  const cleanName = String(fileName || '').replace(/^\/+/, '');
+  const resolved = STUDIO_CUTOUTS[fileName] || fileName;
+  const cleanName = String(resolved || '').replace(/^\/+/, '');
   return `${normalizedBase}images/cutouts/${cleanName}`;
 }
 

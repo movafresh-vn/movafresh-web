@@ -27,10 +27,8 @@
       <!-- Sân khấu trung tâm toàn màn hình -->
       <div class="flood-center-grid">
         <div class="flood-stage-box">
-          <!-- Watermark khóa gọn bên trong cột sân khấu 3D, không tràn sang cột chữ phải -->
-          <div class="flood-backdrop-word font-display" aria-hidden="true">
-            {{ activePart.backdropWord }}
-          </div>
+          <!-- Quầng sáng radial dịu phía sau món ăn để 5 nền Figma tỏa sáng sạch sẽ -->
+          <div class="flood-stage-glow" aria-hidden="true"></div>
 
           <FiveFlavorFlood3D
             v-if="enable3D && !webglFallback"
@@ -192,7 +190,7 @@ const trayParts = [
     roleCopy:
       'Sườn non và bí đỏ đất đỏ được cắt đều độ chín, thanh nước chỉ trong 10 phút đứng bếp. Dịu ấm cho cả người lớn tuổi lẫn trẻ nhỏ.',
     featuredDish: DISHES['D-SUP-001'],
-    sauceLine: 'Xốt Canh hầm Đắk Lắk (90g) hầm ngọt vị sườn bí đỏ',
+    sauceLine: 'Sườn non & bí đỏ sơ chế chuẩn bữa — giữ trọn vị ngọt tự nhiên',
   },
   {
     id: 'carb',
@@ -372,20 +370,20 @@ onBeforeUnmount(() => {
   min-width: 0;
 }
 
-.flood-backdrop-word {
+.flood-stage-glow {
   position: absolute;
   inset: 50% auto auto 50%;
+  width: min(88%, 480px);
+  aspect-ratio: 1 / 1;
   transform: translate3d(-50%, -50%, 0);
-  font-size: clamp(42px, 6.2vw, 90px);
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  line-height: 0.94;
-  max-width: 94%;
-  text-align: center;
-  white-space: nowrap;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at center,
+    rgba(249, 247, 236, 0.3) 0%,
+    rgba(249, 247, 236, 0.08) 48%,
+    rgba(249, 247, 236, 0) 74%
+  );
   pointer-events: none;
-  user-select: none;
-  opacity: 0.16;
   z-index: 0;
 }
 
@@ -538,11 +536,6 @@ onBeforeUnmount(() => {
 }
 
 /* Quy tắc màu chữ chuẩn WCAG theo từng nền Figma */
-.flood-section.is-theme-carrot .flood-backdrop-word,
-.flood-section.is-theme-green .flood-backdrop-word {
-  color: var(--warm-cream, #F9F7EC);
-  opacity: 0.22;
-}
 .flood-section.is-theme-carrot .flood-eyebrow,
 .flood-section.is-theme-green .flood-eyebrow {
   color: var(--warm-cream, #F9F7EC);
@@ -582,10 +575,6 @@ onBeforeUnmount(() => {
   color: var(--warm-carrot, #F25A29);
 }
 
-.flood-section.is-theme-orange .flood-backdrop-word {
-  color: var(--warm-brown, #543F18);
-  opacity: 0.16;
-}
 .flood-section.is-theme-orange .flood-eyebrow,
 .flood-section.is-theme-orange .flood-title,
 .flood-section.is-theme-orange .flavor-role-title,
@@ -596,9 +585,13 @@ onBeforeUnmount(() => {
 .flood-section.is-theme-brown {
   color: var(--warm-cream, #F9F7EC);
 }
-.flood-section.is-theme-brown .flood-backdrop-word {
-  color: var(--warm-orange, #F89122);
-  opacity: 0.18;
+.flood-section.is-theme-brown .flood-stage-glow {
+  background: radial-gradient(
+    circle at center,
+    rgba(248, 145, 34, 0.24) 0%,
+    rgba(248, 145, 34, 0.06) 50%,
+    rgba(84, 63, 24, 0) 76%
+  );
 }
 .flood-section.is-theme-brown .flood-eyebrow {
   color: var(--warm-orange, #F89122);
@@ -627,9 +620,13 @@ onBeforeUnmount(() => {
   border-top-color: rgba(24, 32, 27, 0.16);
 }
 
-.flood-section.is-theme-cream .flood-backdrop-word {
-  color: var(--warm-brown, #543F18);
-  opacity: 0.11;
+.flood-section.is-theme-cream .flood-stage-glow {
+  background: radial-gradient(
+    circle at center,
+    rgba(248, 145, 34, 0.2) 0%,
+    rgba(248, 145, 34, 0.05) 52%,
+    rgba(249, 247, 236, 0) 76%
+  );
 }
 .flood-section.is-theme-cream .flood-eyebrow {
   color: var(--warm-brown, #543F18);
@@ -723,11 +720,6 @@ onBeforeUnmount(() => {
   .flood-section {
     min-height: auto;
     padding: 40px 0 88px;
-  }
-  .flood-backdrop-word {
-    left: 50%;
-    top: 50%;
-    font-size: clamp(34px, 11vw, 58px);
   }
   .flood-center-grid {
     grid-template-columns: minmax(0, 1fr);

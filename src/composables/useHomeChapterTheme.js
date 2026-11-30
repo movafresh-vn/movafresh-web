@@ -25,7 +25,8 @@ function syncThemeAtHeaderProbe() {
 
   const hdr = document.querySelector('header.hdr');
   const hdrBottom = hdr ? hdr.getBoundingClientRect().bottom : 68;
-  const probeY = Math.max(20, Math.min((window.innerHeight || 900) - 16, Math.round(hdrBottom + 8)));
+  // Dời điểm dò theme xuống ~110px dưới mép sticky header để chuyển về Cream ngay khi FAQ chiếm khung hình
+  const probeY = Math.max(24, Math.min((window.innerHeight || 900) - 20, Math.round(hdrBottom + 110)));
 
   let winner = null;
   let winnerHeight = Infinity;
@@ -110,7 +111,7 @@ export function useObserveChapterTheme(elRef, getTheme, source = 'scroll') {
         () => {
           syncThemeAtHeaderProbe();
         },
-        { rootMargin: '-74px 0px -74% 0px', threshold: [0, 0.05] },
+        { rootMargin: '-178px 0px -65% 0px', threshold: [0, 0.05] },
       );
       io.observe(elRef.value);
     }

@@ -1,7 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { figmaImg } from '../utils/assets';
+import { cutoutImg, figmaImg, STUDIO_CUTOUTS } from '../utils/assets';
 
 const ROOT = resolve(process.cwd());
 const readRoot = (p) => readFileSync(resolve(ROOT, p), 'utf8');
@@ -217,25 +217,36 @@ describe('Figma DFL24 Design Tokens, Contrast & Storytelling Home', () => {
     const faqSrc = readRoot('src/components/store/FaqSection.vue');
     expect(faqSrc).toContain('nguyên liệu và cách nấu');
 
-    // Bộ ảnh tách nền studio cutouts tồn tại đủ 11 file WebP <= 150 KB & Chương 2 khớp Xốt Canh hầm Đắk Lắk
-    for (const cut of [
-      'dish-dam-kho.webp',
-      'dish-rau-xao.webp',
-      'dish-canh-bi-do.webp',
-      'dish-com-st25.webp',
-      'dish-vai-thieu.webp',
-      'ing-chili.webp',
-      'ing-pepper.webp',
-      'ing-herbs.webp',
-      'ing-ginger-garlic.webp',
-      'ing-lemongrass.webp',
-      'ing-lotus-root.webp',
-    ]) {
-      expect(existsSync(resolve(ROOT, 'public/images/cutouts', cut))).toBe(true);
+    // Bộ ảnh tách nền studio cutouts tồn tại đủ 16 file WebP <= 150 KB (extras <= 120 KB) & Chương 2 khớp catalog.js
+    const allCutouts = Object.values(STUDIO_CUTOUTS);
+    expect(allCutouts.length).toBe(16);
+    for (const cut of allCutouts) {
+      const fullPath = resolve(ROOT, 'public/images/cutouts', cut);
+      expect(existsSync(fullPath)).toBe(true);
+      expect(statSync(fullPath).size).toBeLessThanOrEqual(150 * 1024);
+      expect(cutoutImg(cut, '/')).toBe(`/images/cutouts/${cut}`);
     }
+    for (const extraCut of ['mova-sauce-pouch.webp', 'ing-rice-stalks.webp', 'ing-pandan.webp', 'ing-lychee-branch.webp', 'ing-mint.webp']) {
+      expect(statSync(resolve(ROOT, 'public/images/cutouts', extraCut)).size).toBeLessThanOrEqual(120 * 1024);
+    }
+
+    const hero3dSrc = readRoot('src/components/store/HeroArtifact3D.vue');
+    expect(hero3dSrc).not.toContain('buildMovaSaucePouch');
+    expect(hero3dSrc).toContain('STUDIO_CUTOUTS.saucePouch');
+
+    const flood3dSrc = readRoot('src/components/store/FiveFlavorFlood3D.vue');
+    expect(flood3dSrc).not.toContain('buildMovaSaucePouch');
+    expect(flood3dSrc).not.toContain('buildCulinaryAccentMeshes');
+    expect(flood3dSrc).toContain('STUDIO_CUTOUTS.riceStalks');
+    expect(flood3dSrc).toContain('STUDIO_CUTOUTS.pandan');
+    expect(flood3dSrc).toContain('STUDIO_CUTOUTS.lycheeBranch');
+    expect(flood3dSrc).toContain('STUDIO_CUTOUTS.mint');
+
     const floodSrc = readRoot('src/components/store/MealPhilosophySection.vue');
-    expect(floodSrc).toContain('Xốt Canh hầm Đắk Lắk');
+    expect(floodSrc).toContain('Sườn non & bí đỏ sơ chế chuẩn bữa');
+    expect(floodSrc).not.toContain('Xốt Canh hầm Đắk Lắk');
     expect(floodSrc).not.toContain('Xốt Canh Chua Nam Bộ');
+    expect(floodSrc).not.toContain('flood-backdrop-word');
 
     // ZMP ẩn chất bán gói
     const bnavSrc = readRoot('src/components/common/ZmpBottomNav.vue');

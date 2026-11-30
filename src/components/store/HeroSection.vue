@@ -225,9 +225,9 @@ onBeforeUnmount(() => {
   z-index: 2;
   grid-area: 1 / 1;
   align-self: end;
-  width: min(100%, 980px);
-  height: clamp(300px, 44svh, 430px);
-  margin-top: clamp(92px, 16svh, 162px);
+  width: min(100%, 1060px);
+  height: clamp(330px, 49svh, 480px);
+  margin-top: clamp(92px, 16svh, 152px);
   display: grid;
   place-items: center;
 }

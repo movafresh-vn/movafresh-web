@@ -4,7 +4,7 @@
       ref="canvasRef"
       class="hero-artifact-canvas"
       :class="{ 'is-dragging': isDragging }"
-      aria-label="Mô hình 3D niêu thịt kho Đắk Lắk, gói xốt MOVA Fresh và nguyên liệu tươi — rê chuột hoặc kéo để xoay"
+      aria-label="Mô hình parallax 3D niêu thịt kho Đắk Lắk, gói xốt MOVA Fresh và nguyên liệu tươi — rê chuột hoặc kéo để khám phá"
     />
   </div>
 </template>
@@ -12,7 +12,7 @@
 <script setup>
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { MODEL_SLOTS, resolveModelSlotUrl } from '../../shared/3d/modelRegistry';
-import { cutoutImg } from '../../shared/utils/assets';
+import { cutoutImg, STUDIO_CUTOUTS } from '../../shared/utils/assets';
 import {
   createStudioRenderer,
   disposeSceneGraph,
@@ -22,10 +22,7 @@ import {
   mountSceneLoop,
   setupStudioEnvironment,
 } from '../../shared/3d/sceneCore';
-import {
-  buildMovaSaucePouch,
-  createStudioCutoutLayer,
-} from '../../shared/3d/warmMaterials';
+import { createStudioCutoutLayer } from '../../shared/3d/warmMaterials';
 
 const props = defineProps({
   scrollProgress: { type: Number, default: 0 },
@@ -62,16 +59,13 @@ onMounted(async () => {
   }
 
   try {
-    const [stack, { RoundedBoxGeometry }] = await Promise.all([
-      loadThreeStack(),
-      import('three/examples/jsm/geometries/RoundedBoxGeometry.js'),
-    ]);
+    const stack = await loadThreeStack();
     if (isUnmounted) return;
 
     const { THREE, RoomEnvironment } = stack;
     const rect = container.getBoundingClientRect();
-    const initW = Math.max(300, rect.width || 960);
-    const initH = Math.max(260, rect.height || 460);
+    const initW = Math.max(300, rect.width || 980);
+    const initH = Math.max(250, rect.height || 440);
 
     renderer = createStudioRenderer(THREE, canvas, {
       width: initW,
@@ -85,36 +79,38 @@ onMounted(async () => {
 
     const updateCameraPlacement = (w, h) => {
       if (!camera) return;
-      const aspect = Math.max(0.66, w / Math.max(1, h));
-      const zoomOut = aspect < 1.32 ? 1.24 / Math.max(0.74, aspect) : 1;
-      camera.position.set(0, 0.24 * zoomOut, 5.45 * zoomOut);
+      const aspect = Math.max(0.7, w / Math.max(1, h));
+      // Bù trừ liên tục theo tỷ lệ khung hình để trên mọi màn hình dọc mobile (375px & 414px) 100% ớt/tiêu nằm trọn trong khung nhìn (|NDC_X| <= 0.88), giữ nguyên Desktop (aspect ~ 2.21)
+      const zoomOut = aspect < 1.85 ? Math.min(1.62, Math.max(1.0, 1.82 / aspect)) : 1.0;
+      camera.position.set(0, 0.22 * zoomOut, 5.42 * zoomOut);
       camera.lookAt(0, -0.06, 0);
     };
     updateCameraPlacement(initW, initH);
 
     studioEnv = setupStudioEnvironment(THREE, RoomEnvironment, renderer, scene, {
-      envIntensity: 0.82,
-      keyIntensity: 2.25,
+      envIntensity: 0.78,
+      keyIntensity: 2.15,
       keyColor: 0xFFEAC8,
       rimColor: 0xF89122,
-      rimIntensity: 1.55,
+      rimIntensity: 1.45,
       fillColor: 0x543F18,
       hemiSkyColor: 0xF9F7EC,
       bottomColor: 0xF25A29,
-      bottomIntensity: 0.34,
+      bottomIntensity: 0.32,
     });
 
-    const texPaths = [
-      'dish-dam-kho.webp',
-      'ing-chili.webp',
-      'ing-pepper.webp',
-      'ing-herbs.webp',
-      'ing-ginger-garlic.webp',
-      'ing-lemongrass.webp',
-      'ing-lotus-root.webp',
+    const texFiles = [
+      STUDIO_CUTOUTS.dishDamKho,
+      STUDIO_CUTOUTS.saucePouch,
+      STUDIO_CUTOUTS.chili,
+      STUDIO_CUTOUTS.pepper,
+      STUDIO_CUTOUTS.herbs,
+      STUDIO_CUTOUTS.gingerGarlic,
+      STUDIO_CUTOUTS.lemongrass,
+      STUDIO_CUTOUTS.lotusRoot,
     ];
     const texEntries = await Promise.all(
-      texPaths.map(async (f) => [f, await loadTextureAsync(THREE, cutoutImg(f))]),
+      texFiles.map(async (f) => [f, await loadTextureAsync(THREE, cutoutImg(f))]),
     );
     if (isUnmounted) {
       disposeSceneGraph(scene, renderer, [studioEnv]);
@@ -131,47 +127,42 @@ onMounted(async () => {
     };
 
     let dishLayer = null;
-    let pouchGroup = null;
+    let pouchLayer = null;
     let ingredientLayers = [];
 
     const buildHeroParallaxScene = () => {
       const root = new THREE.Group();
 
-      // 1. Trung cảnh sắc nét: Niêu đất thịt kho Đắk Lắk tách nền studio + bóng tiếp xúc mềm
-      dishLayer = createStudioCutoutLayer(THREE, rawTex['dish-dam-kho.webp'], {
-        height: 1.58,
-        pos: [-0.36, -0.18, 0.1],
+      // 1. Trung cảnh sắc nét (~+18% kích thước trên Desktop làm chủ khung Cream dưới chữ lớn)
+      dishLayer = createStudioCutoutLayer(THREE, rawTex[STUDIO_CUTOUTS.dishDamKho], {
+        height: 1.86,
+        pos: [-0.4, -0.18, 0.08],
         rot: [0.02, 0.04, 0],
         withShadow: true,
         shadowColor: 'rgba(24, 32, 27, 0.25)',
         depthWeight: 0.9,
-        emissiveIntensity: 0.4,
+        emissiveIntensity: 0.42,
         maxAniso,
       });
       disposables.push(...dishLayer.disposables);
       root.add(dishLayer.group);
 
-      // 2. Gói Xốt MOVA ánh kim vàng đồng PBR xoay tương tác bên cạnh niêu đất
-      pouchGroup = buildMovaSaucePouch(THREE, RoundedBoxGeometry, maxAniso, {
-        scale: 0.82,
-        foilHex: 0xF89122,
-        labelOpts: {
-          title: 'XỐT MOVA',
-          subtitle: 'MOVA FRESH · ĐẮK LẮK',
-          tag: 'CHUẨN VỊ 15 PHÚT',
-          bg: '#F9F7EC',
-          fg: '#18201B',
-          accent: '#F25A29',
-          border: '#543F18',
-        },
+      // 2. Gói XỐT MOVA chụp studio thật tách nền sắc nét kèm đổ bóng mềm & parallax đồng bộ
+      pouchLayer = createStudioCutoutLayer(THREE, rawTex[STUDIO_CUTOUTS.saucePouch], {
+        height: 1.38,
+        pos: [0.84, -0.16, 0.34],
+        rot: [0.02, -0.08, 0.06],
+        withShadow: true,
+        shadowColor: 'rgba(24, 32, 27, 0.22)',
+        depthWeight: 1.15,
+        emissiveIntensity: 0.44,
+        maxAniso,
       });
-      pouchGroup.position.set(0.84, -0.16, 0.36);
-      pouchGroup.rotation.set(-0.08, -0.34, 0.1);
-      disposables.push(...(pouchGroup.userData.disposables || []));
-      root.add(pouchGroup);
+      disposables.push(...pouchLayer.disposables);
+      root.add(pouchLayer.group);
 
-      // 3. Hơi ấm bếp nhà mỏng nhẹ bay lên tự nhiên từ niêu đất (GLSL wispy steam)
-      const wispCount = 22;
+      // 3. Làn hơi ấm bếp nhà mỏng nhẹ bay tự nhiên từ niêu đất
+      const wispCount = 20;
       const wispPos = new Float32Array(wispCount * 3);
       const wispOrigins = new Float32Array(wispCount * 3);
       const wispSeeds = new Float32Array(wispCount);
@@ -179,9 +170,9 @@ onMounted(async () => {
 
       for (let i = 0; i < wispCount; i += 1) {
         const ang = (i / wispCount) * Math.PI * 2 + Math.random() * 0.4;
-        const r = Math.random() * 0.24;
-        const ox = -0.44 + Math.cos(ang) * r;
-        const oy = 0.24 + Math.random() * 0.1;
+        const r = Math.random() * 0.26;
+        const ox = -0.46 + Math.cos(ang) * r;
+        const oy = 0.28 + Math.random() * 0.1;
         const oz = 0.14 + Math.sin(ang) * r * 0.4;
         wispPos[i * 3] = ox;
         wispPos[i * 3 + 1] = oy;
@@ -215,14 +206,14 @@ onMounted(async () => {
           void main() {
             float cycle = fract(aSeed * 0.15915 + uTime * aSpeed);
             vec3 p = aOrigin;
-            p.y += cycle * 0.68;
-            p.x += sin(uTime * 0.72 + aSeed + cycle * 3.1415) * (0.035 + cycle * 0.09);
+            p.y += cycle * 0.62;
+            p.x += sin(uTime * 0.72 + aSeed + cycle * 3.1415) * (0.035 + cycle * 0.08);
             p.z += cos(uTime * 0.6 + aSeed) * (0.02 + cycle * 0.05);
             float envelope = sin(cycle * 3.14159265);
-            vAlpha = envelope * envelope * 0.17;
+            vAlpha = envelope * envelope * 0.16;
             vSeed = aSeed;
             vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
-            gl_PointSize = (46.0 + cycle * 42.0) * uPixelRatio / max(1.0, -mvPos.z);
+            gl_PointSize = (44.0 + cycle * 40.0) * uPixelRatio / max(1.0, -mvPos.z);
             gl_Position = projectionMatrix * mvPos;
           }
         `,
@@ -246,93 +237,93 @@ onMounted(async () => {
       steamPoints.renderOrder = 32;
       root.add(steamPoints);
 
-      // 4. Bảy lớp nguyên liệu thật tách nền với chiều sâu Z bokeh + parallax kiểu Hozon
+      // 4. Bảy lớp nguyên liệu thật tách nền thu gọn biên X để không bị xén mép trên Mobile 375px
       const floatingSpecs = [
-        // Tiền cảnh (z > 0.6): bokeh nhẹ & trượt parallax mạnh khi rê chuột/cuộn
+        // Tiền cảnh (z > 0.6): bokeh nhẹ
         {
-          file: 'ing-chili.webp',
-          height: 0.56,
-          pos: [-1.52, -0.5, 0.92],
-          rot: [0.06, 0.08, -0.18],
-          blurPx: 3.4,
-          depthWeight: 1.65,
-          expandVec: [-0.85, 0.52, 0.2],
+          file: STUDIO_CUTOUTS.chili,
+          height: 0.54,
+          pos: [-1.34, -0.5, 0.82],
+          rot: [0.05, 0.08, -0.18],
+          blurPx: 3.2,
+          depthWeight: 1.55,
+          expandVec: [-0.72, 0.48, 0.18],
           phase: 0.3,
           speed: 0.95,
-          amp: 0.05,
+          amp: 0.046,
         },
         {
-          file: 'ing-pepper.webp',
-          height: 0.62,
-          pos: [1.56, -0.56, 0.76],
-          rot: [-0.04, -0.12, 0.22],
-          blurPx: 3.0,
-          depthWeight: 1.5,
-          expandVec: [0.9, 0.42, 0.18],
+          file: STUDIO_CUTOUTS.pepper,
+          height: 0.58,
+          pos: [1.34, -0.56, 0.7],
+          rot: [-0.04, -0.1, 0.2],
+          blurPx: 2.8,
+          depthWeight: 1.45,
+          expandVec: [0.76, 0.42, 0.18],
           phase: 1.6,
           speed: 0.85,
-          amp: 0.048,
+          amp: 0.044,
         },
         // Trung cảnh (z ~ 0): sắc nét cùng độ sâu món ăn
         {
-          file: 'ing-ginger-garlic.webp',
-          height: 0.64,
-          pos: [-1.54, 0.1, 0.16],
-          rot: [0.04, 0.12, -0.08],
+          file: STUDIO_CUTOUTS.gingerGarlic,
+          height: 0.62,
+          pos: [-1.36, 0.1, 0.16],
+          rot: [0.04, 0.1, -0.08],
           blurPx: 0,
-          depthWeight: 1.08,
-          expandVec: [-0.72, 0.68, -0.1],
+          depthWeight: 1.06,
+          expandVec: [-0.62, 0.62, -0.1],
           phase: 2.4,
           speed: 0.78,
-          amp: 0.044,
-        },
-        {
-          file: 'ing-herbs.webp',
-          height: 0.74,
-          pos: [1.54, 0.16, 0.12],
-          rot: [-0.05, -0.1, 0.16],
-          blurPx: 0,
-          depthWeight: 1.12,
-          expandVec: [0.76, 0.72, 0.1],
-          phase: 3.5,
-          speed: 0.88,
-          amp: 0.052,
-        },
-        {
-          file: 'ing-lotus-root.webp',
-          height: 0.58,
-          pos: [-1.14, 0.58, -0.1],
-          rot: [0.08, 0.14, 0.14],
-          blurPx: 0,
-          depthWeight: 0.92,
-          expandVec: [-0.55, 0.85, -0.15],
-          phase: 4.3,
-          speed: 0.74,
           amp: 0.042,
         },
-        // Hậu cảnh (z < -0.5): mờ chiều sâu & trượt chậm hơn tạo không gian 3D
         {
-          file: 'ing-lemongrass.webp',
-          height: 0.68,
-          pos: [1.14, 0.6, -0.66],
-          rot: [0.06, -0.12, -0.24],
+          file: STUDIO_CUTOUTS.herbs,
+          height: 0.72,
+          pos: [1.36, 0.18, 0.12],
+          rot: [-0.05, -0.1, 0.16],
+          blurPx: 0,
+          depthWeight: 1.1,
+          expandVec: [0.66, 0.66, 0.1],
+          phase: 3.5,
+          speed: 0.88,
+          amp: 0.048,
+        },
+        {
+          file: STUDIO_CUTOUTS.lotusRoot,
+          height: 0.56,
+          pos: [-1.06, 0.6, -0.08],
+          rot: [0.08, 0.12, 0.14],
+          blurPx: 0,
+          depthWeight: 0.9,
+          expandVec: [-0.5, 0.78, -0.14],
+          phase: 4.3,
+          speed: 0.74,
+          amp: 0.04,
+        },
+        // Hậu cảnh (z < -0.5): mờ chiều sâu
+        {
+          file: STUDIO_CUTOUTS.lemongrass,
+          height: 0.66,
+          pos: [1.06, 0.64, -0.62],
+          rot: [0.06, -0.1, -0.22],
           blurPx: 2.2,
           opacity: 0.92,
           depthWeight: 0.5,
-          expandVec: [0.65, 0.92, -0.2],
+          expandVec: [0.58, 0.86, -0.2],
           phase: 5.1,
           speed: 0.68,
           amp: 0.036,
         },
         {
-          file: 'ing-pepper.webp',
-          height: 0.52,
-          pos: [0.22, 0.68, -0.82],
-          rot: [0.04, 0.08, 0.34],
-          blurPx: 2.5,
+          file: STUDIO_CUTOUTS.pepper,
+          height: 0.5,
+          pos: [0.18, 0.72, -0.78],
+          rot: [0.04, 0.08, 0.3],
+          blurPx: 2.4,
           opacity: 0.85,
           depthWeight: 0.42,
-          expandVec: [0.28, 0.96, -0.24],
+          expandVec: [0.24, 0.9, -0.22],
           phase: 0.9,
           speed: 0.64,
           amp: 0.034,
@@ -365,14 +356,46 @@ onMounted(async () => {
 
     scene.add(group);
 
+    // Cho phép kiểm tra nhanh biên NDC toàn bộ cụm Hero trên cả Desktop và Mobile 375px
+    const vertVec = new THREE.Vector3();
+    container.__getHeroMetrics = () => {
+      if (!group || !camera) return null;
+      group.updateWorldMatrix(true, true);
+      camera.updateMatrixWorld(true);
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+
+      group.traverse((obj) => {
+        if (!obj.isMesh || !obj.visible || obj.userData?.isShadowPlane || !obj.geometry?.attributes?.position) return;
+        const pos = obj.geometry.attributes.position;
+        const step = Math.max(1, Math.floor(pos.count / 32));
+        for (let i = 0; i < pos.count; i += step) {
+          vertVec.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld).project(camera);
+          if (vertVec.x < minX) minX = vertVec.x;
+          if (vertVec.x > maxX) maxX = vertVec.x;
+          if (vertVec.y < minY) minY = vertVec.y;
+          if (vertVec.y > maxY) maxY = vertVec.y;
+        }
+      });
+
+      return {
+        minX: Number(minX.toFixed(3)),
+        maxX: Number(maxX.toFixed(3)),
+        minY: Number(minY.toFixed(3)),
+        maxY: Number(maxY.toFixed(3)),
+      };
+    };
+
     let dragActive = false;
     let activePointerId = null;
     let lastClientX = 0;
     let lastClientY = 0;
     let velX = 0;
     let velY = 0;
-    let rotY = 0.03;
-    let rotX = 0.02;
+    let rotY = 0.02;
+    let rotX = 0.015;
     let impulseBounce = 0;
     let smoothScroll = targetScroll;
 
@@ -402,11 +425,12 @@ onMounted(async () => {
       lastClientX = e.clientX;
       lastClientY = e.clientY;
 
-      velY = dx * 0.009;
-      velX = dy * 0.0055;
-      rotY += velY;
-      rotX = Math.max(-0.32, Math.min(0.32, rotX + velX));
-      impulseBounce = Math.min(0.24, impulseBounce + Math.hypot(dx, dy) * 0.002);
+      velY = dx * 0.0065;
+      velX = dy * 0.004;
+      // Giới hạn góc xoay vừa đủ tạo chiều sâu 3D sắc nét, không lật cạnh phẳng
+      rotY = Math.max(-0.34, Math.min(0.34, rotY + velY));
+      rotX = Math.max(-0.18, Math.min(0.18, rotX + velX));
+      impulseBounce = Math.min(0.22, impulseBounce + Math.hypot(dx, dy) * 0.002);
     };
 
     const stopDrag = (e) => {
@@ -438,6 +462,7 @@ onMounted(async () => {
       window.removeEventListener('pointerup', stopDrag);
       window.removeEventListener('pointercancel', stopDrag);
       container.removeEventListener('pointerleave', onPointerLeave);
+      delete container.__getHeroMetrics;
     };
 
     loopHandle = mountSceneLoop(container, renderer, camera, {
@@ -454,44 +479,44 @@ onMounted(async () => {
         smoothScroll += (targetScroll - smoothScroll) * Math.min(1, delta * 7.0);
 
         if (!dragActive) {
-          // Đàn hồi nhẹ nhàng về góc chính diện sau khi xoay khám phá
-          rotY += velY;
-          rotY += (0.03 - rotY) * Math.min(1, delta * 1.45);
-          velY *= Math.pow(0.91, delta * 60);
-          velX *= Math.pow(0.89, delta * 60);
-          rotX += (0.02 - rotX) * Math.min(1, delta * 3.2) + velX;
+          rotY = Math.max(-0.34, Math.min(0.34, rotY + velY * 0.4));
+          rotY += (0.02 - rotY) * Math.min(1, delta * 2.2);
+          velY *= Math.pow(0.9, delta * 60);
+          velX *= Math.pow(0.88, delta * 60);
+          rotX += (0.015 - rotX) * Math.min(1, delta * 3.2) + velX * 0.35;
         }
         impulseBounce *= Math.pow(0.88, delta * 60);
 
-        const idleBreathY = Math.sin(time * 0.56) * 0.028;
-        const parallaxRotY = dragActive ? 0 : pointerSmooth.x * 0.11;
-        const parallaxRotX = dragActive ? 0 : pointerSmooth.y * 0.055;
+        const idleBreathY = Math.sin(time * 0.56) * 0.026;
+        const parallaxRotY = dragActive ? 0 : pointerSmooth.x * 0.085;
+        const parallaxRotX = dragActive ? 0 : pointerSmooth.y * 0.045;
 
-        group.rotation.y = rotY + parallaxRotY + Math.sin(time * 0.34) * 0.03;
+        group.rotation.y = rotY + parallaxRotY + Math.sin(time * 0.34) * 0.025;
         group.rotation.x = rotX + parallaxRotX;
-        group.position.y = idleBreathY + smoothScroll * 0.18;
+        group.position.y = idleBreathY + smoothScroll * 0.16;
 
         if (source !== 'glb') {
           if (dishLayer) {
-            dishLayer.group.position.y = dishLayer.basePos.y + Math.sin(time * 0.9) * 0.022 + impulseBounce * 0.15;
-            dishLayer.group.position.x = dishLayer.basePos.x + pointerSmooth.x * -0.09;
+            dishLayer.group.position.y = dishLayer.basePos.y + Math.sin(time * 0.9) * 0.022 + impulseBounce * 0.14;
+            dishLayer.group.position.x = dishLayer.basePos.x - pointerSmooth.x * 0.09;
           }
-          if (pouchGroup) {
-            pouchGroup.position.y = -0.14 + Math.cos(time * 1.2) * 0.032 + impulseBounce * 0.22;
-            pouchGroup.position.x = 0.84 + pointerSmooth.x * 0.06 + smoothScroll * 0.24;
-            pouchGroup.rotation.y = -0.34 + Math.sin(time * 0.7) * 0.08 + pointerSmooth.x * 0.16;
-            pouchGroup.rotation.z = 0.1 + Math.sin(time * 0.82) * 0.03 + smoothScroll * 0.18;
+          if (pouchLayer) {
+            pouchLayer.group.position.y =
+              pouchLayer.basePos.y + Math.cos(time * 1.18) * 0.028 + impulseBounce * 0.2 + smoothScroll * 0.18;
+            pouchLayer.group.position.x =
+              pouchLayer.basePos.x - pointerSmooth.x * 0.13 + smoothScroll * 0.22;
+            pouchLayer.group.rotation.z =
+              pouchLayer.baseRot.z + Math.sin(time * 0.82) * 0.03 + smoothScroll * 0.12;
           }
 
           for (const item of ingredientLayers) {
             const floatY = Math.sin(time * item.speed + item.phase) * item.amp;
             const floatX = Math.cos(time * item.speed * 0.72 + item.phase) * (item.amp * 0.65);
 
-            // Mouse parallax theo đúng tỉ trọng chiều sâu Z + bung tỏa tự nhiên khi cuộn trang
-            const mouseShiftX = -pointerSmooth.x * 0.22 * item.depthWeight;
-            const mouseShiftY = pointerSmooth.y * 0.14 * item.depthWeight;
-            const burstX = item.expandVec.x * smoothScroll + Math.sign(item.basePos.x || 1) * impulseBounce * 0.28;
-            const burstY = item.expandVec.y * smoothScroll + impulseBounce * 0.22;
+            const mouseShiftX = -pointerSmooth.x * 0.2 * item.depthWeight;
+            const mouseShiftY = pointerSmooth.y * 0.13 * item.depthWeight;
+            const burstX = item.expandVec.x * smoothScroll + Math.sign(item.basePos.x || 1) * impulseBounce * 0.24;
+            const burstY = item.expandVec.y * smoothScroll + impulseBounce * 0.2;
             const burstZ = item.expandVec.z * smoothScroll;
 
             const tx = item.basePos.x + floatX + mouseShiftX + burstX;
@@ -502,7 +527,7 @@ onMounted(async () => {
             item.group.position.y += (ty - item.group.position.y) * step;
             item.group.position.z += (tz - item.group.position.z) * step;
             item.group.rotation.z =
-              item.baseRot.z + Math.sin(time * 0.75 + item.phase) * 0.08 + smoothScroll * 0.42 * (item.depthWeight > 1 ? 1 : -1);
+              item.baseRot.z + Math.sin(time * 0.75 + item.phase) * 0.08 + smoothScroll * 0.4 * (item.depthWeight > 1 ? 1 : -1);
           }
         }
 

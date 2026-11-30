@@ -4,7 +4,7 @@
       ref="canvasRef"
       class="flood-webgl-canvas"
       :class="{ 'is-dragging': isDragging }"
-      aria-label="Sân khấu 3D món ăn thật tách nền MOVA Fresh — kéo để khám phá góc nghiêng"
+      aria-label="Sân khấu 3D món ăn thật tách nền MOVA Fresh — kéo nhẹ để khám phá chiều sâu parallax"
     />
   </div>
 </template>
@@ -12,7 +12,7 @@
 <script setup>
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { MODEL_SLOTS, resolveModelSlotUrl } from '../../shared/3d/modelRegistry';
-import { cutoutImg } from '../../shared/utils/assets';
+import { cutoutImg, STUDIO_CUTOUTS } from '../../shared/utils/assets';
 import {
   createStudioRenderer,
   disposeSceneGraph,
@@ -22,12 +22,7 @@ import {
   mountSceneLoop,
   setupStudioEnvironment,
 } from '../../shared/3d/sceneCore';
-import {
-  buildCulinaryAccentMeshes,
-  buildMovaSaucePouch,
-  createStudioCutoutLayer,
-  FIGMA_WARM_HEX,
-} from '../../shared/3d/warmMaterials';
+import { createStudioCutoutLayer } from '../../shared/3d/warmMaterials';
 
 const props = defineProps({
   modelValue: { type: Number, default: 0 },
@@ -53,15 +48,13 @@ const flavorMeshes = [];
 let activeIdx = props.modelValue;
 let transitionSpring = 0;
 let dragRotY = 0;
-let dragRotX = 0.03;
+let dragRotX = 0.025;
 let velY = 0;
 let velX = 0;
-let switchSpinOffset = 0;
 let targetScroll = Math.min(1, Math.max(0, Number(props.scrollProgress) || 0));
 
 function applyFlavorFocus(idx) {
   activeIdx = idx;
-  switchSpinOffset += Math.PI * 2;
   transitionSpring = 1;
   if (studioEnv) {
     const f = props.flavors[idx];
@@ -94,10 +87,7 @@ onMounted(async () => {
   }
 
   try {
-    const [stack, { RoundedBoxGeometry }] = await Promise.all([
-      loadThreeStack(),
-      import('three/examples/jsm/geometries/RoundedBoxGeometry.js'),
-    ]);
+    const stack = await loadThreeStack();
     if (isUnmounted) return;
 
     const { THREE, RoomEnvironment } = stack;
@@ -115,12 +105,11 @@ onMounted(async () => {
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(31, initW / initH, 0.1, 35);
 
-    // Góc nhìn chính diện hơi chếch cao nhẹ giữ tỷ lệ món ăn thật sắc nét và biên an toàn |NDC| <= 0.85
     const updateCameraPlacement = (w, h) => {
       if (!camera) return;
       const aspect = Math.max(0.68, w / Math.max(1, h));
-      const scale = aspect < 1.15 ? 1.32 / Math.max(0.76, aspect) : 1.05;
-      camera.position.set(0.06, 0.34 * scale, 5.48 * scale);
+      const scale = aspect < 1.15 ? 1.32 / Math.max(0.76, aspect) : 1.04;
+      camera.position.set(0.06, 0.3 * scale, 5.45 * scale);
       camera.lookAt(0.06, -0.02, 0);
     };
     updateCameraPlacement(initW, initH);
@@ -130,25 +119,30 @@ onMounted(async () => {
       keyIntensity: 2.15,
       keyColor: 0xFFE8C6,
       rimColor: props.flavors[props.modelValue]?.rimHex || 0xF89122,
-      rimIntensity: 1.5,
+      rimIntensity: 1.45,
       fillColor: 0x543F18,
       hemiSkyColor: 0xF9F7EC,
       bottomColor: 0xF89122,
       bottomIntensity: 0.34,
     });
 
-    const ingFiles = [
-      'ing-chili.webp',
-      'ing-pepper.webp',
-      'ing-herbs.webp',
-      'ing-ginger-garlic.webp',
-      'ing-lemongrass.webp',
-      'ing-lotus-root.webp',
+    const cutoutFilesToLoad = [
+      STUDIO_CUTOUTS.saucePouch,
+      STUDIO_CUTOUTS.chili,
+      STUDIO_CUTOUTS.pepper,
+      STUDIO_CUTOUTS.herbs,
+      STUDIO_CUTOUTS.gingerGarlic,
+      STUDIO_CUTOUTS.lemongrass,
+      STUDIO_CUTOUTS.lotusRoot,
+      STUDIO_CUTOUTS.riceStalks,
+      STUDIO_CUTOUTS.pandan,
+      STUDIO_CUTOUTS.lycheeBranch,
+      STUDIO_CUTOUTS.mint,
     ];
     const urlsToLoad = [
       ...new Set([
         ...props.flavors.map((v) => v.image),
-        ...ingFiles.map((f) => cutoutImg(f)),
+        ...cutoutFilesToLoad.map((f) => cutoutImg(f)),
       ]),
     ];
     const texEntries = await Promise.all(
@@ -164,67 +158,65 @@ onMounted(async () => {
 
     const dishSpecs = {
       protein: {
-        dishHeight: 1.5,
-        dishPos: [-0.2, -0.04, 0.1],
+        dishHeight: 1.56,
+        dishPos: [-0.22, -0.05, 0.08],
         hasPouch: true,
-        pouchTag: 'XỐT KHO TÀU',
-        pouchAccent: FIGMA_WARM_HEX.carrot,
+        pouchPos: [0.88, -0.02, 0.28],
+        pouchHeight: 1.12,
         floaters: [
-          { file: 'ing-chili.webp', height: 0.5, pos: [-0.96, 0.42, 0.5], rot: [0.05, 0.1, -0.18], blurPx: 2.4, phase: 0.2 },
-          { file: 'ing-pepper.webp', height: 0.54, pos: [0.92, 0.6, -0.24], rot: [-0.04, -0.12, 0.18], blurPx: 0, phase: 1.4 },
-          { file: 'ing-lotus-root.webp', height: 0.5, pos: [-0.92, -0.4, 0.18], rot: [0.06, 0.08, 0.12], blurPx: 0, phase: 2.6 },
-          { file: 'ing-ginger-garlic.webp', height: 0.52, pos: [0.58, -0.54, 0.38], rot: [-0.04, -0.08, -0.1], blurPx: 2.0, phase: 3.7 },
+          { file: STUDIO_CUTOUTS.chili, height: 0.5, pos: [-0.96, 0.42, 0.48], rot: [0.04, 0.08, -0.18], blurPx: 2.4, phase: 0.2 },
+          { file: STUDIO_CUTOUTS.pepper, height: 0.54, pos: [0.92, 0.62, -0.24], rot: [-0.04, -0.1, 0.16], blurPx: 0, phase: 1.4 },
+          { file: STUDIO_CUTOUTS.lotusRoot, height: 0.5, pos: [-0.92, -0.4, 0.18], rot: [0.06, 0.08, 0.12], blurPx: 0, phase: 2.6 },
+          { file: STUDIO_CUTOUTS.gingerGarlic, height: 0.52, pos: [0.58, -0.54, 0.36], rot: [-0.04, -0.08, -0.1], blurPx: 2.0, phase: 3.7 },
         ],
       },
       veg: {
-        dishHeight: 1.5,
-        dishPos: [-0.18, -0.05, 0.1],
+        dishHeight: 1.56,
+        dishPos: [-0.2, -0.06, 0.08],
         hasPouch: true,
-        pouchTag: 'XỐT XÀO NẤM',
-        pouchAccent: FIGMA_WARM_HEX.green,
+        pouchPos: [0.88, -0.02, 0.28],
+        pouchHeight: 1.12,
         floaters: [
-          { file: 'ing-herbs.webp', height: 0.62, pos: [-0.96, 0.46, 0.46], rot: [0.06, 0.1, -0.16], blurPx: 2.2, phase: 0.4 },
-          { file: 'ing-ginger-garlic.webp', height: 0.52, pos: [0.9, 0.6, -0.22], rot: [-0.05, -0.1, 0.14], blurPx: 0, phase: 1.8 },
-          { file: 'ing-pepper.webp', height: 0.5, pos: [-0.9, -0.44, 0.2], rot: [0.05, 0.08, -0.12], blurPx: 0, phase: 3.1 },
-          { file: 'ing-herbs.webp', height: 0.54, pos: [0.54, -0.54, -0.38], rot: [0, 0, 0.26], blurPx: 1.8, phase: 4.3 },
+          { file: STUDIO_CUTOUTS.herbs, height: 0.62, pos: [-0.96, 0.46, 0.46], rot: [0.05, 0.08, -0.16], blurPx: 2.2, phase: 0.4 },
+          { file: STUDIO_CUTOUTS.gingerGarlic, height: 0.52, pos: [0.9, 0.6, -0.22], rot: [-0.05, -0.1, 0.14], blurPx: 0, phase: 1.8 },
+          { file: STUDIO_CUTOUTS.pepper, height: 0.5, pos: [-0.9, -0.44, 0.2], rot: [0.05, 0.08, -0.12], blurPx: 0, phase: 3.1 },
+          { file: STUDIO_CUTOUTS.herbs, height: 0.54, pos: [0.54, -0.54, -0.38], rot: [0, 0, 0.26], blurPx: 1.8, phase: 4.3 },
         ],
       },
       soup: {
-        dishHeight: 1.5,
-        dishPos: [-0.18, -0.03, 0.1],
-        hasPouch: true,
-        pouchTag: 'XỐT CANH HẦM',
-        pouchAccent: FIGMA_WARM_HEX.orange,
+        // D-SUP-001 (Canh sườn non bí đỏ) không đi kèm gói xốt riêng (catalog.js sauce: null)
+        dishHeight: 1.58,
+        dishPos: [0, -0.04, 0.08],
+        hasPouch: false,
         floaters: [
-          { file: 'ing-lemongrass.webp', height: 0.56, pos: [-0.96, 0.44, 0.44], rot: [0.04, 0.1, -0.2], blurPx: 2.2, phase: 0.5 },
-          { file: 'ing-herbs.webp', height: 0.58, pos: [0.92, 0.6, -0.2], rot: [-0.04, -0.1, 0.18], blurPx: 0, phase: 1.9 },
-          { file: 'ing-chili.webp', height: 0.46, pos: [-0.88, -0.44, 0.22], rot: [0.06, 0.08, 0.16], blurPx: 0, phase: 3.2 },
-          { file: 'ing-ginger-garlic.webp', height: 0.5, pos: [0.5, -0.54, -0.36], rot: [0, 0, -0.14], blurPx: 1.8, phase: 4.5 },
+          { file: STUDIO_CUTOUTS.lemongrass, height: 0.58, pos: [-0.94, 0.44, 0.42], rot: [0.04, 0.08, -0.2], blurPx: 2.0, phase: 0.5 },
+          { file: STUDIO_CUTOUTS.herbs, height: 0.6, pos: [0.94, 0.46, 0.24], rot: [-0.04, -0.08, 0.18], blurPx: 0, phase: 1.9 },
+          { file: STUDIO_CUTOUTS.chili, height: 0.46, pos: [-0.88, -0.44, 0.22], rot: [0.06, 0.08, 0.16], blurPx: 0, phase: 3.2 },
+          { file: STUDIO_CUTOUTS.gingerGarlic, height: 0.52, pos: [0.84, -0.46, -0.24], rot: [0, 0, -0.14], blurPx: 1.8, phase: 4.5 },
         ],
       },
       carb: {
-        dishHeight: 1.46,
-        dishPos: [0, -0.03, 0.1],
+        // 04 Chắc dạ · Tinh bột (Gạo ST25 thơm lá dứa): chỉ bông lúa vàng + lá dứa tươi
+        dishHeight: 1.52,
+        dishPos: [0, -0.04, 0.08],
         hasPouch: false,
         floaters: [
-          { file: 'ing-lemongrass.webp', height: 0.56, pos: [-0.94, 0.44, 0.42], rot: [0.06, 0.1, -0.22], blurPx: 2.0, phase: 0.7 },
-          { file: 'ing-herbs.webp', height: 0.58, pos: [0.94, 0.4, 0.2], rot: [-0.04, -0.1, 0.18], blurPx: 0, phase: 2.0 },
-          { file: 'ing-ginger-garlic.webp', height: 0.5, pos: [-0.9, -0.42, -0.2], rot: [0.04, 0.08, 0.12], blurPx: 0, phase: 3.4 },
-          { file: 'ing-pepper.webp', height: 0.48, pos: [0.86, -0.44, 0.42], rot: [-0.04, -0.08, -0.14], blurPx: 2.2, phase: 4.8 },
+          { file: STUDIO_CUTOUTS.riceStalks, height: 0.64, pos: [-0.86, 0.42, 0.36], rot: [0.04, 0.08, -0.14], blurPx: 0, phase: 0.7 },
+          { file: STUDIO_CUTOUTS.pandan, height: 0.6, pos: [0.88, 0.38, 0.24], rot: [-0.04, -0.08, 0.16], blurPx: 0, phase: 2.1 },
+          { file: STUDIO_CUTOUTS.pandan, height: 0.54, pos: [-0.84, -0.44, -0.24], rot: [0.03, 0.06, -0.22], blurPx: 2.0, phase: 3.5 },
+          { file: STUDIO_CUTOUTS.riceStalks, height: 0.52, pos: [0.82, -0.46, 0.44], rot: [-0.04, -0.08, 0.22], blurPx: 2.4, phase: 4.8 },
         ],
       },
       dessert: {
-        dishHeight: 1.46,
-        dishPos: [0, -0.03, 0.1],
+        // 05 Ngọt hậu · Tráng miệng (Vải thiều): chỉ chùm vải nguyên cành & lá bạc hà tươi
+        dishHeight: 1.52,
+        dishPos: [0, -0.04, 0.08],
         hasPouch: false,
         floaters: [
-          { file: 'ing-herbs.webp', height: 0.52, pos: [-0.92, 0.42, 0.4], rot: [0.04, 0.08, -0.24], blurPx: 2.0, phase: 0.8 },
-          { file: 'ing-herbs.webp', height: 0.48, pos: [0.92, 0.4, -0.24], rot: [-0.04, -0.1, 0.28], blurPx: 1.6, phase: 2.3 },
-        ],
-        accents: [
-          { kind: 'honey', pos: [-0.82, -0.32, 0.34], scale: 1.28 },
-          { kind: 'honey', pos: [0.84, -0.3, 0.28], scale: 1.18 },
-          { kind: 'herb', pos: [0.54, 0.56, 0.4], scale: 1.16 },
+          { file: STUDIO_CUTOUTS.lycheeBranch, height: 0.68, pos: [-0.88, 0.42, 0.38], rot: [0.04, 0.08, -0.14], blurPx: 0, phase: 0.8 },
+          { file: STUDIO_CUTOUTS.mint, height: 0.56, pos: [0.9, 0.42, 0.22], rot: [-0.04, -0.08, 0.2], blurPx: 0, phase: 2.3 },
+          { file: STUDIO_CUTOUTS.mint, height: 0.5, pos: [-0.82, -0.46, 0.44], rot: [0.04, 0.06, -0.28], blurPx: 2.2, phase: 3.7 },
+          { file: STUDIO_CUTOUTS.lycheeBranch, height: 0.56, pos: [0.82, -0.44, -0.28], rot: [-0.04, -0.08, 0.16], blurPx: 2.0, phase: 5.0 },
         ],
       },
     };
@@ -237,10 +229,9 @@ onMounted(async () => {
         const grp = new THREE.Group();
         grp.visible = idx === props.modelValue;
 
-        // 1. Ảnh món ăn thật tách nền studio sắc nét
         const dishLayer = createStudioCutoutLayer(THREE, rawTexByUrl[f.image], {
-          height: cfg.dishHeight || 1.52,
-          pos: cfg.dishPos || [0, -0.04, 0.1],
+          height: cfg.dishHeight || 1.54,
+          pos: cfg.dishPos || [0, -0.04, 0.08],
           withShadow: true,
           shadowColor: 'rgba(24, 32, 27, 0.28)',
           emissiveIntensity: 0.42,
@@ -249,33 +240,29 @@ onMounted(async () => {
         extraDisposables.push(...dishLayer.disposables);
         grp.add(dishLayer.group);
 
-        // 2. Gói xốt MOVA 3D đặt tách hẳn bên phải để không che món ăn
-        let pouchGrp = null;
+        let pouchLayer = null;
         if (cfg.hasPouch) {
-          pouchGrp = buildMovaSaucePouch(THREE, RoundedBoxGeometry, maxAniso, {
-            scale: 0.64,
-            foilHex: 0xF89122,
-            labelOpts: {
-              title: cfg.pouchTag,
-              subtitle: 'MOVA FRESH · ĐẮK LẮK',
-              tag: 'CHUẨN GRAM',
-              bg: '#F9F7EC',
-              fg: '#18201B',
-              accent: cfg.pouchAccent,
-              border: '#543F18',
+          pouchLayer = createStudioCutoutLayer(
+            THREE,
+            rawTexByUrl[cutoutImg(STUDIO_CUTOUTS.saucePouch)],
+            {
+              height: cfg.pouchHeight || 1.12,
+              pos: cfg.pouchPos || [0.88, -0.02, 0.28],
+              rot: [0.02, -0.08, 0.06],
+              withShadow: true,
+              shadowColor: 'rgba(24, 32, 27, 0.22)',
+              emissiveIntensity: 0.44,
+              maxAniso,
             },
-          });
-          pouchGrp.position.set(0.94, 0.02, 0.26);
-          pouchGrp.rotation.set(-0.06, -0.34, 0.1);
-          extraDisposables.push(...(pouchGrp.userData.disposables || []));
-          grp.add(pouchGrp);
+          );
+          extraDisposables.push(...pouchLayer.disposables);
+          grp.add(pouchLayer.group);
         }
 
-        // 3. Các nguyên liệu thật tách nền bay theo vị
         const floaterItems = (cfg.floaters || []).map((fl) => {
           const item = createStudioCutoutLayer(THREE, rawTexByUrl[cutoutImg(fl.file)], {
             ...fl,
-            depthWeight: fl.pos[2] > 0.35 ? 1.45 : fl.pos[2] < -0.2 ? 0.65 : 1.0,
+            depthWeight: fl.pos[2] > 0.35 ? 1.45 : fl.pos[2] < -0.18 ? 0.65 : 1.0,
             maxAniso,
           });
           extraDisposables.push(...item.disposables);
@@ -283,20 +270,11 @@ onMounted(async () => {
           return item;
         });
 
-        let accentItems = [];
-        if (cfg.accents?.length) {
-          const accentData = buildCulinaryAccentMeshes(THREE, cfg.accents);
-          extraDisposables.push(...accentData.disposables);
-          accentData.items.forEach((a) => grp.add(a.group));
-          accentItems = accentData.items;
-        }
-
         flavorMeshes.push({
           group: grp,
           dishLayer,
-          pouch: pouchGrp,
+          pouchLayer,
           floaters: floaterItems,
-          accents: accentItems,
         });
         root.add(grp);
       });
@@ -317,7 +295,6 @@ onMounted(async () => {
 
     scene.add(group);
 
-    // Đo chính xác NDC bounding box của vật thể đang hiển thị (khẳng định 0% clipping)
     const vertVec = new THREE.Vector3();
     container.__getTrayMetrics = () => {
       if (!group || !camera) return null;
@@ -336,7 +313,7 @@ onMounted(async () => {
           cur = cur.parent;
         }
         const pos = obj.geometry.attributes.position;
-        const step = Math.max(1, Math.floor(pos.count / 64));
+        const step = Math.max(1, Math.floor(pos.count / 48));
         for (let i = 0; i < pos.count; i += step) {
           vertVec.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld).project(camera);
           if (vertVec.x < minX) minX = vertVec.x;
@@ -384,10 +361,10 @@ onMounted(async () => {
       const dy = e.clientY - lastY;
       lastX = e.clientX;
       lastY = e.clientY;
-      velY = dx * 0.008;
-      velX = dy * 0.0045;
-      dragRotY = Math.max(-0.55, Math.min(0.55, dragRotY + velY));
-      dragRotX = Math.max(-0.22, Math.min(0.22, dragRotX + velX));
+      velY = dx * 0.0065;
+      velX = dy * 0.004;
+      dragRotY = Math.max(-0.34, Math.min(0.34, dragRotY + velY));
+      dragRotX = Math.max(-0.18, Math.min(0.18, dragRotX + velX));
     };
 
     const stopDrag = (e) => {
@@ -413,7 +390,6 @@ onMounted(async () => {
       delete container.__getTrayMetrics;
     };
 
-    let currentSpin = 0;
     let smoothScroll = targetScroll;
 
     loopHandle = mountSceneLoop(container, renderer, camera, {
@@ -423,7 +399,6 @@ onMounted(async () => {
       onFrame(time, dt) {
         const delta = dt || 0.016;
         const step = Math.min(1, delta * 6.5);
-        currentSpin += (switchSpinOffset - currentSpin) * Math.min(1, delta * 5.2);
         transitionSpring *= Math.pow(0.88, delta * 60);
         smoothScroll += (targetScroll - smoothScroll) * Math.min(1, delta * 6.0);
 
@@ -431,17 +406,18 @@ onMounted(async () => {
         pointerSmooth.y += (pointerNorm.y - pointerSmooth.y) * step;
 
         if (!dragActive) {
-          dragRotY += (0 - dragRotY) * Math.min(1, delta * 2.2) + velY * 0.35;
+          dragRotY = Math.max(-0.34, Math.min(0.34, dragRotY + velY * 0.35));
+          dragRotY += (0 - dragRotY) * Math.min(1, delta * 2.4);
           velY *= Math.pow(0.9, delta * 60);
           velX *= Math.pow(0.88, delta * 60);
-          dragRotX += (0.03 - dragRotX) * Math.min(1, delta * 3.8) + velX * 0.35;
+          dragRotX += (0.025 - dragRotX) * Math.min(1, delta * 3.6) + velX * 0.35;
         }
 
-        group.rotation.y = dragRotY + currentSpin + pointerSmooth.x * 0.08 + Math.sin(time * 0.45) * 0.04;
-        group.rotation.x = dragRotX + pointerSmooth.y * 0.04;
-        group.position.y = Math.sin(time * 0.85) * 0.025 + (smoothScroll - 0.5) * 0.14;
+        group.rotation.y = dragRotY + pointerSmooth.x * 0.075 + Math.sin(time * 0.45) * 0.03;
+        group.rotation.x = dragRotX + pointerSmooth.y * 0.035;
+        group.position.y = Math.sin(time * 0.85) * 0.024 + (smoothScroll - 0.5) * 0.14;
 
-        const popScale = 1 + Math.sin(transitionSpring * Math.PI) * 0.07;
+        const popScale = 1 + Math.sin(transitionSpring * Math.PI) * 0.075;
         group.scale.setScalar(popScale);
 
         flavorMeshes.forEach((entry, idx) => {
@@ -452,24 +428,26 @@ onMounted(async () => {
           if (entry.dishLayer) {
             entry.dishLayer.group.position.y =
               entry.dishLayer.basePos.y + Math.sin(time * 0.95) * 0.02 + transitionSpring * 0.05;
+            entry.dishLayer.group.position.x =
+              entry.dishLayer.basePos.x - pointerSmooth.x * 0.06;
           }
-          if (entry.pouch) {
-            entry.pouch.position.y = 0.02 + Math.sin(time * 1.28) * 0.03 + transitionSpring * 0.08;
-            entry.pouch.rotation.y = -0.34 + Math.sin(time * 0.7) * 0.08;
+          if (entry.pouchLayer) {
+            entry.pouchLayer.group.position.y =
+              entry.pouchLayer.basePos.y + Math.sin(time * 1.24) * 0.026 + transitionSpring * 0.07;
+            entry.pouchLayer.group.position.x =
+              entry.pouchLayer.basePos.x - pointerSmooth.x * 0.09 + transitionSpring * 0.08;
+            entry.pouchLayer.group.rotation.z =
+              entry.pouchLayer.baseRot.z + Math.sin(time * 0.72) * 0.03;
           }
           for (const fl of entry.floaters) {
             const fy = Math.sin(time * fl.speed + fl.phase) * 0.045;
             const fx = Math.cos(time * fl.speed * 0.75 + fl.phase) * 0.03;
             const scrollLift = (smoothScroll - 0.5) * 0.24 * (fl.depthWeight - 0.3);
-            const burst = transitionSpring * 0.22;
+            const burst = transitionSpring * 0.2;
             const dirX = Math.sign(fl.basePos.x || 1);
             fl.group.position.x = fl.basePos.x + fx - pointerSmooth.x * 0.14 * fl.depthWeight + dirX * burst;
             fl.group.position.y = fl.basePos.y + fy + pointerSmooth.y * 0.09 * fl.depthWeight + scrollLift + burst * 0.4;
-            fl.group.rotation.z = fl.baseRot.z + Math.sin(time * 0.7 + fl.phase) * 0.08 + transitionSpring * 0.35;
-          }
-          for (const a of entry.accents) {
-            a.group.position.y = a.basePos.y + Math.sin(time * a.speed + a.phase) * a.amp;
-            a.group.rotation.y = a.baseRot.y + time * 0.35;
+            fl.group.rotation.z = fl.baseRot.z + Math.sin(time * 0.7 + fl.phase) * 0.08 + transitionSpring * 0.32;
           }
         });
 
