@@ -37,7 +37,7 @@
       class="box3d-viewport"
       role="button"
       tabindex="0"
-      :aria-label="isOpen ? 'Đóng nắp hộp 3D MOVA' : 'Mở nắp hộp 3D MOVA'"
+      :aria-label="isOpen ? 'Đóng nắp hộp 3D Mova Fresh' : 'Mở nắp hộp 3D Mova Fresh'"
       @pointermove="onStageMove"
       @pointerleave="onStageLeave"
       @click="toggleOpen"
@@ -53,7 +53,7 @@
         <div class="carton-body">
           <div class="face face-front">
             <img :src="logoUrl" alt="MOVA FRESH" class="box-logo" />
-            <span class="face-stamp">ĐẮK LẮK → TP.HCM · 0–4°C</span>
+            <span class="face-stamp">CHUỖI LẠNH TẬN BẾP · 0–4°C</span>
           </div>
           <div class="face face-side">
             <span class="side-badge">BB-THUNG-01</span>
@@ -65,7 +65,7 @@
         <!-- Nắp hộp quay mở/đóng từ bản lề sau theo biến --open-p (0 -> 1) -->
         <div class="carton-lid">
           <div class="lid-top">
-            <span class="lid-tape">NIÊM PHONG CHUỖI LẠNH MOVA</span>
+            <span class="lid-tape">NIÊM PHONG CHUỖI LẠNH MOVA FRESH</span>
           </div>
         </div>
 
@@ -101,26 +101,26 @@ const layers = [
   {
     id: 'protein',
     tag: 'Tầng 1 · Hút chân không',
-    title: 'Đạm tươi sơ chế Đắk Lắk',
-    desc: 'Thịt heo thảo mộc, bò Chư Sê, cá bớp Vũng Tàu định lượng chuẩn gram.'
+    title: 'Đạm tươi sơ chế sạch',
+    desc: 'Thịt heo thảo mộc, thăn bò tươi, cá bớp biển định lượng chuẩn gram.'
   },
   {
     id: 'greens',
-    tag: 'Tầng 2 · Ngăn mát 0–4°C',
+    tag: 'Tầng 2 · Khay rau củ & quả',
     title: 'Rau củ sạch & Trái cây IQF',
     desc: 'Rau hữu cơ rửa sạch cắt khúc; chuối chín cây hoặc vải thiều IQF.'
   },
   {
     id: 'sauce',
-    tag: 'Tầng 3 · Độc quyền',
-    title: 'Gói xốt MOVA đặc biệt',
+    tag: 'Tầng 3 · Chuẩn vị',
+    title: 'Gói xốt Mova Fresh chuẩn vị',
     desc: 'Pha sẵn chuẩn vị từng món; không đóng gói mắm muối dầu ăn thừa thãi.'
   },
   {
     id: 'gel',
     tag: 'Tầng đáy · Bảo ôn',
     title: 'Đá gel -18°C & Túi xốp bạc',
-    desc: 'Giữ nhiệt độ 0–4°C ổn định suốt chuyến xe lạnh xuyên đêm.'
+    desc: 'Giữ nhiệt độ 0–4°C ổn định suốt hành trình giao lạnh tận bếp.'
   }
 ];
 
@@ -239,14 +239,12 @@ onUnmounted(() => {
   --box-half-w: 134px;
   --lid-w: 276px;
   --lid-h: 136px;
-  --stack-w: 264px;
-  background: rgba(255, 253, 248, 0.94);
-  border: 1.5px solid rgba(40, 37, 31, 0.14);
-  border-radius: 22px;
+  --stack-w: 272px;
+  background: var(--warm-cream, #F9F7EC);
+  border: 1px solid rgba(24, 32, 27, 0.16);
+  border-radius: var(--r-card);
   padding: 20px;
-  margin-bottom: 24px;
-  box-shadow: var(--shadow-hero);
-  color: var(--ink-dark);
+  color: var(--warm-ink, #18201B);
 }
 
 .box3d-toolbar {
@@ -269,11 +267,10 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: var(--blue-soft);
-  color: var(--blue-ink);
-  border: 1px solid var(--blue-line);
-  font-size: 12.5px;
-  font-weight: 800;
+  background: var(--warm-green, #0B9C63);
+  color: var(--warm-ink, #18201B);
+  font-size: var(--text-micro);
+  font-weight: 700;
   padding: 4px 10px;
   border-radius: 999px;
 }
@@ -283,8 +280,8 @@ onUnmounted(() => {
 }
 
 .hint-text {
-  font-size: 13px;
-  color: var(--muted);
+  font-size: var(--text-meta);
+  color: var(--warm-brown, #543F18);
   font-weight: 500;
 }
 
@@ -298,40 +295,42 @@ onUnmounted(() => {
   min-height: var(--touch-min-h, 44px);
   padding: 8px var(--btn-pad-x, 16px);
   border-radius: var(--r-pill, 999px);
-  border: 1px solid var(--green-d);
-  background: var(--green-d);
-  color: var(--text-on-primary);
-  font-size: 13.5px;
-  font-weight: 700;
+  border: 1px solid var(--warm-ink, #18201B);
+  background: var(--warm-ink, #18201B);
+  color: var(--warm-cream, #F9F7EC);
+  font-size: var(--text-meta);
+  font-weight: 600;
   cursor: pointer;
-  transition: background .15s ease, transform .15s ease;
+  transition: background .15s ease, transform .15s ease, color .15s ease;
 }
 
 .box-ctrl-btn:hover {
-  background: var(--green-dd);
+  background: var(--warm-carrot, #F25A29);
+  border-color: var(--warm-carrot, #F25A29);
+  color: var(--warm-ink, #18201B);
 }
 
 .box-ctrl-btn.ghost {
-  background: var(--white);
-  color: var(--ink-dark);
-  border-color: var(--line-strong);
+  background: transparent;
+  color: var(--warm-ink, #18201B);
+  border-color: rgba(24, 32, 27, 0.24);
 }
 
 .box-ctrl-btn.ghost:hover {
-  background: var(--cream-warm);
+  background: rgba(248, 145, 34, 0.2);
 }
 
 .box3d-viewport {
   position: relative;
-  min-height: 440px;
+  min-height: 472px;
   display: grid;
-  place-items: center;
+  place-items: end center;
   perspective: 1150px;
   overflow: hidden;
   border-radius: 16px;
-  background: radial-gradient(circle at 50% 35%, #FFFDF8 0%, #F4EFE0 72%, #EAE2CF 100%);
-  border: 1px solid var(--line-2);
-  padding: 24px 16px 20px;
+  background: radial-gradient(circle at 50% 42%, rgba(248, 145, 34, 0.22) 0%, #F4EFE0 68%, #EAE3CF 100%);
+  border: 1px solid rgba(24, 32, 27, 0.14);
+  padding: 36px 16px 24px;
   cursor: pointer;
 }
 
@@ -373,15 +372,15 @@ onUnmounted(() => {
 }
 
 .face-front {
-  background: linear-gradient(155deg, #FFFDF7 0%, #F2EBDC 100%);
-  border: 2px solid #D3C5A8;
+  background: linear-gradient(155deg, #F3EDE2 0%, #DFD5C2 100%);
+  border: 2px solid #B59D6D;
   transform: translate3d(0, 0, var(--box-half-d));
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  box-shadow: inset 0 -6px 14px rgba(84, 63, 24, .08);
+  box-shadow: inset 0 -6px 14px rgba(10, 14, 12, 0.14);
 }
 
 .box-logo {
@@ -390,9 +389,9 @@ onUnmounted(() => {
 }
 
 .face-stamp {
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
+  font-size: var(--text-micro);
+  font-weight: 700;
+  letter-spacing: 0.04em;
   color: var(--forest);
   background: var(--green-soft);
   padding: 2px 9px;
@@ -417,13 +416,13 @@ onUnmounted(() => {
 }
 
 .side-badge {
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--text-micro);
+  font-weight: 700;
   color: var(--brown);
 }
 
 .side-sub {
-  font-size: 10px;
+  font-size: var(--text-micro);
   color: var(--muted);
 }
 
@@ -462,9 +461,9 @@ onUnmounted(() => {
 }
 
 .lid-tape {
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
+  font-size: var(--text-micro);
+  font-weight: 700;
+  letter-spacing: 0.04em;
   color: var(--text-on-primary);
   background: rgba(255, 255, 255, 0.16);
   border: 1px solid rgba(255, 255, 255, 0.32);
@@ -489,41 +488,41 @@ onUnmounted(() => {
 }
 
 .stack-layer {
-  background: rgba(255, 255, 255, 0.98);
-  border: 1.5px solid var(--line-strong);
+  background: rgba(249, 247, 236, 0.96);
+  border: 1.5px solid rgba(24, 32, 27, 0.16);
   border-radius: 11px;
   padding: 6px 10px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
-  box-shadow: 0 6px 16px rgba(40, 37, 31, 0.11);
+  box-shadow: 0 10px 24px rgba(84, 63, 24, 0.18);
   transition: transform .45s cubic-bezier(.22, 1, .36, 1), opacity .35s ease;
 }
 
 .stack-layer.layer-0 {
   transform: translate3d(0, calc((1 - var(--open-p, 0.5)) * 72px), calc(var(--open-p, 0.5) * 44px));
-  border-left: 5px solid var(--red-orange-d);
+  border-left: 5px solid var(--warm-carrot, #F25A29);
 }
 .stack-layer.layer-1 {
   transform: translate3d(0, calc((1 - var(--open-p, 0.5)) * 52px), calc(var(--open-p, 0.5) * 38px));
-  border-left: 5px solid var(--green-d);
+  border-left: 5px solid var(--warm-green, #0B9C63);
 }
 .stack-layer.layer-2 {
   transform: translate3d(0, calc((1 - var(--open-p, 0.5)) * 32px), calc(var(--open-p, 0.5) * 32px));
-  border-left: 5px solid var(--orange);
+  border-left: 5px solid var(--warm-orange, #F89122);
 }
 .stack-layer.layer-3 {
   transform: translate3d(0, calc((1 - var(--open-p, 0.5)) * 12px), calc(var(--open-p, 0.5) * 26px));
-  border-left: 5px solid var(--blue);
+  border-left: 5px solid var(--warm-brown, #543F18);
 }
 
 .layer-pill {
-  font-size: 9.5px;
-  font-weight: 800;
-  color: var(--ink-dark);
-  background: var(--cream);
-  border: 1px solid var(--line);
+  font-size: var(--text-micro);
+  font-weight: 700;
+  color: var(--warm-cream, #F9F7EC);
+  background: var(--warm-ink, #18201B);
+  border: 0;
   padding: 1px 7px;
   border-radius: 999px;
   white-space: nowrap;
@@ -537,15 +536,15 @@ onUnmounted(() => {
 }
 
 .layer-copy b {
-  font-size: 12px;
-  line-height: 1.2;
-  color: var(--ink-dark);
+  font-size: var(--text-meta);
+  line-height: 1.25;
+  color: var(--warm-ink, #18201B);
 }
 
 .layer-copy small {
-  font-size: 10.5px;
-  line-height: 1.25;
-  color: var(--muted);
+  font-size: var(--text-micro);
+  line-height: 1.3;
+  color: var(--warm-brown, #543F18);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -553,14 +552,14 @@ onUnmounted(() => {
 
 @media (max-width: 768px) {
   .box3d-stage {
-    --box-w: 204px;
-    --box-h: 76px;
+    --box-w: 214px;
+    --box-h: 72px;
     --box-d: 108px;
     --box-half-d: 54px;
-    --box-half-w: 102px;
-    --lid-w: 212px;
-    --lid-h: 104px;
-    --stack-w: 200px;
+    --box-half-w: 107px;
+    --lid-w: 222px;
+    --lid-h: 98px;
+    --stack-w: 234px;
     padding: 14px;
   }
   .box3d-controls {
@@ -570,26 +569,26 @@ onUnmounted(() => {
     flex: 1 1 auto;
     justify-content: center;
     text-align: center;
-    font-size: 13px;
+    font-size: var(--text-meta);
     padding: 8px 12px;
   }
   .box3d-viewport {
-    min-height: 328px;
-    padding: 16px 8px 14px;
+    min-height: 456px;
+    padding: 96px 8px 18px;
     perspective: 920px;
   }
   .cube-scene {
-    height: 300px;
+    height: 332px;
   }
   .box-logo {
     width: 74px;
   }
   .face-stamp {
-    font-size: 9px;
+    font-size: var(--text-micro);
     padding: 2px 7px;
   }
   .lid-tape {
-    font-size: 9px;
+    font-size: var(--text-micro);
     padding: 3px 8px;
   }
   .exploded-stack {
@@ -600,10 +599,10 @@ onUnmounted(() => {
     border-radius: 9px;
   }
   .layer-pill {
-    font-size: 8.5px;
+    font-size: var(--text-micro);
   }
   .layer-copy b {
-    font-size: 11px;
+    font-size: var(--text-micro);
   }
   .layer-copy small {
     display: none;

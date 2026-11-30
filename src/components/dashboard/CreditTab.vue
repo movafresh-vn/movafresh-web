@@ -17,7 +17,7 @@
           <small>Tiền ăn</small>
           <b class="num">{{ fmt(sum.balance.real_vnd) }}</b>
           <span v-if="sum.balance.held_real_vnd > 0" class="num">Đang tạm giữ cho tuần giao: {{ fmt(sum.balance.held_real_vnd) }}</span>
-          <span>Số dư dùng để đổi bữa ăn tại MOVA Fresh (không rút tiền mặt).</span>
+          <span>Số dư dùng để đổi bữa ăn tại Mova Fresh (không rút tiền mặt).</span>
         </div>
         <div class="part promo">
           <small>Khuyến mãi</small>
@@ -29,14 +29,14 @@
       <p v-if="sum.reconciliation?.manual_reconciliation_required" class="pl-panel warn">
         Có số dư lịch sử chưa đủ bằng chứng nguồn thanh toán ({{ fmt(sum.reconciliation.unallocated_real_vnd) }}): trạng thái <b>Cần đối soát thủ công</b>.
       </p>
-      <p v-if="sum.spend_order" class="pl-note">Khi trừ tiền tuần giao, MOVA dùng {{ spendOrderText }}. Phần chênh lệch khi đổi món có quy tắc riêng.</p>
+      <p v-if="sum.spend_order" class="pl-note">Khi trừ tiền tuần giao, Mova Fresh dùng {{ spendOrderText }}. Phần chênh lệch khi đổi món có quy tắc riêng.</p>
       <p v-else class="pl-note">Không tải được thứ tự trừ tiền tuần giao từ máy chủ.</p>
       <button class="pl-btn primary" type="button" @click="store.openModal('topup')">Mua Gói Suất ăn trả trước</button>
     </section>
 
     <section v-if="sum.alert" class="pl-panel warn" role="alert">
       <b>Chưa đủ cho tuần {{ sum.alert.week_index + 1 }}</b>
-      <p class="num">Tuần này cần {{ fmt(sum.alert.amount_vnd) }}, còn thiếu {{ fmt(sum.alert.shortfall_vnd) }}. MOVA trừ tiền lúc <b>{{ sum.alert.charge_label }}</b>.</p>
+      <p class="num">Tuần này cần {{ fmt(sum.alert.amount_vnd) }}, còn thiếu {{ fmt(sum.alert.shortfall_vnd) }}. Mova Fresh trừ tiền lúc <b>{{ sum.alert.charge_label }}</b>.</p>
       <button v-if="sum.alert.suggested_topup" class="pl-btn orange sm" type="button" @click="store.openModal('topup')">
         Thanh toán bổ sung {{ fmt(sum.alert.suggested_topup.pay_vnd) }}
       </button>

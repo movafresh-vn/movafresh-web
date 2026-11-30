@@ -12,7 +12,7 @@
       <span class="status" :class="week.status">{{ week.status_label }}</span>
     </header>
 
-    <!-- Khoản thanh toán đến sau giờ chốt sổ: MOVA xem xét, báo kết quả cho khách -->
+    <!-- Khoản thanh toán đến sau giờ chốt sổ: Mova Fresh xem xét, báo kết quả cho khách -->
     <p v-if="week.late_payment" class="pl-panel note late" :data-tone="week.late_payment.tone" data-testid="late-payment" role="status">
       <b>Thanh toán đến sau giờ chốt sổ</b><br />{{ week.late_payment.label }}
     </p>
@@ -322,7 +322,7 @@ const chargeText = computed(() => {
   const c = props.week.charge;
   const at = c.at ? fmtDeadline(new Date(c.at)) : '';
   switch (c.state) {
-    case 'scheduled': return { label: 'MOVA sẽ trừ tiền lúc', value: at };
+    case 'scheduled': return { label: 'Mova Fresh sẽ trừ tiền lúc', value: at };
     case 'paid': return { label: 'Đã trừ tiền lúc', value: at };
     case 'prepaid': return { label: 'Đã trả trọn gói lúc', value: at };
     case 'failed': return { label: 'Chưa trừ được tiền', value: c.reason };

@@ -1,138 +1,207 @@
 <template>
-  <section class="faq" id="hoi-dap">
+  <section ref="sectionRef" class="faq-warm" id="hoi-dap" aria-labelledby="faq-heading">
     <div class="wrap faq-wrap">
       <div class="sec-h">
-        <span class="faq-kicker">MINH BẠCH MỌI THÔNG TIN</span>
-        <h2>Hỏi đáp thường gặp</h2>
+        <p class="faq-index">07 · GIẢI ĐÁP BẾP NÚC</p>
+        <h2 id="faq-heading" class="font-display">Câu hỏi thường gặp về nguyên liệu và cách nấu</h2>
       </div>
-      <details v-for="f in faqs" :key="f.q">
-        <summary>{{ f.q }}</summary>
-        <p>{{ f.a }}</p>
-      </details>
+      <div class="faq-list">
+        <article v-for="(f, idx) in faqs" :key="f.q" class="faq-item" :class="{ 'is-open': isFaqOpen(idx) }">
+          <h3 class="faq-item-head">
+            <button
+              type="button"
+              class="faq-trigger"
+              :aria-expanded="isFaqOpen(idx) ? 'true' : 'false'"
+              :aria-controls="`faq-answer-${idx}`"
+              @click="toggleFaq(idx)"
+            >
+              <span>{{ f.q }}</span>
+              <ChevronDown :size="18" :stroke-width="2" class="faq-chev" aria-hidden="true" />
+            </button>
+          </h3>
+          <div
+            :id="`faq-answer-${idx}`"
+            class="faq-answer-grid"
+            :class="{ 'is-open': isFaqOpen(idx) }"
+            :aria-hidden="isFaqOpen(idx) ? 'false' : 'true'"
+          >
+            <div class="faq-answer-inner">
+              <p>{{ f.a }}</p>
+            </div>
+          </div>
+        </article>
+      </div>
     </div>
   </section>
 </template>
 
 <script setup>
+import { ref } from 'vue';
+import { ChevronDown } from 'lucide-vue-next';
 import { BUSINESS } from '../../shared/config/business';
+import { useObserveChapterTheme } from '../../composables/useHomeChapterTheme';
 
-const t = BUSINESS.timings;
+const sectionRef = ref(null);
+useObserveChapterTheme(sectionRef, 'cream', 'faq');
 const pad = (n) => String(n).padStart(2, '0');
-const cutoff = `${pad(t.cutoffHour)}:${pad(t.cutoffMinute)}`;
-const weeks = BUSINESS.subscription.minWeeks;
+const arrivalHour = `${pad(BUSINESS.timings.hubArrivalHour)}:00`;
+
+const openMap = ref({});
+const isFaqOpen = (idx) => Boolean(openMap.value[idx]);
+const toggleFaq = (idx) => {
+  openMap.value = { ...openMap.value, [idx]: !openMap.value[idx] };
+};
 
 const faqs = [
   {
-    q: 'Nguyên liệu từ Đắk Lắk chở xuống Sài Gòn có còn tươi không?',
-    a: `Nhà máy sơ chế theo đơn đã trả tiền, đóng thùng giữ nhiệt rồi lên xe lạnh chạy xuyên đêm, tới kho TP.HCM lúc ${pad(t.hubArrivalHour)}:00 sáng. Nếu thùng hàng tới tay bạn không còn lạnh, MOVA hoàn lại giá trị bữa đó vào Fresh Credit.`
+    q: 'Rau thịt sơ chế sẵn giao lạnh tận bếp liệu có còn tươi giòn không?',
+    a: `Nguyên liệu được thu hoạch sáng sớm, rửa sạch và hút chân không tại xưởng sơ chế chuẩn sạch trước khi vận chuyển trong chuỗi lạnh 0–4°C xuyên suốt tới kho phân phối TP.HCM lúc ${arrivalHour} sáng. Thủy hải sản tươi được xử lý theo chuỗi lạnh khép kín để giữ độ ngọt tự nhiên.`,
   },
   {
-    q: `Vì sao phải đăng ký gói ${weeks} tuần và trả trước?`,
-    a: `MOVA chỉ sơ chế khi đơn đã được trả tiền, nên nguyên liệu luôn tươi và không bị bỏ phí. Bốn tuần cũng đủ để cả nhà quen nếp nấu cơm nhà. Bạn trả một lần, hoặc để thẻ tự trừ từng tuần trước giờ giao ${t.chargeBeforeDeliveryHours} giờ.`
+    q: 'Làm sao nấu xong cả mâm cơm 5 món chỉ trong 15 phút bằng 1 chiếc chảo?',
+    a: 'Mọi nguyên liệu đã được lọc bỏ phần thừa và cắt kích thước chín đồng đều, đi kèm gói xốt cô đặc pha chuẩn định lượng. Bạn chỉ cần bật chảo nấu món đạm với gói xốt rồi đảo rau trên cùng chiếc chảo đang ấm, không mất thời gian đi chợ hay băm tỏi ướp gia vị.',
   },
   {
-    q: 'Fresh Credit là gì, có rút tiền được không?',
-    a: 'Fresh Credit là điểm bữa ăn trả trước, chỉ dùng để đổi bữa ăn tại MOVA. Điểm không rút ra tiền mặt và không chuyển cho người khác. Nếu bạn dừng gói, phần tiền bạn đã nạp mà chưa dùng được hoàn lại; phần thưởng thì không hoàn.'
+    q: 'Bên trong hộp có kèm mắm, muối, đường, dầu ăn không?',
+    a: 'Không. Gian bếp gia đình nào cũng sẵn các gia vị cơ bản này nên Mova Fresh không đóng gói lẻ gây lãng phí bao bì và dễ rách vỡ khi vận chuyển. Mỗi bữa chỉ gồm đạm, rau củ, tinh bột, trái cây và gói xốt Mova Fresh chuẩn vị.',
   },
   {
-    q: 'Tôi đổi món hoặc hoãn một tuần như thế nào?',
-    a: `Bạn đổi món hoặc hoãn tuần trước giờ chốt sổ của chuyến giao (mặc định ${cutoff}, ${t.cutoffDaysBeforeDelivery} ngày trước ngày giao). App luôn ghi ngày giờ cụ thể, ví dụ "trước 08:00 Thứ Sáu 27/11", không ghi chung chung.`
+    q: 'Nhà có người ăn ít tinh bột, thích đổi món Âu cuối tuần hoặc kiêng một vài nguyên liệu thì sao?',
+    a: 'Khi thiết kế thực đơn cùng Đầu bếp Mova Fresh, bạn có thể đổi cơm trắng gạo ST25 sang bún gạo khô, khoai lang mật hoặc xen kẽ món thăn bò áp chảo xốt vang đỏ kiểu Pháp, ức gà xốt kem nấm kiểu Ý.',
   },
-  {
-    q: 'Trong hộp có mắm, muối, đường, dầu ăn không?',
-    a: 'Không. Bếp nhà bạn đã có sẵn. Hộp MOVA gồm đạm, rau củ, tinh bột, trái cây sơ chế sạch, định lượng đúng số người, cùng gói xốt MOVA đặc biệt riêng cho từng món.'
-  },
-  {
-    q: 'Nhà tôi có người cần ăn ít tinh bột hoặc hạn chế đường thì sao?',
-    a: 'Bạn nói với MOVA ngay ở câu hỏi đầu tiên. Đầu bếp MOVA sẽ thiết kế món ít tinh bột, hạn chế đường, đổi cơm sang khoai khi cần. Đây là thực đơn dinh dưỡng cho bữa cơm nhà, không thay thế điều trị của bác sĩ.'
-  }
 ];
 </script>
 
 <style scoped>
-.faq {
-  padding: 52px 0 64px;
-  background: var(--cream-warm);
-  border-top: 1px solid var(--line);
+.faq-warm {
+  padding: clamp(48px, 7vw, 92px) 0;
+  background: var(--warm-cream, #F9F7EC);
+  color: var(--warm-ink, #18201B);
 }
 
 .faq-wrap {
-  max-width: 860px;
+  max-width: 820px;
 }
 
 .sec-h {
-  margin-bottom: 20px;
+  margin-bottom: 28px;
 }
 
-.faq-kicker {
-  display: inline-block;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  color: var(--green-d);
-  background: var(--green-soft);
-  padding: 4px 12px;
-  border-radius: 999px;
-  margin-bottom: 8px;
+.faq-index {
+  font-size: var(--text-micro);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--warm-brown, #543F18);
+  margin: 0 0 12px;
 }
 
 .sec-h h2 {
-  font-family: var(--font-display);
-  font-size: clamp(24px, 3vw, 34px);
-  font-weight: 700;
-  color: var(--ink);
+  font-size: var(--text-h2);
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+  color: var(--warm-ink, #18201B);
+  text-wrap: balance;
 }
 
-.faq details {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  margin-bottom: 12px;
-  box-shadow: var(--shadow-sm);
-  transition: border-color 0.18s ease;
+.faq-list {
+  border-top: 1px solid rgba(24, 32, 27, 0.16);
 }
 
-.faq details[open] {
-  border-color: var(--green);
+.faq-item {
+  border-bottom: 1px solid rgba(24, 32, 27, 0.16);
 }
 
-.faq summary {
-  list-style: none;
+.faq-item-head {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.faq-trigger {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
   cursor: pointer;
-  padding: 16px 20px;
-  min-height: 54px;
-  font-weight: 700;
-  font-size: 16.5px;
-  color: var(--ink);
+  padding: 20px 0;
+  min-height: 56px;
+  font-weight: 600;
+  font-size: var(--text-body);
+  line-height: 1.45;
+  color: var(--warm-ink, #18201B);
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
 }
 
-.faq summary::-webkit-details-marker {
-  display: none;
+.faq-trigger:focus-visible {
+  outline: 2px solid var(--warm-ink, #18201B);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 
-.faq summary::after {
-  content: '+';
-  font-size: 22px;
-  line-height: 1;
-  color: var(--green-d);
-  font-weight: 700;
+.faq-chev {
+  color: var(--warm-brown, #543F18);
   flex-shrink: 0;
+  display: block;
 }
 
-.faq details[open] summary::after {
-  content: '−';
-  color: var(--red-orange-d);
+.faq-item.is-open .faq-chev {
+  transform: rotate(180deg);
+  color: var(--warm-carrot, #F25A29);
 }
 
-.faq details p {
-  padding: 0 20px 18px;
-  color: var(--muted);
-  max-width: 72ch;
-  font-size: 15.5px;
-  line-height: 1.55;
+.faq-answer-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.faq-answer-grid.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+}
+
+.faq-answer-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.faq-answer-inner p {
+  margin: 0;
+  padding: 0 28px 22px 0;
+  color: var(--warm-brown, #543F18);
+  max-width: 66ch;
+  font-size: var(--text-body);
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .faq-chev {
+    transition: transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.2s ease;
+  }
+  .faq-answer-grid {
+    transition:
+      grid-template-rows 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.26s ease,
+      visibility 0s linear 0.34s;
+  }
+  .faq-answer-grid.is-open {
+    transition:
+      grid-template-rows 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.26s ease,
+      visibility 0s linear 0s;
+  }
+}
+
+@media (max-width: 768px) {
+  .faq-warm {
+    padding-bottom: 76px;
+  }
 }
 </style>

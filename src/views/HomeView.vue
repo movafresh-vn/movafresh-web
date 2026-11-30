@@ -1,19 +1,79 @@
 <template>
   <div class="home">
     <HeroSection />
-    <JourneySection />
-    <HowItWorks />
-    <SampleMeals />
+    <MealPhilosophySection />
+    <HighlandStorySection />
     <BoxInsideSection />
+    <WeeklyShowcaseSection />
+    <ClosingInviteSection />
     <FaqSection />
   </div>
 </template>
 
 <script setup>
+import { onBeforeUnmount, onMounted } from 'vue';
 import HeroSection from '../components/store/HeroSection.vue';
-import JourneySection from '../components/store/JourneySection.vue';
-import HowItWorks from '../components/store/HowItWorks.vue';
-import SampleMeals from '../components/store/SampleMeals.vue';
+import MealPhilosophySection from '../components/store/MealPhilosophySection.vue';
+import HighlandStorySection from '../components/store/HighlandStorySection.vue';
 import BoxInsideSection from '../components/store/BoxInsideSection.vue';
+import WeeklyShowcaseSection from '../components/store/WeeklyShowcaseSection.vue';
+import ClosingInviteSection from '../components/store/ClosingInviteSection.vue';
 import FaqSection from '../components/store/FaqSection.vue';
+import { canUseWebGL } from '../shared/3d/sceneCore.js';
+import { resetHomeChapterTheme } from '../composables/useHomeChapterTheme';
+
+let lenisInstance = null;
+let tickerCleanup = null;
+let isUnmounted = false;
+
+onMounted(async () => {
+  resetHomeChapterTheme();
+  if (!canUseWebGL()) return;
+
+  try {
+    const [{ default: Lenis }, { default: gsap }, { ScrollTrigger }] = await Promise.all([
+      import('lenis'),
+      import('gsap'),
+      import('gsap/ScrollTrigger'),
+    ]);
+    if (isUnmounted) return;
+
+    gsap.registerPlugin(ScrollTrigger);
+
+    lenisInstance = new Lenis({
+      duration: 1.08,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
+    });
+
+    lenisInstance.on('scroll', ScrollTrigger.update);
+
+    const onTick = (time) => {
+      lenisInstance?.raf(time * 1000);
+    };
+    gsap.ticker.add(onTick);
+    gsap.ticker.lagSmoothing(0);
+
+    tickerCleanup = () => {
+      lenisInstance?.off?.('scroll', ScrollTrigger.update);
+      gsap.ticker.remove(onTick);
+      ScrollTrigger.refresh();
+    };
+  } catch {
+    // Graceful fallback to native browser scrolling
+  }
+});
+
+onBeforeUnmount(() => {
+  isUnmounted = true;
+  resetHomeChapterTheme();
+  if (tickerCleanup) {
+    tickerCleanup();
+    tickerCleanup = null;
+  }
+  if (lenisInstance) {
+    lenisInstance.destroy();
+    lenisInstance = null;
+  }
+});
 </script>

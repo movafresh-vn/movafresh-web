@@ -6,12 +6,12 @@
 
       <p class="state" :class="linked ? 'on' : 'off'" data-testid="link-state">
         <Check v-if="linked" :size="16" aria-hidden="true" class="state-ico" />
-        <span>{{ linked ? 'Đã liên kết: MOVA trừ tiền từng tuần trước giờ giao 72 tiếng.' : 'Chưa liên kết thẻ hoặc ví đối tác.' }}</span>
+        <span>{{ linked ? 'Đã liên kết: Mova Fresh trừ tiền từng tuần trước giờ giao 72 tiếng.' : 'Chưa liên kết thẻ hoặc ví đối tác.' }}</span>
       </p>
 
       <template v-if="!linked">
         <p class="pl-lead">
-          Bạn được chuyển sang trang của cổng thanh toán để liên kết. MOVA không nhận và không lưu số thẻ của bạn.
+          Bạn được chuyển sang trang của cổng thanh toán để liên kết. Mova Fresh không nhận và không lưu số thẻ của bạn.
         </p>
         <p class="pl-note">Bạn có thể hủy liên kết bất kỳ lúc nào chỉ với 1 chạm tại trang quản lý gói.</p>
         <p v-if="error" class="pl-error" role="alert">{{ error }}</p>
@@ -62,7 +62,7 @@ async function start() {
     // Trong WebView Zalo Mini App mở qua zmp-sdk openWebview; trên Web thường giữ redirect cùng tab.
     await openExternalUrl(res.data.url, { sameTab: true, style: 'normal', leftButton: 'back' });
   } catch (e) {
-    error.value = e && e.message ? e.message : 'Không kết nối được máy chủ MOVA.';
+    error.value = e && e.message ? e.message : 'Không kết nối được máy chủ Mova Fresh.';
   } finally {
     busy.value = false;
   }
@@ -80,7 +80,7 @@ async function unlink() {
     }
     emit('unlinked', res.data);
   } catch (e) {
-    error.value = e && e.message ? e.message : 'Không kết nối được máy chủ MOVA.';
+    error.value = e && e.message ? e.message : 'Không kết nối được máy chủ Mova Fresh.';
   } finally {
     busy.value = false;
   }

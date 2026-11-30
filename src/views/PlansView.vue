@@ -4,18 +4,18 @@
       <PlanProgress :step="step" :reach="reach" @go="goStep" />
 
       <div v-if="(resolvingEntry || quickBusy) && step === 1 && !wantsSurveyEdit" class="pl-card resolving-card" role="status" data-testid="plans-loading-profile">
-        <b>Đầu bếp MOVA đang kiểm tra hồ sơ và chuẩn bị thực đơn cho bạn...</b>
+        <b>Đầu bếp Mova Fresh đang kiểm tra hồ sơ và chuẩn bị thực đơn cho bạn...</b>
       </div>
 
       <template v-else>
         <section v-if="step === 1 && hasSavedProfile" class="pl-card returning-banner" data-testid="returning-onboarding-skip">
           <div>
             <b>Bạn đã hoàn thành khảo sát ban đầu</b>
-            <p class="pl-note">Không cần làm lại khảo sát. Đầu bếp MOVA có thể đề xuất ngay thực đơn tuần mới dựa trên hồ sơ khẩu vị, dị ứng và lịch sử đặt món của bạn.</p>
+            <p class="pl-note">Không cần làm lại khảo sát. Đầu bếp Mova Fresh có thể đề xuất ngay thực đơn tuần mới dựa trên hồ sơ khẩu vị, dị ứng và lịch sử đặt món của bạn.</p>
             <p v-if="quickError" class="pl-error" role="alert">{{ quickError }}</p>
           </div>
           <button type="button" class="pl-btn primary" :disabled="quickBusy" @click="useSavedProfile">
-            {{ quickBusy ? 'Đầu bếp MOVA đang chuẩn bị...' : 'Dùng hồ sơ đã lưu & xem thực đơn' }}
+            {{ quickBusy ? 'Đầu bếp Mova Fresh đang chuẩn bị...' : 'Dùng hồ sơ đã lưu & xem thực đơn' }}
           </button>
         </section>
 
@@ -66,13 +66,13 @@ async function useSavedProfile() {
       return false;
     }
     if (status !== 'ok') {
-      quickError.value = store.error || 'Không thể tải đề xuất từ Đầu bếp MOVA lúc này. Vui lòng thử lại.';
+      quickError.value = store.error || 'Không thể tải đề xuất từ Đầu bếp Mova Fresh lúc này. Vui lòng thử lại.';
       return false;
     }
     await router.replace({ path: '/plans', query: { step: '2' } });
     return true;
   } catch {
-    quickError.value = 'Dịch vụ Đầu bếp MOVA hiện không khả dụng. Vui lòng thử lại sau.';
+    quickError.value = 'Dịch vụ Đầu bếp Mova Fresh hiện không khả dụng. Vui lòng thử lại sau.';
     return false;
   } finally {
     quickBusy.value = false;

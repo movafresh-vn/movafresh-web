@@ -91,7 +91,7 @@
     </ul>
 
     <footer v-if="meal.highlight_sauce" class="sauce">
-      Gói xốt MOVA đặc biệt: <b>{{ meal.highlight_sauce.name }}</b>
+      Gói xốt Mova Fresh đặc biệt: <b>{{ meal.highlight_sauce.name }}</b>
     </footer>
 
     <!-- Modal Chi tiết món dùng chung -->
@@ -279,7 +279,7 @@ function kindLabel(kind) {
     case 'soup': return 'Canh ngọt nước';
     case 'carb': return 'Tinh bột lành mạnh';
     case 'dessert': return 'Trái cây tráng miệng';
-    default: return 'Món ngon nhà MOVA';
+    default: return 'Món ngon nhà Mova Fresh';
   }
 }
 </script>
@@ -320,18 +320,18 @@ function kindLabel(kind) {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 6px 10px;
-  min-height: 38px;
-  border: 1px solid var(--line);
+  padding: 8px 12px;
+  min-height: 44px;
+  border: 1px solid var(--border);
   background: var(--bg);
   color: var(--ink);
-  border-radius: 10px;
-  font-size: 14px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
   font-weight: 600;
   line-height: 1.25;
   cursor: pointer;
 }
-.detail-btn:hover { background: var(--line); }
+.detail-btn:hover { background: var(--line-2); }
 
 .swap-btn {
   display: inline-flex;
@@ -339,12 +339,13 @@ function kindLabel(kind) {
   justify-content: center;
   gap: 6px;
   min-width: 58px;
-  min-height: 38px;
-  border: 1.5px solid var(--green);
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--green-d);
   background: var(--card);
   color: var(--green-d);
-  border-radius: 10px;
-  font-size: 15px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
   font-weight: 700;
   line-height: 1.25;
   cursor: pointer;

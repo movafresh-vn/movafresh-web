@@ -7,7 +7,7 @@
     <header class="m-head">
       <h1 class="pl-h1">Bếp trưởng lên thực đơn trước</h1>
       <p class="pl-lead">
-        Đồng ý chia sẻ thông tin khảo sát để Bếp trưởng MOVA chọn món trong danh mục thực đơn. Nếu dịch vụ chưa sẵn sàng hoặc thiếu món, MOVA vẫn luôn có thực đơn gợi ý cân đối theo khảo sát.
+        Đồng ý chia sẻ thông tin khảo sát để Bếp trưởng Mova Fresh chọn món trong danh mục thực đơn. Nếu dịch vụ chưa sẵn sàng hoặc thiếu món, Mova Fresh vẫn luôn có thực đơn gợi ý cân đối theo khảo sát.
       </p>
     </header>
 
@@ -31,7 +31,7 @@
           <div>
             <h2 class="pl-h1">Thực đơn tuần {{ selectedWeekTab }} của bạn</h2>
             <p class="pl-lead">
-              {{ fallbackNotice ? 'MOVA gợi ý' : 'Bếp trưởng MOVA đã chọn' }} {{ plan.meals_per_week }} bữa cho {{ plan.household_size }} người từ danh mục đặc sản. Bạn có thể đổi món linh hoạt trước khi thanh toán.
+              {{ fallbackNotice ? 'Mova Fresh gợi ý' : 'Bếp trưởng Mova Fresh đã chọn' }} {{ plan.meals_per_week }} bữa cho {{ plan.household_size }} người từ danh mục tuyển chọn. Bạn có thể đổi món linh hoạt trước khi thanh toán.
             </p>
           </div>
         </div>
@@ -108,7 +108,7 @@
       <!-- Add-on đồ Tết: chỉ hiện khi chiến dịch đang chạy. GIÁ LÀ GIẢ ĐỊNH (xem campaign.js), chưa có đường thu tiền add-on ở backend. -->
       <section v-if="addons.length" class="pl-card addons" data-testid="tet-addons" aria-label="Đồ Tết bán kèm">
         <h2 class="pl-h2">Đồ Tết bán kèm</h2>
-        <p class="pl-note">Chọn món bạn quan tâm, MOVA xác nhận giá và cách thanh toán khi chiến dịch Tết chạy. Giá dưới đây là giá dự kiến.</p>
+        <p class="pl-note">Chọn món bạn quan tâm, Mova Fresh xác nhận giá và cách thanh toán khi chiến dịch Tết chạy. Giá dưới đây là giá dự kiến.</p>
         <ul class="addon-list">
           <li v-for="a in addons" :key="a.id">
             <label class="addon" :class="{ on: store.checkout.addons.includes(a.id) }">
@@ -176,7 +176,7 @@ const assistant = ref(null);
 const hasAiConfig = Boolean(import.meta.env.VITE_API_BASE_URL);
 const menuReady = ref(store.chefMenuApplied || !hasAiConfig);
 const fallbackNotice = ref(!store.chefMenuApplied && !hasAiConfig
-  ? 'Dịch vụ Bếp trưởng chưa được cấu hình; đang dùng thực đơn MOVA gợi ý theo khảo sát.'
+  ? 'Dịch vụ Bếp trưởng chưa được cấu hình; đang dùng thực đơn Mova Fresh gợi ý theo khảo sát.'
   : '');
 const behaviorTrackingEnabled = ref(false);
 const trackedSwapCount = ref(0);
@@ -220,7 +220,7 @@ watch([campaignOn, menuReady], ([on, ready]) => {
   if (on && ready && plan.value && !offerSeen()) offerOpen.value = true;
 }, { immediate: true });
 
-async function useSuggestedMenu(reason = 'Bếp trưởng chưa tạo được thực đơn đầy đủ; đang dùng thực đơn MOVA gợi ý theo khảo sát.') {
+async function useSuggestedMenu(reason = 'Bếp trưởng chưa tạo được thực đơn đầy đủ; đang dùng thực đơn Mova Fresh gợi ý theo khảo sát.') {
   if (!(await store.useSuggestedMenu())) return;
   menuReady.value = true;
   fallbackNotice.value = reason;
@@ -232,11 +232,11 @@ async function applyChefMenu(chefPlan) {
   store.setChefMenuApplied(false);
 
   if (!plan.value || !Array.isArray(chefPlan?.meals) || chefPlan.meals.length !== plan.value.meals.length) {
-    await useSuggestedMenu('Bếp trưởng chưa tạo đủ số bữa an toàn; đang dùng thực đơn MOVA gợi ý theo khảo sát.');
+    await useSuggestedMenu('Bếp trưởng chưa tạo đủ số bữa an toàn; đang dùng thực đơn Mova Fresh gợi ý theo khảo sát.');
     return;
   }
   if (!chefPlan.meals.every((meal, index) => meal?.meal_index === plan.value.meals[index].meal_index)) {
-    await useSuggestedMenu('Kết quả Bếp trưởng chưa khớp với thực đơn MOVA; đang dùng thực đơn gợi ý theo khảo sát.');
+    await useSuggestedMenu('Kết quả Bếp trưởng chưa khớp với thực đơn Mova Fresh; đang dùng thực đơn gợi ý theo khảo sát.');
     return;
   }
 
@@ -252,8 +252,8 @@ async function applyChefMenu(chefPlan) {
     }
   }));
   if (!(await store.applyChefMenu(meals))) {
-    const reason = store.error || 'Món Bếp trưởng chọn chưa khớp danh mục MOVA.';
-    await useSuggestedMenu(`${reason} Đang dùng thực đơn MOVA gợi ý theo khảo sát.`);
+    const reason = store.error || 'Món Bếp trưởng chọn chưa khớp danh mục Mova Fresh.';
+    await useSuggestedMenu(`${reason} Đang dùng thực đơn Mova Fresh gợi ý theo khảo sát.`);
     return;
   }
   fallbackNotice.value = '';

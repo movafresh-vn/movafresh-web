@@ -1,747 +1,498 @@
 <template>
-  <section class="hero" :class="{ 'is-lite': isLite }">
-    <div class="hero-ambient" aria-hidden="true">
-      <div class="ring ring-gold"></div>
-      <div class="ring ring-green"></div>
+  <section ref="sectionRef" class="hero-warm" aria-labelledby="hero-heading">
+    <!-- Ánh tỏa ấm Harvest Orange phía sau vật thể trung tâm -->
+    <div class="hero-warm-aura" aria-hidden="true"></div>
+
+    <!-- Nhãn khởi đầu gọn phía trên -->
+    <div ref="topBarRef" class="hero-top-bar">
+      <p class="hero-eyebrow">
+        <span class="eyebrow-dot" aria-hidden="true"></span>
+        <span>01 · TỪ NÔNG TRẠI SẠCH → GIAN BẾP NHÀ BẠN</span>
+      </p>
     </div>
 
-    <div class="wrap">
-      <div class="copy">
-        <span class="kicker">
-          <span class="kicker-dot" aria-hidden="true"></span>
-          NGUYÊN LIỆU SƠ CHẾ SẴN TỪ ĐẮK LẮK • GIAO TẬN CỬA TP.HCM
-        </span>
+    <!-- Sân khấu toàn màn hình: Chữ khổng lồ phía sau lớp vật thể 3D tương tác -->
+    <div class="hero-stage-field">
+      <h1 id="hero-heading" ref="headingRef" class="hero-backdrop-display font-display" :style="displayParallaxStyle">
+        <span class="display-line"><span class="display-line-inner">MÂM CƠM 15 PHÚT</span></span>
+        <span class="display-line display-sub"><span class="display-line-inner">CHUẨN VỊ CƠM NHÀ</span></span>
+      </h1>
 
-        <h1>
-          Mâm cơm nhà bạn, do Đầu bếp thiết kế riêng,
-          <span class="h1-accent">nấu xong trong 15 phút.</span>
-        </h1>
+      <div class="hero-object-layer">
+        <HeroArtifact3D
+          v-if="enable3D && !webglFallback"
+          :scroll-progress="heroScrollProgress"
+          @ready="webglReady = true"
+          @fallback="webglFallback = true"
+        />
 
-        <p class="sub">
-          Đắk Lắk, xe lạnh xuyên đêm, tận cửa nhà bạn. Đầu bếp MOVA tuyển chọn thực đơn theo số người ăn, khẩu vị và thể trạng gia đình bạn, sơ chế sạch sẽ 100% và giao tận cửa.
-        </p>
-
-        <div class="cta">
-          <div class="cta-row">
-            <BaseButton tag="router-link" to="/plans" variant="accent" class="big cta-primary">
-              Thiết kế thực đơn của tôi
-            </BaseButton>
-            <BaseButton tag="router-link" to="/menus" variant="secondary" class="big">
-              Xem thực đơn tuần
-            </BaseButton>
+        <!-- Fallback tĩnh GPU ấm áp trên Zalo Mini App hoặc prefers-reduced-motion -->
+        <div v-else class="hero-static-medallion">
+          <div class="medallion-ring">
+            <img
+              :src="heroImage"
+              alt="Mâm cơm gia đình Việt 5 món gồm ba rọi kho tàu, canh bí đỏ hầm, rau củ luộc theo mùa, gỏi trộn đậu phộng và cơm gạo thơm ST25"
+              width="720"
+              height="720"
+              class="medallion-img"
+              loading="eager"
+              fetchpriority="high"
+              decoding="async"
+            />
           </div>
-          <p class="hint">Mất khoảng 1–2 phút. Bạn xem thực đơn trước, hài lòng rồi mới trả tiền.</p>
-        </div>
-
-        <!-- 3 Thẻ giá trị cốt lõi -->
-        <div class="value-cards">
-          <div class="val-card">
-            <span class="val-icon" aria-hidden="true"><Clock :size="20" :stroke-width="2" /></span>
-            <div class="val-text">
-              <b>Chuẩn 15 phút – 1 chảo</b>
-              <p>Sơ chế sạch 100%, định lượng sẵn, không cần đi chợ hay nhặt rau.</p>
-            </div>
-          </div>
-          <div class="val-card">
-            <span class="val-icon" aria-hidden="true"><Snowflake :size="20" :stroke-width="2" /></span>
-            <div class="val-text">
-              <b>Chuỗi xe lạnh 16 giờ</b>
-              <p>Giữ mát 0°C – 4°C xuyên đêm từ Đắk Lắk tận cửa bếp.</p>
-            </div>
-          </div>
-          <div class="val-card">
-            <span class="val-icon" aria-hidden="true"><Sparkles :size="20" :stroke-width="2" /></span>
-            <div class="val-text">
-              <b>Gói xốt MOVA đặc biệt</b>
-              <p>Định lượng chuẩn gram, gia vị độc quyền tách riêng từng món.</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Dải 3 chỉ số nổi bật -->
-        <div class="hero-stats">
-          <div class="stat-col">
-            <b class="stat-num num">16h</b>
-            <span class="stat-label">Từ trại về bếp HCM</span>
-          </div>
-          <div class="stat-col">
-            <b class="stat-num num">100%</b>
-            <span class="stat-label">Sơ chế sạch ATTP</span>
-          </div>
-          <div class="stat-col">
-            <b class="stat-num num">2 Giờ</b>
-            <span class="stat-label">Tiết kiệm mỗi ngày</span>
-          </div>
+          <span class="medallion-stamp">GÓI XỐT MOVA FRESH · SƠ CHẾ SẠCH 100%</span>
         </div>
       </div>
+    </div>
 
-      <!-- Right Column: Multi-Layer 3D Depth Stage -->
-      <div class="hero-visual">
-        <div
-          class="hero-stage-perspective"
-          @pointermove="tilt.onPointerMove"
-          @pointerleave="tilt.onPointerLeave"
-        >
-          <div class="hero-stage-3d" :style="stageStyle">
-            <!-- Base media showcase layer -->
-            <div class="stage-main">
-              <MealKitVideoHook />
-            </div>
+    <!-- Chân màn hình Hero tinh gọn -->
+    <div ref="dockRef" class="wrap hero-dock">
+      <p class="hero-story-line">
+        Nguyên liệu tuyển chọn sơ chế sạch 100%, kèm gói xốt Mova Fresh cân sẵn từng gram — chiều về chỉ một chiếc chảo là đủ dọn trọn mâm cơm nóng.
+      </p>
 
-            <!-- Layer 1: Floating Harvest Gold badge -->
-            <div class="depth-seal" aria-hidden="true">
-              <span class="seal-eyebrow">CHUẨN BẾP MOVA</span>
-              <strong>5 Món • 15'</strong>
-              <span class="seal-sub">Gói 4 tuần ổn định</span>
-            </div>
+      <div class="hero-dock-actions">
+        <router-link ref="heroCtaRef" to="/menus" class="hero-cta-carrot">
+          <span>Khám phá thực đơn tuần</span>
+          <ArrowRight :size="18" :stroke-width="2.2" aria-hidden="true" />
+        </router-link>
 
-            <!-- Layer 2: Top-left 3D chip -->
-            <div class="depth-chip chip-cook">
-              <span class="chip-icon" aria-hidden="true"><Clock :size="18" :stroke-width="2" /></span>
-              <div>
-                <strong>Chuẩn 15 phút – 1 chảo</strong>
-                <small>Nấu nhanh, ít rửa dọn</small>
-              </div>
-            </div>
-
-            <!-- Layer 3: Bottom-right cold chain chip -->
-            <div class="depth-chip chip-cold">
-              <span class="chip-icon" aria-hidden="true"><Snowflake :size="18" :stroke-width="2" /></span>
-              <div>
-                <strong>Xe lạnh 0–4°C Đắk Lắk</strong>
-                <small>Xuyên đêm 16h về TP.HCM</small>
-              </div>
-            </div>
-
-            <!-- Layer 4: Transparent Figma Basket Cutout protruding forward -->
-            <div class="cutout-layer" aria-hidden="true">
-              <img
-                :src="basketCutout"
-                alt=""
-                class="basket-cutout"
-                loading="eager"
-                decoding="async"
-              />
-              <span class="depth-pill-clean"><Check :size="14" :stroke-width="2.6" /> Sơ chế sạch 100%</span>
-            </div>
-          </div>
-        </div>
-
-        <ol class="route" aria-label="Hành trình của nguyên liệu">
-          <li>
-            <span class="pin">1</span>
-            <div><b>Đắk Lắk</b><small>Nhà máy sơ chế theo đơn của bạn</small></div>
-          </li>
-          <li>
-            <span class="pin">2</span>
-            <div><b>Xe lạnh xuyên đêm</b><small>Chạy thẳng về kho TP.HCM</small></div>
-          </li>
-          <li>
-            <span class="pin">3</span>
-            <div><b>Tận cửa nhà bạn</b><small>Giao đúng khung giờ bạn chọn</small></div>
-          </li>
-          <li>
-            <span class="pin pot" aria-hidden="true"></span>
-            <div><b>Nấu 15 phút</b><small>Một chảo, gói xốt MOVA đặc biệt có sẵn</small></div>
-          </li>
-        </ol>
+        <a href="#triet-ly-mam-com" class="hero-whisper-cue">
+          <span>{{ enable3D && !webglFallback ? 'Kéo để xoay 3D · Cuộn để khám phá vị nhà' : 'Cuộn để khám phá vị nhà' }}</span>
+          <ArrowDown :size="15" :stroke-width="2" aria-hidden="true" />
+        </a>
       </div>
     </div>
   </section>
 </template>
 
 <script setup>
-import { computed } from 'vue';
-import { Check, Clock, Snowflake, Sparkles } from 'lucide-vue-next';
-import MealKitVideoHook from './MealKitVideoHook.vue';
-import BaseButton from '../ui/BaseButton.vue';
-import { use3dTilt } from '../../composables/use3dTilt';
-import { isZaloMiniApp } from '../../services/zaloMiniApp';
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue';
+import { ArrowDown, ArrowRight } from 'lucide-vue-next';
 import { figmaImg } from '../../shared/utils/assets';
+import { canUseWebGL } from '../../shared/3d/sceneCore.js';
+import { isZaloMiniApp } from '../../services/zaloMiniApp';
+import { useMagneticHover } from '../../composables/useMagneticHover';
+import { useObserveChapterTheme } from '../../composables/useHomeChapterTheme';
 
-const isLite = computed(() => isZaloMiniApp());
-const basketCutout = figmaImg('produce-basket-cutout.png');
+const HeroArtifact3D = defineAsyncComponent(() => import('./HeroArtifact3D.vue'));
 
-const tilt = use3dTilt({ maxTilt: 6, glareOpacity: 0.12 });
+const sectionRef = ref(null);
+const topBarRef = ref(null);
+const headingRef = ref(null);
+const dockRef = ref(null);
+const heroCtaRef = ref(null);
 
-const stageStyle = computed(() => {
-  if (!tilt.enabled.value) return {};
+const heroImage = figmaImg('meal-mam-com-viet.webp');
+const enable3D = ref(false);
+const webglReady = ref(false);
+const webglFallback = ref(false);
+const heroScrollProgress = ref(0);
+const allowMotion = ref(false);
+
+useObserveChapterTheme(sectionRef, 'cream', 'hero');
+useMagneticHover(heroCtaRef, 6);
+
+const displayParallaxStyle = computed(() => {
+  if (!allowMotion.value || heroScrollProgress.value <= 0) return undefined;
+  const p = Math.min(1, Math.max(0, heroScrollProgress.value));
   return {
-    transform: tilt.state.active
-      ? `rotateX(${tilt.state.rx.toFixed(2)}deg) rotateY(${tilt.state.ry.toFixed(2)}deg)`
-      : 'rotateX(0deg) rotateY(0deg)'
+    transform: `translate3d(0, ${(p * 34).toFixed(1)}px, 0)`,
+    opacity: (1 - p * 0.62).toFixed(3),
   };
+});
+
+let scrollCleanup = null;
+let entranceCtx = null;
+
+onMounted(async () => {
+  const reduced = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+  const inZmp = isZaloMiniApp();
+  allowMotion.value = !reduced && !inZmp;
+  enable3D.value = canUseWebGL();
+
+  if (!allowMotion.value || !sectionRef.value) return;
+
+  try {
+    const [{ default: gsap }, { ScrollTrigger }] = await Promise.all([
+      import('gsap'),
+      import('gsap/ScrollTrigger'),
+    ]);
+    gsap.registerPlugin(ScrollTrigger);
+
+    // Kinetic Typography Reveal: trượt lên từ mặt nạ gọn gàng, luôn kết thúc về trạng thái tĩnh rõ 100%
+    const lineEls = headingRef.value?.querySelectorAll('.display-line-inner');
+    entranceCtx = gsap.context(() => {
+      const tl = gsap.timeline({ defaults: { clearProps: 'transform,opacity' } });
+      if (topBarRef.value) {
+        tl.from(topBarRef.value, { y: -12, opacity: 0, duration: 0.55, ease: 'power3.out' }, 0);
+      }
+      if (lineEls?.length) {
+        tl.from(lineEls, {
+          yPercent: 105,
+          opacity: 0.01,
+          duration: 0.9,
+          ease: 'power4.out',
+          stagger: 0.12,
+        }, 0.04);
+      }
+      if (dockRef.value) {
+        tl.from(dockRef.value, { y: 18, opacity: 0, duration: 0.68, ease: 'power3.out' }, 0.34);
+      }
+    }, sectionRef.value);
+
+    const st = ScrollTrigger.create({
+      trigger: sectionRef.value,
+      start: 'top top',
+      end: 'bottom top',
+      scrub: 1,
+      onUpdate: (self) => {
+        heroScrollProgress.value = self.progress;
+      },
+    });
+    scrollCleanup = () => st.kill();
+  } catch {
+    heroScrollProgress.value = 0;
+  }
+});
+
+onBeforeUnmount(() => {
+  scrollCleanup?.();
+  entranceCtx?.revert?.();
 });
 </script>
 
 <style scoped>
-.hero {
+.hero-warm {
   position: relative;
-  padding: 36px 0 42px;
   overflow: hidden;
-  background: radial-gradient(circle at 84% 22%, rgba(217, 175, 8, 0.14) 0%, transparent 45%),
-    radial-gradient(circle at 12% 82%, rgba(11, 156, 99, 0.08) 0%, transparent 42%),
-    var(--bg);
-}
-
-.hero-ambient {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-.ring {
-  position: absolute;
-  border-radius: 50%;
-}
-
-.ring-gold {
-  width: 520px;
-  height: 520px;
-  top: -140px;
-  right: -90px;
-  border: 2px dashed rgba(217, 175, 8, 0.28);
-}
-
-.ring-green {
-  width: 340px;
-  height: 340px;
-  bottom: -140px;
-  left: -80px;
-  border: 1.5px solid rgba(11, 156, 99, 0.14);
-}
-
-.hero .wrap {
-  position: relative;
-  z-index: 1;
+  background: var(--warm-cream, #F9F7EC);
+  color: var(--warm-ink, #18201B);
+  min-height: calc(100svh - 68px);
   display: grid;
-  grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
-  gap: 40px;
-  align-items: center;
+  grid-template-rows: auto 1fr auto;
+  padding: clamp(14px, 2.2vw, 26px) 0 clamp(22px, 3vw, 34px);
+  border-bottom: 1px solid var(--warm-hairline, rgba(24, 32, 27, 0.14));
 }
 
-.copy {
+.hero-warm-aura {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: min(86vw, 760px);
+  aspect-ratio: 1 / 1;
+  transform: translate3d(-50%, -52%, 0);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at center,
+    rgba(248, 145, 34, 0.34) 0%,
+    rgba(242, 90, 41, 0.12) 42%,
+    rgba(249, 247, 236, 0) 72%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hero-top-bar {
+  position: relative;
+  z-index: 3;
   display: flex;
-  flex-direction: column;
-  gap: 0;
-  min-width: 0;
+  justify-content: center;
+  padding-inline: 20px;
 }
 
-.kicker {
+.hero-eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  color: var(--red-orange-d);
-  background: var(--orange-soft);
-  border: 1px solid var(--amber-line);
+  padding: 6px 14px;
   border-radius: 999px;
-  padding: 7px 14px;
-  margin-bottom: 16px;
-  align-self: flex-start;
-}
-
-.kicker-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--green);
-  flex-shrink: 0;
-}
-
-.hero h1 {
-  font-family: var(--font-display);
-  font-size: clamp(30px, 4.1vw, 52px);
-  font-weight: var(--fw-bold);
-  line-height: 1.14;
-  letter-spacing: -0.02em;
-  color: var(--ink);
-}
-
-.h1-accent {
-  display: inline-block;
-  font-family: inherit;
-  font-style: italic;
-  font-weight: var(--fw-bold);
-  color: var(--red-orange-d);
-}
-
-.sub {
-  margin-top: 16px;
-  font-size: 17px;
-  line-height: 1.58;
-  color: var(--muted);
-  max-width: 52ch;
-}
-
-.cta {
-  margin-top: 22px;
-  display: grid;
-  gap: 10px;
-  justify-items: start;
-}
-
-.cta-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.big {
-  min-height: 54px;
-  font-size: 16.5px;
-  padding: 13px 26px;
-}
-
-.cta-primary {
-  background: var(--red-orange-d) !important;
-  border-color: var(--red-orange-d) !important;
-  color: var(--text-on-accent) !important;
-  box-shadow: 0 10px 24px rgba(196, 58, 20, 0.24);
-}
-
-.cta-primary:hover {
-  background: var(--red-orange-dd) !important;
-  border-color: var(--red-orange-dd) !important;
-}
-
-.hint {
-  font-size: 14px;
-  color: var(--muted);
-}
-
-.value-cards {
-  display: grid;
-  gap: 10px;
-  margin-top: 22px;
-}
-
-.val-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 12px 14px;
-  box-shadow: var(--shadow-sm);
-  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
-}
-
-.val-card:hover {
-  border-color: var(--green);
-  transform: translate3d(0, -2px, 0);
-  box-shadow: var(--shadow-md);
-}
-
-.val-icon {
-  background: var(--green-soft);
-  color: var(--green-d);
-  width: 38px;
-  height: 38px;
-  border-radius: 11px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.val-text b {
-  display: block;
-  font-size: 15px;
+  border: 1px solid rgba(84, 63, 24, 0.24);
+  background: rgba(249, 247, 236, 0.84);
+  font-size: var(--text-micro);
   font-weight: 700;
-  color: var(--ink);
-  margin-bottom: 2px;
-}
-
-.val-text p {
+  letter-spacing: 0.08em;
+  color: var(--warm-brown, #543F18);
   margin: 0;
-  font-size: 13.5px;
-  color: var(--muted);
-  line-height: 1.38;
 }
 
-.hero-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 18px;
-  padding: 15px 16px;
-  background: var(--forest);
-  color: var(--text-on-olive);
-  border-radius: var(--r-card);
-  text-align: center;
-  box-shadow: var(--shadow-sm);
-}
-
-.stat-col {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.stat-num {
-  font-size: 23px;
-  font-weight: 800;
-  color: var(--harvest-gold);
-}
-
-.stat-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.92);
-  line-height: 1.25;
-}
-
-/* Right Column: Multi-Layer 3D Depth Stage */
-.hero-visual {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  min-width: 0;
-}
-
-.hero-stage-perspective {
-  perspective: 1250px;
-  padding: 18px 10px 26px;
-}
-
-.hero-stage-3d {
-  position: relative;
-  transform-style: preserve-3d;
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
-}
-
-.stage-main {
-  transform: translate3d(0, 0, 18px);
-}
-
-.depth-seal {
-  position: absolute;
-  top: -18px;
-  right: -8px;
-  z-index: 8;
-  width: 112px;
-  height: 112px;
+.eyebrow-dot {
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: var(--harvest-gold);
-  color: var(--text-on-yellow);
-  border: 3px solid var(--card);
-  box-shadow: var(--shadow-md);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 8px;
-  transform: translate3d(0, 0, 62px) rotate(-6deg);
+  background: var(--warm-carrot, #F25A29);
+  flex-shrink: 0;
 }
 
-.seal-eyebrow {
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  opacity: 0.85;
-}
-
-.depth-seal strong {
-  font-size: 16.5px;
-  font-weight: 800;
-  line-height: 1.15;
-  margin: 2px 0;
-}
-
-.seal-sub {
-  font-size: 10px;
-  font-weight: 700;
-}
-
-.depth-chip {
-  position: absolute;
-  z-index: 8;
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  background: rgba(255, 255, 255, 0.96);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 9px 13px;
-  box-shadow: var(--shadow-md);
-  backdrop-filter: blur(8px);
-}
-
-.chip-cook {
-  top: 72px;
-  left: -18px;
-  transform: translate3d(0, 0, 52px);
-}
-
-.chip-cold {
-  right: -10px;
-  bottom: -16px;
-  transform: translate3d(0, 0, 48px);
-}
-
-.chip-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: var(--green-soft);
-  color: var(--green-d);
+.hero-stage-field {
+  position: relative;
   display: grid;
   place-items: center;
-  flex-shrink: 0;
+  min-height: clamp(390px, 60svh, 590px);
+  padding-inline: clamp(12px, 3vw, 36px);
 }
 
-.depth-chip strong {
-  display: block;
-  font-size: 12.5px;
-  font-weight: 800;
-  color: var(--ink);
-  line-height: 1.2;
-}
-
-.depth-chip small {
-  display: block;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.cutout-layer {
+/* Chữ khổng lồ nằm gọn ở tầng trên phía sau, đọc rõ 100% không bị che */
+.hero-backdrop-display {
   position: relative;
-  left: auto;
-  bottom: auto;
-  z-index: 9;
+  z-index: 1;
+  grid-area: 1 / 1;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin: 0;
+  padding-top: clamp(4px, 1.4svh, 14px);
+  font-size: clamp(38px, 7.2vw, 108px);
+  font-weight: 700;
+  line-height: 0.96;
+  letter-spacing: -0.025em;
+  color: var(--warm-ink, #18201B);
+  user-select: none;
+  pointer-events: none;
+  max-width: 100%;
+}
+
+.display-line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.06em;
+}
+
+.display-line-inner {
+  display: inline-block;
+}
+
+.display-sub {
+  color: var(--warm-brown, #543F18);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 0.7em;
+  margin-top: 0.08em;
+}
+
+/* Lớp 3D tách bên dưới dòng chữ khổng lồ với parallax theo chuột & cuộn */
+.hero-object-layer {
+  position: relative;
+  z-index: 2;
+  grid-area: 1 / 1;
+  align-self: end;
+  width: min(100%, 1060px);
+  height: clamp(330px, 49svh, 480px);
+  margin-top: clamp(92px, 16svh, 152px);
+  display: grid;
+  place-items: center;
+}
+
+.hero-static-medallion {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
+.medallion-ring {
+  width: clamp(220px, 36vw, 340px);
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  padding: 10px;
+  background: linear-gradient(145deg, var(--warm-orange, #F89122), var(--warm-cream, #F9F7EC));
+  box-shadow: 0 22px 48px rgba(84, 63, 24, 0.22);
+}
+
+.medallion-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+
+.medallion-stamp {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--warm-ink, #18201B);
+  color: var(--warm-cream, #F9F7EC);
+  font-size: var(--text-micro);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+/* Chân màn hình gọn sắc nét, chừa khoảng trống cho nút nổi Chat Zalo bên phải */
+.hero-dock {
+  position: relative;
+  z-index: 3;
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-top: 14px;
-  padding-left: 4px;
-  pointer-events: none;
-  transform: translate3d(0, 0, 44px);
+  justify-content: space-between;
+  gap: 16px 28px;
+  padding-top: 16px;
+  padding-right: 152px;
+  border-top: 1px solid var(--warm-hairline, rgba(24, 32, 27, 0.14));
 }
 
-.basket-cutout {
-  width: 84px;
-  height: auto;
-  filter: drop-shadow(0 12px 18px rgba(40, 37, 31, 0.24));
+.hero-story-line {
+  margin: 0;
+  max-width: 52ch;
+  font-size: var(--text-body);
+  line-height: 1.55;
+  color: var(--warm-brown, #543F18);
+  font-weight: 500;
+  text-wrap: pretty;
 }
 
-.depth-pill-clean {
-  display: inline-flex;
+.hero-dock-actions {
+  display: flex;
   align-items: center;
-  gap: 6px;
-  background: var(--green-d);
-  color: var(--text-on-primary);
-  border: 2px solid var(--card);
-  border-radius: 999px;
-  padding: 6px 12px;
-  font-size: 12px;
-  font-weight: 800;
-  box-shadow: var(--shadow-md);
-}
-.depth-pill-clean :deep(svg) {
+  flex-wrap: wrap;
+  gap: 12px 18px;
   flex-shrink: 0;
 }
 
-@supports ((animation-timeline: view()) and (animation-range: entry)) {
-  @media (prefers-reduced-motion: no-preference) and (min-width: 769px) {
-    .hero:not(.is-lite) .cutout-layer {
-      animation: hero-parallax-float linear both;
-      animation-timeline: view();
-      animation-range: entry 0% exit 100%;
-    }
-    @keyframes hero-parallax-float {
-      from {
-        transform: translate3d(0, 8px, 68px);
-      }
-      to {
-        transform: translate3d(0, -10px, 68px);
-      }
-    }
+.hero-cta-carrot {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 26px;
+  border-radius: 999px;
+  background: var(--warm-carrot, #F25A29);
+  color: var(--warm-cream, #F9F7EC);
+  font-size: var(--text-body);
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 12px 26px rgba(242, 90, 41, 0.28);
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.hero-cta-carrot::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 -35%;
+  width: 34%;
+  background: linear-gradient(90deg, rgba(249, 247, 236, 0) 0%, rgba(249, 247, 236, 0.34) 50%, rgba(249, 247, 236, 0) 100%);
+  transform: translate3d(-160%, 0, 0) skewX(-22deg);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.hero-cta-carrot:hover {
+  background: var(--warm-ink, #18201B);
+  color: var(--warm-cream, #F9F7EC);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-cta-carrot:hover::after {
+    opacity: 1;
+    animation: ctaWarmSheen 0.68s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
 }
 
-.route {
-  list-style: none;
-  margin: 0;
-  padding: 20px;
-  display: grid;
-  gap: 0;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  box-shadow: var(--shadow-sm);
-  position: relative;
+@keyframes ctaWarmSheen {
+  from {
+    transform: translate3d(-160%, 0, 0) skewX(-22deg);
+  }
+  to {
+    transform: translate3d(440%, 0, 0) skewX(-22deg);
+  }
 }
 
-.route li {
-  display: grid;
-  grid-template-columns: 42px minmax(0, 1fr);
-  gap: 14px;
+.hero-cta-carrot :deep(svg),
+.hero-whisper-cue :deep(svg) {
+  display: block;
+  flex-shrink: 0;
+}
+
+.hero-whisper-cue {
+  display: inline-flex;
   align-items: center;
-  padding: 10px 0;
-  position: relative;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(24, 32, 27, 0.22);
+  background: rgba(249, 247, 236, 0.72);
+  color: var(--warm-ink, #18201B);
+  font-size: var(--text-meta);
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 
-.route li:not(:last-child)::after {
-  content: '';
-  position: absolute;
-  left: 20px;
-  top: 48px;
-  bottom: -10px;
-  width: 2px;
-  background: repeating-linear-gradient(180deg, var(--green) 0 6px, transparent 6px 11px);
-  opacity: 0.6;
-}
-
-.pin {
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: var(--green-soft);
-  border: 2px solid var(--green);
-  color: var(--green-d);
-  font-weight: 800;
-  font-size: 17px;
-  display: grid;
-  place-items: center;
-}
-
-.pin.pot {
-  background: var(--red-orange-d);
-  border-color: var(--red-orange-d);
-  position: relative;
-}
-
-.pin.pot::after {
-  content: '';
-  width: 18px;
-  height: 10px;
-  border: 3px solid var(--white);
-  border-top: 0;
-  border-radius: 0 0 10px 10px;
-}
-
-.route b {
-  display: block;
-  font-size: 16px;
-}
-
-.route small {
-  display: block;
-  font-size: 13.5px;
-  color: var(--muted);
-}
-
-/* Lite / ZMP / Mobile adaptation */
-.hero.is-lite .hero-stage-3d {
-  transform: none !important;
-  transform-style: flat;
+.hero-whisper-cue:hover {
+  border-color: var(--warm-ink, #18201B);
+  background: var(--warm-cream, #F9F7EC);
 }
 
 @media (max-width: 960px) {
-  .hero .wrap {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
+  .hero-warm {
+    min-height: auto;
+    padding-top: 14px;
+    padding-bottom: 34px;
   }
-  .hero-stage-perspective {
-    padding: 14px 4px 12px;
+  .hero-stage-field {
+    min-height: 360px;
   }
-  .chip-cook {
-    left: 6px;
-    top: 48px;
+  .hero-object-layer {
+    height: 300px;
+    margin-top: 88px;
   }
-  .chip-cold {
-    right: 6px;
+  .hero-dock {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    padding-right: 16px;
+    padding-bottom: 12px;
   }
-  .depth-seal {
-    right: 4px;
-    width: 94px;
-    height: 94px;
+  .hero-dock-actions {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .hero-cta-carrot,
+  .hero-whisper-cue {
+    justify-content: center;
+    width: 100%;
   }
 }
 
-@media (max-width: 768px) {
-  .hero-stage-perspective {
-    perspective: none;
-    padding: 12px 0 4px;
+@media (max-width: 480px) {
+  .hero-backdrop-display {
+    font-size: clamp(32px, 8.6vw, 44px);
+    align-self: start;
+    padding-top: 6px;
   }
-  .hero-stage-3d {
-    transform-style: flat;
-    transform: none !important;
+  .hero-stage-field {
+    min-height: 324px;
+    padding-inline: 12px;
   }
-  .stage-main {
-    position: relative;
-    z-index: 1;
-    transform: none;
+  .hero-object-layer {
+    height: 256px;
+    margin-top: 74px;
   }
-  .depth-chip {
-    display: none;
-  }
-  .depth-seal {
-    z-index: 10;
-    top: -10px;
-    right: 4px;
-    width: 82px;
-    height: 82px;
-    transform: rotate(-6deg);
-  }
-  .depth-seal strong {
-    font-size: 14px;
-  }
-  .seal-sub {
-    display: none;
-  }
-  .cutout-layer {
-    position: relative;
-    left: auto;
-    bottom: auto;
-    z-index: 10;
-    transform: none !important;
-    animation: none !important;
-    margin-top: 10px;
-    padding-left: 4px;
-    align-items: center;
+  .hero-static-medallion {
+    padding-top: 4px;
     gap: 10px;
   }
-  .basket-cutout {
-    width: 70px;
-  }
-  .depth-pill-clean {
-    margin-bottom: 0;
-  }
-}
-
-@media (max-width: 560px) {
-  .hero {
-    padding: 20px 0 28px;
-  }
-  .big {
-    width: 100%;
-  }
-  .cta-row {
-    width: 100%;
-  }
-  .hero-stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    padding: 12px 10px;
-  }
-  .stat-num {
-    font-size: 19px;
+  .medallion-ring {
+    width: 186px;
+    padding: 8px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-stage-3d,
-  .val-card {
+  .hero-cta-carrot,
+  .hero-whisper-cue {
     transition: none;
-    transform: none !important;
+  }
+  .hero-cta-carrot::after {
+    display: none;
+    animation: none;
+  }
+  .hero-cta-carrot:hover {
+    transform: none;
   }
 }
 </style>

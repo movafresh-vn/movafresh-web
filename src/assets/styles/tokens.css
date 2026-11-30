@@ -35,20 +35,26 @@
   --dark-surface: #121713;
   --dark-elevated: #1A211C;
 
-  /* 2. Bề mặt, Chữ trung tính & Đường kẻ */
-  --surface: #F4F1E4;
+  /* 2. Bề mặt, Chữ trung tính & Đường kẻ (khóa theo 6 màu gốc Figma) */
+  --bg: #F9F7EC;             /* Cream Surface (5358:1234) */
+  --surface: #FBF9F4;        /* Cream Warm Surface */
   --surface-tint: #FBF9F4;
   --cream-card: #FFFDF8;
   --footer-dark: #14120E;
+  --ink: #18201B;            /* Ink Figma (5358:1235) */
   --ink-forest: #18201B;
   --ink-dark: #28251F;
   --ink-2: #543F18;
-  --muted: #665F54;          /* Muted text trên cream đạt AA 5.60:1 */
-  --faint: #797363;
+  --ink-muted: #5A5344;      /* Muted text trên cream đạt AA 6.7:1 */
+  --muted: #5A5344;          /* Đồng bộ với --ink-muted (>= 4.5:1 AA) */
+  --faint: #6D6555;          /* Placeholder / hint đạt contrast tốt */
   --muted-bg: #EAE3D4;
-  --line: #DBD3C3;
+  --brand: #0B9C63;          /* Fresh Green (5358:1235) */
+  --accent: #F25A29;         /* Carrot Red (5358:1235) */
+  --border: rgba(24, 32, 27, 0.1);
+  --line: rgba(24, 32, 27, 0.12);
   --line-2: #EAE3D4;
-  --line-strong: #C9BFAE;
+  --line-strong: #857B6B;    /* Viền input & control >= 3:1 (WCAG 1.4.11) */
   --scrim-dark: rgba(24, 21, 17, .86);
   --scrim-top: rgba(24, 21, 17, .24);
   --overlay-dark: rgba(40, 37, 31, .56);
@@ -100,9 +106,9 @@
   --pay-visa: #1A1F71;
   --pay-mc: #EB001B;
 
-  /* 6. Hệ thống Typography (Epilogue + Playfair Display editorial serif, subset vietnamese) */
-  --font: 'Epilogue', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-display: 'Playfair Display', Georgia, serif;
+  /* 6. Hệ thống Typography (Fraunces editorial serif + Be Vietnam Pro sans, subset vietnamese) */
+  --font: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: 'Fraunces', Georgia, serif;
   --fw-regular: 400;
   --fw-medium: 500;
   --fw-semibold: 600;
@@ -115,7 +121,22 @@
   --fs-14: 0.875rem;
   --fs-16: 1rem;
   --fs-20: 1.25rem;
-  --lh-display: 1.08;
+  /* Thang 7 bậc chuẩn toàn hệ thống (--text-xs -> --text-display) & alias Editorial */
+  --text-xs: 0.75rem;                                    /* 12px */
+  --text-sm: 0.875rem;                                   /* 14px */
+  --text-base: 1rem;                                     /* 16px */
+  --text-md: 1.125rem;                                   /* 18px */
+  --text-lg: 1.25rem;                                    /* 20px */
+  --text-xl: clamp(1.375rem, 2.4vw, 1.875rem);           /* H2 trang */
+  --text-display: clamp(1.75rem, 3.2vw, 2.5rem);         /* H1 trang */
+  --text-hero: clamp(2.25rem, 1.5rem + 2.6vw, 3.625rem); /* Hero trang chủ */
+  --text-h2: clamp(1.75rem, 1.35rem + 1.4vw, 2.5rem);
+  --text-h3: clamp(1.25rem, 1.15rem + 0.35vw, 1.5rem);
+  --text-lead: clamp(1.0625rem, 1rem + 0.2vw, 1.1875rem);
+  --text-body: 1rem;
+  --text-meta: 0.875rem;
+  --text-micro: 0.75rem;
+  --lh-display: 1.14;
   --grad-hero-text: linear-gradient(90deg, #FFFFFF 0%, #F89122 100%);
 
   /* 7. Thang Spacing (4-point system Figma) */
@@ -128,15 +149,19 @@
   --sp-7: 48px;
   --sp-8: 64px;
 
-  /* 8. Bo góc & Bóng đổ (Section 08 & Landing Figma) */
+  /* 8. Bo góc chuẩn 4 bậc & Bóng đổ */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 9999px;
   --r-xs: 4px;
   --r-sm: 8px;
   --r-md: 12px;
-  --r-ctl: 12px;
-  --r-card: 16px;
-  --r-lg: 20px;
+  --r-ctl: var(--radius-sm);
+  --r-card: var(--radius-md);
+  --r-lg: var(--radius-lg);
   --r-xl: 32px;
-  --r-pill: 999px;
+  --r-pill: var(--radius-pill);
   --frame: 596px;
 
   /* 9. Responsive Design Specification (<= 768px & <= 430px) */
@@ -148,9 +173,9 @@
   --mob-gap-actions: 12px;
   --mob-fs-page: clamp(22px, 6vw, 26px);
   --mob-fs-section: clamp(18px, 4.8vw, 20px);
-  --mob-fs-card: 15.5px;
-  --mob-fs-body: 14.5px;
-  --mob-fs-input: 16px;
+  --mob-fs-card: 1rem;
+  --mob-fs-body: 0.875rem;
+  --mob-fs-input: 1rem;
   --touch-min-h: 44px;
   --btn-pad-x: 16px;
 
@@ -181,4 +206,19 @@
     --mob-gap-section: 24px;
     --mob-gap-card: 12px;
   }
+}
+
+/* 10. Bảng màu Warm Full-Bleed Storytelling (đóng gói riêng cho trang chủ /, không ảnh hưởng trang con) */
+/* 6 màu gốc Figma DFL24-web · node 5358-1235 */
+.home-warm-3d {
+  --warm-orange: #F89122;   /* Harvest Orange */
+  --warm-carrot: #F25A29;   /* Carrot Red */
+  --warm-green: #0B9C63;    /* Fresh Green */
+  --warm-brown: #543F18;    /* Earth Brown */
+  --warm-cream: #F9F7EC;    /* Cream */
+  --warm-ink: #18201B;      /* Ink */
+  --warm-hairline: rgba(24, 32, 27, 0.14);
+  --warm-hairline-light: rgba(249, 247, 236, 0.22);
+  --warm-glow-orange: rgba(248, 145, 34, 0.22);
+  --warm-glow-carrot: rgba(242, 90, 41, 0.16);
 }

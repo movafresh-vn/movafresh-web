@@ -1,20 +1,24 @@
 <template>
-  <footer class="site-footer">
-    <!-- Dải trên — Đăng ký bản tin Đầu bếp MOVA (Terracotta AA + nút tối nổi bật theo Figma) -->
-    <div class="newsletter-strip">
+  <footer class="site-footer" :class="{ 'is-warm-home': isHomeRoute, 'is-commerce': isCommerceRoute }">
+    <!-- Dải sổ tay công thức Đầu bếp Mova Fresh -->
+    <div ref="newsletterRef" class="newsletter-strip">
       <div class="wrap newsletter-inner">
         <div class="newsletter-left">
-          <span class="nl-icon" aria-hidden="true"><ChefHat :size="28" :stroke-width="1.8" /></span>
+          <span class="nl-icon" aria-hidden="true">
+            <ChefHat :size="24" :stroke-width="1.8" />
+          </span>
           <div class="nl-texts">
-            <h3 class="nl-title">Đăng ký nhận bản tin công thức Đầu bếp MOVA</h3>
+            <h3 class="nl-title">Sổ tay công thức tuần từ Đầu bếp Mova Fresh</h3>
             <p class="nl-desc">
-              Nhận thực đơn tuần mới mỗi thứ Năm &amp; <b>tặng ngay +15.000đ điểm bữa ăn</b> vào tài khoản Fresh Credit khi đặt gói.
+              Mỗi sáng thứ Năm, nhận một ghi chú nhỏ về cách phối món, sơ chế rau củ tươi sạch và mẹo nấu mâm cơm 15 phút.
             </p>
           </div>
         </div>
 
         <form class="newsletter-form" @submit.prevent="submitNewsletter">
+          <label class="sr" for="footer-nl-email">Email nhận công thức nấu ăn</label>
           <input
+            id="footer-nl-email"
             v-model="emailInput"
             type="email"
             class="nl-input"
@@ -23,59 +27,55 @@
             :disabled="subscribed"
           />
           <button type="submit" class="nl-btn" :disabled="subscribed">
-            <Check v-if="subscribed" :size="15" aria-hidden="true" />
-            <span>{{ subscribed ? 'Đã đăng ký' : 'Đăng ký nhận công thức' }}</span>
+            <Check v-if="subscribed" :size="16" aria-hidden="true" />
+            <span>{{ subscribed ? 'Đã đăng ký' : 'Nhận sổ tay' }}</span>
           </button>
         </form>
       </div>
       <div v-if="subscribed" class="wrap nl-success-msg">
-        <Check :size="15" aria-hidden="true" />
-        <span>Cảm ơn bạn! Đầu bếp MOVA đã ghi nhận email <b>{{ emailInput }}</b> và cộng ngay +15.000đ Fresh Credit vào tài khoản của bạn.</span>
+        <Check :size="16" aria-hidden="true" />
+        <span>Cảm ơn bạn! Đầu bếp Mova Fresh đã ghi nhận email <b>{{ emailInput }}</b> cho sổ tay công thức thứ Năm.</span>
       </div>
     </div>
 
-    <!-- Thân Footer 4 cột cân đối trên nền kem ấm #F1EADF -->
+    <!-- Thân Footer: 3 cột biên tập sạch trên /, mở rộng cột thanh toán ở các trang đặt gói / tài khoản -->
     <div class="wrap footer-main-body">
-      <div class="footer-grid">
+      <div class="footer-grid" :class="{ 'four-cols': isCommerceRoute }">
         <!-- Cột 1: MOVA FRESH -->
         <div class="f-col col-brand">
           <router-link to="/" class="f-logo" aria-label="MOVA FRESH">
-            <BrandLogo variant="onWhite" :width="110" />
-            <div class="f-logo-text">
-              <span class="f-city-tag">TP.HCM</span>
-            </div>
+            <BrandLogo :variant="isHomeRoute ? 'onBlack' : 'onWhite'" :width="104" />
+            <span class="f-city-tag">TP.HCM</span>
           </router-link>
           <p class="f-tagline">{{ BRAND_TAGLINE }}</p>
-
           <p class="f-brand-desc">
-            Nông sản sơ chế sạch 100% từ Đắk Lắk, xe lạnh 0–4°C giao sáng tận bếp TP.HCM. Giải pháp bữa ăn tiện lợi cho người bận rộn: <b>15 phút — 1 chảo</b>.
+            Nguyên liệu tươi ngon tuyển chọn và hải sản Vũng Tàu sơ chế sạch 100%, giữ lạnh 0–4°C xuyên suốt tới gian bếp TP.HCM — nấu gọn 1 chảo trong 15 phút.
           </p>
-
           <nav class="f-links" aria-label="Liên kết chính">
             <router-link to="/">Trang chủ</router-link>
             <router-link to="/menus">Thực đơn tuần</router-link>
-            <router-link to="/plans">Thiết kế thực đơn</router-link>
-            <router-link to="/account">Quản lý tài khoản</router-link>
+            <router-link to="/plans">Thiết kế khẩu phần</router-link>
+            <router-link to="/account">Tài khoản</router-link>
           </nav>
         </div>
 
-        <!-- Cột 2: Hỗ trợ & Pháp lý -->
+        <!-- Cột 2: Hỗ trợ & Pháp lý (luôn giữ nguyên 4 tuyến pháp lý bắt buộc) -->
         <div class="f-col">
           <h4 class="f-col-title">Hỗ trợ &amp; Pháp lý</h4>
           <nav class="f-links" aria-label="Chính sách và pháp lý">
             <router-link to="/faq">Trung tâm Hỏi đáp (FAQs)</router-link>
-            <router-link to="/terms">Điều khoản giao dịch</router-link>
-            <router-link to="/refund-policy">Chính sách hoàn tiền 7 ngày</router-link>
+            <router-link to="/terms">Điều khoản dịch vụ</router-link>
+            <router-link to="/refund-policy">Chính sách hoàn &amp; dừng gói</router-link>
             <router-link to="/privacy">Chính sách bảo mật</router-link>
             <router-link to="/q/demo">Tra cứu nguồn gốc lô hàng</router-link>
           </nav>
         </div>
 
-        <!-- Cột 3: Phương thức thanh toán -->
-        <div class="f-col col-payment">
-          <h4 class="f-col-title">Phương thức thanh toán</h4>
+        <!-- Cột 3 (chỉ hiện tại các trang đặt gói / tài khoản): Phương thức thanh toán -->
+        <div v-if="isCommerceRoute" class="f-col col-payment">
+          <h4 class="f-col-title">Thanh toán trả trước</h4>
           <p class="f-pay-desc">
-            Thanh toán trả trước 100% không dùng tiền mặt (Zero COD), đảm bảo dòng tiền lành mạnh theo NĐ 52/2024/NĐ-CP.
+            Thanh toán không dùng tiền mặt (Zero COD), hóa đơn điện tử xuất theo từng chuyến giao, tuân thủ NĐ 52/2024/NĐ-CP.
           </p>
 
           <div class="payment-badges-grid" aria-label="Các phương thức thanh toán hỗ trợ">
@@ -100,27 +100,27 @@
           </div>
 
           <p class="f-sec-note">
-            <Lock :size="13" aria-hidden="true" class="f-sec-ico" />
-            <span>Bảo mật SSL/TLS 256-bit · Hủy liên kết thẻ 1 chạm bất kỳ lúc nào.</span>
+            <Lock :size="14" aria-hidden="true" class="f-sec-ico" />
+            <span>Bảo mật SSL/TLS 256-bit · Dừng gói một chạm bất kỳ lúc nào.</span>
           </p>
         </div>
 
-        <!-- Cột 4: Vận hành & Liên hệ -->
+        <!-- Cột Cuối: Xưởng bếp & Liên hệ -->
         <div class="f-col col-contact">
-          <h4 class="f-col-title">Vận hành &amp; Liên hệ</h4>
+          <h4 class="f-col-title">Xưởng bếp &amp; Liên hệ</h4>
           <div class="f-contact-items">
             <div class="contact-item">
               <span class="c-ico" aria-hidden="true"><Store :size="16" /></span>
               <div>
-                <b>Xưởng sơ chế trung tâm Đắk Lắk:</b>
-                <span>Xã Hòa Thắng, TP. Buôn Ma Thuột, Đắk Lắk</span>
+                <b>{{ isHomeRoute ? 'Xưởng sơ chế chuẩn sạch' : 'Xưởng sơ chế Mova Fresh' }}</b>
+                <span>{{ isHomeRoute ? 'Làm sạch ba nước &amp; hút chân không chuẩn bữa' : 'Xã Hòa Thắng, TP. Buôn Ma Thuột, Đắk Lắk' }}</span>
               </div>
             </div>
 
             <div class="contact-item">
               <span class="c-ico" aria-hidden="true"><Snowflake :size="16" /></span>
               <div>
-                <b>Kho lạnh phân phối TP.HCM:</b>
+                <b>Kho lạnh phân phối TP.HCM</b>
                 <span>Phường Tân Phong, Quận 7, TP. Hồ Chí Minh</span>
               </div>
             </div>
@@ -128,16 +128,15 @@
             <div class="contact-item">
               <span class="c-ico" aria-hidden="true"><Phone :size="16" /></span>
               <div>
-                <b>Hotline hỗ trợ bếp:</b>
-                <a href="tel:19008899" class="hotline-link" @click="openHotline">1900 8899</a>
-                <small>(06:00 – 21:00 hàng ngày)</small>
+                <b>Hỗ trợ bếp (06:00 – 21:00)</b>
+                <a href="tel:19008899" class="hotline-link num" @click="openHotline">1900 8899</a>
               </div>
             </div>
 
             <div class="contact-item">
               <span class="c-ico" aria-hidden="true"><MessageCircle :size="16" /></span>
               <div>
-                <b>Zalo Official Account:</b>
+                <b>Zalo Official Account</b>
                 <span>MOVA FRESH Official</span>
               </div>
             </div>
@@ -150,15 +149,20 @@
     <div class="footer-bottom">
       <div class="wrap footer-bottom-inner">
         <p class="copyright-line">
-          © 2026 MOVA FRESH Việt Nam. Bảo lưu mọi quyền. Tuân thủ NĐ 52/2024/NĐ-CP &amp; Thông tư 99/2025/TT-BTC.
+          <template v-if="isCommerceRoute">
+            © 2026 Mova Fresh Việt Nam. Tuân thủ NĐ 52/2024/NĐ-CP &amp; Thông tư 99/2025/TT-BTC.
+          </template>
+          <template v-else>
+            © 2026 Mova Fresh Việt Nam. Bữa cơm gia đình chuẩn vị từ nguyên liệu tuyển chọn.
+          </template>
         </p>
         <div class="bottom-quick-links">
           <router-link to="/terms">Điều khoản</router-link>
-          <span>•</span>
+          <span aria-hidden="true">·</span>
           <router-link to="/privacy">Bảo mật</router-link>
-          <span>•</span>
-          <router-link to="/refund-policy">Hoàn tiền 7 ngày</router-link>
-          <span>•</span>
+          <span aria-hidden="true">·</span>
+          <router-link to="/refund-policy">Hoàn &amp; dừng gói</router-link>
+          <span aria-hidden="true">·</span>
           <router-link to="/faq">Hỏi đáp</router-link>
         </div>
       </div>
@@ -167,15 +171,21 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import { useRoute } from 'vue-router';
 import { Check, ChefHat, Lock, MessageCircle, Phone, Snowflake, Store } from 'lucide-vue-next';
-import { useMovaStore } from '../../stores/useMovaStore';
 import BrandLogo from './BrandLogo.vue';
 import { BRAND_TAGLINE } from '../../shared/config/brandLogo';
 import { isZaloMiniApp, openExternalUrl } from '../../services/zaloMiniApp';
+import { useObserveChapterTheme } from '../../composables/useHomeChapterTheme';
 
-const store = useMovaStore();
+const route = useRoute();
 const inMiniApp = isZaloMiniApp();
+const isHomeRoute = computed(() => route?.path === '/');
+const isCommerceRoute = computed(() => route.path.startsWith('/plans') || route.path.startsWith('/account'));
+const newsletterRef = ref(null);
+useObserveChapterTheme(newsletterRef, 'cream', 'footer-nl');
+
 const emailInput = ref('');
 const subscribed = ref(false);
 
@@ -188,10 +198,6 @@ function openHotline(event) {
 function submitNewsletter() {
   if (!emailInput.value || !emailInput.value.includes('@')) return;
   subscribed.value = true;
-  if (store.isLoggedIn && store.balance) {
-    store.balance.promo_vnd = (store.balance.promo_vnd || 0) + 15000;
-    store.balance.total_vnd = (store.balance.real_vnd || 0) + store.balance.promo_vnd;
-  }
 }
 </script>
 
@@ -199,107 +205,118 @@ function submitNewsletter() {
 .site-footer {
   background: var(--footer-bg);
   border-top: 1px solid var(--line);
-  color: var(--ink);
-  font-size: 13.5px;
+  color: var(--ink-dark);
+  font-size: var(--text-meta);
 }
 
-/* Newsletter Strip (Terracotta AA) */
+/* Sổ tay công thức — nền kem sáng chia chỉ mảnh, hòa nhịp trang chủ */
 .newsletter-strip {
-  background: var(--red-orange-d);
-  color: var(--text-on-accent);
-  padding: 28px 0;
+  background: var(--surface-tint);
+  border-bottom: 1px solid var(--line);
+  padding: 36px 0;
 }
 
 .newsletter-inner {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 24px;
+  gap: 28px;
   flex-wrap: wrap;
 }
 
 .newsletter-left {
   display: flex;
-  align-items: center;
-  gap: 14px;
-  max-width: 580px;
+  align-items: flex-start;
+  gap: 16px;
+  max-width: 560px;
 }
 
 .nl-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.16);
-  color: var(--text-on-accent);
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--cream-warm);
+  color: var(--green-d);
+  flex-shrink: 0;
+}
+
+.nl-icon :deep(svg) {
+  display: block;
   flex-shrink: 0;
 }
 
 .nl-texts {
   display: grid;
-  gap: 3px;
+  gap: 6px;
 }
 
 .nl-title {
-  font-size: 17px;
-  font-weight: 800;
-  color: var(--text-on-accent);
+  font-family: var(--font-display);
+  font-variant-numeric: lining-nums;
+  font-size: var(--text-h3);
+  font-weight: 600;
+  line-height: 1.28;
+  letter-spacing: -0.01em;
+  color: var(--ink-dark);
   margin: 0;
 }
 
 .nl-desc {
-  font-size: 13.5px;
-  color: rgba(255, 255, 255, 0.94);
+  font-size: var(--text-meta);
+  color: var(--muted);
   margin: 0;
-  line-height: 1.45;
+  line-height: 1.55;
+  max-width: 52ch;
 }
 
 .newsletter-form {
   display: flex;
-  gap: 8px;
+  gap: 10px;
   flex: 1;
-  max-width: 450px;
+  max-width: 460px;
 }
 
 .nl-input {
   flex: 1;
   min-width: 0;
   min-height: 46px;
-  padding: 0 16px;
-  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  padding: 0 18px;
+  border: 1px solid var(--line-strong);
   border-radius: 999px;
-  font-size: 14px;
-  color: var(--ink);
+  font-size: var(--text-body);
+  color: var(--ink-dark);
   background: var(--white);
   outline: none;
 }
 
 .nl-input:focus {
-  border-color: var(--harvest-gold);
+  border-color: var(--green-d);
 }
 
 .nl-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   min-height: 46px;
-  padding: 0 20px;
-  background: var(--ink);
-  color: var(--text-on-dark);
+  padding: 0 22px;
+  background: var(--ink-forest);
+  color: var(--cream-warm);
   border: none;
   border-radius: 999px;
-  font-weight: 700;
-  font-size: 13.5px;
+  font-weight: 600;
+  font-size: var(--text-meta);
   cursor: pointer;
   white-space: nowrap;
   transition: background-color 0.16s ease;
 }
 
 .nl-btn:hover:not(:disabled) {
-  background: var(--footer-dark);
+  background: var(--ink-dark);
 }
 
 .nl-btn:disabled {
@@ -312,11 +329,12 @@ function submitNewsletter() {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 12px;
-  font-size: 13.5px;
-  color: var(--text-on-accent);
-  font-weight: 700;
+  margin-top: 14px;
+  font-size: var(--text-meta);
+  color: var(--green-d);
+  font-weight: 600;
 }
+
 .nl-btn :deep(svg),
 .nl-success-msg :deep(svg) {
   flex-shrink: 0;
@@ -325,17 +343,23 @@ function submitNewsletter() {
 
 /* Main Footer Grid */
 .footer-main-body {
-  padding-block: 40px 36px;
+  padding-block: 44px 36px;
 }
 
 .footer-grid {
   display: grid;
+  grid-template-columns: 1.45fr 1fr 1.25fr;
+  gap: 40px;
+}
+
+.footer-grid.four-cols {
   grid-template-columns: 1.3fr 0.9fr 1.1fr 1.3fr;
   gap: 32px;
 }
 
 @media (max-width: 960px) {
-  .footer-grid {
+  .footer-grid,
+  .footer-grid.four-cols {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 28px;
   }
@@ -353,9 +377,10 @@ function submitNewsletter() {
 }
 
 @media (max-width: 560px) {
-  .footer-grid {
+  .footer-grid,
+  .footer-grid.four-cols {
     grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
+    gap: 28px;
   }
 }
 
@@ -367,72 +392,73 @@ function submitNewsletter() {
 }
 
 .f-col-title {
-  font-size: 14.5px;
-  font-weight: 800;
-  color: var(--ink);
+  font-size: var(--text-meta);
+  font-weight: 700;
+  color: var(--ink-dark);
   margin: 0;
   letter-spacing: 0.02em;
 }
 
 .f-logo {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-height: 44px;
   text-decoration: none;
-}
-
-.f-logo-text {
-  display: flex;
-  align-items: center;
+  width: fit-content;
 }
 
 .f-tagline {
   margin: 0;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--text-meta);
+  font-weight: 600;
   color: var(--green-d);
 }
 
 .f-city-tag {
-  font-size: 10.5px;
-  font-weight: 800;
+  font-size: var(--text-micro);
+  font-weight: 700;
   color: var(--green-d);
   background: var(--green-soft);
-  padding: 3px 8px;
+  padding: 2px 8px;
   border-radius: 999px;
+  line-height: 1.4;
 }
 
 .f-brand-desc {
-  font-size: 13px;
+  font-size: var(--text-meta);
   color: var(--muted);
-  line-height: 1.5;
+  line-height: 1.55;
   margin: 0;
+  max-width: 44ch;
 }
 
 .f-links {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 2px;
 }
 
 .f-links a {
   color: var(--ink-2);
   text-decoration: none;
-  font-size: 13.5px;
-  font-weight: 600;
-  transition: color 0.15s ease, transform 0.15s ease;
+  font-size: var(--text-meta);
+  font-weight: 500;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
   width: fit-content;
+  transition: color 0.15s ease;
 }
 
 .f-links a:hover {
   color: var(--red-orange-d);
-  transform: translateX(2px);
 }
 
 .f-pay-desc {
-  font-size: 12.5px;
+  font-size: var(--text-meta);
   color: var(--muted);
-  line-height: 1.45;
+  line-height: 1.5;
   margin: 0;
 }
 
@@ -443,7 +469,7 @@ function submitNewsletter() {
 }
 
 .pay-badge {
-  background: var(--card);
+  background: var(--white);
   border: 1px solid var(--line);
   border-radius: 10px;
   height: 36px;
@@ -454,27 +480,28 @@ function submitNewsletter() {
 }
 
 .pay-txt {
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: -0.2px;
+  font-size: var(--text-micro);
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .pay-txt.vietqr { color: var(--pay-vietqr); }
-.pay-txt.momo { color: var(--pay-momo); font-size: 13px; }
+.pay-txt.momo { color: var(--pay-momo); }
 .pay-txt.zalopay { color: var(--pay-zalo); }
 .pay-txt.vnpay { color: var(--blue); }
-.pay-txt.visa { color: var(--pay-visa); font-weight: 800; font-size: 13px; font-style: italic; }
-.pay-txt.mc { color: var(--pay-mc); font-size: 10px; text-transform: lowercase; }
+.pay-txt.visa { color: var(--pay-visa); font-weight: 700; font-style: italic; }
+.pay-txt.mc { color: var(--pay-mc); text-transform: lowercase; }
 
 .f-sec-note {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: var(--text-micro);
   color: var(--muted);
   margin: 0;
-  line-height: 1.4;
+  line-height: 1.45;
 }
+
 .f-sec-ico {
   flex-shrink: 0;
   display: block;
@@ -483,15 +510,15 @@ function submitNewsletter() {
 
 .f-contact-items {
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 
 .contact-item {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12.5px;
-  line-height: 1.4;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: var(--text-meta);
+  line-height: 1.45;
 }
 
 .c-ico {
@@ -500,7 +527,9 @@ function submitNewsletter() {
   justify-content: center;
   color: var(--green-d);
   flex-shrink: 0;
+  margin-top: 2px;
 }
+
 .c-ico :deep(svg) {
   display: block;
   flex-shrink: 0;
@@ -508,31 +537,30 @@ function submitNewsletter() {
 
 .contact-item b {
   display: block;
-  color: var(--ink);
-  font-size: 12px;
+  color: var(--ink-dark);
+  font-size: var(--text-meta);
+  font-weight: 600;
 }
 
 .contact-item span {
   color: var(--muted);
+  font-size: var(--text-meta);
 }
 
 .hotline-link {
   color: var(--red-orange-d);
-  font-weight: 800;
-  font-size: 14px;
+  font-weight: 700;
+  font-size: var(--text-body);
   text-decoration: none;
-  margin-right: 4px;
-}
-
-.contact-item small {
-  color: var(--muted);
-  font-size: 11px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
 }
 
 .footer-bottom {
   border-top: 1px solid var(--line);
   padding: 16px 0;
-  font-size: 12px;
+  font-size: var(--text-micro);
   color: var(--muted);
 }
 
@@ -552,12 +580,15 @@ function submitNewsletter() {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 12px;
 }
 
 .bottom-quick-links a {
   color: var(--muted);
   text-decoration: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
 }
 
 .bottom-quick-links a:hover {
@@ -569,10 +600,109 @@ function submitNewsletter() {
     padding-inline: 20px;
   }
   .footer-main-body {
-    padding-block: 32px 28px;
+    padding-block: 36px 28px;
   }
   .footer-bottom {
     padding-block: 16px 84px;
+  }
+}
+
+/* Warm Storytelling Footer trên / (Cream -> Ink) */
+.site-footer.is-warm-home {
+  background: var(--warm-ink, #18201B);
+  border-top: 1px solid rgba(24, 32, 27, 0.14);
+  color: var(--warm-cream, #F9F7EC);
+}
+
+.site-footer.is-warm-home .newsletter-strip {
+  background: var(--warm-cream, #F9F7EC);
+  border-bottom: 1px solid rgba(24, 32, 27, 0.14);
+}
+
+.site-footer.is-warm-home .nl-icon {
+  background: var(--warm-ink, #18201B);
+  border-color: var(--warm-ink, #18201B);
+  color: var(--warm-orange, #F89122);
+}
+
+.site-footer.is-warm-home .nl-title {
+  color: var(--warm-ink, #18201B);
+}
+
+.site-footer.is-warm-home .nl-desc {
+  color: var(--warm-brown, #543F18);
+}
+
+.site-footer.is-warm-home .nl-input {
+  background: #FFFFFF;
+  border-color: rgba(24, 32, 27, 0.24);
+  color: var(--warm-ink, #18201B);
+}
+
+.site-footer.is-warm-home .nl-input:focus {
+  border-color: var(--warm-carrot, #F25A29);
+}
+
+.site-footer.is-warm-home .nl-btn {
+  background: var(--warm-carrot, #F25A29);
+  color: var(--warm-cream, #F9F7EC);
+  font-weight: 700;
+}
+
+.site-footer.is-warm-home .nl-btn:hover:not(:disabled) {
+  background: var(--warm-ink, #18201B);
+  color: var(--warm-cream, #F9F7EC);
+}
+
+.site-footer.is-warm-home .nl-btn:disabled {
+  background: var(--warm-green, #0B9C63);
+  color: var(--warm-cream, #F9F7EC);
+}
+
+.site-footer.is-warm-home .nl-success-msg {
+  color: var(--warm-ink, #18201B);
+}
+
+.site-footer.is-warm-home .f-col-title,
+.site-footer.is-warm-home .contact-item b,
+.site-footer.is-warm-home .f-links a {
+  color: var(--warm-cream, #F9F7EC);
+}
+
+.site-footer.is-warm-home .f-brand-desc,
+.site-footer.is-warm-home .contact-item span,
+.site-footer.is-warm-home .footer-bottom,
+.site-footer.is-warm-home .bottom-quick-links a {
+  color: rgba(249, 247, 236, 0.78);
+}
+
+.site-footer.is-warm-home .f-tagline,
+.site-footer.is-warm-home .c-ico,
+.site-footer.is-warm-home .hotline-link {
+  color: var(--warm-orange, #F89122);
+}
+
+.site-footer.is-warm-home .f-city-tag {
+  background: var(--warm-green, #0B9C63);
+  color: var(--warm-ink, #18201B);
+}
+
+.site-footer.is-warm-home .f-links a:hover,
+.site-footer.is-warm-home .bottom-quick-links a:hover {
+  color: var(--warm-orange, #F89122);
+}
+
+.site-footer.is-warm-home .footer-bottom {
+  border-top: 1px solid rgba(249, 247, 236, 0.16);
+}
+
+.site-footer.is-warm-home .footer-bottom-inner {
+  padding-right: 148px;
+}
+
+@media (max-width: 768px) {
+  .site-footer.is-warm-home .footer-bottom-inner {
+    padding-right: 0;
   }
 }
 </style>

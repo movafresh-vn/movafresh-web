@@ -42,7 +42,7 @@ li.cur .lbl { color: var(--ink); font-weight: 800; }
 @media (max-width: 640px) {
   .lbl { display: none; }
   .mini { display: block; }
-  .dot { width: 40px; height: 40px; }
-  li::before { top: 18px; }
+  .dot { width: 44px; height: 44px; }
+  li::before { top: 20px; }
 }
 </style>

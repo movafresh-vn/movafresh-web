@@ -1,15 +1,16 @@
 import { createRouter, createWebHistory, createWebHashHistory, createMemoryHistory } from 'vue-router';
 import { isZaloMiniApp } from '../services/zaloMiniApp';
 import HomeView from '../views/HomeView.vue';
-import DashboardView from '../views/DashboardView.vue';
-import PlansView from '../views/PlansView.vue';
-import QrTraceView from '../views/QrTraceView.vue';
-import MenusView from '../views/MenusView.vue';
-import TermsView from '../views/TermsView.vue';
-import RefundPolicyView from '../views/RefundPolicyView.vue';
-import PrivacyView from '../views/PrivacyView.vue';
-import FaqView from '../views/FaqView.vue';
-import ZaloCallbackView from '../views/ZaloCallbackView.vue';
+
+const DashboardView = () => import('../views/DashboardView.vue');
+const PlansView = () => import('../views/PlansView.vue');
+const QrTraceView = () => import('../views/QrTraceView.vue');
+const MenusView = () => import('../views/MenusView.vue');
+const TermsView = () => import('../views/TermsView.vue');
+const RefundPolicyView = () => import('../views/RefundPolicyView.vue');
+const PrivacyView = () => import('../views/PrivacyView.vue');
+const FaqView = () => import('../views/FaqView.vue');
+const ZaloCallbackView = () => import('../views/ZaloCallbackView.vue');
 
 export const routes = [
   {

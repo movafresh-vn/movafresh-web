@@ -37,7 +37,7 @@
         <!-- Lớp phủ đáy hiển thị thông tin -->
         <div class="hero-content-overlay">
           <div class="hero-meta-row">
-            <span class="terroir-pill"><MapPin :size="12" aria-hidden="true" /> {{ dish?.terroir_region || 'Đắk Lắk' }}</span>
+            <span class="terroir-pill"><MapPin :size="12" aria-hidden="true" /> {{ sanitizeLabel(dish?.terroir_region || 'Nông trại tuyển chọn') }}</span>
             <span class="kind-pill" :class="dish?.kind">{{ getKindBadge(dish?.kind) }}</span>
           </div>
           <h2 class="hero-dish-title">{{ dish?.name }}</h2>
@@ -78,16 +78,16 @@
           </div>
         </div>
 
-        <!-- 3. Mô tả & Câu chuyện Terroir + Mẹo Đầu bếp MOVA -->
+        <!-- 3. Mô tả & Câu chuyện nguyên liệu + Mẹo Đầu bếp -->
         <div v-if="dish?.terroir_story || dish?.chef_note" class="info-section terroir-box">
-          <div class="section-badge"><Leaf :size="13" aria-hidden="true" /> CÂU CHUYỆN THỔ NHƯỠNG &amp; NÔNG SẢN ĐẶC SẢN</div>
+          <div class="section-badge"><Leaf :size="13" aria-hidden="true" /> NGUỒN NGUYÊN LIỆU SẠCH &amp; GỢI Ý NẤU NGON</div>
           <p v-if="dish?.terroir_story" class="terroir-text">
             {{ dish.terroir_story }}
           </p>
           <div v-if="dish?.chef_note" class="chef-note-box">
             <span class="chef-avatar" aria-hidden="true"><ChefHat :size="18" /></span>
             <div>
-              <b>Mẹo vàng từ Đầu bếp MOVA:</b>
+              <b>Mẹo vàng từ Đầu bếp {{ brandName }}:</b>
               <p>{{ dish.chef_note }}</p>
             </div>
           </div>
@@ -114,10 +114,10 @@
             </div>
           </div>
 
-          <!-- Tầng 2: Ghi chú quy chuẩn nhà máy Đắk Lắk -->
+          <!-- Tầng 2: Ghi chú quy chuẩn xưởng sơ chế -->
           <p class="allergy-tier-2">
             <Info :size="14" aria-hidden="true" class="tier2-ico" />
-            <span><b>Ghi chú sơ chế:</b> Nguyên liệu được phân luồng vô trùng và sơ chế tách riêng tại xưởng Đắk Lắk có xử lý hải sản, đậu phộng, mè và đậu nành. Đóng khay hút chân không kèm dán nhãn phân loại màu.</span>
+            <span><b>Ghi chú sơ chế:</b> Nguyên liệu được phân luồng vô trùng và sơ chế tách riêng tại xưởng sơ chế đạt chuẩn có xử lý hải sản, đậu phộng, mè và đậu nành. Đóng khay hút chân không kèm dán nhãn phân loại màu.</span>
           </p>
         </div>
 
@@ -262,10 +262,21 @@ const props = defineProps({
   dish: { type: Object, required: true },
   householdSize: { type: Number, default: 2 },
   showSelect: { type: Boolean, default: false },
-  isCurrent: { type: Boolean, default: false }
+  isCurrent: { type: Boolean, default: false },
+  cleanHome: { type: Boolean, default: false }
 });
 
 defineEmits(['close', 'select']);
+
+const brandName = 'Mova Fresh';
+const sanitizeLabel = (text) => {
+  if (!text) return text;
+  if (!props.cleanHome) return String(text);
+  return String(text)
+    .replace(/\s*(Đắk Lắk|Đak Lak|Buôn Đôn|Cư M'gar|Chư Sê|Krông Búk|Tây Nguyên)/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+};
 
 const copied = ref(false);
 const dishImage = computed(() => dishImageFor(props.dish));
@@ -302,7 +313,7 @@ function getKindBadge(kind) {
     case 'soup': return 'Canh ngọt ấm';
     case 'carb': return 'Tinh bột lành mạnh';
     case 'dessert': return 'Tráng miệng IQF';
-    default: return 'Món ngon MOVA';
+    default: return `Món ngon ${brandName}`;
   }
 }
 
@@ -337,7 +348,7 @@ const bomItems = computed(() => {
     const totalGrams = (b.gramsPerPerson || 100) * size;
     return {
       sku: b.sku,
-      name: sku?.name || b.sku,
+      name: sanitizeLabel(sku?.name || b.sku),
       totalGrams,
       spec: props.dish?.portion_specs?.size_detail || props.dish?.spec || 'Sơ chế sạch đóng khay chân không'
     };
@@ -348,20 +359,20 @@ const sauceInfo = computed(() => {
   const sId = props.dish?.sauce;
   if (sId && SAUCES[sId]) {
     return {
-      name: `Gói xốt MOVA đặc biệt (${SAUCES[sId].name})`,
+      name: `Gói xốt ${brandName} chuẩn vị (${sanitizeLabel(SAUCES[sId].name)})`,
       grams: SAUCES[sId].grams || 70,
-      desc: 'Công thức độc quyền của Đầu bếp MOVA, định lượng chính xác từng gram giúp nấu nhanh không cần nêm nếm.'
+      desc: `Công thức độc quyền của Đầu bếp ${brandName}, định lượng chính xác từng gram giúp nấu nhanh không cần nêm nếm.`
     };
   }
   if (props.dish?.kind === 'dessert') {
     return {
-      name: 'Trái cây đặc sản cấp đông nhanh IQF',
+      name: 'Trái cây tươi cấp đông nhanh IQF',
       grams: (props.householdSize || 2) * 80,
       desc: 'Công nghệ cấp đông nhanh IQF giữ trọn 95% vitamin, quay lò vi sóng 1 phút ăn liền thanh mát.'
     };
   }
   return {
-    name: 'Gói xốt xào / ướp MOVA',
+    name: `Gói xốt xào / ướp ${brandName}`,
     grams: 60,
     desc: 'Định lượng vừa vặn cho cả gia đình, chỉ cần đảo cùng chảo nóng.'
   };
@@ -380,7 +391,7 @@ const formattedSteps = computed(() => {
   }
   return [
     { time: '3 phút', action: 'Làm nóng chảo với 1 muỗng dầu ăn, cho nguyên liệu tươi đã để ráo vào áp chảo xém vàng đều hai mặt.' },
-    { time: '9 phút', action: 'Rưới Gói xốt MOVA đặc biệt kèm nửa chén nước lọc, đậy nắp đun lửa vừa để xốt ngấm sâu vào từng thớ thịt/rau củ.' },
+    { time: '9 phút', action: `Rưới Gói xốt ${brandName} chuẩn vị kèm nửa chén nước lọc, đậy nắp đun lửa vừa để xốt ngấm sâu vào từng thớ thịt/rau củ.` },
     { time: '3 phút', action: 'Mở nắp, đảo đều tay trên lửa lớn đến khi xốt sánh bóng thơm lừng rồi tắt bếp và dọn ra đĩa.' }
   ];
 });
@@ -402,6 +413,7 @@ const formattedSteps = computed(() => {
 
 .dish-modal-box {
   background: var(--white);
+  color: var(--ink-dark, #181511);
   border-radius: 24px;
   max-width: 680px;
   width: 100%;
@@ -528,23 +540,23 @@ const formattedSteps = computed(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: var(--text-xs);
   font-weight: 700;
   background: rgba(24, 21, 17, 0.54);
   backdrop-filter: blur(6px);
   color: var(--white);
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid rgba(255, 255, 255, 0.34);
   white-space: nowrap;
 }
 .kind-pill {
-  font-size: 11.5px;
+  font-size: var(--text-xs);
   font-weight: 700;
   background: var(--red-orange-d);
   color: var(--white);
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   white-space: nowrap;
 }
 .share-btn {
@@ -568,11 +580,12 @@ const formattedSteps = computed(() => {
   background: rgba(24, 21, 17, 0.86);
 }
 .hero-dish-title {
-  font-family: var(--font);
-  font-size: 22px;
+  font-family: var(--font-display);
+  font-variant-numeric: lining-nums;
+  font-size: var(--text-xl);
   font-weight: var(--fw-bold);
   margin: 0;
-  line-height: 1.3;
+  line-height: 1.24;
   text-shadow: 0 2px 6px rgba(24, 21, 17, 0.65);
 }
 
@@ -908,22 +921,22 @@ const formattedSteps = computed(() => {
   display: block;
 }
 .prep-sub {
-  font-size: 11px;
-  color: var(--muted);
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
 }
 .prep-list {
   margin: 0;
   padding-left: 18px;
   display: grid;
   gap: 3px;
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   color: var(--ink);
 }
 .prep-note {
-  font-size: 11px;
-  color: var(--muted);
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
   margin: 0;
-  line-height: 1.35;
+  line-height: 1.4;
 }
 
 /* Full nutrition table */
@@ -932,7 +945,7 @@ const formattedSteps = computed(() => {
   grid-template-columns: repeat(5, 1fr);
   gap: 8px;
   background: var(--butter);
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   padding: 12px 10px;
   text-align: center;
 }
@@ -953,19 +966,19 @@ const formattedSteps = computed(() => {
   align-items: baseline;
   justify-content: center;
   white-space: nowrap;
-  font-size: 17px;
+  font-size: var(--text-md);
   font-weight: 800;
   color: var(--ink);
   line-height: 1.2;
 }
 .n-unit {
-  font-size: 13px;
+  font-size: var(--text-xs);
   font-weight: 700;
   color: var(--ink-2);
   margin: 0;
 }
 .n-lbl {
-  font-size: 11.5px;
+  font-size: var(--text-xs);
   font-weight: 700;
   color: var(--green-d);
 }

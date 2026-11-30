@@ -9,7 +9,7 @@
       <!-- Gói chưa trả tuần nào: hủy thẳng, không có bảng hoàn tiền -->
       <template v-else-if="p && p.unpaid">
         <section class="pl-panel good" aria-label="Hủy gói chưa thanh toán" data-testid="unpaid-cancel">
-          <p>Gói này chưa có tuần nào được thanh toán nên không có khoản tiền nào cần hoàn. MOVA hủy thẳng gói và không tính phí.</p>
+          <p>Gói này chưa có tuần nào được thanh toán nên không có khoản tiền nào cần hoàn. Mova Fresh hủy thẳng gói và không tính phí.</p>
           <p v-if="p.weeks_cancelled" class="pl-note" style="margin: 6px 0 0;">{{ p.weeks_cancelled }} tuần chưa chốt sổ sản xuất sẽ được hủy.</p>
         </section>
         <p v-if="error" class="pl-error" role="alert">{{ error }}</p>
@@ -120,7 +120,7 @@ async function confirm() {
       return;
     }
     await store.refresh();
-    const refundText = r.data?.refund_vnd ? ` MOVA hoàn ${fmt(r.data.refund_vnd)} trong 7 ngày làm việc.` : '';
+    const refundText = r.data?.refund_vnd ? ` Mova Fresh hoàn ${fmt(r.data.refund_vnd)} trong 7 ngày làm việc.` : '';
     store.toast(r.data?.unpaid ? 'Đã hủy gói chưa thanh toán.' : `Đã dừng gói.${refundText}`);
     emit('done', r.data);
   } catch (err) {

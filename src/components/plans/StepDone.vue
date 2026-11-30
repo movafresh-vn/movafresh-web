@@ -2,8 +2,8 @@
   <div v-if="r" class="done">
     <section class="pl-card hero">
       <span class="tick" aria-hidden="true"><Check :size="30" :stroke-width="2.8" /></span>
-      <h1 class="pl-h1">MOVA đã nhận gói {{ r.cycle_weeks.length }} tuần của bạn</h1>
-      <p class="pl-lead">Nhà máy Đắk Lắk sẽ bắt đầu sơ chế theo thực đơn bạn đã chọn.</p>
+      <h1 class="pl-h1">Mova Fresh đã nhận gói {{ r.cycle_weeks.length }} tuần của bạn</h1>
+      <p class="pl-lead">Xưởng sơ chế Mova Fresh sẽ bắt đầu chuẩn bị theo thực đơn bạn đã chọn.</p>
     </section>
 
     <section class="pl-card sum">
@@ -13,7 +13,7 @@
         <div v-if="r.planSummary"><dt>Thực đơn</dt><dd class="num">{{ r.planSummary.meals_per_week }} bữa mỗi tuần cho {{ r.planSummary.household_size }} người</dd></div>
         <div><dt>Gói trị giá</dt><dd class="num">{{ fmt(r.package_value_vnd) }}</dd></div>
         <div v-if="r.week1_charged" data-testid="week1-charged"><dt>Đã trừ tuần 1 từ Fresh Credit</dt><dd class="num">{{ fmt(r.paid_now_vnd) }}</dd></div>
-        <div v-else-if="r.payment_method === 'fresh_credit'" data-testid="week1-pending"><dt>Tuần 1</dt><dd>Chưa trừ: MOVA trừ khi Fresh Credit đủ, trước giờ giao {{ r.auto_debit_cutoff_hours || 72 }} giờ</dd></div>
+        <div v-else-if="r.payment_method === 'fresh_credit'" data-testid="week1-pending"><dt>Tuần 1</dt><dd>Chưa trừ: Mova Fresh trừ khi Fresh Credit đủ, trước giờ giao {{ r.auto_debit_cutoff_hours || 72 }} giờ</dd></div>
         <div v-else><dt>Bạn đã trả hôm nay</dt><dd class="num">{{ fmt(r.paid_now_vnd) }}</dd></div>
         <div><dt>Cách trả</dt><dd>{{ methodLabel }}</dd></div>
         <div v-if="r.payment_method === 'bank_transfer_4w'"><dt>Mã đối soát</dt><dd><b class="ref">{{ r.payment_ref }}</b></dd></div>
@@ -70,10 +70,10 @@ async function invite() {
   const code = r.value.referral_code;
   if (!code) return;
   const url = `${location.origin}/plans?${new URLSearchParams({ ref: code })}`;
-  const text = 'Mình đang dùng MOVA Fresh: nguyên liệu sơ chế sẵn từ Đắk Lắk, nấu cơm nhà 15 phút. Đăng ký qua link này nhé:';
+  const text = 'Mình đang dùng Mova Fresh: nguyên liệu sơ chế sẵn, nấu cơm nhà 15 phút. Đăng ký qua link này nhé:';
   try {
     if (navigator.share) {
-      await navigator.share({ title: 'MOVA Fresh', text, url });
+      await navigator.share({ title: 'Mova Fresh', text, url });
     } else {
       await navigator.clipboard.writeText(`${text} ${url}`);
       copied.value = true;

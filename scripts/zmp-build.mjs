@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -79,7 +79,7 @@ function writeInlineBootstrap() {
     '  if (!head.querySelector(\'link[href*="fonts.googleapis.com/css2"]\')) {',
     '    var fl = document.createElement("link");',
     '    fl.rel = "stylesheet";',
-    '    fl.href = "https://fonts.googleapis.com/css2?family=Epilogue:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600;1,700&subset=vietnamese&display=swap";',
+    '    fl.href = "https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600;1,700;1,800&family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&display=swap";',
     '    head.appendChild(fl);',
     '  }',
     '})();',
@@ -95,6 +95,12 @@ function main() {
     stdio: 'inherit',
     env: { ...process.env, VITE_ZALO_MINIAPP: 'true' }
   });
+
+  // Tuyệt đối không đưa thư mục mô hình .glb nặng vào gói Zalo Mini App (www/models/)
+  const modelsOutDir = resolve(OUT_DIR, 'models');
+  if (existsSync(modelsOutDir)) {
+    rmSync(modelsOutDir, { recursive: true, force: true });
+  }
 
   const builtHtmlPath = resolve(OUT_DIR, 'index.html');
   if (!existsSync(builtHtmlPath)) {

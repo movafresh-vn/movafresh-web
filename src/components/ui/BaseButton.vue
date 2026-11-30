@@ -34,13 +34,13 @@ defineProps({
   min-height: 44px;
   padding: 10px 20px;
   border: 1.5px solid transparent;
-  border-radius: var(--r-ctl);
-  font: var(--fw-semibold) 15px/1.2 var(--font);
+  border-radius: var(--radius-sm);
+  font: var(--fw-semibold) var(--text-sm)/1.2 var(--font);
   text-decoration: none;
   cursor: pointer;
   transition: background .15s, border-color .15s, color .15s;
 }
-.bbtn-sm { min-height: 36px; padding: 6px 14px; font-size: 13px; border-radius: 10px; }
+.bbtn-sm { min-height: 44px; padding: 8px 14px; font-size: var(--text-sm); border-radius: var(--radius-sm); }
 .bbtn-block { display: flex; width: 100%; }
 .bbtn-primary { background: var(--green-d); border-color: var(--green-d); color: var(--white); }
 .bbtn-primary:hover:not(:disabled) { background: var(--green-dd); border-color: var(--green-dd); }

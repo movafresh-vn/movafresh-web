@@ -9,11 +9,11 @@ export const SKUS = {
   'NL-GA-03': { id: 'NL-GA-03', name: 'Ức gà phi lê', unit: 'kg', temp: 'chill', yield: 0.95, taxGroup: 'processed', supplierId: 'S-FACTORY', priceVnd: 82000, marketPriceVnd: 90000, requiresLot: false },
   'NL-SUON-04': { id: 'NL-SUON-04', name: 'Sườn non heo cắt khúc', unit: 'kg', temp: 'frozen', yield: 0.85, taxGroup: 'processed', supplierId: 'S-FACTORY', priceVnd: 135000, marketPriceVnd: 145000, requiresLot: false },
   'NL-RAU-01': { id: 'NL-RAU-01', name: 'Bông cải xanh baby', unit: 'kg', temp: 'chill', yield: 0.75, taxGroup: 'fresh', supplierId: 'S-FACTORY', priceVnd: 45000, marketPriceVnd: 50000, requiresLot: false },
-  'NL-RAU-02': { id: 'NL-RAU-02', name: 'Cải ngọt Đắk Lắk', unit: 'kg', temp: 'chill', yield: 0.75, taxGroup: 'fresh', supplierId: 'S-FACTORY', priceVnd: 16000, marketPriceVnd: 20000, requiresLot: false },
+  'NL-RAU-02': { id: 'NL-RAU-02', name: 'Cải ngọt hữu cơ', unit: 'kg', temp: 'chill', yield: 0.75, taxGroup: 'fresh', supplierId: 'S-FACTORY', priceVnd: 16000, marketPriceVnd: 20000, requiresLot: false },
   'NL-BI-05': { id: 'NL-BI-05', name: 'Bí đỏ gọt vỏ', unit: 'kg', temp: 'chill', yield: 0.70, taxGroup: 'fresh', supplierId: 'S-FACTORY', priceVnd: 15000, marketPriceVnd: 18000, requiresLot: false },
   'NL-CACHUA-06': { id: 'NL-CACHUA-06', name: 'Cà chua rửa sạch', unit: 'kg', temp: 'chill', yield: 0.95, taxGroup: 'fresh', supplierId: 'S-FACTORY', priceVnd: 20000, marketPriceVnd: 24000, requiresLot: false },
   'NL-GAO-01': { id: 'NL-GAO-01', name: 'Gạo ST25 hữu cơ', unit: 'kg', temp: 'ambient', yield: 1.0, taxGroup: 'fresh', supplierId: 'S-FACTORY', priceVnd: 36000, marketPriceVnd: 40000, requiresLot: true, hub: true },
-  'NL-BUN-01': { id: 'NL-BUN-01', name: 'Bún gạo khô Tây Nguyên', unit: 'kg', temp: 'ambient', yield: 1.0, taxGroup: 'processed', supplierId: 'S-FACTORY', priceVnd: 33000, marketPriceVnd: 38000, requiresLot: false },
+  'NL-BUN-01': { id: 'NL-BUN-01', name: 'Bún gạo khô truyền thống', unit: 'kg', temp: 'ambient', yield: 1.0, taxGroup: 'processed', supplierId: 'S-FACTORY', priceVnd: 33000, marketPriceVnd: 38000, requiresLot: false },
   'NL-KHOAI-01': { id: 'NL-KHOAI-01', name: 'Khoai lang mật', unit: 'kg', temp: 'ambient', yield: 0.90, taxGroup: 'fresh', supplierId: 'S-FACTORY', priceVnd: 18000, marketPriceVnd: 22000, requiresLot: false },
   'NL-TRAI-02': { id: 'NL-TRAI-02', name: 'Chuối tiêu chín cây', unit: 'kg', temp: 'ambient', yield: 0.60, taxGroup: 'fresh', supplierId: 'S-FACTORY', priceVnd: 14000, marketPriceVnd: 17000, requiresLot: false },
   'NL-TRAI-03': { id: 'NL-TRAI-03', name: 'Vải thiều cấp đông nhanh IQF tách hạt', unit: 'kg', temp: 'frozen', yield: 0.85, taxGroup: 'fresh', supplierId: 'S-FACTORY', priceVnd: 38000, marketPriceVnd: 42000, requiresLot: false },
@@ -29,7 +29,7 @@ export const PACKAGING_SKU = 'BB-THUNG-01';
 /** Gói xốt. Nhà máy tự chiết rót nên không có PO riêng, chỉ có số túi trong phiếu sản xuất. */
 export const SAUCES = {
   'XOT-01': { id: 'XOT-01', name: 'Xốt Kho Tàu Củ Sen', grams: 80, shelfLifeDays: 14 },
-  'XOT-02': { id: 'XOT-02', name: 'Xốt Tiêu Đen Tây Nguyên', grams: 60, shelfLifeDays: 21 },
+  'XOT-02': { id: 'XOT-02', name: 'Xốt Tiêu Đen Truyền Thống', grams: 60, shelfLifeDays: 21 },
   'XOT-03': { id: 'XOT-03', name: 'Xốt Canh Chua Nam Bộ', grams: 90, shelfLifeDays: 14 },
   'XOT-04': { id: 'XOT-04', name: 'Xốt Xào Tỏi Gừng', grams: 50, shelfLifeDays: 30 },
   'XOT-05': { id: 'XOT-05', name: 'Xốt Kho Tộ', grams: 70, shelfLifeDays: 14 },
@@ -88,7 +88,7 @@ export const DISH_CUTS = {
 };
 
 const dish = (id, kind, name, o) => {
-  const region = o.terroir_region || o.terroir || 'Đắk Lắk';
+  const region = o.terroir_region || o.terroir || 'Nông trại tuyển chọn';
   const nutriServing = o.nutrition_per_serving || {
     calories: o.nutrition?.kcal || 0,
     protein_g: o.nutrition?.protein || 0,
@@ -130,10 +130,10 @@ const dish = (id, kind, name, o) => {
 };
 
 export const DISHES = {
-  'D-PRT-001': dish('D-PRT-001', 'protein', 'Ba rọi heo thảo mộc Đắk Lắk kho củ sen', {
+  'D-PRT-001': dish('D-PRT-001', 'protein', 'Ba rọi heo thảo mộc kho củ sen', {
     bom: [{ sku: 'NL-HEO-02', gramsPerPerson: 120 }], sauce: 'XOT-01', tags: ['pork'], pricePerPersonVnd: 22500,
-    terroir_region: 'Cư M\'gar • Đắk Lắk',
-    terroir_story: 'Heo được nuôi bằng cám thảo mộc tự nhiên tại các nông trại vùng cao Cư M\'gar, cho thớ thịt săn chắc, tỷ lệ nạc mỡ cân bằng và không tanh. Kết hợp cùng củ sen Đắk Lắk giòn ngọt và xốt kho tàu truyền thống, mang lại mâm cơm đậm đà hương vị gia đình Tây Nguyên.',
+    terroir_region: 'Trang trại chuẩn sạch • VietGAP',
+    terroir_story: 'Heo nuôi theo quy trình chuẩn sạch tại trang trại liên kết đạt chứng nhận an toàn thực phẩm, cho thớ thịt săn chắc, tỷ lệ nạc mỡ cân bằng và không tanh. Kết hợp cùng củ sen tươi giòn ngọt và xốt kho tàu truyền thống, mang lại mâm cơm gia đình đậm đà.',
     chef_note: 'Áp chảo thịt ba rọi trước cho xém cạnh tứa mỡ thơm lừng rồi mới đổ xốt kho tàu, miếng thịt sẽ bóng đẹp và đậm đà hơn.',
     portion_specs: {
       net_weight_grams: 120,
@@ -149,33 +149,33 @@ export const DISHES = {
     ]
   }),
 
-  'D-PRT-002': dish('D-PRT-002', 'protein', 'Thăn bò ăn cỏ Tây Nguyên lúc lắc tiêu đen Chư Sê', {
+  'D-PRT-002': dish('D-PRT-002', 'protein', 'Thăn bò nạc lúc lắc tiêu đen chuẩn vị', {
     carbAlt: ['D-CRB-004'], bom: [{ sku: 'NL-BO-01', gramsPerPerson: 100 }], sauce: 'XOT-02', tags: ['beef'], pricePerPersonVnd: 29500,
-    terroir_region: 'Chư Sê • Gia Lai',
-    terroir_story: 'Những chú bò chăn thả tự nhiên trên đồi cỏ Bazan màu mỡ Tây Nguyên cho chất thịt ngọt đậm đà, thớ nạc mềm tự nhiên. Hòa quyện cùng hạt tiêu đen Chư Sê trứ danh vỏ mỏng, cay nồng và thơm phức ngay khi đảo trên chảo gang nóng.',
+    terroir_region: 'Nông trại tuyển chọn',
+    terroir_story: 'Thăn bò đùi nạc tuyển chọn từ trang trại chăn thả đạt chuẩn cho chất thịt ngọt đậm, thớ nạc mềm tự nhiên. Hòa quyện cùng hạt tiêu đen xay thơm nồng giúp món bò lúc lắc dậy hương ngay khi đảo trên chảo gang nóng.',
     chef_note: 'Chảo phải thật nóng trước khi trút bò vào, xào nhanh tay lửa lớn trong 2 phút để khóa trọn nước ngọt bên trong.',
     portion_specs: {
       net_weight_grams: 100,
-      size_detail: 'Thăn bò đùi nạc ăn cỏ cắt khối vuông quân cờ lúc lắc 2x2cm, hút chân không chuẩn lạnh 0–2°C',
+      size_detail: 'Thăn bò đùi nạc cắt khối vuông quân cờ lúc lắc 2x2cm, hút chân không chuẩn lạnh 0–2°C',
       storage_guide: 'Ngăn mát 0–4°C dùng trong 48 tiếng để đảm bảo độ tươi ngọt tối đa của thịt bò'
     },
     nutrition_per_serving: { calories: 420, protein_g: 34, carbs_g: 18, fat_g: 24 },
     nutrition: { kcal: 420, protein: 34, carb: 18, fat: 24 },
     cooking_steps: [
       'Bước 1 (2 phút): Làm nóng chảo với 1 muỗng dầu ăn đến khi bốc khói nhẹ, cho thịt bò vào áp chảo 1 phút mỗi mặt.',
-      'Bước 2 (8 phút): Rưới túi Xốt Tiêu Đen Chư Sê vào chảo, đảo nhanh tay lửa lớn cho xốt quyện tròn quanh khối thịt.',
+      'Bước 2 (8 phút): Rưới túi Xốt Tiêu Đen Truyền Thống vào chảo, đảo nhanh tay lửa lớn cho xốt quyện tròn quanh khối thịt.',
       'Bước 3 (2 phút): Tắt bếp ngay khi bò vừa chín tới, dọn ra đĩa để giữ trọn vị mềm mọng.'
     ]
   }),
 
-  'D-PRT-003': dish('D-PRT-003', 'protein', 'Gà đồi thả vườn Đắk Lắk nướng sả mật ong rừng', {
+  'D-PRT-003': dish('D-PRT-003', 'protein', 'Gà thả vườn nướng sả mật ong', {
     carbAlt: ['D-CRB-003'], bom: [{ sku: 'NL-GA-03', gramsPerPerson: 120 }], sauce: 'XOT-04', pricePerPersonVnd: 19500,
-    terroir_region: 'Buôn Đôn • Đắk Lắk',
-    terroir_story: 'Gà thả đồi Buôn Đôn chạy nhảy tự do dưới tán rừng khộp, thịt dai ngọt tự nhiên và da giòn vàng ươm. Mật ong hoa rừng nguyên chất quyện cùng củ sả bản địa tạo nên mùi thơm quyến rũ đặc trưng khó quên.',
+    terroir_region: 'Trang trại đạt chuẩn',
+    terroir_story: 'Gà thả vườn tuyển chọn cho thớ thịt săn ngọt tự nhiên và không bị bở. Mật ong nguyên chất quyện cùng sả tươi băm tạo nên mùi thơm dịu nhẹ, hợp khẩu vị cả gia đình.',
     chef_note: 'Nướng bằng nồi chiên không dầu ở 190°C trong 10 phút, phết xốt mật ong ở 2 phút cuối để da gà lên màu cánh gián bóng bẩy mà không bị cháy.',
     portion_specs: {
       net_weight_grams: 120,
-      size_detail: 'Ức và đùi gà đồi lọc xương thái con thoi 2.5x5cm, sơ chế sạch da và ướp lạnh nhanh',
+      size_detail: 'Ức và đùi gà thả vườn lọc xương thái con thoi 2.5x5cm, sơ chế sạch da và ướp lạnh nhanh',
       storage_guide: 'Ngăn mát 0–4°C dùng trong 3 ngày, hoặc cấp đông -18°C'
     },
     nutrition_per_serving: { calories: 380, protein_g: 32, carbs_g: 14, fat_g: 22 },
@@ -187,10 +187,10 @@ export const DISHES = {
     ]
   }),
 
-  'D-PRT-004': dish('D-PRT-004', 'protein', 'Sườn non heo Đắk Lắk rim mắm tỏi', {
+  'D-PRT-004': dish('D-PRT-004', 'protein', 'Sườn non heo chuẩn sạch rim mắm tỏi', {
     bom: [{ sku: 'NL-SUON-04', gramsPerPerson: 130 }], sauce: 'XOT-01', tags: ['pork'], pricePerPersonVnd: 26000,
-    terroir_region: 'Buôn Ma Thuột • Đắk Lắk',
-    terroir_story: 'Sườn non heo sạch từ các trang trại công nghệ cao tại Buôn Ma Thuột, nhiều nạc, dẻ sườn mềm và sụn giòn non. Hòa quyện cùng xốt mắm tỏi phi thơm nồng tạo nên món rim đưa cơm kinh điển của mâm cơm Việt.',
+    terroir_region: 'Trang trại chuẩn sạch',
+    terroir_story: 'Sườn non heo sạch từ các trang trại công nghệ cao đạt chuẩn an toàn, nhiều nạc, dẻ sườn mềm và sụn giòn non. Hòa quyện cùng xốt mắm tỏi phi thơm nồng tạo nên món rim đưa cơm kinh điển của mâm cơm Việt.',
     chef_note: 'Chần sơ sườn trong nước sôi 1 phút trước khi rim sẽ giúp nước thịt trong, thơm và xốt bám óng ả hơn.',
     portion_specs: {
       net_weight_grams: 130,
@@ -246,8 +246,8 @@ export const DISHES = {
 
   'D-WST-001': dish('D-WST-001', 'protein', 'Thăn ngoại bò áp chảo xốt rượu vang đỏ kiểu Pháp', {
     western: true, carbAlt: ['D-CRB-003', 'D-CRB-005'], bom: [{ sku: 'NL-BO-02', gramsPerPerson: 130 }], sauce: 'XOT-07', tags: ['beef'], prepMinutes: 12, pricePerPersonVnd: 42500,
-    terroir_region: 'Cao Nguyên Đắk Lắk',
-    terroir_story: 'Phần thăn ngoại bò tuyển chọn từ đàn bò chăn thả tự nhiên vùng khí hậu ôn hòa Tây Nguyên, vân mỡ mảnh xen kẽ thịt đỏ cho độ mềm tan khi áp chảo. Xốt rượu vang đỏ cô đặc theo công thức bistro Pháp mang lại bữa tối sang trọng ngay tại căn bếp nhỏ.',
+    terroir_region: 'Nông trại tuyển chọn',
+    terroir_story: 'Phần thăn ngoại bò tuyển chọn từ trang trại chăn thả đạt chuẩn, vân mỡ mảnh xen kẽ thịt đỏ cho độ mềm tan khi áp chảo. Xốt rượu vang đỏ cô đặc theo công thức bistro Pháp mang lại bữa tối sang trọng ngay tại căn bếp nhỏ.',
     chef_note: 'Lấy steak ra khỏi tủ lạnh 10 phút trước khi nấu và thấm thật khô mặt thịt để có lớp vỏ xém nâu (Maillard) thơm giòn hoàn hảo.',
     portion_specs: {
       net_weight_grams: 130,
@@ -263,10 +263,10 @@ export const DISHES = {
     ]
   }),
 
-  'D-WST-002': dish('D-WST-002', 'protein', 'Ức gà đồi áp chảo xốt kem nấm bơ tỏi kiểu Ý', {
+  'D-WST-002': dish('D-WST-002', 'protein', 'Ức gà phi lê áp chảo xốt kem nấm bơ tỏi kiểu Ý', {
     western: true, carbAlt: ['D-CRB-005', 'D-CRB-004'], bom: [{ sku: 'NL-GA-03', gramsPerPerson: 140 }], sauce: 'XOT-06', tags: ['lactose'], prepMinutes: 12, pricePerPersonVnd: 24500,
-    terroir_region: 'Cư M\'gar • Đắk Lắk',
-    terroir_story: 'Ức gà phi lê đồi tươi ngon không hề khô bã nhờ chế độ vận động tự nhiên và thức ăn thảo mộc. Đi cùng xốt kem nấm bơ tỏi béo ngậy hương vị Tuscan nước Ý, hòa quyện tuyệt vời với mì Ý hoặc bánh mì giòn rụm.',
+    terroir_region: 'Trang trại đạt chuẩn',
+    terroir_story: 'Ức gà phi lê tươi ngon không bị khô bã nhờ nguồn nguyên liệu tuyển chọn và làm lạnh nhanh đúng chuẩn. Đi cùng xốt kem nấm bơ tỏi béo ngậy hương vị Tuscan nước Ý, hòa quyện tuyệt vời với mì Ý hoặc bánh mì giòn rụm.',
     chef_note: 'Áp chảo ức gà lửa vừa để bên ngoài vàng ươm mà bên trong vẫn mọng nước, sau đó hòa xốt kem nấm trực tiếp trong chảo.',
     portion_specs: {
       net_weight_grams: 140,
@@ -284,8 +284,8 @@ export const DISHES = {
 
   'D-WST-003': dish('D-WST-003', 'protein', 'Sườn heo nướng xốt BBQ khói kiểu Mỹ', {
     western: true, carbAlt: ['D-CRB-003', 'D-CRB-004'], bom: [{ sku: 'NL-SUON-04', gramsPerPerson: 150 }], sauce: 'XOT-08', tags: ['pork'], prepMinutes: 15, pricePerPersonVnd: 29500,
-    terroir_region: 'Đắk Lắk',
-    terroir_story: 'Những dẻ sườn heo dày thịt từ trang trại Đắk Lắk được ướp gói xốt BBQ khói gỗ sồi đậm đà chuẩn vị miền Tây nước Mỹ. Khi nướng chín, từng thớ thịt mềm róc xương thơm nức mũi kích thích vị giác cả nhà.',
+    terroir_region: 'Trang trại đạt chuẩn',
+    terroir_story: 'Những dẻ sườn heo dày thịt tuyển chọn được ướp gói xốt BBQ khói gỗ sồi đậm đà chuẩn vị bistro. Khi nướng chín, từng thớ thịt mềm róc xương thơm nức mũi kích thích vị giác cả nhà.',
     chef_note: 'Phết một lớp mỏng dầu ăn vào khay nướng, nướng mặt thịt trước rồi mới trở mặt xương để thịt không bị khô.',
     portion_specs: {
       net_weight_grams: 150,
@@ -301,14 +301,14 @@ export const DISHES = {
     ]
   }),
 
-  'D-VEG-001': dish('D-VEG-001', 'veg', 'Bông cải xanh baby Đà Lạt xốt dầu hào nấm', {
+  'D-VEG-001': dish('D-VEG-001', 'veg', 'Bông cải xanh baby xốt dầu hào nấm', {
     bom: [{ sku: 'NL-RAU-01', gramsPerPerson: 90 }], sauce: 'XOT-04', prepMinutes: 7, pricePerPersonVnd: 8000,
-    terroir_region: 'Đà Lạt • Lâm Đồng',
-    terroir_story: 'Bông cải baby thu hoạch sáng sớm tại các nông trại sương mù Đà Lạt ở độ cao 1.500m, cho vị giòn ngọt thanh và giàu vitamin. Sơ chế sạch sẽ bằng công nghệ sục Ozone và cắt nhánh vừa miệng.',
+    terroir_region: 'Vùng rau chuẩn VietGAP',
+    terroir_story: 'Bông cải baby thu hoạch sáng sớm tại các nông trại đạt chuẩn VietGAP, cho vị giòn ngọt thanh và giàu vitamin. Sơ chế sạch sẽ bằng công nghệ sục Ozone và cắt nhánh vừa miệng.',
     chef_note: 'Chần sơ bông cải trong nước sôi 45 giây rồi xào nhanh lửa lớn, bông cải sẽ giữ màu xanh mướt và độ giòn ngọt sần sật.',
     portion_specs: {
       net_weight_grams: 90,
-      size_detail: 'Bông cải xanh baby Đà Lạt rửa sạch sục Ozone cắt nhánh đều 3–4cm',
+      size_detail: 'Bông cải xanh baby rửa sạch sục Ozone cắt nhánh đều 3–4cm',
       storage_guide: 'Ngăn mát 2–6°C dùng trong 4 ngày'
     },
     nutrition_per_serving: { calories: 90, protein_g: 5, carbs_g: 10, fat_g: 4 },
@@ -320,10 +320,10 @@ export const DISHES = {
     ]
   }),
 
-  'D-VEG-002': dish('D-VEG-002', 'veg', 'Cải ngọt hữu cơ Đắk Lắk xào tỏi', {
+  'D-VEG-002': dish('D-VEG-002', 'veg', 'Cải ngọt hữu cơ xào tỏi', {
     bom: [{ sku: 'NL-RAU-02', gramsPerPerson: 100 }], sauce: 'XOT-04', prepMinutes: 5, pricePerPersonVnd: 6000,
-    terroir_region: 'Đắk Lắk',
-    terroir_story: 'Cải ngọt canh tác theo hướng hữu cơ trên đất đỏ Bazan màu mỡ Đắk Lắk, cọng giòn rụm và vị ngọt đậm đà khác biệt với rau bón đạm. Nhà máy rửa sạch bằng nước ngầm tinh khiết và cắt khúc tiêu chuẩn 4cm.',
+    terroir_region: 'Nông trại hữu cơ liên kết',
+    terroir_story: 'Cải ngọt canh tác theo hướng hữu cơ chuẩn sạch, cọng giòn rụm và vị ngọt thanh tự nhiên. Nhà máy rửa sạch ba nước bằng nguồn nước tinh khiết và cắt khúc tiêu chuẩn 4cm.',
     chef_note: 'Cho cọng cải vào xào trước 30 giây rồi mới cho phần lá vào, rau sẽ chín đều hoàn hảo mà không bị dập úa.',
     portion_specs: {
       net_weight_grams: 100,
@@ -339,10 +339,10 @@ export const DISHES = {
     ]
   }),
 
-  'D-SUP-001': dish('D-SUP-001', 'soup', 'Canh sườn non Đắk Lắk hầm bí đỏ', {
+  'D-SUP-001': dish('D-SUP-001', 'soup', 'Canh sườn non hầm bí đỏ', {
     bom: [{ sku: 'NL-BI-05', gramsPerPerson: 100 }, { sku: 'NL-SUON-04', gramsPerPerson: 50 }], tags: ['pork'], prepMinutes: 15, pricePerPersonVnd: 12000,
-    terroir_region: 'Đắk Lắk',
-    terroir_story: 'Bí đỏ hồ lô giống bản địa dẻo ngọt bùi bùi được trồng xen trong rẫy cà phê Đắk Lắk, kết hợp cùng sườn non ngọt nước. Bát canh thanh mát bổ dưỡng bồi bổ khí huyết cho cả người lớn tuổi lẫn trẻ nhỏ.',
+    terroir_region: 'Nông trại tuyển chọn',
+    terroir_story: 'Bí đỏ hồ lô tuyển chọn dẻo ngọt bùi kết hợp cùng sườn non ngọt nước. Bát canh thanh mát bổ dưỡng, dễ ăn cho cả người lớn tuổi lẫn trẻ nhỏ.',
     chef_note: 'Nấu sườn cho ra nước ngọt trước 8 phút rồi mới thả bí đỏ vào, bí sẽ chín mềm bùi mà không bị nát vụn.',
     portion_specs: {
       net_weight_grams: 150,
@@ -358,14 +358,14 @@ export const DISHES = {
     ]
   }),
 
-  'D-SUP-002': dish('D-SUP-002', 'soup', 'Canh chua cà chua Đà Lạt nấu kiểu Nam Bộ', {
+  'D-SUP-002': dish('D-SUP-002', 'soup', 'Canh chua cà chua nấu kiểu Nam Bộ', {
     carbAlt: ['D-CRB-002'], bom: [{ sku: 'NL-CACHUA-06', gramsPerPerson: 120 }], sauce: 'XOT-03', prepMinutes: 10, pricePerPersonVnd: 7000,
-    terroir_region: 'Đà Lạt • Lâm Đồng',
-    terroir_story: 'Những trái cà chua chín mọng dưới nắng trời Đà Lạt căng bóng và dồi dào chất chống oxy hóa lycopene. Nấu cùng xốt canh chua me Nam Bộ hài hòa vị chua thanh dịu ngọt, giải ngấy cực tốt cho ngày nắng nóng.',
+    terroir_region: 'Vùng rau chuẩn VietGAP',
+    terroir_story: 'Những trái cà chua chín mọng căng bóng thu hoạch từ nhà vườn đạt chuẩn, dồi dào dưỡng chất lycopene. Nấu cùng xốt canh chua me Nam Bộ hài hòa vị chua thanh dịu ngọt, giải ngấy cho bữa cơm chiều.',
     chef_note: 'Xào sơ cà chua với xốt 1 phút trước khi đổ nước sôi, canh sẽ có màu đỏ cam tự nhiên tuyệt đẹp.',
     portion_specs: {
       net_weight_grams: 120,
-      size_detail: 'Cà chua Đà Lạt rửa sạch cắt múi cau 6 miếng, đi kèm gói xốt canh chua cốt me Nam Bộ',
+      size_detail: 'Cà chua rửa sạch cắt múi cau 6 miếng, đi kèm gói xốt canh chua cốt me Nam Bộ',
       storage_guide: 'Ngăn mát 2–6°C dùng trong 4 ngày'
     },
     nutrition_per_serving: { calories: 60, protein_g: 2, carbs_g: 11, fat_g: 1 },
@@ -377,10 +377,10 @@ export const DISHES = {
     ]
   }),
 
-  'D-SUP-003': dish('D-SUP-003', 'soup', 'Canh cải ngọt Đắk Lắk nấu thịt bằm', {
+  'D-SUP-003': dish('D-SUP-003', 'soup', 'Canh cải ngọt nấu thịt bằm', {
     bom: [{ sku: 'NL-RAU-02', gramsPerPerson: 80 }, { sku: 'NL-GA-03', gramsPerPerson: 30 }], prepMinutes: 10, pricePerPersonVnd: 7000,
-    terroir_region: 'Đắk Lắk',
-    terroir_story: 'Món canh quốc dân thanh tao làm mát lòng người Việt: cải ngọt tươi giòn thu hái tại nông trại Đắk Lắk nấu cùng thịt nạc xay ngọt thanh. Nhẹ bụng, dễ tiêu hóa và nấu siêu tốc chỉ trong 8 phút.',
+    terroir_region: 'Nông trại hữu cơ liên kết',
+    terroir_story: 'Món canh quốc dân thanh tao làm mát lòng người Việt: cải ngọt tươi giòn canh tác sạch nấu cùng thịt nạc xay ngọt thanh. Nhẹ bụng, dễ tiêu hóa và nấu siêu tốc chỉ trong 8 phút.',
     chef_note: 'Dầm tơi thịt bằm trong nước lọc nguội trước khi bắc lên bếp, thịt sẽ không bị vón cục mà tơi mềm đều đặn.',
     portion_specs: {
       net_weight_grams: 110,
@@ -415,10 +415,10 @@ export const DISHES = {
     ]
   }),
 
-  'D-CRB-002': dish('D-CRB-002', 'carb', 'Bún gạo khô truyền thống Tây Nguyên', {
+  'D-CRB-002': dish('D-CRB-002', 'carb', 'Bún gạo khô truyền thống', {
     bom: [{ sku: 'NL-BUN-01', gramsPerPerson: 70 }], prepMinutes: 5, pricePerPersonVnd: 4000,
-    terroir_region: 'Ea Kar • Đắk Lắk',
-    terroir_story: 'Bún được làm hoàn toàn từ gạo nương Tây Nguyên và nguồn nước suối nguồn Ea Kar tinh khiết, phơi sấy chậm truyền thống không chất bảo quản. Sợi bún trắng ngà tự nhiên, dai mềm dẻo dai và không bị chua nát.',
+    terroir_region: 'Làng nghề truyền thống',
+    terroir_story: 'Bún được làm hoàn toàn từ gạo sạch tuyển chọn, phơi sấy chậm truyền thống không chất bảo quản. Sợi bún trắng ngà tự nhiên, dai mềm và không bị chua nát.',
     chef_note: 'Chần bún trong nước sôi có pha vài giọt dầu ăn và chút muối, sợi bún sẽ tơi mướt và không bị dính vào nhau.',
     portion_specs: {
       net_weight_grams: 70,
@@ -434,10 +434,10 @@ export const DISHES = {
     ]
   }),
 
-  'D-CRB-003': dish('D-CRB-003', 'carb', 'Khoai lang mật nướng đất đỏ Đắk Lắk', {
+  'D-CRB-003': dish('D-CRB-003', 'carb', 'Khoai lang mật nướng tuyển chọn', {
     bom: [{ sku: 'NL-KHOAI-01', gramsPerPerson: 150 }], prepMinutes: 0, pricePerPersonVnd: 5000, lowCarb: true,
-    terroir_region: 'Krông Búk • Đắk Lắk',
-    terroir_story: 'Khoai lang mật trồng trên vùng đồi Bazan Krông Búk nhiều nắng gió, tích lũy lượng mật tự nhiên ngọt lịm và ruột vàng cam óng ả. Nguồn tinh bột giàu chất xơ, hỗ trợ bữa ăn cân đối (thông tin dinh dưỡng chỉ mang tính tham khảo).',
+    terroir_region: 'Nông trại tuyển chọn',
+    terroir_story: 'Khoai lang mật tuyển chọn tích lũy độ ngọt tự nhiên và ruột vàng cam óng ả. Nguồn tinh bột giàu chất xơ, hỗ trợ bữa ăn cân đối (thông tin dinh dưỡng chỉ mang tính tham khảo).',
     chef_note: 'Nướng nồi chiên không dầu ở 180°C trong 15 phút, mật khoai sẽ tứa ra thơm nức mũi như nướng than hoa.',
     portion_specs: {
       net_weight_grams: 150,
@@ -472,14 +472,14 @@ export const DISHES = {
     ]
   }),
 
-  'D-CRB-005': dish('D-CRB-005', 'carb', 'Mì Ý xốt cà chua tươi Đà Lạt', {
+  'D-CRB-005': dish('D-CRB-005', 'carb', 'Mì Ý xốt cà chua tươi', {
     bom: [{ sku: 'NL-MI-01', gramsPerPerson: 80 }], tags: ['gluten'], prepMinutes: 8, pricePerPersonVnd: 5000,
-    terroir_region: 'Đà Lạt • Lâm Đồng',
-    terroir_story: 'Sợi mì Ý spaghetti nhập khẩu chuẩn Al Dente dai mềm kết hợp cùng xốt cà chua tươi hái từ vườn nhà kính Đà Lạt. Mang lại hương vị Địa Trung Hải tinh tế nhưng quen thuộc, các bé cực kỳ yêu thích.',
+    terroir_region: 'Vùng rau chuẩn VietGAP',
+    terroir_story: 'Sợi mì Ý spaghetti chuẩn Al Dente dai mềm kết hợp cùng xốt cà chua tươi hái từ nhà vườn đạt chuẩn. Mang lại hương vị tinh tế mà thân quen cho bữa tối gia đình.',
     chef_note: 'Luộc mì với nước sôi có thêm 1 nhúm muối nhỏ, vớt ra trộn ngay chút dầu ô liu để sợi mì không dính và bóng mượt.',
     portion_specs: {
       net_weight_grams: 80,
-      size_detail: 'Mì Ý khô spaghetti 80g + gói xốt cà chua tươi Đà Lạt cô đặc 60g',
+      size_detail: 'Mì Ý khô spaghetti 80g + gói xốt cà chua tươi cô đặc 60g',
       storage_guide: 'Nhiệt độ phòng khô ráo'
     },
     nutrition_per_serving: { calories: 280, protein_g: 10, carbs_g: 56, fat_g: 2 },
@@ -491,10 +491,10 @@ export const DISHES = {
     ]
   }),
 
-  'D-DST-002': dish('D-DST-002', 'dessert', 'Chuối tiêu chín cây vườn Đắk Lắk', {
+  'D-DST-002': dish('D-DST-002', 'dessert', 'Chuối tiêu chín cây tuyển chọn', {
     bom: [{ sku: 'NL-TRAI-02', gramsPerPerson: 120 }], prepMinutes: 0, pricePerPersonVnd: 4500,
-    terroir_region: 'Cư M\'gar • Đắk Lắk',
-    terroir_story: 'Chuối tiêu giống bản địa chín cây tự nhiên tại các nương rẫy vùng cao Cư M\'gar, vỏ mỏng vàng lốm đốm trứng cuốc, thịt dẻo thơm và vị ngọt đậm đà giàu kali tự nhiên.',
+    terroir_region: 'Nhà vườn liên kết',
+    terroir_story: 'Chuối tiêu chín cây tự nhiên tại các nhà vườn đạt chuẩn, vỏ mỏng vàng đẹp, thịt dẻo thơm và vị ngọt thanh giàu kali tự nhiên.',
     chef_note: 'Ăn tráng miệng sau bữa chính 15–20 phút giúp tiêu hóa nhẹ nhàng và bổ sung chất xơ hòa tan.',
     portion_specs: {
       net_weight_grams: 120,
@@ -510,7 +510,7 @@ export const DISHES = {
 
   'D-DST-003': dish('D-DST-003', 'dessert', 'Vải thiều cấp đông nhanh IQF (quay lò vi sóng 1 phút tươi 90%)', {
     bom: [{ sku: 'NL-TRAI-03', gramsPerPerson: 100 }], prepMinutes: 1, pricePerPersonVnd: 7500,
-    terroir_region: 'Tây Nguyên',
+    terroir_region: 'Nhà vườn tuyển chọn',
     terroir_story: 'Vải thiều chín rộ được bóc vỏ, tách hạt sạch sẽ và đưa ngay vào buồng cấp đông siêu tốc IQF -40°C trong vòng 2 giờ sau thu hái. Công nghệ giữ nguyên vẹn 90% độ mọng nước, cấu trúc thịt giòn ngọt và dưỡng chất như trái tươi vừa hái tại vườn.',
     chef_note: 'Chỉ cần quay lò vi sóng 60 giây ở mức trung bình (hoặc để ngoài nhiệt độ phòng 5 phút), cắn vào sẽ cảm nhận ngay vị ngọt lịm mọng nước mát lạnh sảng khoái.',
     portion_specs: {

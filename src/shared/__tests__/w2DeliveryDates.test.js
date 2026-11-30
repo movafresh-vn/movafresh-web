@@ -188,8 +188,10 @@ describe('W2: chọn ngày giao khả dụng sớm nhất & đồng bộ bảng 
     expect(menuSrc).toContain('projected-week-note');
     expect(menuSrc).toContain('grid-template-columns: repeat(2, minmax(0, 1fr))');
 
-    const journeySrc = read('components/store/JourneySection.vue');
-    expect(journeySrc).not.toContain('.steps::before');
+    const highlandSrc = read('components/store/HighlandStorySection.vue');
+    expect(highlandSrc).toContain('timeline-list');
+    expect(highlandSrc).not.toContain('Thổ nhưỡng');
+    expect(highlandSrc).not.toContain('Terroir');
 
     const modalSrc = read('components/modals/DishDetailModal.vue');
     expect(modalSrc).toContain('{{ nutrition.protein_g }}<span class="n-unit">g</span>');
@@ -264,9 +266,10 @@ describe('W2: chọn ngày giao khả dụng sớm nhất & đồng bộ bảng 
     expect(checkoutSrc).toContain('date-reconcile-notice');
   });
 
-  it('PromoBar 1 dòng mobile có nút đóng & ẩn trong ZMP; DishDetailModal, WeekCard và WeeksTab chuẩn responsive', () => {
+  it('PromoBar 1 dòng mobile ẩn trên / và ZMP, chỉ hiện ở /plans; DishDetailModal, WeekCard và WeeksTab chuẩn responsive', () => {
     const appSrc = read('App.vue');
-    expect(appSrc).not.toContain('route.path === \'/\' && inMiniApp');
+    expect(appSrc).not.toContain('route.path === \'/\' && !inMiniApp');
+    expect(appSrc).toContain("route.path.startsWith('/plans') && !inMiniApp");
 
     const promoSrc = read('components/common/PromoBar.vue');
     expect(promoSrc).toContain('promo-close');
@@ -320,7 +323,7 @@ describe('W2: chọn ngày giao khả dụng sớm nhất & đồng bộ bảng 
     expect(pickEarliestFeasibleDate(freedDates, null, [])?.delivery_date).toBe('2026-12-03');
   });
 
-  it('Inline OTP, StepAbout, StepMenu mobile order, SampleMeals & MovaBox3D đạt chuẩn thiết kế mới', () => {
+  it('Inline OTP, StepAbout, StepMenu mobile order, WeeklyShowcaseSection & MovaBox3D đạt chuẩn thiết kế mới', () => {
     const checkoutSrc = read('components/plans/StepCheckout.vue');
     expect(checkoutSrc).toContain('inline-otp-box');
     expect(checkoutSrc).not.toContain('otp-modal-backdrop');
@@ -332,10 +335,10 @@ describe('W2: chọn ngày giao khả dụng sớm nhất & đồng bộ bảng 
     const menuSrc = read('components/plans/StepMenu.vue');
     expect(menuSrc).toContain("grid-template-areas: 'people' 'price' 'meals' 'upsell'");
 
-    const sampleSrc = read('components/store/SampleMeals.vue');
-    expect(sampleSrc).toContain(':show-detail="false"');
-    expect(sampleSrc).toContain(':show-theme-pill="false"');
-    expect(sampleSrc).toContain('audience-badge');
+    const showcaseSrc = read('components/store/WeeklyShowcaseSection.vue');
+    expect(showcaseSrc).toContain('DishDetailModal');
+    expect(showcaseSrc).toContain('dish-tile');
+    expect(showcaseSrc).not.toContain('audience-badge');
 
     const boxSrc = read('components/store/MovaBox3D.vue');
     expect(boxSrc).not.toContain('box3d-legend');

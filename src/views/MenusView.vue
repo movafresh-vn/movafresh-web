@@ -4,9 +4,9 @@
       <!-- Header Trang Thực Đơn Tuần -->
       <header class="menus-header">
         <span class="menus-badge">THỰC ĐƠN ĐẦU BẾP TUYỂN CHỌN</span>
-        <h1 class="menus-title">Thực đơn sơ chế tuần này tại MOVA FRESH</h1>
+        <h1 class="menus-title">Thực đơn sơ chế tuần này tại Mova Fresh</h1>
         <p class="menus-lead">
-          100% nguyên liệu đặc sản vùng miền sơ chế sạch từ Đắk Lắk, định lượng chuẩn xác từng gram và công thức nấu <b>15 phút — 1 chảo</b>.
+          100% nguyên liệu tươi ngon tuyển chọn sơ chế sạch, định lượng chuẩn xác từng gram và công thức nấu <b>15 phút — 1 chảo</b>.
           Khám phá thực đơn luân phiên qua từng tuần cho căn bếp nhà bạn.
         </p>
       </header>
@@ -55,7 +55,7 @@
         </div>
         <div class="w-intro-right">
           <span class="w-stat-pill"><Sparkles :size="14" aria-hidden="true" /> 5 món cân đối Á Đông</span>
-          <span class="w-stat-pill"><Leaf :size="14" aria-hidden="true" /> Gói xốt MOVA độc quyền</span>
+          <span class="w-stat-pill"><Leaf :size="14" aria-hidden="true" /> Gói xốt Mova Fresh độc quyền</span>
           <span class="w-stat-pill"><Snowflake :size="14" aria-hidden="true" /> Xe lạnh 0–4°C tận cửa</span>
         </div>
       </div>
@@ -92,9 +92,9 @@
               </span>
             </div>
 
-            <!-- Dòng Terroir gắn đáy ảnh -->
+            <!-- Dòng xuất xứ gắn đáy ảnh -->
             <div class="terroir-strip">
-              <MapPin :size="12" aria-hidden="true" /> <span>{{ dish.terroir_region || 'Đắk Lắk' }}</span>
+              <MapPin :size="12" aria-hidden="true" /> <span>{{ dish.terroir_region || 'Nông trại tuyển chọn' }}</span>
             </div>
           </div>
 
@@ -151,7 +151,7 @@
           <span class="tray-badge">QUY CHUẨN MÂM CƠM Á ĐÔNG</span>
           <h2>Mâm cơm 5 món cân bằng hoàn hảo trong 15 phút</h2>
           <p>
-            Mỗi hộp meal-kit từ MOVA FRESH cho gia đình đều trọn vẹn 5 cấu phần dinh dưỡng:
+            Mỗi hộp meal-kit từ Mova Fresh cho gia đình đều trọn vẹn 5 cấu phần dinh dưỡng:
             <b>1 Món Đạm chính</b> + <b>1 Món Rau xanh</b> + <b>1 Món Canh ngọt lành</b> + <b>Gạo hữu cơ ST25 Sóc Trăng</b> + <b>Trái cây tráng miệng cấp đông IQF</b>.
           </p>
           <div class="tray-icons-row">
@@ -168,7 +168,7 @@
       <aside class="sticky-bottom-cta">
         <div class="cta-inner">
           <div class="cta-texts">
-            <b>Thích thực đơn tuần này của Đầu bếp MOVA?</b>
+            <b>Thích thực đơn tuần này của Đầu bếp Mova Fresh?</b>
             <span>Làm khảo sát 1 phút để cá nhân hóa khẩu vị &amp; nhận ưu đãi đến {{ fmt(giftMax) }}</span>
           </div>
           <router-link to="/plans" class="pl-btn orange cta-btn">
@@ -206,9 +206,9 @@ import { dishImageFor } from '../shared/utils/assets';
 const route = useRoute();
 
 const WEEKS = [
-  { id: 1, label: 'Tuần này', theme: 'Hương vị Tây Nguyên', title: 'Tuần 1: Khởi nguồn hương vị Bazan Đắk Lắk', desc: 'Đậm đà hương vị truyền thống với Ba rọi thảo mộc Cư M\'gar, Bò lúc lắc tiêu đen Chư Sê và canh sườn non bí đỏ thơm ngọt.' },
-  { id: 2, label: 'Tuần 2', theme: 'Thanh mát & Đậm đà', title: 'Tuần 2: Nông sản cao nguyên & Canh chua Nam Bộ', desc: 'Gà đồi nướng sả mật ong Buôn Đôn, Sườn non rim mắm tỏi thơm lừng kết hợp canh chua cá bớp thanh nhiệt.' },
-  { id: 3, label: 'Tuần 3', theme: 'Biển xanh & Thảo mộc', title: 'Tuần 3: Giao hòa biển Vũng Tàu & Rừng Tây Nguyên', desc: 'Cá bớp cắt khoanh kho tộ béo ngậy, Bò bít tết xốt rượu vang đỏ kiểu Âu và bông cải xanh baby Đà Lạt giòn ngọt.' },
+  { id: 1, label: 'Tuần này', theme: 'Cơm nhà đậm đà', title: 'Tuần 1: Mâm cơm gia đình tròn vị truyền thống', desc: 'Đậm đà hương vị cơm nhà với Ba rọi thảo mộc kho củ sen, Thăn bò lúc lắc tiêu đen và canh sườn non bí đỏ thơm ngọt.' },
+  { id: 2, label: 'Tuần 2', theme: 'Thanh mát & Đậm đà', title: 'Tuần 2: Rau xanh chuẩn sạch & Canh chua Nam Bộ', desc: 'Gà thả vườn nướng sả mật ong, Sườn non rim mắm tỏi thơm lừng kết hợp canh chua thanh nhiệt.' },
+  { id: 3, label: 'Tuần 3', theme: 'Biển xanh & Thảo mộc', title: 'Tuần 3: Hải sản Vũng Tàu & Nông sản tuyển chọn', desc: 'Cá bớp cắt khoanh kho tộ béo ngậy, Bò áp chảo xốt vang đỏ kiểu Âu và bông cải xanh baby giòn ngọt.' },
   { id: 4, label: 'Tuần 4', theme: 'Fusion Đổi gió cuối tuần', title: 'Tuần 4: Đột phá vị giác Mâm cơm hiện đại', desc: 'Tôm sú rim cay nhẹ, Ba rọi xốt kho tàu củ sen bùi béo và mì Ý xốt kem nấm bơ tỏi cho ngày thảnh thơi.' }
 ];
 
@@ -273,7 +273,7 @@ function getCornerBadge(dish) {
   if (dish.id === 'D-PRT-001' || dish.id === 'D-PRT-002') return 'Đầu bếp tuyển chọn';
   if (dish.id.startsWith('D-WST-')) return 'Phong vị Âu';
   if (dish.kind === 'dessert') return 'Vải thiều IQF';
-  return 'Đặc sản Đắk Lắk';
+  return 'Sơ chế chuẩn sạch';
 }
 
 function isChildFriendly(dish) {
@@ -314,27 +314,28 @@ onMounted(() => {
 }
 .menus-badge {
   display: inline-block;
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 800;
   color: var(--green-d);
   background: var(--green-soft);
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   letter-spacing: 0.06em;
   margin-bottom: 8px;
 }
 .menus-title {
   font-family: var(--font-display);
-  font-size: clamp(24px, 4vw, 34px);
+  font-variant-numeric: lining-nums;
+  font-size: var(--text-display);
   font-weight: var(--fw-bold);
   letter-spacing: -0.015em;
   color: var(--ink);
   margin: 0 0 10px;
-  line-height: 1.22;
+  line-height: 1.2;
 }
 .menus-lead {
-  font-size: 15px;
-  color: var(--muted);
+  font-size: var(--text-base);
+  color: var(--ink-muted);
   line-height: 1.55;
   margin: 0;
 }
@@ -343,7 +344,7 @@ onMounted(() => {
 .week-pill-selector {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
+  gap: 12px;
   max-width: 820px;
   margin: 0 auto 24px;
 }
@@ -353,9 +354,10 @@ onMounted(() => {
   }
 }
 .week-pill-btn {
+  min-height: 44px;
   background: var(--white);
-  border: 1.5px solid var(--line);
-  border-radius: 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
@@ -369,12 +371,12 @@ onMounted(() => {
   transform: translateY(-1px);
 }
 .week-pill-btn.active {
-  border-color: var(--green);
+  border-color: var(--green-d);
   background: var(--green-soft);
   box-shadow: 0 4px 12px rgba(11, 156, 99, 0.12);
 }
 .w-name {
-  font-size: 14.5px;
+  font-size: var(--text-sm);
   font-weight: 800;
   color: var(--ink);
 }
@@ -382,8 +384,8 @@ onMounted(() => {
   color: var(--green-d);
 }
 .w-theme {
-  font-size: 11.5px;
-  color: var(--muted);
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
 }
 
 /* 2. Category filter bar */
@@ -401,10 +403,10 @@ onMounted(() => {
   gap: 8px;
   min-height: 44px;
   padding: 9px 16px;
-  border-radius: 999px;
-  border: 1.5px solid var(--line);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line-strong);
   background: var(--card);
-  font-size: 13.5px;
+  font-size: var(--text-sm);
   font-weight: 700;
   color: var(--ink);
   cursor: pointer;
@@ -509,7 +511,7 @@ onMounted(() => {
 .dishes-commercial-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
+  gap: 22px;
   margin-bottom: 36px;
 }
 @media (max-width: 920px) {
@@ -525,8 +527,8 @@ onMounted(() => {
 
 .commercial-dish-card {
   background: var(--white);
-  border: 1px solid var(--line);
-  border-radius: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -653,7 +655,7 @@ onMounted(() => {
 }
 .dish-name-heading {
   font-family: var(--font);
-  font-size: 16px;
+  font-size: var(--text-base);
   font-weight: var(--fw-bold);
   color: var(--ink);
   margin: 0;
@@ -669,7 +671,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 11.5px;
+  font-size: var(--text-xs);
   font-weight: 600;
   color: var(--green-d);
 }
@@ -689,7 +691,7 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: var(--text-xs);
   color: var(--ink-2);
   white-space: nowrap;
   overflow: hidden;
@@ -697,14 +699,14 @@ onMounted(() => {
 }
 .inline-sauce-ico { color: var(--green-d); flex-shrink: 0; display: block; }
 .nutri-snippet {
-  font-size: 11px;
-  color: var(--muted);
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
 }
 
 .dish-card-footer {
   display: flex;
   justify-content: space-between;
-  align-items: flex-end;
+  align-items: center;
   gap: 8px;
   padding-top: 8px;
   margin-top: 4px;
@@ -714,21 +716,22 @@ onMounted(() => {
   flex-direction: column;
 }
 .serving-price {
-  font-size: 15px;
+  font-size: var(--text-sm);
   font-weight: 800;
   color: var(--orange-ink);
 }
 .meal-price {
-  font-size: 11px;
-  color: var(--muted);
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
 }
 
 .view-detail-btn {
-  padding: 5px 12px;
-  border: 1px solid var(--line);
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
   background: var(--bg);
-  border-radius: 8px;
-  font-size: 12px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
   font-weight: 700;
   color: var(--green-d);
   cursor: pointer;

@@ -15,7 +15,7 @@
           </div>
           <h1 class="legal-h1">Điều khoản sử dụng &amp; Quy chế Giao dịch từ xa</h1>
           <p class="legal-sub">
-            Áp dụng cho mọi giao dịch đặt mua Gói Suất ăn trả trước và dịch vụ giao hàng định kỳ trên nền tảng <b>MOVA FRESH</b>.
+            Áp dụng cho mọi giao dịch đặt mua Gói Suất ăn trả trước và dịch vụ giao hàng định kỳ trên nền tảng <b>Mova Fresh</b>.
           </p>
           <div class="legal-notice-box">
             <b class="notice-head"><Scale :size="15" aria-hidden="true" /> Căn cứ pháp lý áp dụng:</b>
@@ -31,10 +31,10 @@
         <section class="legal-content">
           <h2>Điều 1. Định nghĩa và Bản chất dịch vụ</h2>
           <p>
-            1.1. <b>MOVA FRESH</b> là nền tảng cung cấp giải pháp bữa ăn gia đình tiện lợi (Meal-Kit Subscription) do Đầu bếp MOVA tuyển chọn, kết nối trực tiếp nông sản đặc sản sơ chế sạch từ phân xưởng Đắk Lắk và kho trung chuyển TP.HCM đến căn bếp của khách hàng.
+            1.1. <b>Mova Fresh</b> là nền tảng cung cấp giải pháp bữa ăn gia đình tiện lợi (Meal-Kit Subscription) do Đầu bếp Mova Fresh tuyển chọn, kết nối trực tiếp nguyên liệu tươi ngon sơ chế sạch từ xưởng sản xuất chuẩn hóa và kho trung chuyển TP.HCM đến căn bếp của khách hàng.
           </p>
           <p>
-            1.2. Mọi nguyên liệu trong hộp meal-kit đều được rửa sạch, sơ chế cắt thái 100%, định lượng gram chuẩn xác theo quy mô gia đình, đóng khay hút chân không kèm <b>Gói xốt MOVA đặc biệt</b> giúp hoàn thành mâm cơm 5 món chuẩn Á Đông trong <b>15 phút — 1 chảo</b>.
+            1.2. Mọi nguyên liệu trong hộp meal-kit đều được rửa sạch, sơ chế cắt thái 100%, định lượng gram chuẩn xác theo quy mô gia đình, đóng khay hút chân không kèm <b>Gói xốt Mova Fresh đặc biệt</b> giúp hoàn thành mâm cơm 5 món chuẩn Á Đông trong <b>15 phút — 1 chảo</b>.
           </p>
           <p>
             1.3. <b>Quy chế Gói Suất ăn:</b> Dịch vụ được cung cấp theo chu kỳ cam kết tối thiểu <b>4 tuần</b> (hoặc 13 tuần) nhằm đảm bảo nhà máy lên kế hoạch bao tiêu nông sản tận vườn và tối ưu chuỗi xe lạnh. Hệ thống không bán lẻ từng bữa rời rạc.
@@ -42,14 +42,14 @@
 
           <h2>Điều 2. Cơ chế Thanh toán trả trước &amp; Zero COD</h2>
           <p>
-            2.1. <b>Nguyên tắc Dòng tiền trả trước:</b> Để đảm bảo an toàn vệ sinh thực phẩm và không phát sinh hư hao nông sản, 100% đơn hàng phải được thanh toán trước khi lệnh sản xuất được chuyển giao về nhà máy Đắk Lắk. MOVA FRESH <b>tuyệt đối không áp dụng hình thức thanh toán khi nhận hàng (Zero COD)</b>.
+            2.1. <b>Nguyên tắc Dòng tiền trả trước:</b> Để đảm bảo an toàn vệ sinh thực phẩm và không phát sinh hư hao nông sản, 100% đơn hàng phải được thanh toán trước khi lệnh sản xuất được chuyển giao về xưởng sơ chế Mova Fresh. Mova Fresh <b>tuyệt đối không áp dụng hình thức thanh toán khi nhận hàng (Zero COD)</b>.
           </p>
           <p>
             2.2. <b>Phương thức thanh toán hợp lệ:</b>
           </p>
           <ul>
-            <li><b>Gói Suất ăn trả trước (Fresh Credit):</b> Khách hàng mua Gói 4 tuần hoặc 13 tuần cố định với ưu đãi chiết khấu suất ăn. Fresh Credit là điểm suất ăn nội bộ chỉ dùng để đổi suất ăn tại MOVA FRESH, không có giá trị rút tiền mặt trực tiếp và không chuyển nhượng cho bên thứ ba (tuân thủ Nghị định 52/2024/NĐ-CP).</li>
-            <li><b>Chuyển khoản VietQR:</b> Thanh toán trọn gói 4 tuần một lần qua mã QR động kết nối với tài khoản ngân hàng chính thức của Công ty MOVA FRESH.</li>
+            <li><b>Gói Suất ăn trả trước (Fresh Credit):</b> Khách hàng mua Gói 4 tuần hoặc 13 tuần cố định với ưu đãi chiết khấu suất ăn. Fresh Credit là điểm suất ăn nội bộ chỉ dùng để đổi suất ăn tại Mova Fresh, không có giá trị rút tiền mặt trực tiếp và không chuyển nhượng cho bên thứ ba (tuân thủ Nghị định 52/2024/NĐ-CP).</li>
+            <li><b>Chuyển khoản VietQR:</b> Thanh toán trọn gói 4 tuần một lần qua mã QR động kết nối với tài khoản ngân hàng chính thức của Công ty Mova Fresh.</li>
             <li><b>Trừ tiền định kỳ qua Thẻ / Ví đối tác:</b> Liên kết cổng thanh toán thẻ quốc tế hoặc ví điện tử đối tác đã được cấp phép (MoMo, ZaloPay, VNPAY). Số tiền của từng tuần được tự động trừ trước giờ giao hàng <b>72 tiếng</b>.</li>
           </ul>
 
@@ -58,15 +58,15 @@
             3.1. <b>Quyền dừng gói 1 chạm:</b> Tuân thủ Điều 27 Luật Bảo vệ quyền lợi người tiêu dùng 19/2023/QH15, khách hàng có toàn quyền chủ động bấm <b>"Dừng gói"</b> hoặc <b>"Hủy liên kết thẻ/ví đối tác"</b> bất kỳ lúc nào trực tiếp trên giao diện quản lý tài khoản mà không phải chịu bất kỳ thủ tục gây khó khăn nào.
           </p>
           <p>
-            3.2. <b>Cam kết hoàn tiền trong 7 ngày làm việc:</b> Khi khách hàng yêu cầu dừng gói trước khi chu kỳ 4 tuần kết thúc, MOVA FRESH cam kết hoàn trả 100% số tiền ăn tương ứng với các bữa ăn chưa giao về đúng tài khoản nguồn trong vòng <b>7 ngày làm việc</b> kể từ thời điểm tiếp nhận yêu cầu.
+            3.2. <b>Cam kết hoàn tiền trong 7 ngày làm việc:</b> Khi khách hàng yêu cầu dừng gói trước khi chu kỳ 4 tuần kết thúc, Mova Fresh cam kết hoàn trả 100% số tiền ăn tương ứng với các bữa ăn chưa giao về đúng tài khoản nguồn trong vòng <b>7 ngày làm việc</b> kể từ thời điểm tiếp nhận yêu cầu.
           </p>
           <p>
-            3.3. <b>Công thức tất toán ưu đãi:</b> Tiền hoàn lại = Tổng tiền thực trả của gói − (Số bữa đã nhận × Đơn giá bữa ăn niêm yết không ưu đãi). Nếu số tiền còn lại là số dương, MOVA hoàn trả đầy đủ cho khách hàng.
+            3.3. <b>Công thức tất toán ưu đãi:</b> Tiền hoàn lại = Tổng tiền thực trả của gói − (Số bữa đã nhận × Đơn giá bữa ăn niêm yết không ưu đãi). Nếu số tiền còn lại là số dương, Mova Fresh hoàn trả đầy đủ cho khách hàng.
           </p>
 
           <h2>Điều 4. Hạn chốt đổi món &amp; Tạm hoãn giao hàng</h2>
           <p>
-            4.1. <b>Giờ chốt sổ nhà máy:</b> Để nhà máy Đắk Lắk kịp sơ chế và điều phối xe lạnh xuyên đêm, thời hạn chốt đổi món, đổi địa chỉ hoặc tạm hoãn chuyến giao là <b>08:00 sáng ngày D-2</b> (tức trước 48 tiếng so với ngày giao hàng).
+            4.1. <b>Giờ chốt sổ nhà máy:</b> Để xưởng sơ chế Mova Fresh kịp sơ chế và điều phối xe lạnh xuyên đêm, thời hạn chốt đổi món, đổi địa chỉ hoặc tạm hoãn chuyến giao là <b>08:00 sáng ngày D-2</b> (tức trước 48 tiếng so với ngày giao hàng).
           </p>
           <p>
             4.2. <b>Chính sách tạm hoãn:</b> Khách hàng được quyền tạm hoãn tối đa <b>2 tuần</b> trong mỗi chu kỳ 4 tuần. Bữa ăn của tuần tạm hoãn sẽ tự động dời xuống cuối chu kỳ mà không mất ưu đãi hay chịu phạt.
@@ -82,7 +82,7 @@
 
           <h2>Điều 6. Cam kết Dị ứng Zero-Tolerance &amp; An toàn thực phẩm</h2>
           <p>
-            6.1. MOVA FRESH cam kết <b>lọc cứng 100%</b> các chất gây dị ứng và nguyên liệu kiêng cữ mà khách hàng đã khai báo tại phễu khảo sát.
+            6.1. Mova Fresh cam kết <b>lọc cứng 100%</b> các chất gây dị ứng và nguyên liệu kiêng cữ mà khách hàng đã khai báo tại phễu khảo sát.
           </p>
           <p>
             6.2. 100% thịt, cá, rau củ được sơ chế vô trùng, đóng khay hút chân không và vận chuyển trong thùng cách nhiệt kèm đá gel giữ lạnh chuẩn <b>0°C – 4°C suốt 6 giờ</b>.
@@ -93,11 +93,11 @@
             Mọi thắc mắc, yêu cầu hỗ trợ hoặc khiếu nại về chất lượng nguyên liệu, quý khách vui lòng liên hệ:
           </p>
           <div class="contact-box">
-            <p><b>Công ty Cổ phần Thực phẩm Sạch MOVA FRESH Việt Nam</b></p>
+            <p><b>Công ty Cổ phần Thực phẩm Sạch Mova Fresh Việt Nam</b></p>
             <p class="c-line"><MapPin :size="15" aria-hidden="true" /><span>Xưởng sơ chế: Xã Hòa Thắng, TP. Buôn Ma Thuột, Đắk Lắk</span></p>
             <p class="c-line"><MapPin :size="15" aria-hidden="true" /><span>Trung tâm phân phối: Phường Tân Phong, Quận 7, TP. Hồ Chí Minh</span></p>
             <p class="c-line"><Phone :size="15" aria-hidden="true" /><span>Hotline hỗ trợ bếp: <b>1900 8899</b> (06:00 – 21:00 hàng ngày)</span></p>
-            <p class="c-line"><MessageCircle :size="15" aria-hidden="true" /><span>Zalo Official Account: <b>MOVA FRESH Official</b></span></p>
+            <p class="c-line"><MessageCircle :size="15" aria-hidden="true" /><span>Zalo Official Account: <b>Mova Fresh Official</b></span></p>
             <p class="c-line"><Mail :size="15" aria-hidden="true" /><span>Email tiếp nhận: <b>hotro@movafresh.vn</b></span></p>
           </div>
         </section>
@@ -142,7 +142,7 @@ import { Mail, MapPin, MessageCircle, Phone, Scale } from 'lucide-vue-next';
   max-width: 840px;
   margin: 0 auto;
   padding: 36px 40px;
-  border-radius: 20px;
+  border-radius: var(--radius-lg);
 }
 @media (max-width: 640px) {
   .legal-card {
@@ -151,7 +151,7 @@ import { Mail, MapPin, MessageCircle, Phone, Scale } from 'lucide-vue-next';
 }
 
 .legal-header {
-  border-bottom: 1px solid var(--line-2);
+  border-bottom: 1px solid var(--border);
   padding-bottom: 24px;
   margin-bottom: 24px;
 }
@@ -162,10 +162,10 @@ import { Mail, MapPin, MessageCircle, Phone, Scale } from 'lucide-vue-next';
   flex-wrap: wrap;
 }
 .l-badge {
-  font-size: 11.5px;
+  font-size: var(--text-xs);
   font-weight: 700;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--line-2);
   color: var(--ink-2);
 }
@@ -176,16 +176,17 @@ import { Mail, MapPin, MessageCircle, Phone, Scale } from 'lucide-vue-next';
 
 .legal-h1 {
   font-family: var(--font-display);
-  font-size: clamp(24px, 3.6vw, 30px);
+  font-variant-numeric: lining-nums;
+  font-size: var(--text-display);
   font-weight: var(--fw-bold);
   letter-spacing: -0.015em;
   color: var(--ink);
   margin: 0 0 10px;
-  line-height: 1.24;
+  line-height: 1.2;
 }
 .legal-sub {
-  font-size: 15px;
-  color: var(--muted);
+  font-size: var(--text-base);
+  color: var(--ink-muted);
   line-height: 1.5;
   margin: 0;
 }
@@ -193,10 +194,10 @@ import { Mail, MapPin, MessageCircle, Phone, Scale } from 'lucide-vue-next';
 .legal-notice-box {
   background: var(--green-tint);
   border: 1px solid var(--green-line);
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   padding: 14px 18px;
   margin-top: 16px;
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--green-dd);
 }
 .legal-notice-box b {
@@ -211,7 +212,7 @@ import { Mail, MapPin, MessageCircle, Phone, Scale } from 'lucide-vue-next';
 }
 
 .legal-content {
-  font-size: 14.5px;
+  font-size: var(--text-base);
   line-height: 1.65;
   color: var(--ink);
   display: grid;
@@ -219,13 +220,14 @@ import { Mail, MapPin, MessageCircle, Phone, Scale } from 'lucide-vue-next';
 }
 .legal-content h2 {
   font-family: var(--font-display);
-  font-size: clamp(18px, 2.4vw, 21px);
+  font-variant-numeric: lining-nums;
+  font-size: var(--text-lg);
   font-weight: var(--fw-bold);
   letter-spacing: -0.01em;
   line-height: 1.3;
   color: var(--green-d);
   margin: 16px 0 6px;
-  border-left: 3.5px solid var(--green);
+  border-left: 3.5px solid var(--green-d);
   padding-left: 10px;
 }
 .legal-content p {

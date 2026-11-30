@@ -23,7 +23,7 @@
           <h2>1. Quy chuẩn Giao nhận &amp; Chuỗi cung ứng lạnh 0–4°C</h2>
           <p>
             1.1. <b>Quy cách đóng thùng cách nhiệt tiêu chuẩn (`BB-THUNG-01`):</b>
-            Mỗi kiện hàng meal-kit của MOVA FRESH được đóng gói bằng bộ thùng carton sóng 3 lớp chịu lực, lót túi xốp bạc cách nhiệt và đá gel sinh học giữ lạnh sâu, đảm bảo nhiệt độ ổn định trong ngưỡng <b>0°C đến 4°C liên tục suốt 6 giờ</b> kể từ khi xuất kho trung chuyển TP.HCM.
+            Mỗi kiện hàng meal-kit của Mova Fresh được đóng gói bằng bộ thùng carton sóng 3 lớp chịu lực, lót túi xốp bạc cách nhiệt và đá gel sinh học giữ lạnh sâu, đảm bảo nhiệt độ ổn định trong ngưỡng <b>0°C đến 4°C liên tục suốt 6 giờ</b> kể từ khi xuất kho trung chuyển TP.HCM.
           </p>
           <p>
             1.2. <b>Linh hoạt khi khách hàng vắng nhà:</b>
@@ -31,7 +31,7 @@
           </p>
           <p>
             1.3. <b>Khung giờ xanh &amp; Tần suất giao hàng:</b>
-            MOVA khuyến khích giao hàng vào <b>Khung giờ xanh (06:00 – 08:00 sáng)</b> với ưu đãi giảm ngay 15.000đ để né kẹt xe, xe lạnh di chuyển nhanh nhất đến bếp của bạn. Gói mới được giao 1 lần/tuần.
+            Mova Fresh khuyến khích giao hàng vào <b>Khung giờ xanh (06:00 – 08:00 sáng)</b> với ưu đãi giảm ngay 15.000đ để né kẹt xe, xe lạnh di chuyển nhanh nhất đến bếp của bạn. Gói mới được giao 1 lần/tuần.
           </p>
 
           <h2>2. Chính sách Đổi trả &amp; Đền bù sự cố chất lượng</h2>
@@ -46,7 +46,7 @@
           </ul>
           <p>
             2.2. <b>Quy trình xử lý siêu tốc trong 2 giờ:</b>
-            Quý khách chỉ cần chụp ảnh khay nguyên liệu gặp sự cố và gửi qua Zalo OA hoặc Hotline <b>1900 8899</b> trong vòng 24 giờ kể từ lúc nhận hàng. MOVA FRESH sẽ áp dụng một trong hai phương án theo nguyện vọng của quý khách:
+            Quý khách chỉ cần chụp ảnh khay nguyên liệu gặp sự cố và gửi qua Zalo OA hoặc Hotline <b>1900 8899</b> trong vòng 24 giờ kể từ lúc nhận hàng. Mova Fresh sẽ áp dụng một trong hai phương án theo nguyện vọng của quý khách:
           </p>
           <ul>
             <li><b>Phương án 1 (Giao bù khẩn cấp):</b> Shipper giao bù nguyên liệu tươi mới trong vòng 2–3 giờ nội thành TP.HCM.</li>
@@ -56,7 +56,7 @@
           <h2>3. Cam kết Hoàn tiền trong 7 ngày làm việc khi Dừng gói</h2>
           <p>
             3.1. <b>Quyền dừng gói bất kỳ lúc nào:</b>
-            MOVA FRESH cam kết không có điều khoản trói buộc hay phạt hủy ngang. Quý khách có quyền chủ động bấm <b>"Dừng gói 1 chạm"</b> ngay tại trang tài khoản.
+            Mova Fresh cam kết không có điều khoản trói buộc hay phạt hủy ngang. Quý khách có quyền chủ động bấm <b>"Dừng gói 1 chạm"</b> ngay tại trang tài khoản.
           </p>
           <p>
             3.2. <b>Thời hạn hoàn tiền:</b>
@@ -78,14 +78,14 @@
             Theo quy định tại Điều 9 khoản 1, khoản 3 Nghị định số 254/2026/NĐ-CP của Chính phủ, suất ăn là hàng hóa thực phẩm giao định kỳ nhiều lần, doanh nghiệp có trách nhiệm xuất hóa đơn điện tử cho từng lần giao hàng thực tế.
           </p>
           <p>
-            4.2. Hệ thống MOVA FRESH cấu hình tự động lập hóa đơn GTGT điện tử khi shipper xác nhận giao hàng thành công. Khách hàng cá nhân hoặc doanh nghiệp có thể tra cứu và tải hóa đơn trực tiếp tại tab Quản lý đơn hàng hoặc qua email.
+            4.2. Hệ thống Mova Fresh cấu hình tự động lập hóa đơn GTGT điện tử khi shipper xác nhận giao hàng thành công. Khách hàng cá nhân hoặc doanh nghiệp có thể tra cứu và tải hóa đơn trực tiếp tại tab Quản lý đơn hàng hoặc qua email.
           </p>
 
           <h2>5. Kênh tiếp nhận và hỗ trợ hoàn tiền</h2>
           <div class="contact-box">
-            <p><b>Bộ phận Dịch vụ Khách hàng &amp; Đối soát Tài chính MOVA FRESH</b></p>
+            <p><b>Bộ phận Dịch vụ Khách hàng &amp; Đối soát Tài chính Mova Fresh</b></p>
             <p class="c-line"><Phone :size="15" aria-hidden="true" /><span>Hotline xử lý đổi trả &amp; hoàn tiền: <b>1900 8899</b> (Nhánh 1)</span></p>
-            <p class="c-line"><MessageCircle :size="15" aria-hidden="true" /><span>Hỗ trợ Zalo Official: <b>MOVA FRESH Official</b> (tìm kiếm trên Zalo)</span></p>
+            <p class="c-line"><MessageCircle :size="15" aria-hidden="true" /><span>Hỗ trợ Zalo Official: <b>Mova Fresh Official</b> (tìm kiếm trên Zalo)</span></p>
             <p class="c-line"><Mail :size="15" aria-hidden="true" /><span>Email kế toán: <b>ketoan@movafresh.vn</b></span></p>
             <p class="c-line"><Clock :size="15" aria-hidden="true" /><span>Thời gian làm việc: 06:00 – 21:00 (tất cả các ngày trong tuần)</span></p>
           </div>
@@ -131,7 +131,7 @@ import { Clock, Mail, MessageCircle, Phone } from 'lucide-vue-next';
   max-width: 840px;
   margin: 0 auto;
   padding: 36px 40px;
-  border-radius: 20px;
+  border-radius: var(--radius-lg);
 }
 @media (max-width: 640px) {
   .legal-card {
@@ -140,7 +140,7 @@ import { Clock, Mail, MessageCircle, Phone } from 'lucide-vue-next';
 }
 
 .legal-header {
-  border-bottom: 1px solid var(--line-2);
+  border-bottom: 1px solid var(--border);
   padding-bottom: 24px;
   margin-bottom: 24px;
 }
@@ -151,10 +151,10 @@ import { Clock, Mail, MessageCircle, Phone } from 'lucide-vue-next';
   flex-wrap: wrap;
 }
 .l-badge {
-  font-size: 11.5px;
+  font-size: var(--text-xs);
   font-weight: 700;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--line-2);
   color: var(--ink-2);
 }
@@ -165,22 +165,23 @@ import { Clock, Mail, MessageCircle, Phone } from 'lucide-vue-next';
 
 .legal-h1 {
   font-family: var(--font-display);
-  font-size: clamp(24px, 3.6vw, 30px);
+  font-variant-numeric: lining-nums;
+  font-size: var(--text-display);
   font-weight: var(--fw-bold);
   letter-spacing: -0.015em;
   color: var(--ink);
   margin: 0 0 10px;
-  line-height: 1.24;
+  line-height: 1.2;
 }
 .legal-sub {
-  font-size: 15px;
-  color: var(--muted);
+  font-size: var(--text-base);
+  color: var(--ink-muted);
   line-height: 1.5;
   margin: 0;
 }
 
 .legal-content {
-  font-size: 14.5px;
+  font-size: var(--text-base);
   line-height: 1.65;
   color: var(--ink);
   display: grid;
@@ -188,13 +189,14 @@ import { Clock, Mail, MessageCircle, Phone } from 'lucide-vue-next';
 }
 .legal-content h2 {
   font-family: var(--font-display);
-  font-size: clamp(18px, 2.4vw, 21px);
+  font-variant-numeric: lining-nums;
+  font-size: var(--text-lg);
   font-weight: var(--fw-bold);
   letter-spacing: -0.01em;
   line-height: 1.3;
   color: var(--green-d);
   margin: 16px 0 6px;
-  border-left: 3.5px solid var(--green);
+  border-left: 3.5px solid var(--green-d);
   padding-left: 10px;
 }
 .legal-content p {

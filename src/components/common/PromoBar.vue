@@ -63,9 +63,9 @@ function closePromo() {
 .promo {
   background: var(--harvest-gold);
   color: var(--text-on-yellow);
-  font-size: 14.5px;
+  font-size: var(--text-sm);
   font-weight: 500;
-  border-bottom: 1px solid rgba(40, 37, 31, 0.1);
+  border-bottom: 1px solid var(--border);
 }
 
 .promo-inner {
@@ -110,9 +110,9 @@ function closePromo() {
   right: 12px;
   top: 50%;
   transform: translateY(-50%);
-  width: 30px;
-  height: 30px;
-  border-radius: 999px;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-pill);
   border: 0;
   background: rgba(40, 37, 31, 0.08);
   color: var(--text-on-yellow);
@@ -132,7 +132,7 @@ function closePromo() {
 
 @media (max-width: 640px) {
   .promo {
-    font-size: 12.5px;
+    font-size: var(--text-xs);
   }
   .promo-inner {
     justify-content: space-between;
@@ -163,13 +163,20 @@ function closePromo() {
     text-overflow: ellipsis;
   }
   .go {
-    min-height: 28px;
+    min-height: 32px;
   }
   .promo-close {
-    position: static;
+    position: relative;
+    right: auto;
+    top: auto;
     transform: none;
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
+  }
+  .promo-close::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
   }
 }
 </style>

@@ -1,6 +1,6 @@
 <template>
   <main class="ds wrap">
-    <h1 class="ds-h1">Design system MOVA FRESH</h1>
+    <h1 class="ds-h1">Design system Mova Fresh</h1>
     <p class="muted ds-lead">Trang tài liệu sống, chỉ có ở bản dev (VITE_DEV_TOOLS=true). Nguồn token: <code>src/assets/styles/tokens.css</code>.</p>
 
     <section class="ds-sec" aria-labelledby="ds-colors">
@@ -16,10 +16,10 @@
     </section>
 
     <section class="ds-sec" aria-labelledby="ds-type">
-      <h2 id="ds-type" class="ds-h2">Chữ (Epilogue &amp; Playfair Display)</h2>
+      <h2 id="ds-type" class="ds-h2">Chữ (Fraunces &amp; Be Vietnam Pro)</h2>
       <p class="ds-display">Display 44px / 100%</p>
       <p class="ds-t20">Tiêu đề 20px, 600</p>
-      <p class="ds-t16">Thân bài 16px, 400. Thịt tươi Đắk Lắk sơ chế sẵn, giao tận bếp.</p>
+      <p class="ds-t16">Thân bài 16px, 400. Thực đơn sơ chế sạch chuẩn vị, giao lạnh tận bếp.</p>
       <p class="ds-t12 muted">Chú thích 12px, 500</p>
       <div class="ds-dark">
         <p class="ds-hero">Tiêu đề hero gradient</p>
@@ -43,7 +43,7 @@
     <section class="ds-sec" aria-labelledby="ds-form">
       <h2 id="ds-form" class="ds-h2">Form và chip</h2>
       <div class="ds-form">
-        <BaseInput v-model="text" label="Số điện thoại" placeholder="0908 123 456" hint="MOVA gửi mã OTP để xác nhận." />
+        <BaseInput v-model="text" label="Số điện thoại" placeholder="0908 123 456" hint="Mova Fresh gửi mã OTP để xác nhận." />
         <BaseInput v-model="bad" label="Có lỗi" error="Số điện thoại chưa đúng." />
       </div>
       <div class="ds-row">

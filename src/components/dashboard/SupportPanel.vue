@@ -1,7 +1,7 @@
 <template>
-  <section class="pl-card support" aria-label="Đầu bếp MOVA hỗ trợ">
-    <h2 class="pl-h2">Đầu bếp MOVA hỗ trợ</h2>
-    <p class="pl-note">Xem thông tin mới nhất và gửi yêu cầu cho MOVA. Yêu cầu không tự đổi đơn hoặc hoàn tiền.</p>
+  <section class="pl-card support" aria-label="Đầu bếp Mova Fresh hỗ trợ">
+    <h2 class="pl-h2">Đầu bếp Mova Fresh hỗ trợ</h2>
+    <p class="pl-note">Xem thông tin mới nhất và gửi yêu cầu cho Mova Fresh. Yêu cầu không tự đổi đơn hoặc hoàn tiền.</p>
     <p v-if="loadError" class="pl-error" role="alert">{{ loadError }}</p>
     <template v-if="account">
       <p class="num">Fresh Credit: <b>{{ fmt(account.credit.total_vnd) }}</b>
@@ -24,7 +24,7 @@
             <b>#{{ req.id }} · {{ statusLabel[req.status] || req.status }}</b>
             <p class="msg">{{ req.message }}</p>
             <p v-if="req.reply_message" class="reply">
-              <b>Phản hồi từ MOVA Fresh:</b> {{ req.reply_message }}
+              <b>Phản hồi từ Mova Fresh:</b> {{ req.reply_message }}
             </p>
           </div>
         </li>
@@ -40,14 +40,14 @@
       <label for="support-message">Nội dung (có thể kèm mã đơn)</label>
       <textarea id="support-message" v-model.trim="message" class="pl-input" maxlength="2000" required :disabled="busy || uncertain" />
       <p v-if="sendError" class="pl-error" role="alert">{{ sendError }}</p>
-      <p v-if="sent" role="status">Đã ghi nhận yêu cầu #{{ sent }}. MOVA cần xử lý thủ công; chưa thay đổi đơn.</p>
+      <p v-if="sent" role="status">Đã ghi nhận yêu cầu #{{ sent }}. Mova Fresh cần xử lý thủ công; chưa thay đổi đơn.</p>
       <button class="pl-btn primary" type="submit" :disabled="busy || !message">{{ uncertain ? 'Gửi lại cùng yêu cầu' : 'Gửi yêu cầu' }}</button>
     </form>
 
     <div class="oa-channel" aria-label="Kênh hỗ trợ trực tiếp Zalo OA">
       <div>
         <b>Cần trao đổi nhanh với Chăm sóc Khách hàng?</b>
-        <p class="pl-note">Nhắn Zalo Official Account MOVA FRESH hoặc gọi 1900 8899 (06:00 – 21:00 hàng ngày).</p>
+        <p class="pl-note">Nhắn Zalo Official Account Mova Fresh hoặc gọi 1900 8899 (06:00 – 21:00 hàng ngày).</p>
       </div>
       <div class="oa-actions">
         <a
