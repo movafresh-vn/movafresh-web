@@ -133,6 +133,18 @@
         </template>
         <template v-else>
           <p class="pl-note">Chọn món cho bữa mới. Bữa chỉ được thêm khi nhà máy chưa chốt sổ tuần này; máy chủ kiểm tra lại giờ chốt sổ và lô hàng trước khi ghi.</p>
+          <div v-if="chefSuggestions.length" class="chef-suggestions" data-testid="chef-suggestions">
+            <p class="chef-title"><b>Đầu bếp gợi ý cho bữa này</b></p>
+            <ul>
+              <li v-for="s in chefSuggestions" :key="s.dish_id">
+                <button type="button" class="chef-pick" @click="pickSuggestion(s)">
+                  <b>{{ s.name }}</b>
+                  <span v-if="s.chef_reason">{{ s.chef_reason }}</span>
+                </button>
+              </li>
+            </ul>
+            <p class="pl-note">Bạn vẫn chọn món khác bên dưới nếu muốn</p>
+          </div>
           <p v-if="addLoading" class="pl-note" role="status">Đang tải món phù hợp với bạn…</p>
           <div v-else class="extra-grid">
             <label v-for="k in ADD_KINDS" :key="k.kind">
@@ -201,6 +213,38 @@ const addLoading = ref(false);
 const addLoaded = ref(false);
 let addKey = null;
 
+// --- Gợi ý món của Bếp trưởng cho bữa mới (đường mới theo tuần) ---
+// Đường này chưa có trên backend chính (nhánh chef-extra-meal-suggestions chưa merge) nên mọi lỗi
+// đều được nuốt lặng: không có gợi ý thì form chọn món vẫn dùng như trước. Máy chủ đã loại món có
+// sẵn trong tuần và món không phù hợp hồ sơ; giao diện chỉ giữ món thật sự có trong danh sách chọn.
+const chefSuggestions = ref([]);
+
+async function loadChefSuggestions() {
+  try {
+    const res = await api.customer.getExtraMealSuggestions({ week_index: props.week.week_index, subscription_id: props.week.subscription_id });
+    const items = Array.isArray(res?.items) ? res.items : [];
+    const valid = items.filter((s) => s && s.dish_id && s.kind && (addOptions[s.kind] || []).some((o) => o.dish_id === s.dish_id));
+    // Đưa món được gợi ý lên đầu danh sách chọn của từng nhóm món (giữ đúng thứ tự gợi ý).
+    for (const k of ADD_KINDS) {
+      const suggested = valid.filter((s) => s.kind === k.kind);
+      if (!suggested.length) continue;
+      const byId = new Map(addOptions[k.kind].map((o) => [o.dish_id, o]));
+      addOptions[k.kind] = [
+        ...suggested.map((s) => byId.get(s.dish_id)).filter(Boolean),
+        ...addOptions[k.kind].filter((o) => !suggested.some((s) => s.dish_id === o.dish_id))
+      ];
+    }
+    chefSuggestions.value = valid.slice(0, 6);
+  } catch {
+    chefSuggestions.value = [];
+  }
+}
+
+function pickSuggestion(s) {
+  if (!s || !s.kind || !s.dish_id) return;
+  addPick[s.kind] = s.dish_id;
+}
+
 function catalogOptions(kind) {
   return Object.values(DISHES).filter((d) => d.kind === kind).map((d) => ({ dish_id: d.id, name: d.name }));
 }
@@ -226,6 +270,7 @@ async function openAddMeal() {
       if (!loaded) addOptions[k] = catalogOptions(k);
     }
     addOptions.dessert = catalogOptions('dessert');
+    await loadChefSuggestions();
     if (!addPick.protein && addOptions.protein.length) addPick.protein = addOptions.protein[0].dish_id;
   } finally {
     addLoading.value = false;
@@ -488,6 +533,25 @@ const skipHint = computed(() => (props.week.editable && props.week.skip?.code ==
   color: var(--ink);
   min-width: 0;
 }
+.chef-suggestions { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.chef-suggestions ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.chef-title { margin: 0; font-size: 16px; }
+.chef-pick {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+  color: var(--ink);
+  font-size: 16px;
+  cursor: pointer;
+}
+.chef-pick:hover { background: var(--green-soft); }
+.chef-pick span { font-size: 14px; font-weight: 400; color: var(--muted); }
 .extra-submit-btn {
   margin-top: 14px;
   min-height: var(--touch-min-h, 44px);
