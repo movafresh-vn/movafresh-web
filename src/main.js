@@ -23,11 +23,11 @@ if (supabase) {
   });
   void supabase.auth.getSession().then(({ data, error }) => {
     if (error) {
-      store.toast('Không thể tải trạng thái đăng nhập MOVA.');
+      store.toast('Không thể tải trạng thái đăng nhập Mova Fresh.');
       return;
     }
     store.setAuthUser(data.session?.user ?? null);
-  }).catch(() => store.toast('Không thể tải trạng thái đăng nhập MOVA.'));
+  }).catch(() => store.toast('Không thể tải trạng thái đăng nhập Mova Fresh.'));
 }
 
 // Danh mục món và giá từ máy chủ (trang vẫn chạy với danh mục có sẵn nếu chưa tải được)

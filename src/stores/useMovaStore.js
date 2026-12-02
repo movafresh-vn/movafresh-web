@@ -99,12 +99,19 @@ export const useMovaStore = defineStore('mova', {
           }
           const res = await api.customer.getAccount();
           if (res.status === 'error') {
-            // Chỉ đăng xuất khi phiên hết hạn/không hợp lệ (401). Khi 404 (chưa có hồ sơ), giữ nguyên phiên đăng nhập Supabase.
-            if (res.error.status === 401 || ['UNAUTHORIZED', 'AUTH_REQUIRED'].includes(res.error.code)) {
+            const st = res.error?.status;
+            const code = res.error?.code;
+            const isAuthExpired = st === 401 || ['UNAUTHORIZED', 'AUTH_REQUIRED'].includes(code);
+            if (isAuthExpired) {
               await this.logout(true);
+              this.account = null;
+              this.notifications = [];
+            } else if (st === 404 || code === 'NOT_FOUND') {
+              // 404: tài khoản mới chưa có hồ sơ
+              this.account = null;
+              this.notifications = [];
             }
-            this.account = null;
-            this.notifications = [];
+            // Lỗi mạng (status 0 / NETWORK_ERROR) hoặc 5xx tạm thời: giữ nguyên dữ liệu Dashboard hiện có
             this.loaded = true;
             return false;
           }
@@ -113,6 +120,10 @@ export const useMovaStore = defineStore('mova', {
           this.loaded = true;
           this.version += 1;
           return true;
+        } catch {
+          // Lỗi mạng / JSON bất ngờ: giữ nguyên dữ liệu Dashboard hiện có
+          this.loaded = true;
+          return false;
         } finally {
           this.refreshing = false;
           activeRefreshPromise = null;
@@ -157,7 +168,7 @@ export const useMovaStore = defineStore('mova', {
         return localizeAuthError(e, 'Mã OTP không đúng.');
       }
       await this.refresh();
-      this.toast(this.userName ? `Đã vào tài khoản ${this.userName}` : 'Đăng nhập MOVA thành công.');
+      this.toast(this.userName ? `Đã vào tài khoản ${this.userName}` : 'Đăng nhập Mova Fresh thành công.');
       this.closeModal();
       return '';
     },
@@ -191,7 +202,12 @@ export const useMovaStore = defineStore('mova', {
       const mergeBody = verified.mode === 'merge_existing'
         ? { phone_access_token: verified.phoneAccessToken, phone: id }
         : { phone: id };
-      const res = await api.customer.mergePhoneAccount(mergeBody);
+      let res;
+      try {
+        res = await api.customer.mergePhoneAccount(mergeBody);
+      } catch (e) {
+        return localizeAuthError(e, 'Không kết nối được máy chủ Mova Fresh để đồng bộ số điện thoại.');
+      }
       if (res.status === 'error') {
         return res.error.message || 'Không đồng bộ được số điện thoại vào tài khoản.';
       }
@@ -244,7 +260,7 @@ export const useMovaStore = defineStore('mova', {
         }
         return { ok: true, data: res.data };
       } catch (e) {
-        return { ok: false, message: e instanceof Error ? e.message : 'Chưa đăng nhập được bằng Zalo Mini App.' };
+        return { ok: false, message: localizeAuthError(e, 'Chưa đăng nhập được bằng Zalo Mini App.') };
       }
     },
 
@@ -255,7 +271,7 @@ export const useMovaStore = defineStore('mova', {
         const phoneToken = await getMiniAppPhoneToken();
         return await this.loginWithZaloMiniApp({ accessToken, phoneToken });
       } catch (e) {
-        return { ok: false, message: e instanceof Error ? e.message : 'Chưa xác thực được số điện thoại từ Zalo.' };
+        return { ok: false, message: localizeAuthError(e, 'Chưa xác thực được số điện thoại từ Zalo.') };
       }
     },
 

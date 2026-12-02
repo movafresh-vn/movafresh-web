@@ -3,7 +3,7 @@
     <h1>Thu tiền & đối soát</h1>
     <p class="ops-muted fin-note">
       Tiền khách chuyển khoản (VietQR) về <strong>{{ data ? `${data.bank.bankName} ${data.bank.accountNo}` : '' }}</strong>. Mỗi giao dịch ngân hàng (webhook) tự khớp theo <strong>mã đối soát trong nội dung chuyển khoản</strong>
-      (<span class="mono">MOVA…</span> của gói đăng ký, <span class="mono">NAP…</span> của lần nạp). Không thấy mã, lệch số tiền hoặc mã đã khớp trước đó thì vào <strong>hàng chờ khớp tay</strong>.
+      (<span class="mono">MOVA-…</span> của gói đăng ký, <span class="mono">NAP…</span> của lần nạp). Không thấy mã, lệch số tiền hoặc mã đã khớp trước đó thì vào <strong>hàng chờ khớp tay</strong>.
     </p>
     <p v-if="error" class="ops-error" role="alert">{{ error }}</p>
     <p v-if="actionError" class="ops-error" role="alert" data-testid="rec-error">{{ actionError }}</p>
@@ -112,7 +112,7 @@
             </div>
             <div style="flex: 1 1 200px"><label :for="`n-${q.id}`">Ghi chú / lý do</label><input :id="`n-${q.id}`" v-model="note[q.id]" class="ops-input" style="width: 100%" :data-note="q.id" /></div>
             <button class="ops-btn ops-btn-primary" :data-match="q.id" :disabled="!pick[q.id]" @click="match(q)">Khớp</button>
-            <button class="ops-btn" :data-ignore="q.id" @click="ignore(q)">Không phải của MOVA</button>
+            <button class="ops-btn" :data-ignore="q.id" @click="ignore(q)">Không phải của Mova Fresh</button>
           </div>
           <p v-if="q.suggestion" class="ops-muted">Gợi ý: {{ q.suggestion.customerId }} · {{ q.suggestion.ref }} · chờ {{ fmt(q.suggestion.amountVnd) }}</p>
         </div>

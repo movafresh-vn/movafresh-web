@@ -158,16 +158,16 @@ export function adaptWeeks(r) {
 }
 
 const LATE_LABEL = {
-  pending_review: { label: 'MOVA đang xem xét khoản thanh toán đến sau giờ chốt sổ', tone: 'wait' },
-  accepted: { label: 'MOVA đã nhận đơn vào lô giao', tone: 'good' },
+  pending_review: { label: 'Mova Fresh đang xem xét khoản thanh toán đến sau giờ chốt sổ', tone: 'wait' },
+  accepted: { label: 'Mova Fresh đã nhận đơn vào lô giao', tone: 'good' },
   rolled_over: { label: 'Đơn đã dời sang ngày giao kế tiếp, số tiền được giữ nguyên', tone: 'info' },
-  credited: { label: 'MOVA đã hoàn khoản thanh toán vào Fresh Credit', tone: 'info' }
+  credited: { label: 'Mova Fresh đã hoàn khoản thanh toán vào Fresh Credit', tone: 'info' }
 };
 
 /** Trạng thái thanh toán đến sau giờ chốt sổ (nếu có) → nhãn cho thẻ tuần. */
 export function adaptLatePayment(lp) {
   if (!lp) return null;
-  const known = LATE_LABEL[lp.status] || LATE_LABEL[lp.decision] || { label: 'MOVA đang xử lý khoản thanh toán của bạn', tone: 'wait' };
+  const known = LATE_LABEL[lp.status] || LATE_LABEL[lp.decision] || { label: 'Mova Fresh đang xử lý khoản thanh toán của bạn', tone: 'wait' };
   return { status: lp.status, decision: lp.decision || null, label: known.label, tone: known.tone };
 }
 
@@ -300,7 +300,7 @@ export function adaptRenewalOffer(r) {
 const HISTORY_LABEL = {
   pack_purchase: 'Mua Gói Suất ăn trả trước',
   pack_discount: 'Chiết khấu khi mua gói',
-  week_charge: 'MOVA trừ tiền tuần giao',
+  week_charge: 'Mova Fresh trừ tiền tuần giao',
   week_hold: 'Tạm giữ cho tuần giao',
   week_hold_capture: 'Chốt trừ khi khóa lô',
   week_hold_release: 'Giải tỏa tạm giữ tuần giao',
@@ -309,13 +309,13 @@ const HISTORY_LABEL = {
   week_refund_diff: 'Hoàn chênh lệch khi đổi món',
   cancel_refund: 'Hoàn tiền ăn khi dừng gói',
   discount_clawback: 'Thu hồi ưu đãi khi dừng gói',
-  reward: 'Thưởng từ MOVA',
+  reward: 'Thưởng từ Mova Fresh',
   promo_revoke: 'Khuyến mãi bị thu hồi khi dừng gói',
-  short_pick_refund: 'MOVA hoàn do thiếu hàng ở nhà máy',
+  short_pick_refund: 'Mova Fresh hoàn do thiếu hàng ở nhà máy',
   late_payment_credit: 'Khoản thanh toán đến sau giờ chốt sổ được ghi vào Fresh Credit',
   undelivered_refund: 'Hoàn suất không giao được',
-  compensation: 'MOVA bù khi có thay đổi món',
-  admin_adjustment: 'MOVA điều chỉnh có lý do',
+  compensation: 'Mova Fresh bù khi có thay đổi món',
+  admin_adjustment: 'Mova Fresh điều chỉnh có lý do',
   topup: 'Nạp Fresh Credit',
   topup_bonus: 'Thưởng nạp'
 };

@@ -5,7 +5,7 @@ const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '
 async function request(path, { method = 'GET', body, authenticated = true } = {}) {
   if (!API_BASE_URL) throw new Error('Thiếu cấu hình VITE_API_BASE_URL.');
   const token = authenticated ? await getAccessToken() : null;
-  if (authenticated && !token) throw new Error('Không tìm thấy phiên đăng nhập MOVA.');
+  if (authenticated && !token) throw new Error('Không tìm thấy phiên đăng nhập Mova Fresh.');
 
   const response = await fetch(`${API_BASE_URL}/api/v2${path}`, {
     method,

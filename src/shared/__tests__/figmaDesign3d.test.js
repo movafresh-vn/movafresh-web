@@ -450,5 +450,50 @@ describe('Figma DFL24 Design Tokens, Contrast & Storytelling Home', () => {
         .filter((s) => !/^mova_[a-z0-9_]+$/i.test(s) && !s.startsWith('MOVA-TRACE-'));
       expect(literals.join('\n'), `${rel} vẫn còn MOVA/Mova đứng lẻ không kèm Fresh`).not.toMatch(/\bMOVA\b(?!\s+FRESH)/i);
     }
+
+    // 5. Mở rộng kiểm tra thương hiệu sang src/stores/, src/shared/api/, và src/ops/
+    const walkSourceFiles = (dirRel) => {
+      const out = [];
+      const stack = [dirRel];
+      while (stack.length) {
+        const cur = stack.pop();
+        for (const ent of readdirSync(resolve(ROOT, cur), { withFileTypes: true })) {
+          const child = `${cur}/${ent.name}`;
+          if (ent.isDirectory()) {
+            if (ent.name !== '__tests__') stack.push(child);
+          } else if (ent.name.endsWith('.js') || ent.name.endsWith('.vue')) {
+            out.push(child);
+          }
+        }
+      }
+      return out.sort();
+    };
+
+    for (const dirRel of ['src/stores', 'src/shared/api', 'src/ops']) {
+      for (const rel of walkSourceFiles(dirRel)) {
+        const raw = readRoot(rel);
+        if (rel.endsWith('.vue')) {
+          const visibleTemplate = (raw.match(/<template>[\s\S]*<\/template>/)?.[0] || '').replace(/<!--[\s\S]*?-->/g, '');
+          const templateText = visibleTemplate
+            .replace(/<style[\s\S]*?<\/style>/g, '')
+            .replace(/(?:\b(?:class|id|ref|key|for|to|href|placeholder|aria-[a-z-]+|v-[a-z-]+)|[:@][a-zA-Z0-9_.-]+)="[^"]*"/g, '')
+            .replace(/\bMOVA-[A-Z0-9…]+/g, '');
+          expect(templateText, `${rel} template vẫn còn MOVA/Mova đứng lẻ`).not.toMatch(/\bMOVA\b(?!\s+FRESH)/i);
+        }
+        const scriptPart = rel.endsWith('.vue') ? raw.match(/<script[^>]*>([\s\S]*?)<\/script>/)?.[1] || '' : raw;
+        const stripped = scriptPart.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+        const literals = [...stripped.matchAll(/'([^'\\\n]+)'|"([^"\\\n]+)"|`([^`\\]+)`/g)]
+          .map((m) => m[1] || m[2] || m[3] || '')
+          .filter(
+            (s) =>
+              s !== 'mova' &&
+              !/^mova_[a-z0-9_]+$/i.test(s) &&
+              !/^MOVA[0-9]{1,3}$/.test(s) &&
+              !s.startsWith('MOVA-') &&
+              !s.includes('@movafresh')
+          );
+        expect(literals.join('\n'), `${rel} vẫn còn MOVA/Mova đứng lẻ không kèm Fresh`).not.toMatch(/\bMOVA\b(?!\s+FRESH)/i);
+      }
+    }
   });
 });

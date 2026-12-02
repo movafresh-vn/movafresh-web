@@ -41,7 +41,7 @@
               <div><dt>Ngày giết mổ / thu hoạch</dt><dd>{{ t.source.harvestAt ? fmtDeadline(new Date(t.source.harvestAt)) : 'Chưa ghi' }}</dd></div>
               <div><dt>Ngày sơ chế</dt><dd>{{ t.source.processedAt ? fmtDeadline(new Date(t.source.processedAt)) : 'Chưa ghi' }}</dd></div>
               <div><dt>Xác nhận chéo</dt><dd data-testid="tr-peer">{{ t.source.peerValidations }} hộ lân cận<template v-if="t.source.lastPeerCheck"> · gần nhất {{ fmtDeadline(new Date(t.source.lastPeerCheck)) }}</template></dd></div>
-              <div><dt>Cán bộ MOVA kiểm</dt><dd>{{ t.source.inspectorVerified ? 'Đã kiểm' : 'Chưa kiểm' }}</dd></div>
+              <div><dt>Cán bộ Mova Fresh kiểm</dt><dd>{{ t.source.inspectorVerified ? 'Đã kiểm' : 'Chưa kiểm' }}</dd></div>
               <div v-if="t.source.trustScore != null"><dt>Điểm tin cậy</dt><dd>{{ t.source.trustScore }}</dd></div>
             </dl>
           </template>

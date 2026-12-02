@@ -1,42 +1,62 @@
 <template>
-  <div v-html="svgContent" class="qr-svg-wrapper"></div>
+  <div class="qr-svg-wrapper">
+    <svg
+      v-if="qr"
+      :viewBox="`0 0 ${qr.viewSize} ${qr.viewSize}`"
+      shape-rendering="crispEdges"
+      role="img"
+      :aria-label="ariaLabel"
+      class="qr-svg"
+    >
+      <rect :width="qr.viewSize" :height="qr.viewSize" fill="#FFFFFF" />
+      <path :d="qr.d" fill="#18201B" />
+    </svg>
+  </div>
 </template>
 
 <script setup>
 import { computed } from 'vue';
-import { rng } from '../../shared/utils/formatters';
+import { BUSINESS } from '../../shared/config/business';
+import { encodeQr, qrPath } from '../../shared/utils/qr';
+import { buildVietQrPayload } from '../../shared/utils/vietqr';
 
 const props = defineProps({
-  seed: {
-    type: Number,
-    default: 1000000
-  }
+  amount: { type: Number, default: 0 },
+  transferContent: { type: String, default: '' },
+  bankBin: { type: String, default: '' },
+  accountNo: { type: String, default: '' },
+  payload: { type: String, default: '' },
+  seed: { type: Number, default: 0 },
+  ariaLabel: { type: String, default: 'Mã VietQR chuyển khoản Mova Fresh' }
 });
 
-const svgContent = computed(() => {
-  const R = rng(props.seed);
-  const n = 25;
-  let r = '';
-  for (let y = 0; y < n; y++) {
-    for (let x = 0; x < n; x++) {
-      const f = (x < 7 && y < 7) || (x >= n - 7 && y < 7) || (x < 7 && y >= n - 7);
-      let on;
-      if (f) {
-        const fx = x >= n - 7 ? x - n + 7 : x;
-        const fy = y >= n - 7 ? y - n + 7 : y;
-        on =
-          fx === 0 ||
-          fx === 6 ||
-          fy === 0 ||
-          fy === 6 ||
-          (fx >= 2 && fx <= 4 && fy >= 2 && fy <= 4);
-      } else {
-        on = R() > 0.52;
-      }
-      if (on) r += `<rect x="${x}" y="${y}" width="1" height="1"/>`;
+const bank = BUSINESS.finance.bank;
+
+const qr = computed(() => {
+  const rawPayload =
+    props.payload ||
+    buildVietQrPayload({
+      bankBin: props.bankBin || bank.bankBin,
+      accountNo: props.accountNo || bank.accountNo,
+      amount: props.amount || props.seed || 0,
+      addInfo: props.transferContent
+    });
+
+  let mat = null;
+  try {
+    mat = encodeQr(rawPayload, 'M');
+  } catch {
+    try {
+      mat = encodeQr(rawPayload, 'L');
+    } catch {
+      return null;
     }
   }
-  return `<svg viewBox="0 0 25 25" fill="#1E241D" style="width:100%;height:100%" aria-label="Mã VietQR">${r}</svg>`;
+  const quiet = 2;
+  return {
+    viewSize: mat.size + quiet * 2,
+    d: qrPath(mat.modules, quiet)
+  };
 });
 </script>
 
@@ -47,5 +67,10 @@ const svgContent = computed(() => {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+.qr-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 </style>

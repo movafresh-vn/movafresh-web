@@ -2,7 +2,7 @@
   <section>
     <h1>Xuất bút toán</h1>
     <p class="ops-muted fin-note">
-      MOVA <strong>không tự viết phần mềm kế toán</strong>: chỉ giữ sổ phụ nghiệp vụ và xuất bút toán (CSV) để nhập vào phần mềm kế toán qua <strong>bảng ánh xạ tài khoản do kế toán cấu hình</strong> (tab Cài đặt).
+      Mova Fresh <strong>không tự viết phần mềm kế toán</strong>: chỉ giữ sổ phụ nghiệp vụ và xuất bút toán (CSV) để nhập vào phần mềm kế toán qua <strong>bảng ánh xạ tài khoản do kế toán cấu hình</strong> (tab Cài đặt).
       Mỗi chứng từ cân Nợ = Có. Doanh thu chỉ ghi khi đơn đã giao.
     </p>
     <p v-if="error" class="ops-error" role="alert">{{ error }}</p>

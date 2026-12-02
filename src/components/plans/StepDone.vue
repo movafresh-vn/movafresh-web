@@ -20,6 +20,19 @@
         <div v-if="r.payment_method === 'fresh_credit'"><dt>Fresh Credit còn lại</dt><dd class="num">{{ fmt(r.fresh_credit_balance_remaining_vnd) }}</dd></div>
         <div><dt>Giao lần đầu</dt><dd>{{ fmtDay(r.next_delivery.date) }}, {{ r.next_delivery.slot }}</dd></div>
       </dl>
+      <div v-if="r.payment_method === 'bank_transfer_4w'" class="bank-qr-box">
+        <div class="bank-qr-img">
+          <VietQrSvg :amount="r.paid_now_vnd" :transfer-content="r.payment_ref" />
+        </div>
+        <div class="bank-qr-info">
+          <p class="bank-qr-title">Thông tin chuyển khoản VietQR</p>
+          <p><span>Ngân hàng:</span> <b>{{ bank.bankName }}</b></p>
+          <p><span>Số tài khoản:</span> <b class="num">{{ bank.accountNo }}</b></p>
+          <p><span>Chủ tài khoản:</span> <b>{{ bank.accountName }}</b></p>
+          <p><span>Số tiền:</span> <b class="num">{{ fmt(r.paid_now_vnd) }}</b></p>
+          <p><span>Nội dung CK:</span> <b class="ref">{{ r.payment_ref }}</b></p>
+        </div>
+      </div>
       <div class="deadline">
         <small>Hạn đổi món tuần 1</small>
         <b class="num">{{ fmtDeadline(new Date(r.next_delivery.dish_change_deadline)) }}</b>
@@ -56,10 +69,12 @@ import { usePlanFlowStore } from '../../stores/usePlanFlowStore';
 import { BUSINESS } from '../../shared/config/business';
 import { fmt } from '../../shared/utils/formatters';
 import { fmtDay, fmtDeadline } from '../../shared/utils/time';
+import VietQrSvg from '../common/VietQrSvg.vue';
 
 defineEmits(['again']);
 const store = usePlanFlowStore();
 const r = computed(() => store.result);
+const bank = BUSINESS.finance.bank;
 const rewards = BUSINESS.incentives.rewards;
 const copied = ref(false);
 
@@ -94,6 +109,12 @@ dl > div { display: flex; justify-content: space-between; gap: 14px; padding: 10
 dt { color: var(--muted); }
 dd { margin: 0; font-weight: 700; text-align: right; }
 .ref { background: var(--butter); padding: 2px 8px; border-radius: 8px; letter-spacing: .04em; }
+.bank-qr-box { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; background: var(--bg-soft, #f7f5eb); border: 1px solid var(--green-line); border-radius: 14px; padding: 14px; }
+.bank-qr-img { width: 136px; height: 136px; background: var(--white); padding: 6px; border-radius: 10px; border: 1px solid var(--line-2); flex-shrink: 0; }
+.bank-qr-info { display: grid; gap: 4px; font-size: 14.5px; }
+.bank-qr-info p { margin: 0; }
+.bank-qr-info span { color: var(--muted); }
+.bank-qr-title { font-weight: 800; color: var(--green-d); margin-bottom: 2px; }
 .deadline { background: var(--orange-soft); border-radius: 14px; padding: 14px; display: grid; gap: 4px; }
 .deadline small { font-size: 15px; color: var(--orange-ink); font-weight: 700; }
 .deadline b { font-size: 24px; color: var(--orange-ink); }

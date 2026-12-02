@@ -370,7 +370,7 @@ export function createPlanDrafts({ cfg = BUSINESS, storage = localDraftStorage()
           if (!dishId) continue;
           const dish = DISHES[dishId];
           if (!dish || dish.kind !== kind || !swapOptionsFor(meal, kind, profile.restrictions).some((o) => o.id === dishId)) {
-            return { error: { code: 'DISH_NOT_ALLOWED', message: 'Một món Bếp trưởng chọn không có trong danh mục MOVA hoặc không phù hợp khảo sát' } };
+            return { error: { code: 'DISH_NOT_ALLOWED', message: 'Một món Bếp trưởng chọn không có trong danh mục Mova Fresh hoặc không phù hợp khảo sát' } };
           }
           meal.dishes[kind] = dishId;
           swaps[kind] = dishId;

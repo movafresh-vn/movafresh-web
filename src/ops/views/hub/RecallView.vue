@@ -71,7 +71,7 @@
             <button class="ops-btn ops-btn-primary" data-testid="act-print" @click="printReport">In báo cáo thu hồi</button>
           </div>
           <div v-else class="ops-actions"><button class="ops-btn ops-btn-primary" data-testid="act-print" @click="printReport">In báo cáo thu hồi</button></div>
-          <p v-if="!cur.canCompensate && cur.recall.status === 'open'" class="help">Bù Fresh Credit là tiền của MOVA nên chỉ mua hàng hoặc admin bấm. Kho phụ giữ hàng và báo khách.</p>
+          <p v-if="!cur.canCompensate && cur.recall.status === 'open'" class="help">Bù Fresh Credit là tiền của Mova Fresh nên chỉ mua hàng hoặc admin bấm. Kho phụ giữ hàng và báo khách.</p>
         </section>
 
         <section class="ops-card" aria-label="Đơn bị ảnh hưởng">

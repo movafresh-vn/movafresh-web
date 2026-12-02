@@ -395,13 +395,14 @@
             <div class="bank-info">
               <p class="bank-amount-row">Số tiền cần chuyển: <b class="num big">{{ fmt(preview.bank_transfer_4w.pay_vnd) }}</b></p>
               <div class="bank-sample-card">
-                <div><span>Ngân hàng:</span><b>Techcombank · CN TP.HCM</b></div>
-                <div><span>Chủ tài khoản:</span><b>CÔNG TY TNHH MOVA FRESH</b></div>
+                <div><span>Ngân hàng:</span><b>{{ bank.bankName }}</b></div>
+                <div><span>Số tài khoản:</span><b class="num">{{ bank.accountNo }}</b></div>
+                <div><span>Chủ tài khoản:</span><b>{{ bank.accountName }}</b></div>
                 <div><span>Nội dung dự kiến:</span><b class="ref">{{ bankPreviewContent }}</b></div>
               </div>
               <p class="pl-note">Giữ đúng nội dung chuyển khoản khi xác nhận để hệ thống tự đối soát và bắt đầu sơ chế ngay khi tiền về.</p>
             </div>
-            <VietQrPreview :amount="preview.bank_transfer_4w.pay_vnd" />
+            <VietQrPreview :amount="preview.bank_transfer_4w.pay_vnd" :transfer-content="bankPreviewContent" />
           </div>
         </div>
 
@@ -665,9 +666,12 @@ const phoneNotVerifiedMsg = computed(() =>
     ? 'Số điện thoại của bạn chưa được xác thực. Vui lòng bấm xác nhận liên kết SĐT với Zalo hoặc xác thực mã OTP ở mục 2 (Nơi nhận hàng) trước khi thanh toán.'
     : checkoutErrorMessage('PHONE_NOT_VERIFIED')
 );
+const bank = BUSINESS.finance.bank;
 const bankPreviewContent = computed(() => {
-  const digits = String(phoneValue.value || c.phone || 'SDT').replace(/\s+/g, '');
-  return `MOVA ${digits}`;
+  const topupCode = account.account?.customer?.topup_code;
+  if (topupCode) return `${topupCode} MFS...`;
+  const digits = String(phoneValue.value || c.phone || 'XXXXXX').replace(/\D/g, '').slice(-6) || 'XXXXXX';
+  return `MOVA-${digits} MFS...`;
 });
 
 const voucherInput = ref('');
@@ -858,10 +862,16 @@ async function dispatchOtpRequest(cleanPhone) {
   otpInput.value = '';
   otpError.value = '';
   otpBusy.value = true;
-  const err = account.authUser
-    ? await account.requestPhoneLink(cleanPhone)
-    : await account.requestOtp(cleanPhone);
-  otpBusy.value = false;
+  let err = '';
+  try {
+    err = account.authUser
+      ? await account.requestPhoneLink(cleanPhone)
+      : await account.requestOtp(cleanPhone);
+  } catch (e) {
+    err = e instanceof Error ? e.message : 'Không kết nối được máy chủ Mova Fresh. Bạn thử lại nhé.';
+  } finally {
+    otpBusy.value = false;
+  }
   if (err) {
     if (showOtpInline.value) otpError.value = err;
     else phoneErr.value = err;
@@ -901,10 +911,16 @@ async function verifyOtp() {
   otpBusy.value = true;
   otpError.value = '';
   const targetPhone = phoneValue.value || c.phone;
-  const err = account.authUser
-    ? await account.verifyPhoneLink(targetPhone, otpInput.value)
-    : await account.verifyOtp(targetPhone, otpInput.value);
-  otpBusy.value = false;
+  let err = '';
+  try {
+    err = account.authUser
+      ? await account.verifyPhoneLink(targetPhone, otpInput.value)
+      : await account.verifyOtp(targetPhone, otpInput.value);
+  } catch (e) {
+    err = e instanceof Error ? e.message : 'Không kết nối được máy chủ Mova Fresh. Bạn thử lại nhé.';
+  } finally {
+    otpBusy.value = false;
+  }
   if (err) {
     otpError.value = err;
     return;
@@ -1080,7 +1096,7 @@ async function changeStartDate() {
   const prevSlot = c.slotId;
   if (c.startDate && minSelectableDate.value && c.startDate < minSelectableDate.value) {
     c.startDate = minSelectableDate.value;
-    dateSnapNotice.value = `Ngày này chưa khả dụng cho chu kỳ mới; MOVA đã giữ ngày sớm nhất khả dụng (${fmtDay(minSelectableDate.value)}).`;
+    dateSnapNotice.value = `Ngày này chưa khả dụng cho chu kỳ mới; Mova Fresh đã giữ ngày sớm nhất khả dụng (${fmtDay(minSelectableDate.value)}).`;
   }
   loadingDates.value = true;
   const prevZoneId = options.value?.zone_id || '';
@@ -1367,7 +1383,7 @@ async function reconcileDatesAfterAuthChange(force = false) {
         const [by, bm] = String(blockingIv?.start || '').split('-');
         const periodText = by && bm ? `trong tháng ${bm}/${by}` : 'đang hoạt động';
         const ddmmyyyy = formatDdMmYyyy(c.startDate);
-        dateReconcileNotice.value = `Tài khoản của bạn đã có gói ${periodText} — MOVA đã tự động chuyển lịch sang ngày sớm nhất khả dụng (${ddmmyyyy}).`;
+        dateReconcileNotice.value = `Tài khoản của bạn đã có gói ${periodText} — Mova Fresh đã tự động chuyển lịch sang ngày sớm nhất khả dụng (${ddmmyyyy}).`;
         account.toast(`Đã tự động chuyển lịch giao sang ${ddmmyyyy}`);
       } else {
         await syncInitialEarliestDate(Boolean(c.startDate));

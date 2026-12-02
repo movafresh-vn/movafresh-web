@@ -193,7 +193,7 @@ export function createCustomerApi(deps = {}) {
       const zone = await zoneForText(a.living_area);
       if (!zone) {
         if (contact) await call('joinWaitlist', { body: { ...(req.lead_id ? { lead_id: req.lead_id } : { contact: contact.value }), district: String(a.living_area || 'không rõ').slice(0, 60) } }).catch(() => null);
-        return fail('OUT_OF_ZONE', 'MOVA chưa giao tới khu vực này');
+        return fail('OUT_OF_ZONE', 'Mova Fresh chưa giao tới khu vực này');
       }
       return ok(drafts.createProfile({ req, zone: { zone_id: zone.zone_id, zone_name: zone.name, province: zone.province } }).out);
     },
@@ -445,7 +445,7 @@ export function createCustomerApi(deps = {}) {
           const text = String(req.address).trim();
           const z = await zoneForText(text);
           const district = z ? z.districts.find((d) => text.toLowerCase().includes(d.toLowerCase())) : null;
-          if (!district) throw new HttpError('Hãy ghi rõ quận/huyện trong địa chỉ để MOVA xếp tuyến giao', { code: 'ADDRESS_DISTRICT_REQUIRED', status: 400 });
+          if (!district) throw new HttpError('Hãy ghi rõ quận/huyện trong địa chỉ để Mova Fresh xếp tuyến giao', { code: 'ADDRESS_DISTRICT_REQUIRED', status: 400 });
           body.address = { street: text, district, ...(z.province ? { city: z.province } : {}) };
         }
         return call('saveProfile', { body });

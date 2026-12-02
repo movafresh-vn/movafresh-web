@@ -172,7 +172,7 @@ export function payTodayInfo(preview, method, { packPayVnd = 0, fmtVnd = (n) => 
   if (!preview) return { amount_vnd: 0, label: 'Chọn ngày giao để tiếp tục', kind: 'none' };
   if (method === 'bank_transfer_4w') {
     const v = preview.bank_transfer_4w.pay_vnd;
-    return { amount_vnd: v, label: `Tôi đã chuyển khoản ${fmtVnd(v)}`, kind: 'bank' };
+    return { amount_vnd: v, label: `Xác nhận đặt gói & lấy mã thanh toán (${fmtVnd(v)})`, kind: 'bank' };
   }
   if (method === 'card') {
     const v = preview.card.charge_now_vnd;

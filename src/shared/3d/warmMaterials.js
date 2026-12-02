@@ -70,7 +70,7 @@ export function createSauceLabelTexture(
   THREE,
   maxAniso = 8,
   {
-    title = 'XỐT MOVA ĐẶC BIỆT',
+    title = 'XỐT MOVA FRESH ĐẶC BIỆT',
     subtitle = 'MOVA FRESH · ĐẮK LẮK',
     tag = 'CHUẨN VỊ 15 PHÚT',
     bg = FIGMA_WARM_HEX.cream,

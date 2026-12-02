@@ -28,7 +28,7 @@ export const MODEL_SLOTS = {
     url: null,
     enabled: false,
     targetSize: 2.8,
-    label: 'Thùng bảo ôn MOVA'
+    label: 'Thùng bảo ôn Mova Fresh'
   },
   highlandTerrain: {
     slot: 'highlandTerrain',

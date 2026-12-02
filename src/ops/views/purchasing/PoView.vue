@@ -285,7 +285,7 @@
         </tbody>
       </table>
       <p>Nhà cung cấp xác nhận đủ / thiếu trên cổng nhà cung cấp hoặc ký xác nhận bên dưới. Hàng giao tại kho phụ TP.HCM kèm hóa đơn.</p>
-      <div class="sign-row"><div>Mua hàng MOVA<br />(ký, ghi rõ họ tên)</div><div>Nhà cung cấp<br />(ký xác nhận)</div><div>Kế toán</div></div>
+      <div class="sign-row"><div>Mua hàng Mova Fresh<br />(ký, ghi rõ họ tên)</div><div>Nhà cung cấp<br />(ký xác nhận)</div><div>Kế toán</div></div>
     </section>
   </section>
 </template>

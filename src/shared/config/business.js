@@ -207,7 +207,7 @@ export const BUSINESS = {
     // còn hiệu lực. Không viết cứng một mẫu: thêm mẫu mới chỉ cần thêm một mục ở đây.
     statementTemplates: {
       internal: {
-        label: 'Mẫu nội bộ MOVA',
+        label: 'Mẫu nội bộ Mova Fresh',
         title: 'BẢNG KÊ THU MUA HÀNG HÓA KHÔNG CÓ HÓA ĐƠN',
         legalNote: '',
         confirmed: false
@@ -353,7 +353,7 @@ export const BUSINESS = {
       default: 4500
     },
     // Tài khoản nhận tiền chuyển khoản (số giả). Nội dung chuyển khoản phải chứa mã đối soát.
-    bank: { bankName: 'Vietcombank', accountNo: '0071000000000', accountName: 'CONG TY MOVA FRESH' },
+    bank: { bankName: 'Vietcombank', bankBin: '970436', accountNo: '0071000000000', accountName: 'CONG TY TNHH MOVA FRESH' },
     // Đề xuất đợt chi: các khoản phải trả đã quá hạn hoặc đến hạn trong ngần này ngày tới
     payRun: { leadDays: 3 },
     // Dòng tiền dự kiến
@@ -384,7 +384,7 @@ export const BUSINESS = {
       cash_hand: { label: 'Tiền mặt', code: '111' },
       customer_prepaid: { label: 'Khách hàng trả trước (Gói suất ăn / Fresh Credit tiền thật: Nợ 112 / Có 131)', code: '131' },
       revenue: { label: 'Doanh thu bán hàng', code: '511' },
-      revenue_promo: { label: 'Doanh thu từ khuyến mãi (MOVA tài trợ)', code: '' },
+      revenue_promo: { label: 'Doanh thu từ khuyến mãi (Mova Fresh tài trợ)', code: '' },
       vat_output: { label: 'Thuế GTGT đầu ra', code: '33311' },
       vat_input: { label: 'Thuế GTGT đầu vào', code: '' },
       cogs_materials: { label: 'Giá vốn nguyên liệu, bao bì', code: '' },

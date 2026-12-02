@@ -31,8 +31,13 @@
 
       <template v-else>
         <p class="pl-lead">Quét mã bằng ứng dụng ngân hàng để chuyển đúng <b class="num">{{ fmt(order.pay_vnd) }}</b>.</p>
-        <div class="qr"><VietQrSvg :seed="order.pay_vnd" /></div>
-        <p class="pl-note">Nội dung chuyển khoản: <b class="ref">{{ order.transfer_content }}</b></p>
+        <div class="qr"><VietQrSvg :amount="order.pay_vnd" :transfer-content="order.transfer_content" /></div>
+        <div class="bank-meta">
+          <div><span>Ngân hàng:</span><b>{{ bank.bankName }}</b></div>
+          <div><span>Số tài khoản:</span><b class="num">{{ bank.accountNo }}</b></div>
+          <div><span>Chủ tài khoản:</span><b>{{ bank.accountName }}</b></div>
+          <div><span>Nội dung CK:</span><b class="ref">{{ order.transfer_content }}</b></div>
+        </div>
         <p class="pl-note">
           Chuyển đúng số tiền và nội dung trên. Khi ngân hàng báo tiền về, Mova Fresh tự cộng <b class="num">{{ fmt(order.credit_received_vnd) }}</b> vào Fresh Credit của bạn
           (lệnh có hiệu lực đến {{ fmtDeadline(new Date(order.expires_at)) }}).
@@ -48,12 +53,14 @@
 import { computed, onMounted, ref } from 'vue';
 import { X } from 'lucide-vue-next';
 import { api } from '../../shared/api';
+import { BUSINESS } from '../../shared/config/business';
 import { fmt } from '../../shared/utils/formatters';
 import { fmtDeadline } from '../../shared/utils/time';
 import VietQrSvg from '../common/VietQrSvg.vue';
 import { useMovaStore } from '../../stores/useMovaStore';
 
 const store = useMovaStore();
+const bank = BUSINESS.finance.bank;
 const sum = ref(null);
 const loading = ref(true);
 const choice = ref('');
@@ -73,7 +80,7 @@ onMounted(async () => {
   choice.value = alert.value && alert.value.suggested_topup ? 'need' : r.data.packs[0] ? r.data.packs[0].pack_id : '';
 });
 
-// MOVA chỉ bán Gói Suất ăn trả trước cố định (không nhận số tiền lẻ). Chọn gói là tạo một lệnh chờ chuyển khoản.
+// Mova Fresh chỉ bán Gói Suất ăn trả trước cố định (không nhận số tiền lẻ). Chọn gói là tạo một lệnh chờ chuyển khoản.
 async function prepare() {
   error.value = '';
   const packId = choice.value === 'need' ? alert.value.suggested_topup.pack_id : choice.value;
@@ -97,5 +104,8 @@ function done() {
 .box { max-width: 480px; padding: 26px 22px; display: grid; gap: 14px; }
 .opts { margin-top: 2px; }
 .qr { width: 190px; height: 190px; margin: 0 auto; background: var(--white); padding: 8px; border-radius: var(--radius-sm); border: 1px solid var(--border); }
+.bank-meta { background: var(--bg-soft, #f7f5eb); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; display: grid; gap: 6px; font-size: 13.5px; }
+.bank-meta > div { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.bank-meta span { color: var(--muted); }
 .ref { background: var(--butter); padding: 2px 8px; border-radius: var(--radius-sm); letter-spacing: .03em; }
 </style>

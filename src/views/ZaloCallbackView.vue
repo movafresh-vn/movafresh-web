@@ -22,6 +22,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { api } from '../shared/api';
 import { getAccessToken, verifyMagicLinkToken } from '../services/supabase';
 import { consumeZaloPkce } from '../services/zaloAuth';
+import { localizeAuthError } from '../shared/domain/authError';
 import { useMovaStore } from '../stores/useMovaStore';
 
 const route = useRoute();
@@ -80,7 +81,7 @@ onMounted(async () => {
       : '/account';
     await router.replace(target);
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Chưa hoàn tất được đăng nhập Zalo.';
+    error.value = localizeAuthError(e, 'Chưa hoàn tất được đăng nhập Zalo.');
   }
 });
 </script>

@@ -83,7 +83,7 @@ function load() {
   return freshState();
 }
 
-const messageOf = (e) => (e && e.code === 'NETWORK_ERROR' ? 'Không kết nối được máy chủ MOVA. Bạn kiểm tra mạng rồi thử lại nhé.' : (e && e.message) || 'Có lỗi xảy ra, bạn thử lại nhé.');
+const messageOf = (e) => (e && e.code === 'NETWORK_ERROR' ? 'Không kết nối được máy chủ Mova Fresh. Bạn kiểm tra mạng rồi thử lại nhé.' : (e && e.message) || 'Có lỗi xảy ra, bạn thử lại nhé.');
 
 export const usePlanFlowStore = defineStore('planFlow', {
   state: () => ({

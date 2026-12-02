@@ -62,7 +62,7 @@ export function createHttp(opts = {}) {
         ...(o.body !== undefined ? { body: o.body instanceof FormData ? o.body : JSON.stringify(o.body) } : {})
       });
     } catch (e) {
-      throw new HttpError('Không kết nối được máy chủ MOVA', { code: 'NETWORK_ERROR', status: 0, details: { cause: String(e?.message || e) } });
+      throw new HttpError('Không kết nối được máy chủ Mova Fresh', { code: 'NETWORK_ERROR', status: 0, details: { cause: String(e?.message || e) } });
     }
     if (res.status === 204) return null;
     if (res.ok && o.as === 'download') return { text: await res.text(), headers: res.headers };

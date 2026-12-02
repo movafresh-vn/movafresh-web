@@ -24,7 +24,7 @@
           <div class="sup-kpi"><span class="n" data-testid="kpi-confirm">{{ toConfirm.length }}</span>PO cần xác nhận</div>
           <div class="sup-kpi"><span class="n">{{ toInvoice.length }}</span>PO chờ hóa đơn</div>
           <div class="sup-kpi"><span class="n">{{ fmt(totals.delivered) }}</span>Đã giao</div>
-          <div class="sup-kpi"><span class="n">{{ fmt(totals.owed) }}</span>MOVA còn phải trả</div>
+          <div class="sup-kpi"><span class="n">{{ fmt(totals.owed) }}</span>Mova Fresh còn phải trả</div>
         </div>
       </section>
 
@@ -65,7 +65,7 @@
                 <label :for="`q-${p.id}-${l.sku}`">{{ l.name }} (đặt {{ qty(l.qty) }} {{ l.unit }}): giao được</label>
                 <input :id="`q-${p.id}-${l.sku}`" v-model.number="short[l.sku]" type="number" min="0" :max="l.qty" step="0.1" class="ops-input" inputmode="decimal" :data-short-qty="l.sku" />
               </div>
-              <label :for="`n-${p.id}`">Ghi chú cho MOVA</label>
+              <label :for="`n-${p.id}`">Ghi chú cho Mova Fresh</label>
               <input :id="`n-${p.id}`" v-model="shortNote" class="ops-input" placeholder="ví dụ: lô bò về trễ" data-testid="short-note" />
               <button class="ops-btn ops-btn-primary ops-btn-block" :data-send-short="p.id" @click="confirm(p, 'short')">Gửi xác nhận thiếu</button>
             </div>
@@ -89,7 +89,7 @@
               </table>
             </div>
           </template>
-          <p v-else class="ops-muted">MOVA chưa gửi dự báo cho bạn.</p>
+          <p v-else class="ops-muted">Mova Fresh chưa gửi dự báo cho bạn.</p>
         </section>
         <section class="ops-card" data-testid="sp-schedule">
           <h2>Lịch giao</h2>
@@ -104,7 +104,7 @@
       <template v-if="tab === 'invoice'">
         <section v-for="p in toInvoice" :key="p.id" class="ops-card" :data-invoice-po="p.id">
           <h2>Gửi hóa đơn cho {{ p.id }}</h2>
-          <p class="ops-muted">Giao {{ fmtDay(p.deliveryDay) }}. Hóa đơn nên khớp số hàng thực giao; MOVA đối chiếu với phiếu nhập và PO.</p>
+          <p class="ops-muted">Giao {{ fmtDay(p.deliveryDay) }}. Hóa đơn nên khớp số hàng thực giao; Mova Fresh đối chiếu với phiếu nhập và PO.</p>
           <form novalidate @submit.prevent="sendInvoice(p)">
             <label :for="`in-${p.id}`">Số hóa đơn</label>
             <input :id="`in-${p.id}`" v-model="inv[p.id].number" class="ops-input" data-testid="sp-inv-number" />
@@ -166,7 +166,7 @@
           <p class="ops-muted tight">PO {{ c.poId }} · {{ d.reasons[c.reason] }}{{ c.note ? `: ${c.note}` : '' }}</p>
           <p v-if="c.reply" class="tight">Phản hồi của bạn: {{ c.reply }}</p>
           <form v-else class="gap-top" novalidate @submit.prevent="reply(c)">
-            <label :for="`rp-${c.id}`">Phản hồi cho MOVA</label>
+            <label :for="`rp-${c.id}`">Phản hồi cho Mova Fresh</label>
             <input :id="`rp-${c.id}`" v-model="replies[c.id]" class="ops-input" :data-reply="c.id" />
             <button class="ops-btn" type="submit">Gửi phản hồi</button>
           </form>
@@ -184,7 +184,7 @@
             <div><dt>Tài khoản nhận tiền</dt><dd>{{ d.profile.bank.bankName }} · {{ d.profile.bank.accountNo }}<br />{{ d.profile.bank.accountName }}</dd></div>
             <div><dt>Kỳ công nợ</dt><dd>{{ d.profile.termDays }} ngày</dd></div>
           </dl>
-          <p class="help">Muốn đổi mã số thuế hoặc tài khoản ngân hàng, hãy liên hệ bộ phận mua hàng MOVA.</p>
+          <p class="help">Muốn đổi mã số thuế hoặc tài khoản ngân hàng, hãy liên hệ bộ phận mua hàng Mova Fresh.</p>
           <form class="inline-form" novalidate @submit.prevent="saveContact">
             <div><label for="ct-n">Người liên hệ</label><input id="ct-n" v-model="contact.name" class="ops-input" /></div>
             <div><label for="ct-p">Điện thoại</label><input id="ct-p" v-model="contact.phone" class="ops-input" inputmode="tel" /></div>
@@ -309,7 +309,7 @@ function setPct(p, pc) {
 function confirm(p, result) {
   if (result === 'short') {
     const lines = p.lines.map((l) => ({ sku: l.sku, confirmedQty: short[l.sku] != null && short[l.sku] !== '' ? short[l.sku] : l.qty }));
-    guard(() => api.ops.supplierPortal.confirmPo(ctx.value, { poId: p.id, result: 'short', lines, note: shortNote.value, ...as() }), `Đã gửi xác nhận THIẾU cho ${p.id}. MOVA sẽ điều chỉnh các đơn bị ảnh hưởng.`);
+    guard(() => api.ops.supplierPortal.confirmPo(ctx.value, { poId: p.id, result: 'short', lines, note: shortNote.value, ...as() }), `Đã gửi xác nhận THIẾU cho ${p.id}. Mova Fresh sẽ điều chỉnh các đơn bị ảnh hưởng.`);
     shortOpen.value = null;
     shortNote.value = '';
     pctPick.value = null;

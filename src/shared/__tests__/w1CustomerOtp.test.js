@@ -101,7 +101,7 @@ describe('W1-05: khách đăng nhập bằng mã OTP điện thoại', () => {
     expect(s.customerId).toBe('u_new');
     expect(s.hasMovaSession).toBe(true);
     expect(s.isLoggedIn).toBe(false);
-    expect(s.toastMessage).toMatch(/Đăng nhập MOVA thành công/);
+    expect(s.toastMessage).toMatch(/Đăng nhập Mova Fresh thành công/);
     expect(s.activeModal).toBeNull();
   });
 
