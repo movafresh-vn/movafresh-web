@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { ref } from 'vue';
+import { createRenderer, ref } from 'vue';
 import { BUSINESS } from '../config/business';
 import { payTodayInfo } from '../api/adapters/checkout';
 import { checkoutErrorMessage } from '../domain/checkoutError';
@@ -599,6 +599,123 @@ describe('StepCheckout Refactor Characterization Tests (PR 1)', () => {
       expect(h.intervalCallbacks.size).toBe(0);
     });
 
+    it('hủy kết quả dispatchOtpRequest đang pending khi onPhoneChange và vẫn gửi được OTP mới', async () => {
+      let resolveFirst;
+      const firstPromise = new Promise((r) => { resolveFirst = r; });
+      const h = createOtpHarness({
+        getWindow: () => ({ OTPCredential: function OTPCredential() {} }),
+        getNavigator: () => ({ credentials: { get: vi.fn(() => new Promise(() => {})) } })
+      });
+      h.account.requestOtp
+        .mockReturnValueOnce(firstPromise)
+        .mockResolvedValueOnce('');
+
+      // Bắt đầu gửi OTP cho SĐT cũ (đang pending)
+      const pendingFirst = h.otp.requestInlineOtp();
+      expect(h.otp.otpBusy.value).toBe(true);
+
+      // Khách đổi SĐT trong lúc requestOtp cũ chưa trả về
+      h.phoneValue.value = '0987654321';
+      h.otp.onPhoneChange();
+      expect(h.otp.otpBusy.value).toBe(false);
+
+      // Request cũ resolve sau khi đã đổi SĐT -> phải bị bỏ qua, không bật countdown/WebOTP
+      resolveFirst('');
+      expect(await pendingFirst).toBe(false);
+      expect(h.otp.showOtpInline.value).toBe(false);
+      expect(h.otp.otpResendLeft.value).toBe(0);
+      expect(h.intervalCallbacks.size).toBe(0);
+      expect(h.abortControllers).toHaveLength(0);
+
+      // Gửi OTP cho SĐT mới vẫn hoạt động bình thường (disposed không bị bật nhầm bởi onPhoneChange)
+      expect(await h.otp.requestInlineOtp()).toBe(true);
+      expect(h.account.requestOtp).toHaveBeenLastCalledWith('0987654321');
+      expect(h.otp.showOtpInline.value).toBe(true);
+      expect(h.otp.otpResendLeft.value).toBe(45);
+      expect(h.intervalCallbacks.size).toBe(1);
+      expect(h.abortControllers).toHaveLength(1);
+    });
+
+    it('hủy kết quả dispatchOtpRequest đang pending khi component unmount (disposed = true)', async () => {
+      let resolveOtp;
+      const pendingOtp = new Promise((r) => { resolveOtp = r; });
+      const intervalCallbacks = new Map();
+      let nextId = 1;
+      const abortControllers = [];
+      const account = {
+        authUser: null,
+        account: null,
+        requestOtp: vi.fn(() => pendingOtp),
+        requestPhoneLink: vi.fn(async () => ''),
+        verifyOtp: vi.fn(async () => ''),
+        verifyPhoneLink: vi.fn(async () => ''),
+        loginWithZaloMiniApp: vi.fn(),
+        linkPhoneViaZaloMiniApp: vi.fn()
+      };
+      const checkout = {
+        name: '',
+        phone: '0912345678',
+        phoneDial: '84',
+        phoneVerified: false,
+        street: '',
+        district: ''
+      };
+
+      let otp;
+      const noop = () => {};
+      const renderer = createRenderer({
+        createElement: () => ({}),
+        createText: () => ({}),
+        createComment: () => ({}),
+        setText: noop,
+        setElementText: noop,
+        insert: noop,
+        remove: noop,
+        patchProp: noop,
+        parentNode: () => null,
+        nextSibling: () => null
+      });
+      const app = renderer.createApp({
+        setup() {
+          otp = useCheckoutOtp({
+            checkout,
+            account,
+            phoneValue: ref('0912345678'),
+            phoneNotVerified: ref(false),
+            message: ref(''),
+            save: vi.fn(),
+            setIntervalFn: vi.fn((cb) => {
+              const id = nextId++;
+              intervalCallbacks.set(id, cb);
+              return id;
+            }),
+            clearIntervalFn: vi.fn((id) => intervalCallbacks.delete(id)),
+            nextTickFn: async () => {},
+            getWindow: () => ({ OTPCredential: function OTPCredential() {} }),
+            getNavigator: () => ({ credentials: { get: vi.fn(() => new Promise(() => {})) } }),
+            createAbortController: () => {
+              const ac = { signal: { aborted: false }, abort: vi.fn(() => { ac.signal.aborted = true; }) };
+              abortControllers.push(ac);
+              return ac;
+            },
+            registerCleanup: true
+          });
+          return () => null;
+        }
+      });
+
+      app.mount({});
+      const reqPromise = otp.requestInlineOtp();
+      app.unmount();
+
+      resolveOtp('');
+      expect(await reqPromise).toBe(false);
+      expect(otp.showOtpInline.value).toBe(false);
+      expect(otp.otpResendLeft.value).toBe(0);
+      expect(intervalCallbacks.size).toBe(0);
+      expect(abortControllers).toHaveLength(0);
+    });
+
     it('loginZaloInCheckout & linkZaloPhone đồng bộ hồ sơ và kích hoạt onAuthSynced', async () => {
       const h = createOtpHarness();
       h.account.account = { customer: { name: 'Lan', address: '12 Lê Lợi', district: 'Quận 1', phone: '0987654321' } };
@@ -780,6 +897,80 @@ describe('StepCheckout Refactor Characterization Tests (PR 1)', () => {
       expect(syncCustomerFieldsFromAccount).toHaveBeenCalledTimes(1);
       expect(phoneNotVerified.value).toBe(false);
       expect(refresh).toHaveBeenCalledTimes(1);
+    });
+
+    it('chống race condition khi 2 lần loadAvailableDates chồng chéo resolve đảo ngược và giữ loadingDates đúng', async () => {
+      const store = usePlanFlowStore();
+      seedStoreForPreview(store);
+      const dates = useCheckoutDates({
+        store,
+        account: { authUser: null, account: null, toast: vi.fn() },
+        phoneValue: ref('0912345678'),
+        phoneNotVerified: ref(false),
+        syncCustomerFieldsFromAccount: vi.fn(),
+        save: vi.fn(),
+        refresh: vi.fn(async () => {}),
+        watchAuth: false
+      });
+
+      let resolveReq1;
+      let resolveReq2;
+      const req1 = new Promise((r) => { resolveReq1 = r; });
+      const req2 = new Promise((r) => { resolveReq2 = r; });
+
+      cust.availableDates
+        .mockReturnValueOnce(req1)
+        .mockReturnValueOnce(req2);
+
+      const p1 = dates.loadAvailableDates();
+      const p2 = dates.loadAvailableDates('2027-02-01');
+      expect(dates.loadingDates.value).toBe(true);
+
+      // Request 2 resolve trước
+      resolveReq2({
+        status: 'success',
+        data: {
+          min_lead_hours: 48,
+          earliest_delivery_date: '2027-02-02',
+          occupied_intervals: [{ start: '2027-01-01', end: '2027-01-28' }],
+          dates: [
+            {
+              delivery_date: '2027-02-02',
+              day_name: 'tuesday',
+              slots: [{ slot_id: 'evening_18_21', label: '18:00 - 21:00', available: true, remaining: 4 }]
+            }
+          ]
+        }
+      });
+      await p2;
+      expect(dates.loadingDates.value).toBe(false);
+      expect(dates.availDates.value.map((d) => d.delivery_date)).toEqual(['2027-02-02']);
+      expect(dates.availEarliestCycleDate.value).toBe('2027-02-02');
+      expect(dates.availOccupiedIntervals.value).toEqual([{ start: '2027-01-01', end: '2027-01-28' }]);
+
+      // Request 1 resolve sau -> bị bỏ qua hoàn toàn, không ghi đè dữ liệu của request 2
+      resolveReq1({
+        status: 'success',
+        data: {
+          min_lead_hours: 36,
+          earliest_delivery_date: '2026-12-15',
+          occupied_intervals: [],
+          dates: [
+            {
+              delivery_date: '2026-12-15',
+              day_name: 'tuesday',
+              slots: [{ slot_id: 'evening_18_21', label: '18:00 - 21:00', available: true, remaining: 5 }]
+            }
+          ]
+        }
+      });
+      await p1;
+
+      expect(dates.loadingDates.value).toBe(false);
+      expect(dates.availDates.value.map((d) => d.delivery_date)).toEqual(['2027-02-02']);
+      expect(dates.baseAvailDates.value).toEqual([]);
+      expect(dates.availEarliestCycleDate.value).toBe('2027-02-02');
+      expect(dates.availOccupiedIntervals.value).toEqual([{ start: '2027-01-01', end: '2027-01-28' }]);
     });
   });
 

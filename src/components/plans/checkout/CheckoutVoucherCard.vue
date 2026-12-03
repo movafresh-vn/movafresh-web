@@ -70,6 +70,7 @@ const emit = defineEmits(['update:voucherInput', 'apply', 'remove']);
 .voucher-input { flex: 1; min-width: 150px; }
 .applied-voucher { display: flex; justify-content: space-between; align-items: center; background: var(--green-soft); color: var(--green-d); padding: 8px 12px; border-radius: 8px; font-size: 15px; font-weight: 700; }
 .v-tag { display: inline-flex; align-items: center; gap: 6px; }
+.v-tag :deep(svg) { flex-shrink: 0; display: block; }
 .v-amt { font-size: 16px; }
 .v-success { color: var(--green-d); font-weight: 600; }
 </style>

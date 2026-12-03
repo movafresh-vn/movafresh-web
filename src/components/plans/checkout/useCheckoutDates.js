@@ -100,17 +100,26 @@ export function useCheckoutDates({
     if (o && !o.slots.some((s) => s.slot_id === c.slotId)) c.slotId = o.slots[0].slot_id;
   }
 
+  let availDatesSeq = 0;
+
   async function loadAvailableDates(fromDate = null, fallbackZoneId = null) {
     const zoneId = options.value?.zone_id || fallbackZoneId;
     if (!zoneId) return;
-    const r = await api.customer.availableDates(zoneId, 21, fromDate || null);
-    if (r.status === 'success' && r.data) {
-      const list = (r.data.dates || []).slice(0, 10);
-      availDates.value = list;
-      if (!fromDate) baseAvailDates.value = list;
-      availDatesMeta.value = { min_lead_hours: r.data.min_lead_hours ?? 36 };
-      availEarliestCycleDate.value = r.data.earliest_delivery_date || null;
-      availOccupiedIntervals.value = Array.isArray(r.data.occupied_intervals) ? r.data.occupied_intervals : [];
+    const seq = ++availDatesSeq;
+    loadingDates.value = true;
+    try {
+      const r = await api.customer.availableDates(zoneId, 21, fromDate || null);
+      if (seq !== availDatesSeq) return;
+      if (r.status === 'success' && r.data) {
+        const list = (r.data.dates || []).slice(0, 10);
+        availDates.value = list;
+        if (!fromDate) baseAvailDates.value = list;
+        availDatesMeta.value = { min_lead_hours: r.data.min_lead_hours ?? 36 };
+        availEarliestCycleDate.value = r.data.earliest_delivery_date || null;
+        availOccupiedIntervals.value = Array.isArray(r.data.occupied_intervals) ? r.data.occupied_intervals : [];
+      }
+    } finally {
+      if (seq === availDatesSeq) loadingDates.value = false;
     }
   }
 

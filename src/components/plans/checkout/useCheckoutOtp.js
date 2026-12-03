@@ -30,6 +30,8 @@ export function useCheckoutOtp({
 
   let otpCountdownTimer = null;
   let otpAbortController = null;
+  let disposed = false;
+  let otpReqSeq = 0;
 
   function stopOtpTimer() {
     if (otpCountdownTimer) {
@@ -79,6 +81,8 @@ export function useCheckoutOtp({
   }
 
   function onPhoneChange() {
+    otpReqSeq += 1;
+    otpBusy.value = false;
     checkout.phoneVerified = false;
     phoneNotVerified.value = false;
     phoneErr.value = '';
@@ -91,6 +95,7 @@ export function useCheckoutOtp({
   }
 
   async function dispatchOtpRequest(cleanPhone) {
+    const reqSeq = ++otpReqSeq;
     otpInput.value = '';
     otpError.value = '';
     otpBusy.value = true;
@@ -102,8 +107,9 @@ export function useCheckoutOtp({
     } catch (e) {
       err = e instanceof Error ? e.message : 'Không kết nối được máy chủ Mova Fresh. Bạn thử lại nhé.';
     } finally {
-      otpBusy.value = false;
+      if (reqSeq === otpReqSeq) otpBusy.value = false;
     }
+    if (disposed || reqSeq !== otpReqSeq) return false;
     if (err) {
       if (showOtpInline.value) otpError.value = err;
       else phoneErr.value = err;
@@ -112,6 +118,7 @@ export function useCheckoutOtp({
     showOtpInline.value = true;
     startOtpCountdown(45);
     await nextTickFn();
+    if (disposed || reqSeq !== otpReqSeq) return false;
     if (onFocusOtp) onFocusOtp();
     else otpInputRef.value?.focus?.();
     void startSmsOtpListener();
@@ -245,7 +252,10 @@ export function useCheckoutOtp({
   }
 
   if (registerCleanup && getCurrentInstance()) {
-    onUnmounted(cleanup);
+    onUnmounted(() => {
+      disposed = true;
+      cleanup();
+    });
   }
 
   const otpProps = computed(() => ({
