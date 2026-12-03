@@ -243,7 +243,7 @@ export const usePlanFlowStore = defineStore('planFlow', {
           return 'error';
         }
         this.profileId = res.data.profile_id;
-        const planRes = await api.customer.generateMealPlan({ profile_id: this.profileId, week_number: 1 });
+        const planRes = await api.customer.generateMealPlan({ profile_id: this.profileId, week_number: 1, skipAi: true });
         if (planRes.status === 'error') {
           this.fail(planRes);
           return 'error';
@@ -329,7 +329,7 @@ export const usePlanFlowStore = defineStore('planFlow', {
     },
 
     async useSuggestedMenu() {
-      const res = await api.customer.generateMealPlan({ profile_id: this.profileId, week_number: (this.plan && this.plan.week_number) || 1 });
+      const res = await api.customer.generateMealPlan({ profile_id: this.profileId, week_number: (this.plan && this.plan.week_number) || 1, skipAi: true });
       if (res.status === 'error') {
         this.fail(res);
         return false;
