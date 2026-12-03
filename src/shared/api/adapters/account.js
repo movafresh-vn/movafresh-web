@@ -90,20 +90,33 @@ export function adaptWeeks(r) {
     const slotLabel = sub ? sub.slot_label : slotLabelOf(w.slot_id);
     const mealsByIndex = new Map();
     for (const m of w.meals || []) {
-      if (!mealsByIndex.has(m.meal_index)) mealsByIndex.set(m.meal_index, { meal_index: m.meal_index, kinds: [], price_vnd: 0, editable: false });
+      if (!mealsByIndex.has(m.meal_index)) mealsByIndex.set(m.meal_index, { meal_index: m.meal_index, kinds: [], price_vnd: 0, editable: false, servings: null });
       const g = mealsByIndex.get(m.meal_index);
       g.kinds.push(m);
       g.price_vnd += Number(m.price_vnd) || 0;
       g.editable = g.editable || Boolean(m.editable);
+      const rawServings = m.servings ?? m.portions;
+      if (g.servings == null && Number.isFinite(Number(rawServings)) && Number(rawServings) > 0) {
+        g.servings = Number(rawServings);
+      }
     }
     const meals = [...mealsByIndex.values()].map((g) => ({
       order_id: `W${w.week_index}`,
       box_index: 0,
       meal_index: g.meal_index,
+      servings: g.servings,
       western: g.kinds.some((k) => k.kind === 'protein' && Boolean(DISHES[k.dish_id] && DISHES[k.dish_id].western)),
-      dishes: DISH_ORDER.map((kind) => g.kinds.find((k) => k.kind === kind)).filter(Boolean).map((k) => ({
-        kind: k.kind, dish_id: k.dish_id, name: k.name, sauce_code: DISHES[k.dish_id] ? DISHES[k.dish_id].sauce : null, sauce_name: sauceNameOf(k.dish_id)
-      })),
+      dishes: DISH_ORDER.map((kind) => g.kinds.find((k) => k.kind === kind)).filter(Boolean).map((k) => {
+        const s = k.servings ?? k.portions;
+        return {
+          kind: k.kind,
+          dish_id: k.dish_id,
+          name: k.name,
+          ...(Number.isFinite(Number(s)) && Number(s) > 0 ? { servings: Number(s) } : {}),
+          sauce_code: DISHES[k.dish_id] ? DISHES[k.dish_id].sauce : null,
+          sauce_name: sauceNameOf(k.dish_id)
+        };
+      }),
       price_vnd: g.price_vnd,
       editable: g.editable
     }));

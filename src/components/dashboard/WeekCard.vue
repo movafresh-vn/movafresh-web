@@ -54,6 +54,7 @@
       <li v-for="m in week.meals" :key="m.order_id + '-' + m.meal_index" class="meal">
         <div class="meal-h">
           <b>Bữa {{ m.meal_index }}</b>
+          <span v-if="mealServings(m)" class="pl-pill" data-testid="meal-servings">{{ mealServings(m) }} suất</span>
           <span v-if="m.western" class="pl-pill orange">Bữa Tây</span>
           <span class="num muted">{{ fmt(m.price_vnd) }}</span>
         </div>
@@ -121,8 +122,8 @@
           <div class="extra-row">
             <label>
               <span>Bữa cần tăng suất</span>
-              <select v-model.number="extraMealIdx" class="pl-input">
-                <option v-for="m in week.meals" :key="m.meal_index" :value="m.meal_index">Bữa {{ m.meal_index }}</option>
+              <select v-model.number="extraMealIdx" class="pl-input" @change="syncExtraServings()">
+                <option v-for="m in week.meals" :key="m.meal_index" :value="m.meal_index">{{ mealOptionLabel(m) }}</option>
               </select>
             </label>
             <label>
@@ -171,7 +172,7 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { api } from '../../shared/api';
 import { X } from 'lucide-vue-next';
 import { newKey } from '../../shared/api/http';
@@ -193,14 +194,50 @@ const ADD_KINDS = [
   { kind: 'dessert', label: 'Tráng miệng' }
 ];
 
+function mealServings(m) {
+  if (!m) return null;
+  const direct = m.servings ?? m.portions;
+  if (Number.isFinite(Number(direct)) && Number(direct) > 0) return Number(direct);
+  const fromDish = (m.dishes || []).map((d) => d.servings ?? d.portions).find((v) => Number.isFinite(Number(v)) && Number(v) > 0);
+  return fromDish != null ? Number(fromDish) : null;
+}
+
+function mealOptionLabel(m) {
+  const s = mealServings(m);
+  return s ? `Bữa ${m.meal_index} (hiện tại: ${s} suất)` : `Bữa ${m.meal_index}`;
+}
+
+function defaultNewServingsFor(mealIdx) {
+  const meal = (props.week.meals || []).find((m) => m.meal_index === mealIdx);
+  const current = mealServings(meal);
+  if (!current) return 3;
+  return Math.min(10, current + 1);
+}
+
 const showExtra = ref(false);
 const extraMode = ref('portion');
 const extraMealIdx = ref(props.week.meals?.[0]?.meal_index || 1);
-const extraServings = ref(3);
+const extraServings = ref(defaultNewServingsFor(extraMealIdx.value));
 const extraBusy = ref(false);
 const extraError = ref('');
 const extraOk = ref('');
 let extraKey = null;
+
+function syncExtraServings(idx = extraMealIdx.value) {
+  extraServings.value = defaultNewServingsFor(idx);
+}
+
+watch(extraMealIdx, (idx) => {
+  syncExtraServings(idx);
+});
+
+watch(
+  () => props.week.meals,
+  () => {
+    syncExtraServings(extraMealIdx.value);
+  },
+  { deep: true }
+);
 
 // --- Thêm bữa mới (POST /subscription/week-meals, trường add_meals) ---
 // Máy chủ đã hỗ trợ add_meals từ trước: bữa mới được ghi khi tuần còn ở

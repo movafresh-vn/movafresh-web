@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { createSSRApp, defineComponent, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
+import { adaptWeeks } from '../api/adapters/account';
 import { createCustomerApi } from '../api/customerApi';
 import { createPlanDrafts } from '../api/planDraft';
 import { fakeHttp } from './helpers/fakeHttp';
@@ -60,7 +61,7 @@ vi.mock('../../services/aiApi', () => ({
 import WeekCard from '../../components/dashboard/WeekCard.vue';
 import { usePlanFlowStore } from '../../stores/usePlanFlowStore';
 
-async function mountWeekCard(weekOverrides = {}) {
+async function mountWeekCard(weekOverrides = {}, { showExtra = false } = {}) {
   const week = {
     week_index: 0,
     number: 1,
@@ -97,12 +98,16 @@ async function mountWeekCard(weekOverrides = {}) {
   app.use(createPinia());
   app.mixin({
     created() {
-      if (this.$.type === WeekCard) cardInstance = this.$;
+      if (this.$.type === WeekCard) {
+        cardInstance = this.$;
+        if (showExtra) this.$.setupState.showExtra = true;
+      }
     }
   });
-  await renderToString(app, { modules: new Set() });
+  const html = await renderToString(app, { modules: new Set() });
   return {
     week,
+    html,
     setupState: cardInstance.setupState
   };
 }
@@ -238,5 +243,88 @@ describe('Live bug 2: /plans?step=2 không bắn 3 request POST /ai/guest/genera
     const res = await customer.generateMealPlan({ profile_id: prof.data.profile_id, week_number: 1, skipAi: true });
     expect(res.status).toBe('success');
     expect(guestSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe('Hiển thị số suất trên từng bữa ở WeekCard.vue', () => {
+  it('adaptWeeks giữ nguyên số suất (servings/portions) trên từng meal và món ăn', () => {
+    const adapted = adaptWeeks({
+      subscription: { id: 'sub-1', status: 'active', weeks: 4, payment_method: 'fresh_credit', zone_id: 'Z1', zone_name: 'Q1', slot_id: 'early_morning_06_08', skips_used: 0, skips_max: 1 },
+      weeks: [
+        {
+          week_index: 1,
+          status: 'editable',
+          status_label: 'Có thể đổi món',
+          editable: true,
+          deadline_at: '2026-12-01T01:00:00.000Z',
+          delivery_date: '2026-12-03',
+          slot_id: 'early_morning_06_08',
+          meals: [
+            { meal_index: 1, kind: 'protein', dish_id: 'D-PRT-001', name: 'Ba rọi kho', servings: 2, price_vnd: 90000, editable: true },
+            { meal_index: 1, kind: 'soup', dish_id: 'D-SUP-001', name: 'Canh bí', servings: 2, price_vnd: 30000, editable: true },
+            { meal_index: 2, kind: 'protein', dish_id: 'D-PRT-001', name: 'Ba rọi kho', portions: 5, price_vnd: 225000, editable: true }
+          ],
+          list_vnd: 345000,
+          discount_vnd: 0,
+          amount_vnd: 345000,
+          charge: { state: 'scheduled', at: '2026-11-30T00:00:00.000Z', reason: '' },
+          skip: { allowed: true, code: null, reason: '' }
+        }
+      ],
+      now: '2026-11-29T00:00:00.000Z'
+    });
+
+    expect(adapted.weeks[0].meals[0].servings).toBe(2);
+    expect(adapted.weeks[0].meals[0].dishes[0].servings).toBe(2);
+    expect(adapted.weeks[0].meals[1].servings).toBe(5);
+    expect(adapted.weeks[0].meals[1].dishes[0].servings).toBe(5);
+  });
+
+  it('WeekCard render số suất cạnh tiêu đề từng bữa, trong dropdown tăng suất và đồng bộ ô Số suất mới', async () => {
+    const meals = [
+      {
+        order_id: 'W1',
+        meal_index: 1,
+        servings: 2,
+        price_vnd: 120000,
+        dishes: [{ kind: 'protein', dish_id: 'D-PRT-001', name: 'Ba rọi kho', servings: 2 }]
+      },
+      {
+        order_id: 'W1',
+        meal_index: 2,
+        servings: 5,
+        price_vnd: 300000,
+        dishes: [{ kind: 'protein', dish_id: 'D-PRT-001', name: 'Ba rọi kho', servings: 5 }]
+      },
+      {
+        order_id: 'W1',
+        meal_index: 3,
+        servings: 10,
+        price_vnd: 600000,
+        dishes: [{ kind: 'protein', dish_id: 'D-PRT-001', name: 'Ba rọi kho', servings: 10 }]
+      }
+    ];
+
+    const { html, setupState } = await mountWeekCard({ meals }, { showExtra: true });
+
+    expect(html).toMatch(/data-testid="meal-servings"[^>]*>2 suất</);
+    expect(html).toMatch(/data-testid="meal-servings"[^>]*>5 suất</);
+    expect(html).toMatch(/data-testid="meal-servings"[^>]*>10 suất</);
+    expect(html).toContain('Bữa 1 (hiện tại: 2 suất)');
+    expect(html).toContain('Bữa 2 (hiện tại: 5 suất)');
+    expect(html).toContain('Bữa 3 (hiện tại: 10 suất)');
+
+    // Mặc định chọn Bữa 1 (2 suất) -> Số suất mới = 3
+    expect(setupState.extraServings).toBe(3);
+
+    // Đổi sang Bữa 2 (5 suất) -> Số suất mới = 6
+    setupState.extraMealIdx = 2;
+    setupState.syncExtraServings(2);
+    expect(setupState.extraServings).toBe(6);
+
+    // Đổi sang Bữa 3 (10 suất) -> Số suất mới tối đa = 10
+    setupState.extraMealIdx = 3;
+    setupState.syncExtraServings(3);
+    expect(setupState.extraServings).toBe(10);
   });
 });
