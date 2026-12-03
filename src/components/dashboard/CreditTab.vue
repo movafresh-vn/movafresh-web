@@ -26,8 +26,11 @@
           <span>Ưu đãi gói trả trước, thưởng mời bạn. Không chuyển thành tiền ăn.</span>
         </div>
       </div>
-      <p v-if="sum.reconciliation?.manual_reconciliation_required" class="pl-panel warn">
-        Có số dư lịch sử chưa đủ bằng chứng nguồn thanh toán ({{ fmt(sum.reconciliation.unallocated_real_vnd) }}): trạng thái <b>Cần đối soát thủ công</b>.
+      <p
+        v-if="sum.reconciliation?.manual_reconciliation_required && (sum.reconciliation.unallocated_real_vnd || 0) > 0"
+        class="pl-panel warn recon-warn"
+      >
+        <span>Có số dư lịch sử chưa đủ bằng chứng nguồn thanh toán ({{ fmt(sum.reconciliation.unallocated_real_vnd) }}): trạng thái <b>Cần đối soát thủ công</b>.</span>
       </p>
       <p v-if="sum.spend_order" class="pl-note">Khi trừ tiền tuần giao, Mova Fresh dùng {{ spendOrderText }}. Phần chênh lệch khi đổi món có quy tắc riêng.</p>
       <p v-else class="pl-note">Không tải được thứ tự trừ tiền tuần giao từ máy chủ.</p>

@@ -375,4 +375,35 @@ describe('Hotfix Demo 21h30: Nhận diện Quận 2 / Quận 9 -> Thủ Đức (
     expect(stepAbout).toContain('resolveZoneAlias');
     expect(stepAbout).toContain('matchedZoneAlias');
   });
+
+  it('MealChangeSheet.vue dùng tỷ lệ card món gọn gàng và CreditTab.vue ẩn cảnh báo đối soát 0đ', () => {
+    const sheet = readFileSync(resolve(process.cwd(), 'src/components/dashboard/MealChangeSheet.vue'), 'utf8');
+    expect(sheet).toContain('font-size: 14px;');
+    expect(sheet).toContain('font-size: 12.5px;');
+    expect(sheet).toContain('padding: 10px 14px;');
+    expect(sheet).toContain('gap: 8px;');
+
+    const creditTab = readFileSync(resolve(process.cwd(), 'src/components/dashboard/CreditTab.vue'), 'utf8');
+    expect(creditTab).toContain('(sum.reconciliation.unallocated_real_vnd || 0) > 0');
+    expect(creditTab).toContain('<span>Có số dư lịch sử chưa đủ bằng chứng nguồn thanh toán');
+  });
+
+  it('WeekCard.vue hiển thị "Tạm giữ · Chốt trừ lúc" khi paid/held có mốc charge_at ở tương lai và "Đã trừ tiền lúc" khi ở quá khứ', async () => {
+    const future = await mountWeekCard({
+      charge: { state: 'paid', at: '2027-01-01T00:00:00.000Z', reason: '' }
+    });
+    expect(future.html).toContain('Tạm giữ · Chốt trừ lúc');
+    expect(future.html).not.toContain('Đã trừ tiền lúc');
+
+    const heldFuture = await mountWeekCard({
+      charge: { state: 'held', at: '2027-01-01T00:00:00.000Z', reason: '' }
+    });
+    expect(heldFuture.html).toContain('Tạm giữ · Chốt trừ lúc');
+
+    const past = await mountWeekCard({
+      charge: { state: 'paid', at: '2026-11-30T00:00:00.000Z', reason: '' }
+    });
+    expect(past.html).toContain('Đã trừ tiền lúc');
+    expect(past.html).not.toContain('Tạm giữ · Chốt trừ lúc');
+  });
 });

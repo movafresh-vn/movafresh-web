@@ -178,7 +178,7 @@ import { X } from 'lucide-vue-next';
 import { newKey } from '../../shared/api/http';
 import { DISHES } from '../../shared/data/catalog';
 import { fmt } from '../../shared/utils/formatters';
-import { fmtDay, fmtDeadline } from '../../shared/utils/time';
+import { fmtDay, fmtDeadline, serverNow } from '../../shared/utils/time';
 import { useMovaStore } from '../../stores/useMovaStore';
 
 const props = defineProps({ week: { type: Object, required: true } });
@@ -403,10 +403,16 @@ const onImgError = (id) => {
 
 const chargeText = computed(() => {
   const c = props.week.charge;
-  const at = c.at ? fmtDeadline(new Date(c.at)) : '';
+  if (!c) return null;
+  const atDate = c.at ? new Date(c.at) : null;
+  const atMs = atDate ? atDate.getTime() : NaN;
+  const at = Number.isFinite(atMs) ? fmtDeadline(atDate) : '';
+  const isFuture = Number.isFinite(atMs) && atMs > serverNow().getTime();
   switch (c.state) {
     case 'scheduled': return { label: 'Mova Fresh sẽ trừ tiền lúc', value: at };
-    case 'paid': return { label: 'Đã trừ tiền lúc', value: at };
+    case 'paid':
+    case 'held':
+      return { label: isFuture ? 'Tạm giữ · Chốt trừ lúc' : 'Đã trừ tiền lúc', value: at };
     case 'prepaid': return { label: 'Đã trả trọn gói lúc', value: at };
     case 'failed': return { label: 'Chưa trừ được tiền', value: c.reason };
     default: return null;

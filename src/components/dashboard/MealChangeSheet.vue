@@ -435,7 +435,7 @@ function topup() {
   white-space: normal;
 }
 
-.pl-chips.col { min-width: 0; max-width: 100%; width: 100%; }
+.pl-chips.col { min-width: 0; max-width: 100%; width: 100%; gap: 8px; }
 .opt-row {
   display: flex;
   gap: 8px;
@@ -445,6 +445,12 @@ function topup() {
   max-width: 100%;
   box-sizing: border-box;
 }
+.pl-chip.big {
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 11px;
+  line-height: 1.35;
+}
 .flex-1 {
   flex: 1 1 0%;
   min-width: 0;
@@ -453,11 +459,23 @@ function topup() {
   white-space: normal;
   overflow-wrap: break-word;
 }
-.pl-chip.big b,
+.pl-chip.big b {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
 .pl-chip.big small {
   display: block;
   min-width: 0;
   max-width: 100%;
+  font-size: 12.5px;
+  line-height: 1.35;
+  margin-top: 2px;
   white-space: normal;
   overflow-wrap: break-word;
 }
@@ -474,7 +492,7 @@ function topup() {
   flex-shrink: 0;
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 11px;
   padding: 0 10px;
   color: var(--green-d);
   cursor: pointer;
