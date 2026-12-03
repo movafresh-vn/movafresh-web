@@ -70,6 +70,7 @@ describe('W3-02: thẻ tuần hiện ảnh giao hàng và trạng thái thanh to
   it('W3-02: thêm bữa mới gợi ý món của Đầu bếp từ đường mới theo tuần, lỗi thì ẩn lặng', async () => {
     const tpl = read('components/dashboard/WeekCard.vue');
     const apiSrc = read('shared/api/customerApi.js');
+    const routesSrc = read('shared/api/routes.js');
     // Khối gợi ý chỉ ở form "Thêm bữa mới", gọi đường mới theo tuần.
     expect(tpl).toMatch(/data-testid="chef-suggestions"/);
     expect(tpl).toMatch(/Đầu bếp gợi ý cho bữa này/);
@@ -83,7 +84,8 @@ describe('W3-02: thẻ tuần hiện ảnh giao hàng và trạng thái thanh to
     expect(tpl).not.toMatch(/recommendations\/personalized/);
     expect(tpl).not.toMatch(/getPersonalizedRecommendations/);
     expect(apiSrc).toMatch(/getExtraMealSuggestions/);
-    expect(apiSrc).toMatch(/extra-meal-suggestions/);
+    expect(apiSrc).toMatch(/call\('extraMealSuggestions'/);
+    expect(routesSrc).toMatch(/extra-meal-suggestions/);
     expect(apiSrc).not.toMatch(/recommendations\/personalized/);
     // Không từ cấm trên giao diện gợi ý.
     expect(tpl).not.toMatch(/Dùng thử/);

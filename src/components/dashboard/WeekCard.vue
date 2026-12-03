@@ -213,10 +213,9 @@ const addLoading = ref(false);
 const addLoaded = ref(false);
 let addKey = null;
 
-// --- Gợi ý món của Bếp trưởng cho bữa mới (đường mới theo tuần) ---
-// Đường này chưa có trên backend chính (nhánh chef-extra-meal-suggestions chưa merge) nên mọi lỗi
-// đều được nuốt lặng: không có gợi ý thì form chọn món vẫn dùng như trước. Máy chủ đã loại món có
-// sẵn trong tuần và món không phù hợp hồ sơ; giao diện chỉ giữ món thật sự có trong danh sách chọn.
+// --- Gợi ý món của Đầu bếp MOVA cho bữa mới (GET /subscription/weeks/:week_index/extra-meal-suggestions) ---
+// Lỗi gợi ý được nuốt nhẹ: nếu không có gợi ý thì form chọn món vẫn dùng như bình thường.
+// Máy chủ đã loại món có sẵn trong tuần và món không phù hợp hồ sơ; giao diện chỉ giữ món có trong danh sách chọn.
 const chefSuggestions = ref([]);
 
 async function loadChefSuggestions() {

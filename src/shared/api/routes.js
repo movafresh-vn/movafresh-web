@@ -32,6 +32,7 @@ export const CUSTOMER_ROUTES = {
   listSupportRequests: ['GET', '/account/support-requests'],
   myWeeks: ['GET', '/subscription/weeks'],
   mealOptions: ['GET', '/subscription/weeks/:week_index/meals/:meal_index/options'],
+  extraMealSuggestions: ['GET', '/subscription/weeks/:week_index/extra-meal-suggestions'],
   changeMeal: ['POST', '/subscription/meal-change'],
   addWeekMeals: ['POST', '/subscription/week-meals'],
   previewSkip: ['GET', '/subscription/skip-preview'],

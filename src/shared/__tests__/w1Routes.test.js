@@ -53,7 +53,7 @@ describe('W1-02: bảng đường gọi của app khách khớp backend và cont
 
   it.skipIf(!have)('W1-02: đường nào đã có flow trong api-contract.json thì cùng HTTP + đường dẫn', () => {
     const flows = contractFlows();
-    const covered = ['getAccount', 'myWeeks', 'changeMeal', 'renewSubscription', 'previewSubscription', 'createSubscription', 'creditPacks', 'creditAccount', 'rewards', 'claimShare', 'saveProfile', 'pendingRatings', 'rateDish', 'captureLead', 'joinWaitlist', 'dishes', 'serviceAreas', 'deliveryOptions'];
+    const covered = ['getAccount', 'myWeeks', 'extraMealSuggestions', 'changeMeal', 'renewSubscription', 'previewSubscription', 'createSubscription', 'creditPacks', 'creditAccount', 'rewards', 'claimShare', 'saveProfile', 'pendingRatings', 'rateDish', 'captureLead', 'joinWaitlist', 'dishes', 'serviceAreas', 'deliveryOptions'];
     for (const name of covered) {
       const [method, path] = CUSTOMER_ROUTES[name];
       const norm = path.replace(/:([a-z_]+)/g, ':$1');

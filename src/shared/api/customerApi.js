@@ -465,16 +465,13 @@ export function createCustomerApi(deps = {}) {
       return envelope(() => call('addWeekMeals', { body, key }));
     },
     /**
-     * Gợi ý món của Bếp trưởng để thêm bữa mới cho một tuần.
-     * Đường mới chỉ có trên backend sau khi nhánh chef-extra-meal-suggestions được merge; cố tình KHÔNG thêm
-     * vào bảng routes.js để bảng đường gọi vẫn khớp backend chính (test w1Routes đối chiếu từng dòng với mã
-     * nguồn backend). Gọi thẳng qua http.js — vẫn là một cửa gọi API duy nhất.
-     * Trả dữ liệu { items, week_index, editable, recommendation_source }; mọi lỗi HTTP (kể cả 404 khi backend
-     * chưa có đường này) đều ném để giao diện tự ẩn khối gợi ý, form thêm bữa vẫn dùng được.
+     * Gợi ý món của Đầu bếp MOVA để thêm bữa mới cho một tuần.
+     * Trả dữ liệu { items, week_index, editable, recommendation_source }; mọi lỗi HTTP
+     * đều ném để giao diện tự ẩn khối gợi ý, form thêm bữa vẫn dùng được.
      */
     getExtraMealSuggestions(req = {}) {
       const weekIndex = toApiIndex(req.week_index);
-      return http.request('GET', `/subscription/weeks/${encodeURIComponent(String(weekIndex))}/extra-meal-suggestions`, { query: { subscription_id: req.subscription_id } });
+      return call('extraMealSuggestions', { params: { week_index: weekIndex }, query: { subscription_id: req.subscription_id } });
     },
     claimShare(req = {}) {
       return envelope(() => call('claimShare', { body: { kind: ['photo', 'qr'].includes(req.kind) ? req.kind : 'menu', ref: String(req.ref || '').trim(), ...(req.photo_name ? { photo_name: req.photo_name } : {}) } }));
