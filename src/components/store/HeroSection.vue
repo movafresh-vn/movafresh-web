@@ -256,6 +256,8 @@ onBeforeUnmount(() => {
 .display-line {
   display: block;
   overflow: hidden;
+  padding-top: 0.18em;
+  margin-top: -0.18em;
   padding-bottom: 0.06em;
 }
 
@@ -268,7 +270,7 @@ onBeforeUnmount(() => {
   font-style: italic;
   font-weight: 600;
   font-size: 0.7em;
-  margin-top: 0.08em;
+  margin-top: -0.1em;
 }
 
 /* Lớp 3D tách bên dưới dòng chữ khổng lồ với parallax theo chuột & cuộn */
