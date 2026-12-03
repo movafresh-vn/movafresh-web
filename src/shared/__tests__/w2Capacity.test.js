@@ -78,12 +78,12 @@ describe('W2-04: sức chứa còn lại theo từng ngày giao', () => {
     const v = adaptPreview(raw({ slot_full: true, full_dates: ['2026-12-08'] }), { perWeek: 1, packs: PACKS, balanceVnd: 0 });
     expect(v.slot_full).toBe(true);
     expect(v.full_dates).toEqual(['2026-12-08']);
-    const tpl = read('components/plans/StepCheckout.vue');
-    const logic = read('components/plans/checkout/checkoutLogic.js');
+    const tpl = `${read('components/plans/StepCheckout.vue')}\n${read('components/plans/checkout/CheckoutDeliverySection.vue')}`;
+    const logic = `${read('components/plans/checkout/checkoutLogic.js')}\n${read('components/plans/checkout/useCheckoutDates.js')}`;
     const checkoutSrc = `${tpl}\n${logic}`;
     expect(tpl).not.toMatch(/data-testid="capacity"/);
     expect(tpl).toMatch(/data-testid="capacity-full"/);
-    expect(tpl).toMatch(/hasFullDate/);
+    expect(checkoutSrc).toMatch(/hasFullDate/);
     expect(checkoutSrc).toMatch(/list\.push\('ngày giao còn chỗ'\)/);
     expect(checkoutSrc).toMatch(/'CYCLE_FULL'/);
   });

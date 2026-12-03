@@ -30,10 +30,11 @@ describe('W2-02: hướng dẫn giao bắt buộc, mặc định để ở lễ 
     expect(s.checkout.instruction).toMatchObject({ mode: 'leave_at_reception', photo_required: true });
     expect(INSTRUCTION_MODES.every((m) => m.mode && m.label)).toBe(true);
     expect(INSTRUCTION_MODES.find((m) => m.mode === 'leave_at_reception').label).toMatch(/lễ tân.*chụp ảnh/);
-    const tpl = read('components/plans/StepCheckout.vue');
-    expect(tpl).toMatch(/data-testid="instruction"/);
-    expect(tpl).toMatch(/type="radio" name="coInstruction"/);
-    expect(tpl).not.toMatch(/<select id="coDeliveryInstruct"/);
+    const deliveryTpl = read('components/plans/checkout/CheckoutDeliverySection.vue');
+    const checkoutTpl = read('components/plans/StepCheckout.vue');
+    expect(deliveryTpl).toMatch(/data-testid="instruction"/);
+    expect(deliveryTpl).toMatch(/type="radio" name="coInstruction"/);
+    expect(`${checkoutTpl}\n${deliveryTpl}`).not.toMatch(/<select id="coDeliveryInstruct"/);
   });
 
   it('W2-02: để lại hàng thì ảnh luôn bắt buộc (kể cả khi client gửi photo_required=false); chế độ lạ về mặc định', () => {

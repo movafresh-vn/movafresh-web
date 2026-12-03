@@ -397,6 +397,7 @@ describe('Figma DFL24 Design Tokens, Contrast & Storytelling Home', () => {
       'src/components/plans/StepAbout.vue',
       'src/components/plans/StepMenu.vue',
       'src/components/plans/StepCheckout.vue',
+      'src/components/plans/checkout/CheckoutDeliverySection.vue',
       'src/components/plans/checkout/CheckoutFaqSection.vue',
       'src/components/plans/checkout/CheckoutRecipientSection.vue',
       'src/components/plans/checkout/CheckoutVoucherCard.vue',
