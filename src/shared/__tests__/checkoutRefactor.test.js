@@ -1,0 +1,438 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
+import { BUSINESS } from '../config/business';
+import { payTodayInfo } from '../api/adapters/checkout';
+import { checkoutErrorMessage } from '../domain/checkoutError';
+import { fmt } from '../utils/formatters';
+
+const cust = vi.hoisted(() => ({
+  deliveryOptions: vi.fn(),
+  availableSlots: vi.fn(),
+  availableDates: vi.fn(),
+  previewSubscription: vi.fn(),
+  createSubscription: vi.fn(),
+  topUpCredit: vi.fn(),
+  getAccount: vi.fn(),
+  notifications: vi.fn(),
+  mergePhoneAccount: vi.fn()
+}));
+
+vi.mock('../api', () => ({ api: { customer: cust } }));
+
+import { usePlanFlowStore } from '../../stores/usePlanFlowStore';
+import {
+  computeCheckoutProblems,
+  computeMealRates,
+  executeCheckoutBuyPack,
+  executeCheckoutPay,
+  useCheckoutVoucher
+} from '../../components/plans/checkout/checkoutLogic';
+
+const ROOT = resolve(process.cwd(), 'src');
+const readSrc = (rel) => readFileSync(resolve(ROOT, rel), 'utf8');
+
+function okRes(data) {
+  return { status: 'ok', data };
+}
+
+function errRes(code, message) {
+  return { status: 'error', error: { code, message } };
+}
+
+function makePreviewData(overrides = {}) {
+  return {
+    week1_payable_vnd: 900000,
+    total_cycle_vnd: 3600000,
+    gift_total_vnd: 100000,
+    referral: { referee_bonus_vnd: 100000 },
+    fresh_credit: {
+      balance_vnd: 1200000,
+      covered: true,
+      week1_payable_vnd: 900000,
+      pack_id: 'pack_4w',
+      pay_vnd: 4000000,
+      packs: [{ pack_id: 'pack_4w', pay_vnd: 4000000 }]
+    },
+    bank_transfer_4w: { pay_vnd: 3500000 },
+    card: { charge_now_vnd: 900000, charges: [] },
+    cycle_weeks: [],
+    deliveries: [],
+    full_dates: [],
+    shifted_weeks: [],
+    ...overrides
+  };
+}
+
+function seedStoreForPreview(store) {
+  store.plan = {
+    household_size: 2,
+    quote: { meals_per_week: 5 }
+  };
+  store.options = {
+    zone_id: 'hcm-q1',
+    province: 'TP. Hồ Chí Minh',
+    districts: ['Quận 1'],
+    options: [
+      {
+        preferred_days: ['tuesday'],
+        day_labels: ['Thứ 3'],
+        first_dates: { tuesday: '2026-12-15' },
+        first_delivery_date: '2026-12-15',
+        slots: [{ slot_id: 'evening_18_21', label: '18:00 - 21:00' }]
+      }
+    ]
+  };
+  store.preview = makePreviewData();
+  store.checkout.optionIndex = 0;
+  store.checkout.slotId = 'evening_18_21';
+  store.checkout.name = 'Nguyễn Văn A';
+  store.checkout.phone = '0912345678';
+  store.checkout.phoneDial = '+84';
+  store.checkout.phoneVerified = true;
+  store.checkout.street = '123 Lê Lợi';
+  store.checkout.district = 'Quận 1';
+  store.checkout.agree = true;
+}
+
+describe('StepCheckout Refactor Characterization Tests (PR 1)', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+    if (typeof localStorage !== 'undefined') localStorage.clear();
+  });
+
+  describe('Cấu trúc PR 1: tách CheckoutFaqSection, CheckoutVoucherCard & checkoutLogic.js', () => {
+    it('StepCheckout.vue giữ nguyên defineEmits(["done"]), nhúng 2 sub-component và import từ checkoutLogic.js', () => {
+      const src = readSrc('components/plans/StepCheckout.vue');
+      expect(src).toContain("defineEmits(['done'])");
+      expect(src).toContain("import CheckoutFaqSection from './checkout/CheckoutFaqSection.vue'");
+      expect(src).toContain("import CheckoutVoucherCard from './checkout/CheckoutVoucherCard.vue'");
+      expect(src).toContain("from './checkout/checkoutLogic'");
+      expect(src).toContain('<CheckoutFaqSection />');
+      expect(src).toContain('<CheckoutVoucherCard');
+      expect(src).not.toContain('const checkoutFaqs = [');
+      expect(src).not.toContain('class="pl-card sec voucher-card"');
+      expect(src).not.toContain('async function applyVoucher()');
+    });
+
+    it('CheckoutFaqSection.vue chứa đủ 5 câu hỏi FAQ, mặc định mở faq1 và tự quản toggleFaq', () => {
+      const faqSrc = readSrc('components/plans/checkout/CheckoutFaqSection.vue');
+      for (const id of ['faq1', 'faq2', 'faq3', 'faq4', 'faq5']) {
+        expect(faqSrc).toContain(`id: '${id}'`);
+      }
+      expect(faqSrc).toContain("const openFaqId = ref('faq1')");
+      expect(faqSrc).toContain('function toggleFaq(id)');
+      expect(faqSrc).toContain('08:00 sáng ngày D-2');
+      expect(faqSrc).not.toMatch(/\b8 tiếng\b/);
+    });
+
+    it('CheckoutVoucherCard.vue giữ nguyên class CSS, props & emits contract', () => {
+      const voucherSrc = readSrc('components/plans/checkout/CheckoutVoucherCard.vue');
+      expect(voucherSrc).toContain('class="pl-card sec voucher-card"');
+      expect(voucherSrc).toContain('class="voucher-box"');
+      expect(voucherSrc).toContain('class="applied-voucher"');
+      expect(voucherSrc).toContain("defineEmits(['update:voucherInput', 'apply', 'remove'])");
+    });
+  });
+
+  describe('useCheckoutVoucher (import thật từ checkoutLogic.js)', () => {
+    it('áp dụng đúng mã thẻ quà tặng THEQUATANG và không gọi setRef', async () => {
+      const store = usePlanFlowStore();
+      seedStoreForPreview(store);
+      const setRefSpy = vi.spyOn(store, 'setRef');
+      const v = useCheckoutVoucher({ store });
+
+      v.voucherInput.value = '  thequatang  ';
+      await v.applyVoucher();
+
+      expect(setRefSpy).not.toHaveBeenCalled();
+      expect(store.checkout.voucherCode).toBe(BUSINESS.incentives.giftCardCode);
+      expect(v.appliedVoucher.value).toEqual({
+        code: BUSINESS.incentives.giftCardCode,
+        name: 'Thẻ quà tặng MOVA Fresh (trải đều 4 tuần)'
+      });
+      expect(v.voucherMsg.value).toBe('Đã kích hoạt thẻ quà tặng 4 tuần!');
+    });
+
+    it('báo lỗi khi để trống hoặc nhập mã lạ', async () => {
+      const store = usePlanFlowStore();
+      seedStoreForPreview(store);
+      const v = useCheckoutVoucher({ store });
+
+      v.voucherInput.value = '   ';
+      await v.applyVoucher();
+      expect(v.voucherMsg.value).toBe('Vui lòng nhập mã ưu đãi');
+      expect(v.appliedVoucher.value).toBeNull();
+
+      v.voucherInput.value = 'SALE50';
+      await v.applyVoucher();
+      expect(v.voucherMsg.value).toBe('Mã ưu đãi không hợp lệ hoặc đã hết hạn');
+      expect(v.appliedVoucher.value).toBeNull();
+      expect(store.refCode).toBe('');
+    });
+
+    it('áp dụng mã giới thiệu MOVA-* hợp lệ và hiển thị mức giảm từ preview.referral', async () => {
+      const store = usePlanFlowStore();
+      seedStoreForPreview(store);
+      cust.previewSubscription.mockResolvedValue(okRes(makePreviewData()));
+
+      const v = useCheckoutVoucher({ store });
+      v.voucherInput.value = 'mova-banbe';
+      await v.applyVoucher();
+
+      expect(store.refCode).toBe('MOVA-BANBE');
+      expect(store.checkout.voucherCode).toBe('MOVA-BANBE');
+      expect(v.appliedVoucher.value).toEqual({
+        code: 'MOVA-BANBE',
+        name: 'Ưu đãi người quen giới thiệu (MOVA-BANBE)'
+      });
+      expect(v.voucherMsg.value).toContain('MOVA-BANBE');
+      expect(v.voucherMsg.value).toContain(fmt(100000));
+    });
+
+    it('rollback refCode & voucherCode khi backend trả REFERRAL_INVALID hoặc REFERRAL_NOT_ELIGIBLE', async () => {
+      const store = usePlanFlowStore();
+      seedStoreForPreview(store);
+      store.setRef('MOVA-OLD');
+      store.checkout.voucherCode = 'MOVA-OLD';
+
+      cust.previewSubscription
+        .mockResolvedValueOnce(errRes('REFERRAL_INVALID', 'Mã giới thiệu không hợp lệ'))
+        .mockResolvedValueOnce(okRes(makePreviewData({ gift_total_vnd: 0, referral: null })));
+
+      const v = useCheckoutVoucher({ store });
+      v.voucherInput.value = 'MOVA-INVALID';
+      await v.applyVoucher();
+
+      expect(cust.previewSubscription).toHaveBeenCalledTimes(2);
+      expect(store.refCode).toBe('MOVA-OLD');
+      expect(store.checkout.voucherCode).toBe('MOVA-OLD');
+      expect(v.appliedVoucher.value).toBeNull();
+      expect(v.voucherMsg.value).toBe('Mã giới thiệu không hợp lệ');
+
+      cust.previewSubscription
+        .mockResolvedValueOnce(errRes('REFERRAL_NOT_ELIGIBLE', 'Chỉ áp dụng cho khách mới'))
+        .mockResolvedValueOnce(okRes(makePreviewData({ gift_total_vnd: 0, referral: null })));
+
+      v.voucherInput.value = 'MOVA-NOTNEW';
+      await v.applyVoucher();
+      expect(store.refCode).toBe('MOVA-OLD');
+      expect(store.checkout.voucherCode).toBe('MOVA-OLD');
+      expect(v.voucherMsg.value).toBe('Chỉ áp dụng cho khách mới');
+    });
+
+    it('removeVoucher xóa refCode nếu đang dùng mã MOVA-* và đặt lại toàn bộ state voucher', async () => {
+      const store = usePlanFlowStore();
+      seedStoreForPreview(store);
+      cust.previewSubscription.mockResolvedValue(okRes(makePreviewData()));
+
+      const v = useCheckoutVoucher({ store });
+      v.voucherInput.value = 'MOVA-TEST1';
+      await v.applyVoucher();
+      expect(store.refCode).toBe('MOVA-TEST1');
+
+      v.removeVoucher();
+      expect(store.refCode).toBe('');
+      expect(store.checkout.voucherCode).toBe('');
+      expect(v.appliedVoucher.value).toBeNull();
+      expect(v.voucherInput.value).toBe('');
+      expect(v.voucherMsg.value).toBe('');
+    });
+  });
+
+  describe('computeMealRates (import thật từ checkoutLogic.js)', () => {
+    const samplePreview = {
+      week1_payable_vnd: 1000000,
+      fresh_credit: { covered: true, week1_payable_vnd: 1000000, balance_vnd: 1500000, packs: [] },
+      bank_transfer_4w: { pay_vnd: 3800000 },
+      card: { charge_now_vnd: 1000000 }
+    };
+
+    it('chia cho 1 tuần khi method = fresh_credit (covered) hoặc card', () => {
+      const fcPayInfo = payTodayInfo(samplePreview, 'fresh_credit', { fmtVnd: fmt });
+      expect(fcPayInfo.kind).toBe('activate');
+      expect(computeMealRates(fcPayInfo, { mealsCount: 5, householdSize: 2 })).toEqual({
+        mealPayToday: 200000,
+        servingPayToday: 100000
+      });
+
+      const cardPayInfo = payTodayInfo(samplePreview, 'card', { fmtVnd: fmt });
+      expect(cardPayInfo.kind).toBe('card');
+      expect(computeMealRates(cardPayInfo, { mealsCount: 5, householdSize: 2 })).toEqual({
+        mealPayToday: 200000,
+        servingPayToday: 100000
+      });
+    });
+
+    it('chia cho 4 tuần khi method = bank_transfer_4w hoặc buy_pack, và trả 0 khi payToday = 0', () => {
+      const bankPayInfo = payTodayInfo(samplePreview, 'bank_transfer_4w', { fmtVnd: fmt });
+      expect(bankPayInfo.kind).toBe('bank');
+      const expectedMeal = Math.round(3800000 / 20);
+      expect(computeMealRates(bankPayInfo, { mealsCount: 5, householdSize: 2 })).toEqual({
+        mealPayToday: expectedMeal,
+        servingPayToday: Math.round(expectedMeal / 2)
+      });
+
+      const buyPackPreview = { ...samplePreview, fresh_credit: { covered: false, balance_vnd: 0, packs: [] } };
+      const packPayInfo = payTodayInfo(buyPackPreview, 'fresh_credit', { packPayVnd: 4000000, fmtVnd: fmt });
+      expect(packPayInfo.kind).toBe('buy_pack');
+      expect(computeMealRates(packPayInfo, { mealsCount: 5, householdSize: 2 })).toEqual({
+        mealPayToday: 200000,
+        servingPayToday: 100000
+      });
+
+      expect(computeMealRates({ kind: 'activate', amount_vnd: 0 })).toEqual({
+        mealPayToday: 0,
+        servingPayToday: 0
+      });
+    });
+  });
+
+  describe('computeCheckoutProblems (import thật từ checkoutLogic.js)', () => {
+    it('trả về [] khi mọi trường hợp lệ và liệt kê đủ thông báo khi thiếu', () => {
+      const store = usePlanFlowStore();
+      seedStoreForPreview(store);
+      expect(computeCheckoutProblems({ checkout: store.checkout })).toEqual([]);
+
+      store.checkout.slotId = '';
+      store.checkout.name = 'A';
+      store.checkout.phone = '123';
+      store.checkout.street = '12';
+      store.checkout.method = 'card';
+      store.checkout.agree = false;
+
+      const list = computeCheckoutProblems({
+        checkout: store.checkout,
+        cycleConflictDate: '2026-12-20',
+        hasFullDate: true,
+        cardLinkNeeded: true
+      });
+
+      expect(list).toEqual([
+        'ngày bắt đầu từ 20/12/2026 trở đi',
+        'ngày và khung giờ giao',
+        'ngày giao còn chỗ',
+        'tên người nhận',
+        'số điện thoại người nhận hợp lệ',
+        'địa chỉ',
+        'liên kết thẻ/ví đối tác',
+        'đồng ý với điều khoản dịch vụ'
+      ]);
+
+      store.checkout.phone = '0912345678';
+      store.checkout.phoneVerified = false;
+      expect(computeCheckoutProblems({ checkout: store.checkout })).toContain('xác thực OTP số điện thoại');
+    });
+  });
+
+  describe('usePlanFlowStore.submitOrder() / orderSelectedPack() & executeCheckoutPay', () => {
+    it('gọi trực tiếp usePlanFlowStore.submitOrder() và orderSelectedPack() kiểm tra kết quả { ok, kind, message }', async () => {
+      const store = usePlanFlowStore();
+      seedStoreForPreview(store);
+
+      cust.createSubscription.mockResolvedValueOnce(errRes('SLOT_FULL', 'Khung giờ vừa đầy'));
+      const slotErr = await store.submitOrder();
+      expect(slotErr).toMatchObject({ ok: false, kind: 'SLOT_FULL' });
+
+      cust.createSubscription.mockResolvedValueOnce(errRes('PHONE_NOT_VERIFIED', 'Chưa xác thực SĐT'));
+      const phoneErr = await store.submitOrder();
+      expect(phoneErr).toMatchObject({
+        ok: false,
+        kind: 'PHONE_NOT_VERIFIED',
+        message: checkoutErrorMessage('PHONE_NOT_VERIFIED')
+      });
+
+      cust.createSubscription.mockResolvedValueOnce(okRes({ subscription_id: 'sub-direct', status: 'active' }));
+      const okOrder = await store.submitOrder();
+      expect(okOrder).toMatchObject({ ok: true });
+
+      store.preview.fresh_credit.covered = false;
+      cust.topUpCredit.mockResolvedValueOnce(okRes({ order_id: 'pack-direct', amount_vnd: 4000000 }));
+      const okPack = await store.orderSelectedPack();
+      expect(okPack).toMatchObject({ ok: true, order: { order_id: 'pack-direct' } });
+    });
+
+    it('executeCheckoutPay & executeCheckoutBuyPack xử lý đủ các nhánh lỗi và done', async () => {
+      const store = usePlanFlowStore();
+      seedStoreForPreview(store);
+
+      const onDone = vi.fn();
+      const autoPick = vi.fn();
+      const refresh = vi.fn();
+
+      // 1. buy_pack
+      store.preview.fresh_credit.covered = false;
+      cust.topUpCredit.mockResolvedValueOnce(okRes({ order_id: 'pack-1', amount_vnd: 4000000 }));
+      const resBuyPack = await executeCheckoutBuyPack(store);
+      expect(resBuyPack.packOrder).toMatchObject({ order_id: 'pack-1' });
+      expect(resBuyPack.message).toContain('Chuyển khoản mua gói');
+      store.preview.fresh_credit.covered = true;
+
+      const validDeliveryOptions = {
+        zone_id: 'hcm-q1',
+        province: 'TP. Hồ Chí Minh',
+        districts: ['Quận 1'],
+        options: [
+          {
+            preferred_days: ['tuesday'],
+            first_delivery_date: '2026-12-15',
+            first_dish_change_deadline: '2026-12-13T08:00:00+07:00',
+            slots: [{ slot_id: 'evening_18_21', label: '18:00 - 21:00' }]
+          }
+        ]
+      };
+
+      // 2. CYCLE_FULL
+      cust.createSubscription.mockResolvedValueOnce(errRes('CYCLE_FULL', 'cycle full'));
+      cust.deliveryOptions.mockResolvedValueOnce(okRes(validDeliveryOptions));
+      const resCycle = await executeCheckoutPay({ store, payKind: 'activate', onDone, autoPick, refresh });
+      expect(store.checkout.slotId).toBe('');
+      expect(autoPick).toHaveBeenCalledTimes(1);
+      expect(refresh).toHaveBeenCalledTimes(1);
+      expect(resCycle.message).toContain('Năng lực giao của một ngày trong gói vừa hết');
+
+      // 3. SLOT_FULL
+      store.checkout.slotId = 'evening_18_21';
+      cust.createSubscription.mockResolvedValueOnce(errRes('SLOT_FULL', 'slot full'));
+      cust.deliveryOptions.mockResolvedValueOnce(okRes(validDeliveryOptions));
+      const resSlot = await executeCheckoutPay({ store, payKind: 'activate', onDone, autoPick, refresh });
+      expect(resSlot.message).toContain('Khung giờ bạn chọn vừa kín chỗ');
+
+      // 4. INSUFFICIENT_CREDIT
+      store.checkout.slotId = 'evening_18_21';
+      store.preview.fresh_credit.covered = false;
+      cust.createSubscription.mockResolvedValueOnce(errRes('INSUFFICIENT_CREDIT', 'no credit'));
+      cust.topUpCredit.mockResolvedValueOnce(okRes({ order_id: 'pack-2', amount_vnd: 2000000 }));
+      const resInsuff = await executeCheckoutPay({ store, payKind: 'activate', onDone, autoPick, refresh });
+      expect(resInsuff.packOrder).toMatchObject({ order_id: 'pack-2' });
+      expect(resInsuff.message).toContain('Fresh Credit chưa đủ cho tuần đầu');
+      store.preview.fresh_credit.covered = true;
+
+      // 5. AUTH_REQUIRED
+      cust.createSubscription.mockResolvedValueOnce(errRes('AUTH_REQUIRED', 'auth'));
+      const resAuth = await executeCheckoutPay({ store, payKind: 'activate', onDone, autoPick, refresh });
+      expect(resAuth.message).toBe('Hãy xác thực số điện thoại trước khi trả tiền.');
+
+      // 6. PHONE_NOT_VERIFIED
+      cust.createSubscription.mockResolvedValueOnce(errRes('PHONE_NOT_VERIFIED', 'phone not verified'));
+      const resPhone = await executeCheckoutPay({ store, payKind: 'activate', onDone, autoPick, refresh });
+      expect(resPhone.phoneNotVerified).toBe(true);
+      expect(store.checkout.phoneVerified).toBe(false);
+
+      // 7. PAYMENT_TOKEN_REQUIRED
+      store.checkout.phoneVerified = true;
+      cust.createSubscription.mockResolvedValueOnce(errRes('PAYMENT_TOKEN_REQUIRED', 'token req'));
+      const resTok = await executeCheckoutPay({ store, payKind: 'activate', onDone, autoPick, refresh });
+      expect(store.cardLinkNeeded).toBe(true);
+      expect(resTok.message).toBe('');
+
+      // 8. Success -> onDone
+      cust.createSubscription.mockResolvedValueOnce(okRes({ subscription_id: 'sub-1', status: 'active' }));
+      const resDone = await executeCheckoutPay({ store, payKind: 'activate', onDone, autoPick, refresh });
+      expect(resDone.done).toBe(true);
+      expect(onDone).toHaveBeenCalledTimes(1);
+    });
+  });
+});

@@ -34,7 +34,14 @@ describe('W3-01: màn tài khoản chờ mọi lời gọi API', () => {
   });
 
   it('W3-01: không có chữ "ví", COD hay "AI" trong lời nhắn mới cho khách (quy định AGENTS.md)', () => {
-    for (const f of ['components/modals/TopupModal.vue', 'components/modals/LoginModal.vue', 'components/dashboard/WeekCard.vue', 'components/plans/StepCheckout.vue']) {
+    for (const f of [
+      'components/modals/TopupModal.vue',
+      'components/modals/LoginModal.vue',
+      'components/dashboard/WeekCard.vue',
+      'components/plans/StepCheckout.vue',
+      'components/plans/checkout/CheckoutFaqSection.vue',
+      'components/plans/checkout/CheckoutVoucherCard.vue'
+    ]) {
       const text = read(f).replace(/<style[\s\S]*<\/style>/, '').replace(/<script[\s\S]*?<\/script>/g, '');
       expect(text, f).not.toMatch(/\bví\b(?! đối tác)/i);
       expect(text, f).not.toMatch(/\bCOD\b|thanh toán khi nhận/i);

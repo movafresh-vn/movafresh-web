@@ -450,43 +450,15 @@
     </section>
 
     <!-- Voucher / Mã ưu đãi -->
-    <section v-if="preview" class="pl-card sec voucher-card">
-      <h2 class="pl-h2">Mã ưu đãi / Voucher</h2>
-      <div class="voucher-box">
-        <input
-          v-model="voucherInput"
-          class="pl-input num voucher-input"
-          type="text"
-          placeholder="Nhập mã giới thiệu MOVA-XXXX hoặc THEQUATANG"
-          style="text-transform: uppercase;"
-          :disabled="Boolean(appliedVoucher)"
-          @keyup.enter="applyVoucher"
-        />
-        <button
-          v-if="!appliedVoucher"
-          class="pl-btn outline"
-          type="button"
-          @click="applyVoucher"
-        >
-          Áp dụng
-        </button>
-        <button
-          v-else
-          class="pl-btn ghost"
-          type="button"
-          @click="removeVoucher"
-        >
-          Gỡ bỏ
-        </button>
-      </div>
-      <div v-if="appliedVoucher" class="applied-voucher">
-        <span class="v-tag"><Check :size="15" aria-hidden="true" /> {{ appliedVoucher.name }}</span>
-        <span v-if="appliedVoucher.discountVnd > 0" class="v-amt num">-{{ fmt(appliedVoucher.discountVnd) }}</span>
-      </div>
-      <p v-if="voucherMsg" :class="appliedVoucher ? 'v-success' : 'pl-error'" style="margin: 0; font-size: 14px;">
-        {{ voucherMsg }}
-      </p>
-    </section>
+    <CheckoutVoucherCard
+      v-if="preview"
+      :voucher-input="voucherInput"
+      :applied-voucher="appliedVoucher"
+      :voucher-msg="voucherMsg"
+      @update:voucher-input="voucherInput = $event"
+      @apply="applyVoucher"
+      @remove="removeVoucher"
+    />
 
     <!-- 4. Cam kết & Điều khoản giao dịch từ xa (luôn hiển thị checkbox đồng ý kể cả khi preview chưa sẵn sàng) -->
     <section class="pl-card sec terms" data-testid="checkout-terms">
@@ -549,23 +521,7 @@
     </section>
 
     <!-- 5. Câu hỏi thường gặp theo ngữ cảnh trước khi thanh toán -->
-    <section class="pl-card sec checkout-faqs-section">
-      <h2 class="pl-h2" style="margin-bottom: 2px;">Câu hỏi thường gặp khi thanh toán</h2>
-      <p class="pl-note" style="margin-top: 0; margin-bottom: 12px;">Giải đáp nhanh những băn khoăn phổ biến trước khi bạn hoàn tất đăng ký:</p>
-      
-      <div class="faq-accordion-list">
-        <div v-for="faq in checkoutFaqs" :key="faq.id" class="faq-acc-item" :class="{ open: openFaqId === faq.id }">
-          <button type="button" class="faq-acc-header" @click="toggleFaq(faq.id)">
-            <span class="faq-acc-q">{{ faq.q }}</span>
-            <span class="faq-acc-icon" aria-hidden="true">
-              <Minus v-if="openFaqId === faq.id" :size="17" />
-              <Plus v-else :size="17" />
-            </span>
-          </button>
-          <div v-show="openFaqId === faq.id" class="faq-acc-body" v-html="faq.a"></div>
-        </div>
-      </div>
-    </section>
+    <CheckoutFaqSection />
 
     <!-- Cảnh báo trùng chu kỳ D + 28 + nút chuyển nhanh -->
     <section v-if="cycleConflictDate" class="pl-card pl-panel warn cycle-conflict" role="alert" data-testid="cycle-conflict-banner">
@@ -608,11 +564,13 @@
 
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
-import { Calendar, CalendarCheck, Check, ChevronDown, ChevronUp, Minus, Plus, Scale, ShieldCheck } from 'lucide-vue-next';
+import { Calendar, CalendarCheck, Check, ChevronDown, ChevronUp, Scale, ShieldCheck } from 'lucide-vue-next';
 import ExpressPanel from './ExpressPanel.vue';
 import DialSelect from '../modals/DialSelect.vue';
 import LinkCardSheet from '../dashboard/LinkCardSheet.vue';
 import VietQrPreview from './VietQrPreview.vue';
+import CheckoutFaqSection from './checkout/CheckoutFaqSection.vue';
+import CheckoutVoucherCard from './checkout/CheckoutVoucherCard.vue';
 import { usePlanFlowStore } from '../../stores/usePlanFlowStore';
 import { useMovaStore } from '../../stores/useMovaStore';
 import { api } from '../../shared/api';
@@ -633,6 +591,14 @@ import {
 import { fmt } from '../../shared/utils/formatters';
 import { fmtDay, fmtDeadline } from '../../shared/utils/time';
 import { normalizeContact, splitPhone } from '../../shared/domain/leads';
+import {
+  computeCheckoutProblems,
+  computeMealRates,
+  executeCheckoutBuyPack,
+  executeCheckoutPay,
+  formatDdMmYyyy,
+  useCheckoutVoucher
+} from './checkout/checkoutLogic';
 
 const emit = defineEmits(['done']);
 const store = usePlanFlowStore();
@@ -674,48 +640,18 @@ const bankPreviewContent = computed(() => {
   return `MOVA-${digits} MFS...`;
 });
 
-const voucherInput = ref('');
-const voucherMsg = ref('');
-const appliedVoucher = ref(null);
+const {
+  voucherInput,
+  voucherMsg,
+  appliedVoucher,
+  applyVoucher,
+  removeVoucher
+} = useCheckoutVoucher({ store });
 
 const selectedDayLabel = computed(() => {
   const opt = options.value && options.value.options[c.optionIndex];
   return opt ? opt.day_labels.join(' và ') : 'ngày đã chọn';
 });
-
-const openFaqId = ref('faq1');
-
-const checkoutFaqs = [
-  {
-    id: 'faq1',
-    q: 'Tôi có bị khóa hợp đồng hay tự động gia hạn không?',
-    a: '<p><b>Hoàn toàn không.</b> Bạn có quyền dừng gói 1 chạm bất kỳ lúc nào ngay tại trang tài khoản. Mova Fresh sẽ gửi thông báo trước ít nhất <b>7 ngày làm việc</b> trước khi hết chu kỳ 4 tuần để bạn chủ động quyết định tiếp tục hay dừng lại, và cam kết hoàn tiền 100% các bữa chưa giao trong 7 ngày làm việc.</p>'
-  },
-  {
-    id: 'faq2',
-    q: 'Nếu tôi không có ở nhà lúc xe lạnh giao tới thì sao?',
-    a: '<p>Bộ thùng carton sóng 3 lớp kèm túi xốp bạc và đá gel sinh học giữ lạnh chuẩn <b>0–4°C suốt 6 giờ</b>. Shipper sẽ gọi điện trước 15 phút, gửi lễ tân/bảo vệ chung cư hoặc đặt trước cửa và chụp ảnh hiện trường rõ nét gửi cho bạn.</p>'
-  },
-  {
-    id: 'faq3',
-    q: 'Khi nào tôi có thể đổi món hoặc đổi ngày giao?',
-    a: '<p>Bạn có thể đổi từng món trong thực đơn hoặc tạm hoãn chuyến giao thoải mái trước giờ chốt sổ của xưởng sơ chế Mova Fresh là <b>08:00 sáng ngày D-2</b> (trước ngày giao 48 tiếng).</p>'
-  },
-  {
-    id: 'faq4',
-    q: 'Tôi có được xuất hóa đơn điện tử GTGT không?',
-    a: '<p><b>Có.</b> Căn cứ Điều 9 Nghị định 254/2026/NĐ-CP, hóa đơn điện tử GTGT hợp pháp được phát hành tự động cho từng lần giao hàng thực tế và gửi về email đã đăng ký của bạn.</p>'
-  },
-  {
-    id: 'faq5',
-    q: 'Tôi có cần chuẩn bị gia vị gì ở nhà không?',
-    a: '<p>Chỉ cần chuẩn bị gia vị bếp cơ bản (dầu ăn, muối, nước lọc). Gói xốt Mova Fresh đặc biệt và toàn bộ nguyên liệu tươi sống sơ chế sẵn đã có trong thùng.</p>'
-  }
-];
-
-function toggleFaq(id) {
-  openFaqId.value = openFaqId.value === id ? '' : id;
-}
 
 const slots = computed(() => (options.value && options.value.options[c.optionIndex] ? options.value.options[c.optionIndex].slots : []));
 const fc = computed(() => preview.value.fresh_credit);
@@ -735,16 +671,14 @@ const otherDiscountVnd = computed(() => (preview.value ? Math.max(0, preview.val
 const payInfo = computed(() => payTodayInfo(preview.value, c.method, { packPayVnd: preview.value ? store.selectedTopupPay() : 0, fmtVnd: fmt }));
 const payToday = computed(() => payInfo.value.amount_vnd);
 
-const mealPayToday = computed(() => {
-  if (!payToday.value) return 0;
-  const weeks = ['card', 'activate'].includes(payInfo.value.kind) ? 1 : 4;
-  const count = (mealsCount.value || 5) * weeks;
-  return Math.round(payToday.value / count);
-});
-
-const servingPayToday = computed(() => {
-  return Math.round(mealPayToday.value / (householdSize.value || 1));
-});
+const mealRates = computed(() =>
+  computeMealRates(payInfo.value, {
+    mealsCount: mealsCount.value,
+    householdSize: householdSize.value
+  })
+);
+const mealPayToday = computed(() => mealRates.value.mealPayToday);
+const servingPayToday = computed(() => mealRates.value.servingPayToday);
 
 const payLabel = computed(() => payInfo.value.label);
 
@@ -763,22 +697,15 @@ const phoneValue = computed(() => {
   return n && n.type === 'phone' ? n.value : null;
 });
 
-const problems = computed(() => {
-  const list = [];
-  if (cycleConflictDate.value) list.push(`ngày bắt đầu từ ${formatDdMmYyyy(cycleConflictDate.value)} trở đi`);
-  if (!c.slotId) list.push('ngày và khung giờ giao');
-  if (hasFullDate.value) list.push('ngày giao còn chỗ');
-  if (c.name.trim().length < 2) list.push('tên người nhận');
-  if (!phoneValue.value) {
-    list.push('số điện thoại người nhận hợp lệ');
-  } else if (!c.phoneVerified) {
-    list.push('xác thực OTP số điện thoại');
-  }
-  if (c.street.trim().length < 4) list.push('địa chỉ');
-  if (c.method === 'card' && store.cardLinkNeeded) list.push('liên kết thẻ/ví đối tác');
-  if (!c.agree) list.push('đồng ý với điều khoản dịch vụ');
-  return list;
-});
+const problems = computed(() =>
+  computeCheckoutProblems({
+    checkout: c,
+    cycleConflictDate: cycleConflictDate.value,
+    hasFullDate: hasFullDate.value,
+    phoneValue: phoneValue.value,
+    cardLinkNeeded: store.cardLinkNeeded
+  })
+);
 
 const earliestCycleDate = computed(() => options.value?.earliest_delivery_date || availEarliestCycleDate.value || store.errorDetails?.earliest_delivery_date || null);
 const occupiedIntervals = computed(() =>
@@ -793,7 +720,6 @@ const cycleConflictDate = computed(() =>
     : null
 );
 const formatDdMm = (iso) => (iso ? iso.split('-').slice(1).reverse().join('/') : '');
-const formatDdMmYyyy = (iso) => (iso ? iso.split('-').reverse().join('/') : '');
 
 async function jumpToEarliestDate() {
   if (!cycleConflictDate.value) return;
@@ -1009,53 +935,6 @@ function setInstruction(m) {
   save();
 }
 
-async function applyVoucher() {
-  voucherMsg.value = '';
-  const code = voucherInput.value.trim().toUpperCase();
-  if (!code) {
-    voucherMsg.value = 'Vui lòng nhập mã ưu đãi';
-    return;
-  }
-  if (code === BUSINESS.incentives.giftCardCode) {
-    appliedVoucher.value = { code, name: 'Thẻ quà tặng MOVA Fresh (trải đều 4 tuần)' };
-    c.voucherCode = code;
-    voucherMsg.value = 'Đã kích hoạt thẻ quà tặng 4 tuần!';
-    save();
-    return;
-  }
-  if (!code.startsWith('MOVA-')) {
-    voucherMsg.value = 'Mã ưu đãi không hợp lệ hoặc đã hết hạn';
-    return;
-  }
-  // Mã giới thiệu do máy chủ kiểm tra (mã sai, tự giới thiệu, khách không còn là khách mới) khi tính lại giá.
-  const prevRef = store.refCode;
-  const prevCode = c.voucherCode;
-  store.setRef(code);
-  c.voucherCode = code;
-  await store.loadPreview();
-  if (store.errorCode === 'REFERRAL_INVALID' || store.errorCode === 'REFERRAL_NOT_ELIGIBLE') {
-    voucherMsg.value = store.error;
-    store.setRef(prevRef);
-    c.voucherCode = prevCode;
-    await store.loadPreview();
-    return;
-  }
-  appliedVoucher.value = { code, name: `Ưu đãi người quen giới thiệu (${code})` };
-  voucherMsg.value = preview.value && preview.value.referral ? `Đã áp dụng mã giới thiệu ${code}: giảm ${fmt(preview.value.referral.referee_bonus_vnd)} vào đơn đầu` : `Đã ghi nhận mã giới thiệu ${code}`;
-  save();
-}
-
-function removeVoucher() {
-  if (appliedVoucher.value?.code?.startsWith('MOVA-')) {
-    store.setRef('');
-  }
-  appliedVoucher.value = null;
-  c.voucherCode = '';
-  voucherInput.value = '';
-  voucherMsg.value = '';
-  save();
-}
-
 function save() {
   store.persist();
 }
@@ -1180,14 +1059,13 @@ async function onCardUnlinked() {
 }
 
 async function buyPack() {
-  const o = await store.orderSelectedPack();
+  message.value = '';
+  packOrder.value = null;
+  busy.value = true;
+  const res = await executeCheckoutBuyPack(store);
   busy.value = false;
-  if (o.ok) {
-    packOrder.value = o.order;
-    message.value = 'Chuyển khoản mua gói bên dưới để đủ tiền tuần 1. Khi tiền về, bạn quay lại bấm "Kích hoạt gói".';
-  } else {
-    message.value = o.message;
-  }
+  packOrder.value = res.packOrder;
+  message.value = res.message;
 }
 
 async function pay() {
@@ -1195,44 +1073,18 @@ async function pay() {
   packOrder.value = null;
   phoneNotVerified.value = false;
   busy.value = true;
-  // Fresh Credit chưa đủ tuần 1: mua gói trả trước nhỏ nhất đủ phần thiếu trước (chuyển khoản), chưa kích hoạt gói.
-  if (payInfo.value.kind === 'buy_pack') return buyPack();
-  const r = await store.submitOrder();
+  const res = await executeCheckoutPay({
+    store,
+    payKind: payInfo.value.kind,
+    onDone: () => emit('done'),
+    autoPick,
+    refresh
+  });
   busy.value = false;
-  if (r.ok) {
-    emit('done');
-    return;
-  }
-  if (['SLOT_FULL', 'CYCLE_FULL', 'SLOT_NOT_AVAILABLE', 'DAY_NOT_AVAILABLE'].includes(r.kind)) {
-    c.slotId = '';
-    await store.loadOptions();
-    autoPick();
-    await refresh();
-    message.value = r.kind === 'CYCLE_FULL'
-      ? 'Năng lực giao của một ngày trong gói vừa hết. Mời chọn ngày hoặc khung giờ khác.'
-      : 'Khung giờ bạn chọn vừa kín chỗ. Mời chọn khung giờ khác.';
-  } else if (r.kind === 'INSUFFICIENT_CREDIT') {
-    // Fresh Credit chưa đủ: tạo lệnh mua Gói Suất ăn trả trước để khách chuyển khoản.
-    const o = await store.orderSelectedPack();
-    if (o.ok) {
-      packOrder.value = o.order;
-      message.value = 'Fresh Credit chưa đủ cho tuần đầu. Hãy chuyển khoản mua gói bên dưới, khi tiền về bạn bấm kích hoạt lại.';
-    } else {
-      message.value = o.message;
-    }
-  } else if (r.kind === 'AUTH_REQUIRED') {
-    message.value = 'Hãy xác thực số điện thoại trước khi trả tiền.';
-  } else if (r.kind === 'PHONE_NOT_VERIFIED') {
-    // Tài khoản đăng nhập bằng Google chưa có số điện thoại đã xác thực: chỉ dẫn rõ ở mục 2
-    phoneNotVerified.value = true;
-    c.phoneVerified = false;
-    message.value = r.message;
-  } else if (r.kind === 'PAYMENT_TOKEN_REQUIRED') {
-    store.cardLinkNeeded = true;
-    await refresh();
-    message.value = '';
-  } else {
-    message.value = r.message;
+  if (!res.done) {
+    packOrder.value = res.packOrder;
+    message.value = res.message;
+    phoneNotVerified.value = res.phoneNotVerified;
   }
 }
 
@@ -1861,13 +1713,6 @@ onUnmounted(() => {
 }
 .c-shield { display: inline-flex; align-items: center; justify-content: center; color: var(--green-d); flex-shrink: 0; }
 
-.voucher-card { padding: 16px; }
-.voucher-box { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.voucher-input { flex: 1; min-width: 150px; }
-.applied-voucher { display: flex; justify-content: space-between; align-items: center; background: var(--green-soft); color: var(--green-d); padding: 8px 12px; border-radius: 8px; font-size: 15px; font-weight: 700; }
-.v-tag { display: inline-flex; align-items: center; gap: 6px; }
-.v-amt { font-size: 16px; }
-.v-success { color: var(--green-d); font-weight: 600; }
 .req { font-weight: 600; color: var(--orange-ink); font-size: 14px; }
 .instr { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: 12px; margin-bottom: 8px; font-size: 16px; cursor: pointer; }
 .instr.on { border-color: var(--green); background: var(--green-soft); }
@@ -2030,59 +1875,6 @@ fieldset.delivery-instruct-wrap { border: 0; padding: 0; margin: 0; display: gri
   line-height: 1.45;
 }
 .inline-icon-top { flex-shrink: 0; display: block; color: var(--green-d); }
-
-.checkout-faqs-section {
-  padding: 18px 20px;
-}
-.faq-accordion-list {
-  display: grid;
-  gap: 8px;
-}
-.faq-acc-item {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  overflow: hidden;
-  background: var(--bg);
-}
-.faq-acc-item.open {
-  border-color: var(--green);
-  background: var(--white);
-}
-.faq-acc-header {
-  width: 100%;
-  min-height: 48px;
-  padding: 12px 14px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  text-align: left;
-}
-.faq-acc-q {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--ink);
-}
-.faq-acc-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--green-d);
-  flex-shrink: 0;
-}
-.faq-acc-body {
-  padding: 0 14px 12px;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--ink-2);
-  border-top: 1px dashed var(--line-2);
-}
-.faq-acc-body p {
-  margin: 6px 0 0;
-}
 
 @media (max-width: 768px) {
   .date-pills-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
