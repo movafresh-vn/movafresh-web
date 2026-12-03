@@ -35,16 +35,21 @@ describe('VietQR EMVCo & Demo Resilience', () => {
     expect(mat.size).toBeGreaterThanOrEqual(21);
   });
 
-  it('thông tin ngân hàng trên StepCheckout, TopupModal và StepDone thống nhất 1 nguồn từ BUSINESS.finance.bank', () => {
+  it('thông tin ngân hàng trên StepCheckout và StepDone thống nhất 1 nguồn từ BUSINESS.finance.bank', () => {
     const root = resolve(__dirname, '../..');
     const checkout = `${readFileSync(resolve(root, 'components/plans/StepCheckout.vue'), 'utf8')}\n${readFileSync(resolve(root, 'components/plans/checkout/CheckoutPaymentSection.vue'), 'utf8')}`;
-    const topup = readFileSync(resolve(root, 'components/modals/TopupModal.vue'), 'utf8');
     const done = readFileSync(resolve(root, 'components/plans/StepDone.vue'), 'utf8');
 
     expect(checkout).not.toContain('Techcombank');
     expect(checkout).toContain('BUSINESS.finance.bank');
-    expect(topup).toContain('BUSINESS.finance.bank');
     expect(done).toContain('BUSINESS.finance.bank');
+  });
+
+  it('không hiển thị QR hoặc tạo lệnh nạp khi thanh toán gói chưa sẵn sàng', () => {
+    const topup = readFileSync(resolve(__dirname, '../../components/modals/TopupModal.vue'), 'utf8');
+    expect(topup).toContain('Thanh toán Gói Suất ăn trả trước chưa sẵn sàng');
+    expect(topup).not.toContain('VietQrSvg');
+    expect(topup).not.toContain('api.customer.topUpCredit');
   });
 
   it('useMovaStore.refresh() không xóa trắng Dashboard khi gặp lỗi 5xx hoặc NETWORK_ERROR', async () => {
