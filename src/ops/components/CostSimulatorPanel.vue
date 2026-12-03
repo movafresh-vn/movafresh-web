@@ -8,6 +8,91 @@
     </div>
     <p v-if="error" class="ops-error" role="alert">{{ error }}</p>
 
+    <div v-if="result && econ" class="sim-kpi-grid" data-testid="sim-kpis">
+      <article class="sim-kpi-card" :class="econ.isCrossDock ? 'is-ok' : 'is-warn'" data-testid="sim-kpi-warehouse">
+        <div class="sim-kpi-head">
+          <span class="sim-kpi-title"><Warehouse :size="18" aria-hidden="true" /><span>Chi phí kho / tháng</span></span>
+          <span v-if="econ.isCrossDock" class="ops-pill ops-pill-ok">Kho chành cross-dock</span>
+          <span v-else class="ops-pill" :class="econ.hubPriceStatus === 'confirmed' ? 'ops-pill-ok' : 'ops-pill-warn'">
+            {{ econ.hubPriceStatus === 'confirmed' ? 'Giá đã chốt' : 'Giá tham khảo' }}
+          </span>
+        </div>
+
+        <div class="sim-kpi-num" data-testid="sim-kpi-warehouse-val">
+          <template v-if="econ.isCrossDock">{{ fmt(0) }}/tháng</template>
+          <template v-else-if="econ.warehouseMonthMinVnd === econ.warehouseMonthMaxVnd">{{ fmt(econ.warehouseMonthMaxVnd) }}/tháng</template>
+          <template v-else>{{ fmt(econ.warehouseMonthMinVnd) }} – {{ fmt(econ.warehouseMonthMaxVnd) }}/tháng</template>
+        </div>
+
+        <p v-if="econ.isCrossDock" class="sim-kpi-note">
+          Dưới 100 khách/tuần: dùng kho chành cross-dock trong ngày, chưa phát sinh định phí thuê kho cố định.
+        </p>
+        <p v-else class="sim-kpi-note">
+          Ngày chạy thật (~{{ dec(econ.actualRunDaysPerMonth) }} ngày · {{ econ.tripsPerWeek }} chuyến/tuần):
+          <b>{{ fmt(econ.warehouseMonthMinVnd) }}</b> vs Giữ chỗ 30 ngày: <b>{{ fmt(econ.warehouseMonthMaxVnd) }}</b>
+          ({{ econ.activeHubLabel }} · {{ fmt(econ.dailyHubRateVnd) }}/ngày).
+        </p>
+
+        <div class="sim-kpi-total" data-testid="sim-kpi-logistics-month">
+          <span class="sim-kpi-total-lbl">Tổng chi phí logistics / tháng (30 ngày)</span>
+          <strong class="sim-kpi-total-val">
+            <template v-if="econ.totalMonthMinVnd === econ.totalMonthMaxVnd">{{ fmt(econ.totalMonthMaxVnd) }}/tháng</template>
+            <template v-else>{{ fmt(econ.totalMonthMinVnd) }} – {{ fmt(econ.totalMonthMaxVnd) }}/tháng</template>
+          </strong>
+          <small class="ops-muted">
+            Vận chuyển {{ fmt(econ.monthlyTransportVnd) }}/tháng
+            <template v-if="econ.isCrossDock"> · 0đ chi phí kho</template>
+            <template v-else> + định phí kho {{ fmt(econ.warehouseMonthMinVnd) }}–{{ fmt(econ.warehouseMonthMaxVnd) }}</template>
+          </small>
+        </div>
+      </article>
+
+      <article class="sim-kpi-card" :class="econ.breakEvenTone" data-testid="sim-kpi-breakeven">
+        <div class="sim-kpi-head">
+          <span class="sim-kpi-title"><TrendingUp :size="18" aria-hidden="true" /><span>Số đơn trang trải / tuần</span></span>
+          <span class="ops-pill" :class="econ.breakEvenPillClass">{{ econ.breakEvenBadge }}</span>
+        </div>
+
+        <div class="sim-kpi-num" data-testid="sim-kpi-breakeven-val">
+          <template v-if="econ.feePerOrder <= 0">Nhập mức trích &gt; 0đ</template>
+          <template v-else-if="econ.isCrossDock">0 đơn/tuần</template>
+          <template v-else-if="econ.breakEvenMinOrders === econ.breakEvenMaxOrders">{{ econ.breakEvenMaxOrders }} đơn/tuần</template>
+          <template v-else>{{ econ.breakEvenMinOrders }} – {{ econ.breakEvenMaxOrders }} đơn/tuần</template>
+        </div>
+
+        <div class="sim-alloc-row">
+          <label for="sim-wh-alloc">Mức trích phí kho / đơn (đ)</label>
+          <input
+            id="sim-wh-alloc"
+            v-model.number="warehouseAllocPerOrderVnd"
+            class="ops-input ops-input-sm sim-alloc-input"
+            type="number"
+            min="1000"
+            step="1000"
+            inputmode="numeric"
+            data-testid="sim-wh-alloc"
+          />
+        </div>
+
+        <p v-if="econ.feePerOrder > 0 && econ.isCrossDock" class="sim-kpi-note">
+          Đang dùng kho chành cross-dock (0đ/tháng). Nếu mở Hub cố định (≥ 100 đơn/tuần): cần
+          <b>{{ econ.projectedMinOrders }} – {{ econ.projectedMaxOrders }} đơn/tuần</b> ở mức trích {{ fmt(econ.feePerOrder) }}/đơn.
+        </p>
+        <p v-else-if="econ.feePerOrder > 0" class="sim-kpi-note">
+          Gánh ngày chạy thật ({{ fmt(econ.weeklyWarehouseActualVnd) }}/tuần): <b>{{ econ.breakEvenMinOrders }} đơn</b> ·
+          Gánh giữ chỗ 30 ngày ({{ fmt(econ.weeklyWarehouse30DaysVnd) }}/tuần): <b>{{ econ.breakEvenMaxOrders }} đơn</b>
+          (hiện mô phỏng {{ econ.customers }} đơn/tuần).
+        </p>
+
+        <div class="sim-milestones" data-testid="sim-milestones">
+          <span v-for="m in econ.milestones" :key="m.id" class="sim-ms" :class="{ 'is-done': m.reached }">
+            <Check v-if="m.reached" :size="14" aria-hidden="true" />
+            <span><b>{{ m.orders }}</b> · {{ m.label }}</span>
+          </span>
+        </div>
+      </article>
+    </div>
+
     <form class="sim-controls" novalidate @submit.prevent="simulate">
       <div class="field-grid">
         <div>
@@ -93,11 +178,19 @@
 </template>
 
 <script setup>
-import { reactive, ref, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
+import { Check, TrendingUp, Warehouse } from 'lucide-vue-next';
 import { api } from '../../shared/api';
 import { fmt } from '../../shared/utils/formatters';
 import { ctx } from '../session';
-import { logisticsError } from '../logisticsUi';
+import { dec, logisticsError } from '../logisticsUi';
+
+const DEFAULT_HUB_RATES = {
+  thu_duc_bac: { daily_fixed_vnd: 1800000, price_status: 'reference' },
+  an_phu_cat_lai: { daily_fixed_vnd: 1400000, price_status: 'reference' }
+};
+const DAYS_IN_MONTH = 30;
+const WEEKS_PER_MONTH = DAYS_IN_MONTH / 7;
 
 const input = reactive({ weekly_customers: 50, trips_per_week: 2, premium_share_pct: 30, order_weight_kg: 3.5 });
 const overrides = reactive({
@@ -106,9 +199,107 @@ const overrides = reactive({
   reefer_consolidation_per_kg_vnd: 4200,
   last_mile_premium_dedicated_vnd: 30000
 });
+const warehouseAllocPerOrderVnd = ref(10000);
+const hubConfig = ref(null);
 const result = ref(null);
 const error = ref('');
 let initDone = false;
+
+const econ = computed(() => {
+  if (!result.value) return null;
+  const r = result.value;
+  const customers = r.inputs?.weeklyCustomers ?? Math.max(1, Math.round(Number(input.weekly_customers) || 1));
+  const tripsPerWeek = r.inputs?.tripsPerWeek ?? Math.max(1, Math.round(Number(input.trips_per_week) || 1));
+  const isCrossDock = customers < 100;
+  const hasPremiumHub = (r.recommendedPlan?.hubs || []).length > 1;
+  const activeHubKeys = hasPremiumHub ? ['thu_duc_bac', 'an_phu_cat_lai'] : ['thu_duc_bac'];
+  const activeHubLabel = hasPremiumHub ? 'Hub Thủ Đức Bắc + An Phú / Cát Lái' : 'Hub Thủ Đức Bắc';
+
+  const hubsMap = hubConfig.value || DEFAULT_HUB_RATES;
+  const dailyHubRateVnd = activeHubKeys.reduce(
+    (sum, k) => sum + (Number(hubsMap[k]?.daily_fixed_vnd) || DEFAULT_HUB_RATES[k].daily_fixed_vnd),
+    0
+  );
+  const hubPriceStatus = hubConfig.value && activeHubKeys.every((k) => hubsMap[k]?.price_status === 'confirmed')
+    ? 'confirmed'
+    : 'reference';
+
+  const actualRunDaysPerMonth = Math.min(DAYS_IN_MONTH, tripsPerWeek * WEEKS_PER_MONTH);
+  const weeklyWarehouseActualVnd = dailyHubRateVnd * Math.min(7, tripsPerWeek);
+  const weeklyWarehouse30DaysVnd = dailyHubRateVnd * 7;
+  const projectedMonthMinVnd = Math.round(dailyHubRateVnd * actualRunDaysPerMonth);
+  const projectedMonthMaxVnd = dailyHubRateVnd * DAYS_IN_MONTH;
+
+  const warehouseMonthMinVnd = isCrossDock ? 0 : projectedMonthMinVnd;
+  const warehouseMonthMaxVnd = isCrossDock ? 0 : projectedMonthMaxVnd;
+  const monthlyTransportVnd = Math.round((r.recommendedPlan?.weeklyTotalVnd || 0) * WEEKS_PER_MONTH);
+  const totalMonthMinVnd = monthlyTransportVnd + warehouseMonthMinVnd;
+  const totalMonthMaxVnd = monthlyTransportVnd + warehouseMonthMaxVnd;
+
+  const feePerOrder = Math.max(0, Math.round(Number(warehouseAllocPerOrderVnd.value) || 0));
+  const projectedMinOrders = feePerOrder > 0 ? Math.ceil(weeklyWarehouseActualVnd / feePerOrder) : 0;
+  const projectedMaxOrders = feePerOrder > 0 ? Math.ceil(weeklyWarehouse30DaysVnd / feePerOrder) : 0;
+  const breakEvenMinOrders = isCrossDock ? 0 : projectedMinOrders;
+  const breakEvenMaxOrders = isCrossDock ? 0 : projectedMaxOrders;
+
+  let breakEvenBadge = 'Chưa tốn định phí kho';
+  let breakEvenPillClass = 'ops-pill-ok';
+  let breakEvenTone = 'is-ok';
+  if (feePerOrder <= 0) {
+    breakEvenBadge = 'Nhập mức trích > 0đ';
+    breakEvenPillClass = 'ops-pill-warn';
+    breakEvenTone = 'is-warn';
+  } else if (!isCrossDock) {
+    if (customers >= breakEvenMaxOrders) {
+      breakEvenBadge = 'Đủ gánh giữ chỗ 30 ngày';
+    } else if (customers >= breakEvenMinOrders) {
+      breakEvenBadge = 'Đủ gánh ngày chạy thật';
+    } else {
+      breakEvenBadge = `Cần thêm ${breakEvenMinOrders - customers} đơn/tuần`;
+      breakEvenPillClass = 'ops-pill-warn';
+      breakEvenTone = 'is-warn';
+    }
+  }
+
+  return {
+    customers,
+    tripsPerWeek,
+    isCrossDock,
+    activeHubLabel,
+    dailyHubRateVnd,
+    hubPriceStatus,
+    actualRunDaysPerMonth,
+    weeklyWarehouseActualVnd,
+    weeklyWarehouse30DaysVnd,
+    warehouseMonthMinVnd,
+    warehouseMonthMaxVnd,
+    monthlyTransportVnd,
+    totalMonthMinVnd,
+    totalMonthMaxVnd,
+    feePerOrder,
+    projectedMinOrders,
+    projectedMaxOrders,
+    breakEvenMinOrders,
+    breakEvenMaxOrders,
+    breakEvenBadge,
+    breakEvenPillClass,
+    breakEvenTone,
+    milestones: [
+      { id: 'ms-30', orders: '30 đơn/tuần', label: 'Multi-stop', reached: customers >= 30 },
+      { id: 'ms-100', orders: '100 đơn/tuần', label: 'Shipper ca', reached: customers >= 100 },
+      { id: 'ms-250', orders: '250–300 đơn/tuần', label: 'Bao xe lạnh', reached: customers >= 250 }
+    ]
+  };
+});
+
+async function loadHubRates() {
+  try {
+    const res = await api.ops.logistics.planConfig(ctx.value);
+    if (res && res.config && res.config.hubs) hubConfig.value = res.config.hubs;
+  } catch {
+    // Giữ đơn giá tham chiếu mặc định khi chưa tải được plan-config.
+  }
+}
 
 async function simulate() {
   error.value = '';
@@ -133,7 +324,33 @@ async function simulate() {
 watch(ctx, async (v) => {
   if (v && !initDone) {
     initDone = true;
-    await simulate();
+    await Promise.all([loadHubRates(), simulate()]);
   }
 }, { immediate: true });
 </script>
+
+<style scoped>
+.sim-kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); margin: 12px 0 14px; }
+.sim-kpi-card { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border: 2px solid var(--line); border-radius: var(--r-card); background: var(--surface); }
+.sim-kpi-card.is-ok { border-color: var(--green-line); background: var(--green-tint); }
+.sim-kpi-card.is-warn { border-color: var(--amber-line); background: var(--amber-soft); }
+.sim-kpi-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.sim-kpi-title { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 16px; color: var(--ink); }
+.sim-kpi-title svg { flex-shrink: 0; color: var(--green-d); }
+.sim-kpi-num { font-size: clamp(24px, 2.8vw, 32px); font-weight: 800; line-height: 1.15; color: var(--ink); font-variant-numeric: tabular-nums; }
+.sim-kpi-note { margin: 0; font-size: 14.5px; line-height: 1.45; color: var(--muted); }
+.sim-kpi-total { margin-top: auto; padding: 10px 12px; border-radius: var(--r-md); background: var(--white); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
+.sim-kpi-total-lbl { font-size: 13px; font-weight: 600; color: var(--muted); }
+.sim-kpi-total-val { font-size: 18px; font-weight: 800; color: var(--green-d); font-variant-numeric: tabular-nums; }
+.sim-alloc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.sim-alloc-row label { margin: 0; font-size: 14.5px; font-weight: 700; color: var(--ink); }
+.sim-alloc-input { width: 148px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sim-milestones { margin-top: auto; display: flex; flex-wrap: wrap; gap: 6px; }
+.sim-ms { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--white); font-size: 13px; color: var(--muted); }
+.sim-ms.is-done { border-color: var(--green); background: var(--green-soft); color: var(--green-d); }
+.sim-ms svg { flex-shrink: 0; }
+@media (max-width: 720px) {
+  .sim-kpi-grid { grid-template-columns: 1fr; }
+  .sim-alloc-input { width: 100%; }
+}
+</style>
