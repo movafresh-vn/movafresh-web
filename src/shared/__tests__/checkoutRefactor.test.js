@@ -31,6 +31,7 @@ import {
   useCheckoutVoucher
 } from '../../components/plans/checkout/checkoutLogic';
 import { useCheckoutOtp } from '../../components/plans/checkout/useCheckoutOtp';
+import { useCheckoutDates } from '../../components/plans/checkout/useCheckoutDates';
 
 const ROOT = resolve(process.cwd(), 'src');
 const readSrc = (rel) => readFileSync(resolve(ROOT, rel), 'utf8');
@@ -613,6 +614,171 @@ describe('StepCheckout Refactor Characterization Tests (PR 1)', () => {
       expect(h.checkout.phoneVerified).toBe(true);
       expect(h.checkout.phoneDial).toBe('84');
       expect(h.checkout.phone).toBe('0987654321');
+    });
+  });
+
+  describe('useCheckoutDates (PR 3 - import thật từ useCheckoutDates.js)', () => {
+    it('loadAvailableDates, pickAvailableDate, changeStartDate snap ngày & tính cycleConflictDate / hasFullDate', async () => {
+      const store = usePlanFlowStore();
+      seedStoreForPreview(store);
+      store.checkout.startDate = '2026-12-15';
+
+      const account = {
+        authUser: null,
+        account: null,
+        toast: vi.fn()
+      };
+      const phoneValue = ref('0912345678');
+      const phoneNotVerified = ref(false);
+      const save = vi.fn();
+      const refresh = vi.fn(async () => {});
+
+      const dates = useCheckoutDates({
+        store,
+        account,
+        phoneValue,
+        phoneNotVerified,
+        syncCustomerFieldsFromAccount: vi.fn(),
+        save,
+        refresh,
+        watchAuth: false
+      });
+
+      cust.availableDates.mockResolvedValueOnce({
+        status: 'success',
+        data: {
+          min_lead_hours: 36,
+          earliest_delivery_date: null,
+          occupied_intervals: [],
+          dates: [
+            {
+              delivery_date: '2026-12-15',
+              day_name: 'tuesday',
+              slots: [{ slot_id: 'evening_18_21', label: '18:00 - 21:00', available: true, remaining: 5 }]
+            },
+            {
+              delivery_date: '2026-12-17',
+              day_name: 'thursday',
+              slots: [{ slot_id: 'early_morning_06_08', label: '06:00 - 08:00', available: true, remaining: 3 }]
+            }
+          ]
+        }
+      });
+
+      await dates.loadAvailableDates();
+      expect(cust.availableDates).toHaveBeenCalledWith('hcm-q1', 21, null);
+      expect(dates.minSelectableDate.value).toBe('2026-12-15');
+      expect(dates.selectableAvailDates.value.map((d) => d.delivery_date)).toEqual(['2026-12-15', '2026-12-17']);
+      expect(dates.hasFullDate.value).toBe(false);
+
+      // hasFullDate bật khi preview.full_dates chứa ngày giao
+      store.preview.deliveries = [{ delivery_date: '2026-12-15' }];
+      store.preview.full_dates = ['2026-12-15'];
+      expect(dates.hasFullDate.value).toBe(true);
+      store.preview.full_dates = [];
+
+      // changeStartDate với ngày quá khứ (< minSelectableDate) -> tự snap về minSelectableDate + tạo notice
+      store.checkout.startDate = '2026-12-01';
+      cust.deliveryOptions.mockResolvedValueOnce({
+        status: 'success',
+        data: store.options
+      });
+      cust.availableDates.mockResolvedValueOnce({
+        status: 'success',
+        data: {
+          min_lead_hours: 36,
+          dates: [
+            {
+              delivery_date: '2026-12-15',
+              day_name: 'tuesday',
+              slots: [{ slot_id: 'evening_18_21', label: '18:00 - 21:00', available: true, remaining: 5 }]
+            }
+          ]
+        }
+      });
+
+      await dates.changeStartDate();
+      expect(store.checkout.startDate).toBe('2026-12-15');
+      expect(dates.dateSnapNotice.value).toContain('Mova Fresh đã giữ ngày sớm nhất khả dụng');
+      expect(refresh).toHaveBeenCalledTimes(1);
+    });
+
+    it('reconcileDatesAfterAuthChange tự chuyển ngày khi tài khoản đã có chu kỳ trùng và thông báo rõ ràng', async () => {
+      const store = usePlanFlowStore();
+      seedStoreForPreview(store);
+      store.checkout.startDate = '2026-12-15';
+      store.checkout.slotId = 'evening_18_21';
+
+      const account = {
+        authUser: { id: 'user-1', phone: '+84912345678', phone_confirmed_at: '2026-12-01T00:00:00Z' },
+        account: { customer: { phone: '0912345678', phone_verified: true } },
+        toast: vi.fn()
+      };
+      const phoneValue = ref('0912345678');
+      const phoneNotVerified = ref(true);
+      const syncCustomerFieldsFromAccount = vi.fn();
+      const save = vi.fn();
+      const refresh = vi.fn(async () => {});
+
+      const dates = useCheckoutDates({
+        store,
+        account,
+        phoneValue,
+        phoneNotVerified,
+        syncCustomerFieldsFromAccount,
+        save,
+        refresh,
+        watchAuth: false
+      });
+
+      const reconciledOptions = {
+        zone_id: 'hcm-q1',
+        province: 'TP. Hồ Chí Minh',
+        districts: ['Quận 1'],
+        earliest_delivery_date: '2027-01-12',
+        suggested_start_date: '2027-01-12',
+        occupied_intervals: [{ start: '2026-12-08', end: '2027-01-04' }],
+        options: [
+          {
+            preferred_days: ['tuesday'],
+            day_labels: ['Thứ 3'],
+            first_delivery_date: '2027-01-12',
+            slots: [{ slot_id: 'evening_18_21', label: '18:00 - 21:00' }]
+          }
+        ]
+      };
+
+      cust.deliveryOptions.mockResolvedValue({ status: 'success', data: reconciledOptions });
+      cust.availableDates.mockResolvedValueOnce({
+        status: 'success',
+        data: {
+          min_lead_hours: 36,
+          earliest_delivery_date: '2027-01-12',
+          occupied_intervals: [{ start: '2026-12-08', end: '2027-01-04' }],
+          dates: [
+            {
+              delivery_date: '2026-12-15',
+              day_name: 'tuesday',
+              cycle_blocked: true,
+              slots: [{ slot_id: 'evening_18_21', label: '18:00 - 21:00', available: false, reason: 'cycle_overlap' }]
+            },
+            {
+              delivery_date: '2027-01-12',
+              day_name: 'tuesday',
+              slots: [{ slot_id: 'evening_18_21', label: '18:00 - 21:00', available: true, remaining: 4 }]
+            }
+          ]
+        }
+      });
+
+      await dates.reconcileDatesAfterAuthChange(true);
+      expect(store.checkout.startDate).toBe('2027-01-12');
+      expect(store.checkout.slotId).toBe('evening_18_21');
+      expect(dates.dateReconcileNotice.value).toContain('12/01/2027');
+      expect(account.toast).toHaveBeenCalledWith('Đã tự động chuyển lịch giao sang 12/01/2027');
+      expect(syncCustomerFieldsFromAccount).toHaveBeenCalledTimes(1);
+      expect(phoneNotVerified.value).toBe(false);
+      expect(refresh).toHaveBeenCalledTimes(1);
     });
   });
 });

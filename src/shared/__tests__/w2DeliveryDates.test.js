@@ -92,7 +92,7 @@ describe('W2: chọn ngày giao khả dụng sớm nhất & đồng bộ bảng 
   });
 
   it('StepCheckout.vue ràng buộc #first-date :min, banner Sớm nhất khả dụng và bố cục nút 2 phần không dính chữ', () => {
-    const src = read('components/plans/StepCheckout.vue');
+    const src = `${read('components/plans/StepCheckout.vue')}\n${read('components/plans/checkout/useCheckoutDates.js')}`;
     expect(src).toMatch(/:min="minSelectableDate \|\| undefined"/);
     expect(src).toMatch(/Sớm nhất khả dụng:/);
     expect(src).toMatch(/pickEarliestFeasibleDate/);
@@ -113,7 +113,7 @@ describe('W2: chọn ngày giao khả dụng sớm nhất & đồng bộ bảng 
     expect(CUSTOMER_ROUTES.deliveryOptions[2]).not.toEqual({ auth: false });
     expect(CUSTOMER_ROUTES.availableDates[2]).not.toEqual({ auth: false });
 
-    const checkout = read('components/plans/StepCheckout.vue');
+    const checkout = `${read('components/plans/StepCheckout.vue')}\n${read('components/plans/checkout/useCheckoutDates.js')}`;
     expect(checkout).toContain('baseAvailDates');
     expect(checkout).toContain('loadAvailableDates(c.startDate || null, prevZoneId)');
     expect(checkout).toContain('fc-summary-box');
@@ -258,7 +258,7 @@ describe('W2: chọn ngày giao khả dụng sớm nhất & đồng bộ bảng 
     expect(store.errorDetails).toBeNull();
     spy.mockRestore();
 
-    const checkoutSrc = read('components/plans/StepCheckout.vue');
+    const checkoutSrc = `${read('components/plans/StepCheckout.vue')}\n${read('components/plans/checkout/useCheckoutDates.js')}`;
     expect(checkoutSrc).toContain('selectableAvailDates');
     expect(checkoutSrc).toContain('date-pills-grid');
     expect(checkoutSrc).toContain('schedule-sync-summary');
