@@ -37,7 +37,7 @@ describe('VietQR EMVCo & Demo Resilience', () => {
 
   it('thông tin ngân hàng trên StepCheckout, TopupModal và StepDone thống nhất 1 nguồn từ BUSINESS.finance.bank', () => {
     const root = resolve(__dirname, '../..');
-    const checkout = readFileSync(resolve(root, 'components/plans/StepCheckout.vue'), 'utf8');
+    const checkout = `${readFileSync(resolve(root, 'components/plans/StepCheckout.vue'), 'utf8')}\n${readFileSync(resolve(root, 'components/plans/checkout/CheckoutPaymentSection.vue'), 'utf8')}`;
     const topup = readFileSync(resolve(root, 'components/modals/TopupModal.vue'), 'utf8');
     const done = readFileSync(resolve(root, 'components/plans/StepDone.vue'), 'utf8');
 

@@ -117,7 +117,11 @@ describe('W2: chọn ngày giao khả dụng sớm nhất & đồng bộ bảng 
     expect(CUSTOMER_ROUTES.deliveryOptions[2]).not.toEqual({ auth: false });
     expect(CUSTOMER_ROUTES.availableDates[2]).not.toEqual({ auth: false });
 
-    const checkout = `${read('components/plans/StepCheckout.vue')}\n${read('components/plans/checkout/useCheckoutDates.js')}`;
+    const checkout = [
+      read('components/plans/StepCheckout.vue'),
+      read('components/plans/checkout/CheckoutPaymentSection.vue'),
+      read('components/plans/checkout/useCheckoutDates.js')
+    ].join('\n');
     expect(checkout).toContain('baseAvailDates');
     expect(checkout).toContain('loadAvailableDates(c.startDate || null, prevZoneId)');
     expect(checkout).toContain('fc-summary-box');

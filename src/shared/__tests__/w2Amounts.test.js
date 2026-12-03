@@ -72,7 +72,7 @@ describe('W2-05: số tiền ở bước thanh toán do máy chủ tính', () =>
   });
 
   it('W2-05: giao diện thanh toán không còn con số ưu đãi tự tính hay mã giảm giá giả', () => {
-    const tpl = read('components/plans/StepCheckout.vue');
+    const tpl = `${read('components/plans/StepCheckout.vue')}\n${read('components/plans/checkout/CheckoutPaymentSection.vue')}`;
     expect(tpl).not.toMatch(/100000|15000|20000|25000/);
     expect(tpl).not.toMatch(/MOVA20|FREESHIP|1234/);
     expect(tpl).toMatch(/data-testid="pay-breakdown"/);
@@ -130,7 +130,8 @@ describe('W2-05: số tiền ở bước thanh toán do máy chủ tính', () =>
     expect(s.checkout.method).toBe('card');
     expect(s.cardLinkNeeded).toBe(false);
 
-    const ast = parse(read('components/plans/StepCheckout.vue').split('<script setup>')[0]);
+    const paymentSrc = read('components/plans/checkout/CheckoutPaymentSection.vue');
+    const ast = parse(paymentSrc.split('<script setup>')[0]);
     const find = (node) => {
       if (node.props?.some((p) => p.name === 'class' && p.value?.content === 'methods')) return node;
       for (const child of node.children || []) {
@@ -142,9 +143,9 @@ describe('W2-05: số tiền ở bước thanh toán do máy chủ tính', () =>
     const methods = find(ast);
     expect(methods).toBeTruthy();
     expect(methods.props.some((p) => p.type === 7 && ['if', 'else', 'else-if'].includes(p.name))).toBe(false);
-    expect(read('components/plans/StepCheckout.vue')).toContain('v-if="preview && c.method === \'fresh_credit\'"');
-    expect(read('components/plans/StepCheckout.vue')).toContain('v-if="preview && c.method === \'bank_transfer_4w\'"');
-    expect(read('components/plans/StepCheckout.vue')).toContain('<ul v-if="preview" class="charges">');
-    expect(read('components/plans/StepCheckout.vue')).toContain('VietQrPreview');
+    expect(paymentSrc).toContain('v-if="preview && c.method === \'fresh_credit\'"');
+    expect(paymentSrc).toContain('v-if="preview && c.method === \'bank_transfer_4w\'"');
+    expect(paymentSrc).toContain('<ul v-if="preview" class="charges">');
+    expect(paymentSrc).toContain('VietQrPreview');
   });
 });
