@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
+import { ref } from 'vue';
 import { BUSINESS } from '../config/business';
 import { payTodayInfo } from '../api/adapters/checkout';
 import { checkoutErrorMessage } from '../domain/checkoutError';
@@ -29,6 +30,7 @@ import {
   executeCheckoutPay,
   useCheckoutVoucher
 } from '../../components/plans/checkout/checkoutLogic';
+import { useCheckoutOtp } from '../../components/plans/checkout/useCheckoutOtp';
 
 const ROOT = resolve(process.cwd(), 'src');
 const readSrc = (rel) => readFileSync(resolve(ROOT, rel), 'utf8');
@@ -433,6 +435,184 @@ describe('StepCheckout Refactor Characterization Tests (PR 1)', () => {
       const resDone = await executeCheckoutPay({ store, payKind: 'activate', onDone, autoPick, refresh });
       expect(resDone.done).toBe(true);
       expect(onDone).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('useCheckoutOtp (PR 2 - import thật từ useCheckoutOtp.js)', () => {
+    function createOtpHarness(overrides = {}) {
+      const checkout = {
+        name: '',
+        phone: '0912345678',
+        phoneDial: '+84',
+        phoneVerified: false,
+        street: '',
+        district: ''
+      };
+      const account = {
+        authUser: null,
+        account: null,
+        requestOtp: vi.fn(async () => ''),
+        verifyOtp: vi.fn(async () => ''),
+        requestPhoneLink: vi.fn(async () => ''),
+        verifyPhoneLink: vi.fn(async () => ''),
+        loginWithZaloMiniApp: vi.fn(async () => ({ ok: true, data: { user: { phone_verified: true } } })),
+        linkPhoneViaZaloMiniApp: vi.fn(async () => ({ ok: true, data: { user: { phone_local: '0987654321' } } })),
+        ...overrides.account
+      };
+      const phoneValue = ref('phoneValue' in overrides ? overrides.phoneValue : '0912345678');
+      const phoneNotVerified = ref(false);
+      const message = ref('');
+      const save = vi.fn();
+      const onAuthSynced = vi.fn(async () => {});
+      const onFocusOtp = vi.fn();
+
+      const intervalCallbacks = new Map();
+      let nextId = 1;
+      const setIntervalFn = vi.fn((cb) => {
+        const id = nextId++;
+        intervalCallbacks.set(id, cb);
+        return id;
+      });
+      const clearIntervalFn = vi.fn((id) => {
+        intervalCallbacks.delete(id);
+      });
+      const abortControllers = [];
+      const createAbortController = () => {
+        const ac = { signal: { aborted: false }, abort: vi.fn(() => { ac.signal.aborted = true; }) };
+        abortControllers.push(ac);
+        return ac;
+      };
+
+      const otp = useCheckoutOtp({
+        checkout,
+        account,
+        phoneValue,
+        phoneNotVerified,
+        message,
+        save,
+        onAuthSynced,
+        onFocusOtp,
+        setIntervalFn,
+        clearIntervalFn,
+        nextTickFn: async () => {},
+        getWindow: overrides.getWindow || (() => undefined),
+        getNavigator: overrides.getNavigator || (() => undefined),
+        createAbortController,
+        registerCleanup: false
+      });
+
+      return {
+        checkout,
+        account,
+        phoneValue,
+        phoneNotVerified,
+        message,
+        save,
+        onAuthSynced,
+        onFocusOtp,
+        intervalCallbacks,
+        setIntervalFn,
+        clearIntervalFn,
+        abortControllers,
+        otp
+      };
+    }
+
+    it('validate SĐT, gửi OTP (guest vs auth), đếm ngược 45s và chặn gửi lại khi chưa hết giờ', async () => {
+      const bad = createOtpHarness({ phoneValue: null });
+      expect(await bad.otp.requestInlineOtp()).toBe(false);
+      expect(bad.otp.phoneErr.value).toContain('Vui lòng nhập số điện thoại hợp lệ');
+
+      const h = createOtpHarness();
+      expect(await h.otp.requestInlineOtp()).toBe(true);
+      expect(h.account.requestOtp).toHaveBeenCalledWith('0912345678');
+      expect(h.otp.showOtpInline.value).toBe(true);
+      expect(h.otp.otpResendLeft.value).toBe(45);
+      expect(h.onFocusOtp).toHaveBeenCalledTimes(1);
+
+      // Chưa hết 45s thì resend bị chặn
+      expect(await h.otp.resendInlineOtp()).toBe(false);
+      expect(h.account.requestOtp).toHaveBeenCalledTimes(1);
+
+      // Giả lập hết 45s
+      const [timerId, cb] = [...h.intervalCallbacks.entries()][0];
+      for (let i = 0; i < 45; i++) cb();
+      expect(h.otp.otpResendLeft.value).toBe(0);
+      expect(h.clearIntervalFn).toHaveBeenCalledWith(timerId);
+
+      // Khi đã authUser -> gọi requestPhoneLink
+      h.account.authUser = { id: 'u1' };
+      expect(await h.otp.resendInlineOtp()).toBe(true);
+      expect(h.account.requestPhoneLink).toHaveBeenCalledWith('0912345678');
+    });
+
+    it('verifyOtp cập nhật phoneVerified, gọi onAuthSynced và xử lý lỗi từ server', async () => {
+      const h = createOtpHarness();
+      await h.otp.requestInlineOtp();
+      h.otp.otpInput.value = '000000';
+      h.account.verifyOtp.mockResolvedValueOnce('Mã OTP không đúng');
+      expect(await h.otp.verifyOtp()).toBe(false);
+      expect(h.otp.otpError.value).toBe('Mã OTP không đúng');
+      expect(h.checkout.phoneVerified).toBe(false);
+
+      h.otp.otpInput.value = '123456';
+      expect(await h.otp.verifyOtp()).toBe(true);
+      expect(h.checkout.phoneVerified).toBe(true);
+      expect(h.otp.showOtpInline.value).toBe(false);
+      expect(h.otp.otpResendLeft.value).toBe(0);
+      expect(h.save).toHaveBeenCalled();
+      expect(h.onAuthSynced).toHaveBeenCalledWith(true);
+    });
+
+    it('WebOTP tự điền mã, onPhoneChange & cleanup dọn sạch timer + AbortController', async () => {
+      let resolveCreds;
+      const credsPromise = new Promise((r) => { resolveCreds = r; });
+      const h = createOtpHarness({
+        getWindow: () => ({ OTPCredential: function OTPCredential() {} }),
+        getNavigator: () => ({ credentials: { get: vi.fn(() => credsPromise) } })
+      });
+
+      await h.otp.requestInlineOtp();
+      expect(h.abortControllers).toHaveLength(1);
+      expect(h.intervalCallbacks.size).toBe(1);
+
+      // Đổi SĐT -> dọn timer + abort WebOTP + reset verify state
+      h.checkout.phoneVerified = true;
+      h.otp.onPhoneChange();
+      expect(h.checkout.phoneVerified).toBe(false);
+      expect(h.otp.showOtpInline.value).toBe(false);
+      expect(h.abortControllers[0].abort).toHaveBeenCalledTimes(1);
+      expect(h.intervalCallbacks.size).toBe(0);
+
+      // Mở lại OTP và nhận SMS code qua WebOTP
+      await h.otp.requestInlineOtp();
+      resolveCreds({ code: '654321' });
+      await vi.waitFor(() => expect(h.checkout.phoneVerified).toBe(true));
+      expect(h.account.verifyOtp).toHaveBeenCalledWith('0912345678', '654321');
+
+      // cleanup() khi unmount dọn sạch timer & AbortController
+      await h.otp.requestInlineOtp();
+      h.otp.cleanup();
+      expect(h.abortControllers[h.abortControllers.length - 1].abort).toHaveBeenCalled();
+      expect(h.intervalCallbacks.size).toBe(0);
+    });
+
+    it('loginZaloInCheckout & linkZaloPhone đồng bộ hồ sơ và kích hoạt onAuthSynced', async () => {
+      const h = createOtpHarness();
+      h.account.account = { customer: { name: 'Lan', address: '12 Lê Lợi', district: 'Quận 1', phone: '0987654321' } };
+
+      expect(await h.otp.loginZaloInCheckout()).toBe(true);
+      expect(h.checkout.name).toBe('Lan');
+      expect(h.checkout.street).toBe('12 Lê Lợi');
+      expect(h.checkout.district).toBe('Quận 1');
+      expect(h.checkout.phoneVerified).toBe(true);
+      expect(h.onAuthSynced).toHaveBeenCalledWith(true);
+
+      h.checkout.phoneVerified = false;
+      expect(await h.otp.linkZaloPhone()).toBe(true);
+      expect(h.checkout.phoneVerified).toBe(true);
+      expect(h.checkout.phoneDial).toBe('84');
+      expect(h.checkout.phone).toBe('0987654321');
     });
   });
 });

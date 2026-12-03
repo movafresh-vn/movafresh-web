@@ -111,7 +111,11 @@ describe('Zalo Mini App SDK helper & cấu hình', () => {
     expect(login).toContain('loginWithZaloMiniApp');
     expect(login).not.toContain('getPhoneNumber');
 
-    const checkout = readRoot('src/components/plans/StepCheckout.vue');
+    const checkout = [
+      readRoot('src/components/plans/StepCheckout.vue'),
+      readRoot('src/components/plans/checkout/CheckoutRecipientSection.vue'),
+      readRoot('src/components/plans/checkout/useCheckoutOtp.js')
+    ].join('\n');
     expect(checkout).toContain('Dùng số điện thoại để định danh đơn hàng và bảo toàn số dư Fresh Credit của bạn');
     expect(checkout).toContain('linkPhoneViaZaloMiniApp');
     expect(checkout).toContain(":target=\"inMiniApp ? undefined : '_blank'\"");

@@ -46,8 +46,10 @@ describe('W2-03: phường/xã tùy chọn ở bước thanh toán', () => {
     const r = buildSubscriptionBody({ req: base, servings: 1, weeksOfMeals: () => [{ dishes: { protein: 'D-PRT-001' } }] });
     expect(r.body.schedule.shipping_address.ward).toHaveLength(60);
     const tpl = read('components/plans/StepCheckout.vue');
-    expect(tpl).toMatch(/data-testid="ward"/);
-    expect(tpl).not.toMatch(/list\.push\('phường/);
+    const recipient = read('components/plans/checkout/CheckoutRecipientSection.vue');
+    const logic = read('components/plans/checkout/checkoutLogic.js');
+    expect(recipient).toMatch(/data-testid="ward"/);
+    expect(`${tpl}\n${recipient}\n${logic}`).not.toMatch(/list\.push\('phường/);
   });
 });
 

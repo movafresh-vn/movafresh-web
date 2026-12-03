@@ -324,7 +324,7 @@ describe('W2: chọn ngày giao khả dụng sớm nhất & đồng bộ bảng 
   });
 
   it('Inline OTP, StepAbout, StepMenu mobile order, WeeklyShowcaseSection & MovaBox3D đạt chuẩn thiết kế mới', () => {
-    const checkoutSrc = read('components/plans/StepCheckout.vue');
+    const checkoutSrc = `${read('components/plans/StepCheckout.vue')}\n${read('components/plans/checkout/CheckoutRecipientSection.vue')}`;
     expect(checkoutSrc).toContain('inline-otp-box');
     expect(checkoutSrc).not.toContain('otp-modal-backdrop');
 

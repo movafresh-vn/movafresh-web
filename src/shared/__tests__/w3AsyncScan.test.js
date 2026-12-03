@@ -40,6 +40,7 @@ describe('W3-01: màn tài khoản chờ mọi lời gọi API', () => {
       'components/dashboard/WeekCard.vue',
       'components/plans/StepCheckout.vue',
       'components/plans/checkout/CheckoutFaqSection.vue',
+      'components/plans/checkout/CheckoutRecipientSection.vue',
       'components/plans/checkout/CheckoutVoucherCard.vue'
     ]) {
       const text = read(f).replace(/<style[\s\S]*<\/style>/, '').replace(/<script[\s\S]*?<\/script>/g, '');

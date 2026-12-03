@@ -204,108 +204,27 @@
     <ExpressPanel />
 
     <!-- 2. Người nhận -->
-    <section class="pl-card sec">
-      <h2 class="pl-h2">2. Nơi nhận hàng</h2>
-      <div class="pl-stack">
-        <div>
-          <label class="pl-label" for="coName">Tên người nhận</label>
-          <input id="coName" v-model="c.name" class="pl-input" type="text" autocomplete="name" placeholder="Ví dụ Nguyễn Thị Lan" @change="save" />
-        </div>
-        <div>
-          <label class="pl-label" for="coPhone">Số điện thoại người nhận</label>
-          <div class="phone-row">
-            <DialSelect v-model="c.phoneDial" @update:model-value="onPhoneChange" />
-            <input
-              id="coPhone"
-              v-model="c.phone"
-              class="pl-input num"
-              type="tel"
-              inputmode="tel"
-              autocomplete="tel"
-              placeholder="0908 123 456"
-              @input="onPhoneChange"
-              @change="save"
-            />
-            <button
-              v-if="!c.phoneVerified"
-              class="pl-btn outline sm-btn"
-              type="button"
-              :disabled="otpBusy"
-              @click="requestInlineOtp"
-            >
-              {{ otpBusy && !showOtpInline ? 'Đang gửi mã…' : (showOtpInline ? 'Đang chờ nhập OTP' : 'Xác thực SĐT (OTP)') }}
-            </button>
-            <span v-else class="verified-pill" data-testid="phone-verified-badge"><Check :size="14" aria-hidden="true" /> Đã xác thực SĐT</span>
-          </div>
-          <form
-            v-if="showOtpInline && !c.phoneVerified"
-            class="inline-otp-box"
-            data-testid="inline-otp-box"
-            @submit.prevent="verifyOtp"
-          >
-            <label class="inline-otp-label" for="coOtpInput">Mã xác thực OTP</label>
-            <p id="coOtpHint" class="inline-otp-msg">
-              Mova Fresh đã gửi mã OTP 6 số đến <b class="num">{{ phoneValue || c.phone }}</b>.
-            </p>
-            <input
-              id="coOtpInput"
-              ref="otpInputRef"
-              v-model="otpInput"
-              class="pl-input num inline-otp-input"
-              type="text"
-              inputmode="numeric"
-              autocomplete="one-time-code"
-              pattern="\d{4,10}"
-              maxlength="10"
-              aria-describedby="coOtpHint"
-              placeholder="Nhập mã OTP 6 số"
-              required
-            />
-            <p v-if="otpError" class="pl-error inline-otp-err" role="alert">{{ otpError }}</p>
-            <div class="inline-otp-actions">
-              <button class="pl-btn primary inline-otp-submit" type="submit" :disabled="otpBusy">
-                {{ otpBusy ? 'Đang xác nhận…' : 'Xác nhận OTP' }}
-              </button>
-              <button
-                class="pl-btn outline inline-otp-resend"
-                type="button"
-                :disabled="otpBusy || otpResendLeft > 0"
-                @click="resendInlineOtp"
-              >
-                {{ otpResendLeft > 0 ? `Gửi lại (${otpResendLeft}s)` : 'Gửi lại mã' }}
-              </button>
-            </div>
-          </form>
-          <div v-if="inMiniApp && !c.phoneVerified" class="pl-panel zalo-phone-consent" data-testid="zalo-phone-consent-box">
-            <p class="pl-note">Dùng số điện thoại để định danh đơn hàng và bảo toàn số dư Fresh Credit của bạn.</p>
-            <button
-              type="button"
-              class="pl-btn zalo-btn sm-btn"
-              data-testid="zalo-phone-btn"
-              :disabled="zaloPhoneBusy || otpBusy"
-              @click="linkZaloPhone"
-            >
-              {{ zaloPhoneBusy ? 'Đang xác nhận SĐT…' : 'Xác nhận liên kết SĐT với Zalo' }}
-            </button>
-          </div>
-          <p v-if="phoneErr" class="pl-error phone-err" role="alert">{{ phoneErr }}</p>
-        </div>
-        <div>
-          <label class="pl-label" for="coStreet">Số nhà, tên đường, phường</label>
-          <input id="coStreet" v-model="c.street" class="pl-input" type="text" autocomplete="street-address" placeholder="Ví dụ 12 Nguyễn Văn Linh, P. Tân Phong" @change="save" />
-        </div>
-        <div>
-          <label class="pl-label" for="coWard">Phường/xã <span class="muted">(không bắt buộc, giúp Mova Fresh gom tuyến giao nhanh hơn)</span></label>
-          <input id="coWard" v-model="c.ward" class="pl-input" type="text" maxlength="60" autocomplete="address-level3" placeholder="Ví dụ Tân Phong" data-testid="ward" @change="save" />
-        </div>
-        <div v-if="options">
-          <label class="pl-label" for="coArea">Quận/huyện</label>
-          <select id="coArea" v-model="c.district" class="pl-input" @change="save">
-            <option v-for="d in options.districts" :key="d" :value="d">{{ d }}, {{ options.province }}</option>
-          </select>
-        </div>
-      </div>
-    </section>
+    <CheckoutRecipientSection
+      ref="recipientRef"
+      :checkout="c"
+      :options="options"
+      :in-mini-app="inMiniApp"
+      :phone-value="phoneValue"
+      :show-otp-inline="showOtpInline"
+      :otp-input="otpInput"
+      :otp-error="otpError"
+      :otp-busy="otpBusy"
+      :otp-resend-left="otpResendLeft"
+      :zalo-phone-busy="zaloPhoneBusy"
+      :phone-err="phoneErr"
+      @save="save"
+      @phone-change="onPhoneChange"
+      @request-otp="requestInlineOtp"
+      @resend-otp="resendInlineOtp"
+      @verify-otp="verifyOtp"
+      @update:otp-input="otpInput = $event"
+      @link-zalo-phone="linkZaloPhone"
+    />
 
     <!-- 3. Thanh toán -->
     <section class="pl-card sec">
@@ -563,13 +482,13 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { Calendar, CalendarCheck, Check, ChevronDown, ChevronUp, Scale, ShieldCheck } from 'lucide-vue-next';
 import ExpressPanel from './ExpressPanel.vue';
-import DialSelect from '../modals/DialSelect.vue';
 import LinkCardSheet from '../dashboard/LinkCardSheet.vue';
 import VietQrPreview from './VietQrPreview.vue';
 import CheckoutFaqSection from './checkout/CheckoutFaqSection.vue';
+import CheckoutRecipientSection from './checkout/CheckoutRecipientSection.vue';
 import CheckoutVoucherCard from './checkout/CheckoutVoucherCard.vue';
 import { usePlanFlowStore } from '../../stores/usePlanFlowStore';
 import { useMovaStore } from '../../stores/useMovaStore';
@@ -599,6 +518,7 @@ import {
   formatDdMmYyyy,
   useCheckoutVoucher
 } from './checkout/checkoutLogic';
+import { useCheckoutOtp } from './checkout/useCheckoutOtp';
 
 const emit = defineEmits(['done']);
 const store = usePlanFlowStore();
@@ -612,18 +532,8 @@ const message = ref('');
 const maxSkip = BUSINESS.subscription.maxSkipWeeksPerCycle;
 const chargeHours = BUSINESS.timings.chargeBeforeDeliveryHours;
 
-const showOtpInline = ref(false);
-const otpInput = ref('');
-const otpInputRef = ref(null);
-const otpError = ref('');
-const otpBusy = ref(false);
-const otpResendLeft = ref(0);
-let otpCountdownTimer = null;
-let otpAbortController = null;
-const zaloAuthBusy = ref(false);
-const zaloPhoneBusy = ref(false);
+const recipientRef = ref(null);
 const packOrder = ref(null);
-const phoneErr = ref('');
 const showTerms = ref(false);
 const linkOpen = ref(false);
 const phoneNotVerified = ref(false);
@@ -727,207 +637,32 @@ async function jumpToEarliestDate() {
   await changeStartDate();
 }
 
-function stopOtpTimer() {
-  if (otpCountdownTimer) {
-    clearInterval(otpCountdownTimer);
-    otpCountdownTimer = null;
-  }
-  otpResendLeft.value = 0;
-}
-
-function startOtpCountdown(seconds = 45) {
-  stopOtpTimer();
-  otpResendLeft.value = seconds;
-  otpCountdownTimer = setInterval(() => {
-    if (otpResendLeft.value <= 1) {
-      stopOtpTimer();
-    } else {
-      otpResendLeft.value -= 1;
-    }
-  }, 1000);
-}
-
-function stopSmsOtpListener() {
-  if (otpAbortController) {
-    otpAbortController.abort();
-    otpAbortController = null;
-  }
-}
-
-async function startSmsOtpListener() {
-  if (typeof window === 'undefined' || !('OTPCredential' in window)) return;
-  stopSmsOtpListener();
-  const ac = new AbortController();
-  otpAbortController = ac;
-  try {
-    const otp = await navigator.credentials.get({
-      otp: { transport: ['sms'] },
-      signal: ac.signal
-    });
-    if (!otp?.code) return;
-    otpInput.value = otp.code;
-    await verifyOtp();
-  } catch (err) {
-    if (err && err.name === 'AbortError') return;
-  }
-}
-
-function onPhoneChange() {
-  c.phoneVerified = false;
-  phoneNotVerified.value = false;
-  phoneErr.value = '';
-  showOtpInline.value = false;
-  otpInput.value = '';
-  otpError.value = '';
-  stopOtpTimer();
-  stopSmsOtpListener();
-  save();
-}
-
-async function dispatchOtpRequest(cleanPhone) {
-  otpInput.value = '';
-  otpError.value = '';
-  otpBusy.value = true;
-  let err = '';
-  try {
-    err = account.authUser
-      ? await account.requestPhoneLink(cleanPhone)
-      : await account.requestOtp(cleanPhone);
-  } catch (e) {
-    err = e instanceof Error ? e.message : 'Không kết nối được máy chủ Mova Fresh. Bạn thử lại nhé.';
-  } finally {
-    otpBusy.value = false;
-  }
-  if (err) {
-    if (showOtpInline.value) otpError.value = err;
-    else phoneErr.value = err;
-    return false;
-  }
-  showOtpInline.value = true;
-  startOtpCountdown(45);
-  await nextTick();
-  otpInputRef.value?.focus?.();
-  void startSmsOtpListener();
-  return true;
-}
-
-async function requestInlineOtp() {
-  phoneErr.value = '';
-  const cleanPhone = phoneValue.value;
-  if (!cleanPhone) {
-    phoneErr.value = 'Vui lòng nhập số điện thoại hợp lệ (chọn đúng mã vùng, hoặc gõ đủ dạng +81 90 5678 9012) trước khi xác thực OTP';
-    return;
-  }
-  await dispatchOtpRequest(cleanPhone);
-}
-
-async function resendInlineOtp() {
-  if (otpBusy.value || otpResendLeft.value > 0) return;
-  const cleanPhone = phoneValue.value;
-  if (!cleanPhone) {
-    otpError.value = 'Số điện thoại không hợp lệ.';
-    return;
-  }
-  await dispatchOtpRequest(cleanPhone);
-}
-
-async function verifyOtp() {
-  if (otpBusy.value) return;
-  stopSmsOtpListener();
-  otpBusy.value = true;
-  otpError.value = '';
-  const targetPhone = phoneValue.value || c.phone;
-  let err = '';
-  try {
-    err = account.authUser
-      ? await account.verifyPhoneLink(targetPhone, otpInput.value)
-      : await account.verifyOtp(targetPhone, otpInput.value);
-  } catch (e) {
-    err = e instanceof Error ? e.message : 'Không kết nối được máy chủ Mova Fresh. Bạn thử lại nhé.';
-  } finally {
-    otpBusy.value = false;
-  }
-  if (err) {
-    otpError.value = err;
-    return;
-  }
-  c.phoneVerified = true;
-  phoneNotVerified.value = false;
-  showOtpInline.value = false;
-  otpInput.value = '';
-  stopOtpTimer();
-  save();
-  await reconcileDatesAfterAuthChange(true);
-}
-
-function syncCustomerFieldsFromAccount() {
-  const cust = account.account?.customer;
-  if (cust) {
-    if (!c.name && cust.name) c.name = cust.name;
-    if (!c.street && cust.address) c.street = cust.address;
-    if (!c.district && cust.district) c.district = cust.district;
-    if (cust.phone) {
-      const norm = normalizeContact(cust.phone);
-      if (norm && norm.type === 'phone') {
-        const sp = splitPhone(norm.value);
-        c.phoneDial = sp.dial;
-        c.phone = sp.national;
-      }
-    }
-  }
-}
-
-async function loginZaloInCheckout() {
-  if (zaloAuthBusy.value) return;
-  zaloAuthBusy.value = true;
-  message.value = '';
-  try {
-    const res = await account.loginWithZaloMiniApp();
-    if (!res.ok) {
-      message.value = res.message || 'Chưa đăng nhập được bằng Zalo.';
-      return;
-    }
-    syncCustomerFieldsFromAccount();
-    if (res.data?.user?.phone_verified) {
-      c.phoneVerified = true;
-      phoneNotVerified.value = false;
-    }
-    save();
-    await reconcileDatesAfterAuthChange(true);
-  } finally {
-    zaloAuthBusy.value = false;
-  }
-}
-
-async function linkZaloPhone() {
-  if (zaloPhoneBusy.value) return;
-  zaloPhoneBusy.value = true;
-  phoneErr.value = '';
-  message.value = '';
-  try {
-    const res = await account.linkPhoneViaZaloMiniApp();
-    if (!res.ok) {
-      phoneErr.value = res.message || 'Chưa liên kết được số điện thoại Zalo.';
-      return;
-    }
-    const rawPhone = res.data?.user?.phone_local || res.data?.user?.phone || account.account?.customer?.phone || '';
-    if (rawPhone) {
-      const norm = normalizeContact(rawPhone);
-      if (norm && norm.type === 'phone') {
-        const sp = splitPhone(norm.value);
-        c.phoneDial = sp.dial;
-        c.phone = sp.national;
-      }
-    }
-    syncCustomerFieldsFromAccount();
-    c.phoneVerified = true;
-    phoneNotVerified.value = false;
-    save();
-    await reconcileDatesAfterAuthChange(true);
-  } finally {
-    zaloPhoneBusy.value = false;
-  }
-}
+const {
+  showOtpInline,
+  otpInput,
+  otpError,
+  otpBusy,
+  otpResendLeft,
+  zaloAuthBusy,
+  zaloPhoneBusy,
+  phoneErr,
+  onPhoneChange,
+  requestInlineOtp,
+  resendInlineOtp,
+  verifyOtp,
+  syncCustomerFieldsFromAccount,
+  loginZaloInCheckout,
+  linkZaloPhone
+} = useCheckoutOtp({
+  checkout: c,
+  account,
+  phoneValue,
+  phoneNotVerified,
+  message,
+  save,
+  onAuthSynced: (force) => reconcileDatesAfterAuthChange(force),
+  onFocusOtp: () => recipientRef.value?.focusOtpInput?.()
+});
 
 function setInstruction(m) {
   c.instruction.mode = m.mode;
@@ -1093,19 +828,7 @@ onMounted(async () => {
   await store.loadOptions();
   // Tự điền thông tin đã có của khách đã đăng nhập (khách vẫn tự do sửa trước khi xác nhận, không tự ghi đè hồ sơ gốc).
   const cust = account.account?.customer;
-  if (cust) {
-    if (!c.name && cust.name) c.name = cust.name;
-    if (!c.street && cust.address) c.street = cust.address;
-    if (!c.district && cust.district) c.district = cust.district;
-    if (!c.phone && cust.phone) {
-      const norm = normalizeContact(cust.phone);
-      if (norm && norm.type === 'phone') {
-        const sp = splitPhone(norm.value);
-        c.phoneDial = sp.dial;
-        c.phone = sp.national;
-      }
-    }
-  }
+  syncCustomerFieldsFromAccount({ preserveExistingPhone: true });
   const contact = normalizeContact(store.contact);
   if (!c.phone && contact && contact.type === 'phone') {
     const sp = splitPhone(contact.value);
@@ -1361,11 +1084,6 @@ async function pickAvailableDate(dayObj, slotObj) {
 }
 
 watch(() => c.packId, save);
-
-onUnmounted(() => {
-  stopOtpTimer();
-  stopSmsOtpListener();
-});
 </script>
 
 <style scoped>
@@ -1607,16 +1325,11 @@ onUnmounted(() => {
 .slot-chip { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; text-align: left; width: 100%; min-height: 48px; }
 .slot-badge { font-size: 12px; font-weight: 700; background: var(--green-soft); color: var(--green-d); padding: 3px 8px; border-radius: 6px; }
 
-.phone-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-width: 0; }
-.phone-row .pl-input { flex: 1; min-width: 140px; }
 .sm-btn { padding: 8px 12px; font-size: 14px; white-space: nowrap; }
 .zalo-btn { background: var(--pay-zalo); border-color: var(--pay-zalo); color: var(--text-on-primary); }
 .zalo-btn:hover:not(:disabled) { background: var(--pay-zalo-d); border-color: var(--pay-zalo-d); }
-.zalo-phone-consent { margin-top: 8px; display: grid; gap: 8px; justify-items: start; background: var(--pay-zalo-soft); border-color: var(--pay-zalo-line); }
 .needs-auth-box { display: grid; gap: 8px; justify-items: start; }
-.verified-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--green-d); background: var(--green-soft); padding: 6px 12px; border-radius: 8px; white-space: nowrap; }
 .inline-status { display: inline-flex; align-items: center; gap: 6px; color: var(--green-d); font-weight: 600; }
-.verified-pill :deep(svg),
 .inline-status :deep(svg),
 .fc-enough-badge :deep(svg),
 .v-tag :deep(svg),
@@ -1624,7 +1337,6 @@ onUnmounted(() => {
 .legal-badge :deep(svg),
 .earliest-ico,
 .sync-ico { flex-shrink: 0; display: block; }
-.phone-err { margin-top: 4px; font-size: 14px; }
 
 .methods { display: grid; gap: 12px; }
 .method { border: 1.5px solid var(--line); border-radius: 16px; overflow: hidden; }
@@ -1789,60 +1501,6 @@ fieldset.delivery-instruct-wrap { border: 0; padding: 0; margin: 0; display: gri
 .pay-sum b { font-size: 24px; }
 .need { color: var(--orange-ink); }
 
-/* Inline OTP (thay cho popup modal) */
-.inline-otp-box {
-  margin-top: var(--mob-gap-submit, 14px);
-  padding: 14px 16px;
-  border-radius: var(--r-card, 16px);
-  background: var(--green-tint);
-  border: 1.5px solid var(--green-line);
-  display: grid;
-  gap: 10px;
-}
-.inline-otp-label {
-  font-size: 14px;
-  font-weight: 800;
-  color: var(--green-dd);
-}
-.inline-otp-msg {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--ink-dark);
-}
-.inline-otp-input {
-  width: 100%;
-  min-height: 48px;
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 0.25em;
-  text-align: center;
-}
-.inline-otp-input::placeholder {
-  letter-spacing: normal;
-  font-size: 15px;
-  font-weight: 500;
-}
-.inline-otp-err {
-  margin: 0;
-  font-size: 14px;
-}
-.inline-otp-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--mob-gap-actions, 12px);
-  flex-wrap: wrap;
-}
-.inline-otp-submit {
-  flex: 1 1 160px;
-  min-height: var(--touch-min-h, 44px);
-}
-.inline-otp-resend {
-  flex: 0 0 auto;
-  min-height: var(--touch-min-h, 44px);
-  padding-inline: var(--btn-pad-x, 16px);
-}
-
 .legal-link {
   color: var(--green-d);
   text-decoration: underline;
@@ -1881,7 +1539,6 @@ fieldset.delivery-instruct-wrap { border: 0; padding: 0; margin: 0; display: gri
   .avail-slots { grid-template-columns: minmax(0, 1fr); }
   .avail-slot-btn { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; min-height: 48px; padding: 9px 11px; gap: 6px 8px; }
   .slot-time-label { white-space: normal; }
-  .phone-row .sm-btn { width: 100%; justify-content: center; min-height: 44px; }
   .pay-line, .pay-sum { flex-wrap: wrap; gap: 4px 10px; }
   .cap-list li, .charges li { flex-wrap: wrap; }
   .bank { grid-template-columns: 1fr; justify-items: stretch; }

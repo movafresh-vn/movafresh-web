@@ -7,6 +7,8 @@ const FILES = [
   'components/plans/StepAbout.vue',
   'components/plans/StepMenu.vue',
   'components/plans/StepCheckout.vue',
+  'components/plans/checkout/CheckoutRecipientSection.vue',
+  'components/plans/checkout/useCheckoutOtp.js',
   'components/plans/StepDone.vue',
   'components/plans/MealCard.vue',
   'views/PlansView.vue'
