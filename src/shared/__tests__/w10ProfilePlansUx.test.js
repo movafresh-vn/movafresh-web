@@ -236,7 +236,11 @@ describe('WIP UX & Regression: hồ sơ khách cũ, chu kỳ D+28, express guard
     const menu = read('components/plans/StepMenu.vue');
     expect(menu).toContain('/plans?step=1&edit=1&q=1');
 
-    const checkout = read('components/plans/StepCheckout.vue');
+    const checkout = [
+      read('components/plans/StepCheckout.vue'),
+      read('components/plans/checkout/CheckoutTermsSection.vue'),
+      read('components/plans/checkout/CheckoutPayBar.vue')
+    ].join('\n');
     expect(checkout).not.toMatch(/v-if="preview"\s+class="pl-card sec terms"/);
     expect(checkout).toContain('data-testid="checkout-terms"');
     expect(checkout).toContain('data-testid="cycle-conflict-banner"');

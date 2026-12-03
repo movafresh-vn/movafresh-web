@@ -9,27 +9,13 @@
     <CheckoutDeliverySection
       :checkout="c"
       :options="options"
-      :loading-dates="loadingDates"
-      :min-selectable-date="minSelectableDate"
-      :date-reconcile-notice="dateReconcileNotice"
-      :earliest-feasible="earliestFeasible"
-      :date-snap-notice="dateSnapNotice"
-      :avail-dates-meta="availDatesMeta"
-      :selectable-avail-dates="selectableAvailDates"
-      :active-quick-date="activeQuickDate"
-      :active-quick-day="activeQuickDay"
-      :earliest-cycle-date="earliestCycleDate"
-      :occupied-intervals="occupiedIntervals"
-      :selected-day-label="selectedDayLabel"
-      :selected-slot-obj="selectedSlotObj"
-      :slots="slots"
-      :has-full-date="hasFullDate"
+      v-bind="dates.deliveryProps.value"
       @save="save"
-      @change-start-date="changeStartDate"
-      @pick-quick-date="pickQuickDate"
-      @pick-available-date="pickAvailableDate"
-      @pick-option="pickOption"
-      @pick-slot="pickSlot"
+      @change-start-date="dates.changeStartDate"
+      @pick-quick-date="dates.pickQuickDate"
+      @pick-available-date="dates.pickAvailableDate"
+      @pick-option="dates.pickOption"
+      @pick-slot="dates.pickSlot"
     />
 
     <!-- Giao nhanh 24-36 giờ (tự ẩn khi tắt) -->
@@ -42,20 +28,14 @@
       :options="options"
       :in-mini-app="inMiniApp"
       :phone-value="phoneValue"
-      :show-otp-inline="showOtpInline"
-      :otp-input="otpInput"
-      :otp-error="otpError"
-      :otp-busy="otpBusy"
-      :otp-resend-left="otpResendLeft"
-      :zalo-phone-busy="zaloPhoneBusy"
-      :phone-err="phoneErr"
+      v-bind="otp.otpProps.value"
       @save="save"
-      @phone-change="onPhoneChange"
-      @request-otp="requestInlineOtp"
-      @resend-otp="resendInlineOtp"
-      @verify-otp="verifyOtp"
-      @update:otp-input="otpInput = $event"
-      @link-zalo-phone="linkZaloPhone"
+      @phone-change="otp.onPhoneChange"
+      @request-otp="otp.requestInlineOtp"
+      @resend-otp="otp.resendInlineOtp"
+      @verify-otp="otp.verifyOtp"
+      @update:otp-input="otp.otpInput.value = $event"
+      @link-zalo-phone="otp.linkZaloPhone"
     />
 
     <!-- 3. Thanh toán -->
@@ -66,7 +46,7 @@
       :card-link-needed="store.cardLinkNeeded"
       :in-mini-app="inMiniApp"
       :needs-auth="needsAuth"
-      :zalo-auth-busy="zaloAuthBusy"
+      :zalo-auth-busy="otp.zaloAuthBusy.value"
       :phone-not-verified="phoneNotVerified"
       :phone-value="phoneValue"
       :topup-code="account.account?.customer?.topup_code || ''"
@@ -76,117 +56,47 @@
       @set-method="setMethod"
       @set-pack="setPack"
       @open-link-card="linkOpen = true"
-      @login-zalo="loginZaloInCheckout"
+      @login-zalo="otp.loginZaloInCheckout"
     />
 
     <!-- Voucher / Mã ưu đãi -->
     <CheckoutVoucherCard
       v-if="preview"
-      :voucher-input="voucherInput"
-      :applied-voucher="appliedVoucher"
-      :voucher-msg="voucherMsg"
-      @update:voucher-input="voucherInput = $event"
-      @apply="applyVoucher"
-      @remove="removeVoucher"
+      :voucher-input="voucher.voucherInput.value"
+      :applied-voucher="voucher.appliedVoucher.value"
+      :voucher-msg="voucher.voucherMsg.value"
+      @update:voucher-input="voucher.voucherInput.value = $event"
+      @apply="voucher.applyVoucher"
+      @remove="voucher.removeVoucher"
     />
 
-    <!-- 4. Cam kết & Điều khoản giao dịch từ xa (luôn hiển thị checkbox đồng ý kể cả khi preview chưa sẵn sàng) -->
-    <section class="pl-card sec terms" data-testid="checkout-terms">
-      <div class="terms-toggle-bar" @click="showTerms = !showTerms">
-        <h2 class="pl-h2" style="margin: 0;">Điều khoản giao dịch từ xa &amp; Chính sách đổi trả</h2>
-        <button type="button" class="terms-toggle-btn" :aria-expanded="showTerms">
-          <ChevronUp v-if="showTerms" :size="16" aria-hidden="true" />
-          <ChevronDown v-else :size="16" aria-hidden="true" />
-          <span>{{ showTerms ? 'Thu gọn' : 'Chi tiết chính sách bảo vệ' }}</span>
-        </button>
-      </div>
-
-      <div v-show="showTerms" class="terms-collapsible">
-        <div class="legal-badge">
-          <Scale :size="14" aria-hidden="true" />
-          <span>Tuân thủ Luật Bảo vệ quyền lợi người tiêu dùng 19/2023/QH15 &amp; Nghị định 52/2024/NĐ-CP</span>
-        </div>
-        <ul class="rules legal-list">
-          <li><b>Cam kết dừng gói 1 chạm bất kỳ lúc nào:</b> Bạn có thể chủ động bấm Dừng gói hoặc Hủy liên kết thẻ/ví đối tác ngay tại trang tài khoản mà không cần gọi tổng đài hay chờ duyệt phức tạp.</li>
-          <li><b>Cam kết hoàn tiền trong vòng 7 ngày làm việc:</b> Khi dừng gói giữa chừng, Mova Fresh hoàn trả 100% tiền ăn tương ứng với các bữa ăn chưa giao về đúng phương thức/tài khoản nguồn (tất toán lại phần ưu đãi chiết khấu chu kỳ dài nếu dừng trước hạn theo đúng giá trị bữa ăn thực tế).</li>
-          <li><b>Báo trước 7 ngày làm việc trước khi hết chu kỳ gói:</b> Hệ thống thông báo thực đơn và số tiền dự kiến trước 7 ngày làm việc để bạn chủ động quyết định tiếp tục hoặc tạm dừng; tuyệt đối KHÔNG âm thầm tự động gia hạn gói lớn.</li>
-          <li><b>Linh hoạt tạm hoãn:</b> Được tạm hoãn tối đa {{ maxSkip }} tuần trong mỗi chu kỳ 4 tuần (chỉ cần báo trước giờ chốt sổ D-2) mà không mất ưu đãi hay bị phạt.</li>
-          <li><b>Minh bạch hóa đơn điện tử:</b> Xuất hóa đơn điện tử GTGT hợp lệ tại mỗi lần giao hàng theo đúng quy định tại Điều 9 Nghị định 254/2026/NĐ-CP.</li>
-        </ul>
-      </div>
-
-      <ul v-if="preview" class="rules" style="margin-top: 14px;">
-        <li>Gói cam kết <b>{{ preview.cycle_weeks.length }} tuần</b> liên tục để nhà máy lên kế hoạch thu mua nông sản tận vườn.</li>
-        <li>Bạn được <b>tạm hoãn tối đa {{ maxSkip }} tuần</b> trong chu kỳ, báo trước hạn đổi món của tuần đó.</li>
-        <li>
-          Hạn đổi món của từng tuần (trước giờ chốt sổ nhà máy):
-          <ul class="deadlines">
-            <li v-for="w in preview.cycle_weeks" :key="w.week_index">
-              <span>Tuần {{ w.week_index + 1 }}</span>
-              <b>trước {{ fmtDeadline(new Date(w.cutoff_at)) }}</b>
-            </li>
-          </ul>
-        </li>
-        <!-- Tuần dời vì nghỉ lễ Tết: máy chủ trả shifted_from (ngày khách chọn ban đầu) -->
-        <li v-for="w in preview.shifted_weeks" :key="'sh' + w.week_index" data-testid="shifted-notice">
-          <b>Tuần {{ w.week_index + 1 }}</b> giao ngày <b>{{ fmtDay(w.delivery_date) }}</b> thay vì {{ fmtDay(w.shifted_from) }} vì nghỉ lễ Tết.
-        </li>
-      </ul>
-      <div class="checkbox-stack">
-        <label class="agree">
-          <input v-model="c.agree" type="checkbox" @change="save" />
-          <span>
-            Tôi đã đọc và đồng ý với
-            <router-link to="/terms" :target="inMiniApp ? undefined : '_blank'" class="legal-link" @click.stop>Điều khoản giao dịch từ xa</router-link>,
-            <router-link to="/refund-policy" :target="inMiniApp ? undefined : '_blank'" class="legal-link" @click.stop>Chính sách hoàn tiền 7 ngày</router-link> và
-            <router-link to="/privacy" :target="inMiniApp ? undefined : '_blank'" class="legal-link" @click.stop>Chính sách bảo mật</router-link>
-            của Mova Fresh.
-          </span>
-        </label>
-        <label class="agree newsletter">
-          <input v-model="c.newsletterOptin" type="checkbox" @change="save" />
-          <span>Đăng ký nhận bản tin công thức nấu ăn từ Đầu bếp Mova Fresh &amp; ưu đãi định kỳ qua Email (Tặng ngay +15.000đ Fresh Credit).</span>
-        </label>
-      </div>
-    </section>
+    <!-- 4. Cam kết & Điều khoản giao dịch từ xa -->
+    <CheckoutTermsSection
+      :checkout="c"
+      :preview="preview"
+      :in-mini-app="inMiniApp"
+      @save="save"
+    />
 
     <!-- 5. Câu hỏi thường gặp theo ngữ cảnh trước khi thanh toán -->
     <CheckoutFaqSection />
 
-    <!-- Cảnh báo trùng chu kỳ D + 28 + nút chuyển nhanh -->
-    <section v-if="cycleConflictDate" class="pl-card pl-panel warn cycle-conflict" role="alert" data-testid="cycle-conflict-banner">
-      <b>Bạn đã có gói giao trong chu kỳ này.</b>
-      <p class="pl-note">Vui lòng chọn ngày bắt đầu từ <b>{{ formatDdMmYyyy(cycleConflictDate) }}</b> ({{ fmtDay(cycleConflictDate) }}) trở đi.</p>
-      <button type="button" class="pl-btn primary sm-btn" :disabled="loadingDates" data-testid="jump-next-cycle" @click="jumpToEarliestDate">
-        Chuyển sang ngày khả dụng gần nhất ({{ formatDdMm(cycleConflictDate) }})
-      </button>
-    </section>
-
-    <!-- Nút trả tiền -->
-    <section class="pay-bar">
-      <div v-if="preview" class="pay-breakdown" data-testid="pay-breakdown">
-        <div v-if="otherDiscountVnd > 0" class="pay-line green">
-          <span>Ưu đãi của gói (thẻ quà tặng, khung giờ xanh):</span>
-          <b class="num">-{{ fmt(otherDiscountVnd) }}</b>
-        </div>
-        <div v-if="referralDiscountVnd > 0" class="pay-line green">
-          <span>Ưu đãi người quen giới thiệu ({{ activeRefCode }}):</span>
-          <b class="num">-{{ fmt(referralDiscountVnd) }}</b>
-        </div>
-        <div v-if="c.lockMenu" class="pay-line green" data-testid="lock-menu-line">
-          <span>Đã chốt món theo ưu đãi chiến dịch (đổi món bị khóa ở các tuần đã chốt)</span>
-        </div>
-        <div class="pay-sum">
-          <small v-if="payInfo.kind === 'activate'">Tuần 1 trừ từ Fresh Credit hôm nay <span class="rate-note">(~{{ fmt(servingPayToday) }}/suất • {{ fmt(mealPayToday) }}/bữa)</span></small>
-          <small v-else-if="payInfo.kind === 'buy_pack'">Hôm nay bạn mua gói để đủ tiền tuần 1</small>
-          <small v-else>Hôm nay bạn trả <span class="rate-note">(~{{ fmt(servingPayToday) }}/suất • {{ fmt(mealPayToday) }}/bữa)</span></small>
-          <b class="num">{{ fmt(payToday) }}</b>
-        </div>
-      </div>
-      <p v-if="problems.length" class="pl-note need">Còn thiếu: {{ problems.join(', ') }}.</p>
-      <p v-if="message" class="pl-error" role="alert">{{ message }}</p>
-      <button class="pl-btn orange" type="button" :disabled="problems.length > 0 || busy || loadingDates" @click="pay">{{ payLabel }}</button>
-    </section>
+    <!-- Cảnh báo trùng chu kỳ + Thanh thanh toán dính đáy -->
+    <CheckoutPayBar
+      :checkout="c"
+      :preview="preview"
+      :pack-pay-vnd="preview ? store.selectedTopupPay() : 0"
+      :meals-count="mealsCount"
+      :household-size="householdSize"
+      :active-ref-code="activeRefCode"
+      :cycle-conflict-date="dates.cycleConflictDate.value"
+      :loading-dates="dates.loadingDates.value"
+      :problems="problems"
+      :message="message"
+      :busy="busy"
+      @jump-next-cycle="dates.jumpToEarliestDate"
+      @pay="pay"
+    />
 
     <LinkCardSheet v-if="linkOpen" :linked="Boolean(preview) && !store.cardLinkNeeded && c.method === 'card'" @close="linkOpen = false" @linked="onCardLinked" @unlinked="onCardUnlinked" />
   </div>
@@ -194,28 +104,23 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
-import { ChevronDown, ChevronUp, Scale } from 'lucide-vue-next';
 import ExpressPanel from './ExpressPanel.vue';
 import LinkCardSheet from '../dashboard/LinkCardSheet.vue';
 import CheckoutDeliverySection from './checkout/CheckoutDeliverySection.vue';
 import CheckoutFaqSection from './checkout/CheckoutFaqSection.vue';
+import CheckoutPayBar from './checkout/CheckoutPayBar.vue';
 import CheckoutPaymentSection from './checkout/CheckoutPaymentSection.vue';
 import CheckoutRecipientSection from './checkout/CheckoutRecipientSection.vue';
+import CheckoutTermsSection from './checkout/CheckoutTermsSection.vue';
 import CheckoutVoucherCard from './checkout/CheckoutVoucherCard.vue';
 import { usePlanFlowStore } from '../../stores/usePlanFlowStore';
 import { useMovaStore } from '../../stores/useMovaStore';
 import { isZaloMiniApp } from '../../services/zaloMiniApp';
-import { BUSINESS } from '../../shared/config/business';
-import { payTodayInfo } from '../../shared/api/adapters/checkout';
-import { fmt } from '../../shared/utils/formatters';
-import { fmtDay, fmtDeadline } from '../../shared/utils/time';
-import { normalizeContact, splitPhone } from '../../shared/domain/leads';
+import { normalizeContact } from '../../shared/domain/leads';
 import {
   computeCheckoutProblems,
-  computeMealRates,
-  executeCheckoutBuyPack,
   executeCheckoutPay,
-  formatDdMmYyyy,
+  hydrateCheckoutOnMount,
   useCheckoutVoucher
 } from './checkout/checkoutLogic';
 import { useCheckoutOtp } from './checkout/useCheckoutOtp';
@@ -230,48 +135,16 @@ const options = computed(() => store.options);
 const preview = computed(() => store.preview);
 const busy = ref(false);
 const message = ref('');
-const maxSkip = BUSINESS.subscription.maxSkipWeeksPerCycle;
 
 const recipientRef = ref(null);
 const packOrder = ref(null);
-const showTerms = ref(false);
 const linkOpen = ref(false);
 const phoneNotVerified = ref(false);
 
-const {
-  voucherInput,
-  voucherMsg,
-  appliedVoucher,
-  applyVoucher,
-  removeVoucher
-} = useCheckoutVoucher({ store });
-
+const voucher = useCheckoutVoucher({ store });
 const householdSize = computed(() => store.plan?.household_size || 2);
 const mealsCount = computed(() => store.plan?.quote?.meals_per_week || 5);
-
-const activeRefCode = computed(() => {
-  return store.refCode || (appliedVoucher.value?.code?.startsWith('MOVA-') ? appliedVoucher.value.code : '');
-});
-
-const referralDiscountVnd = computed(() => (preview.value && preview.value.referral ? preview.value.referral.referee_bonus_vnd : 0));
-const otherDiscountVnd = computed(() => (preview.value ? Math.max(0, preview.value.gift_total_vnd - referralDiscountVnd.value) : 0));
-
-// Số tiền phải trả hôm nay: toàn bộ do máy chủ tính. Fresh Credit đủ tuần 1 thì là số trừ từ credit ("Kích hoạt gói"),
-// thiếu thì là giá gói trả trước nhỏ nhất đủ phần thiếu; chuyển khoản là cả gói; thẻ/ví là tuần 1.
-const payInfo = computed(() => payTodayInfo(preview.value, c.method, { packPayVnd: preview.value ? store.selectedTopupPay() : 0, fmtVnd: fmt }));
-const payToday = computed(() => payInfo.value.amount_vnd);
-
-const mealRates = computed(() =>
-  computeMealRates(payInfo.value, {
-    mealsCount: mealsCount.value,
-    householdSize: householdSize.value
-  })
-);
-const mealPayToday = computed(() => mealRates.value.mealPayToday);
-const servingPayToday = computed(() => mealRates.value.servingPayToday);
-
-const payLabel = computed(() => payInfo.value.label);
-
+const activeRefCode = computed(() => store.refCode || (voucher.appliedVoucher.value?.code?.startsWith('MOVA-') ? voucher.appliedVoucher.value.code : ''));
 const needsAuth = computed(() => !account.authUser && store.errorCode === 'AUTH_REQUIRED');
 
 // Số người nhận đã chuẩn hóa (0xxxxxxxxx cho số Việt Nam, E.164 cho số quốc tế); null nếu chưa hợp lệ.
@@ -279,8 +152,6 @@ const phoneValue = computed(() => {
   const n = normalizeContact(c.phone, { dial: c.phoneDial });
   return n && n.type === 'phone' ? n.value : null;
 });
-
-const formatDdMm = (iso) => (iso ? iso.split('-').slice(1).reverse().join('/') : '');
 
 function save() {
   store.persist();
@@ -291,68 +162,23 @@ async function refresh() {
   store.persist();
 }
 
-const {
-  showOtpInline,
-  otpInput,
-  otpError,
-  otpBusy,
-  otpResendLeft,
-  zaloAuthBusy,
-  zaloPhoneBusy,
-  phoneErr,
-  onPhoneChange,
-  requestInlineOtp,
-  resendInlineOtp,
-  verifyOtp,
-  syncCustomerFieldsFromAccount,
-  loginZaloInCheckout,
-  linkZaloPhone
-} = useCheckoutOtp({
+const otp = useCheckoutOtp({
   checkout: c,
   account,
   phoneValue,
   phoneNotVerified,
   message,
   save,
-  onAuthSynced: (force) => reconcileDatesAfterAuthChange(force),
+  onAuthSynced: (force) => dates.reconcileDatesAfterAuthChange(force),
   onFocusOtp: () => recipientRef.value?.focusOtpInput?.()
 });
 
-const {
-  loadingDates,
-  dateSnapNotice,
-  mountReady,
-  lastReconciledUserId,
-  dateReconcileNotice,
-  availDatesMeta,
-  selectedDayLabel,
-  slots,
-  hasFullDate,
-  earliestCycleDate,
-  occupiedIntervals,
-  cycleConflictDate,
-  earliestFeasible,
-  minSelectableDate,
-  selectableAvailDates,
-  activeQuickDate,
-  activeQuickDay,
-  selectedSlotObj,
-  autoPick,
-  loadAvailableDates,
-  syncInitialEarliestDate,
-  reconcileDatesAfterAuthChange,
-  changeStartDate,
-  jumpToEarliestDate,
-  pickQuickDate,
-  pickAvailableDate,
-  pickOption,
-  pickSlot
-} = useCheckoutDates({
+const dates = useCheckoutDates({
   store,
   account,
   phoneValue,
   phoneNotVerified,
-  syncCustomerFieldsFromAccount,
+  syncCustomerFieldsFromAccount: otp.syncCustomerFieldsFromAccount,
   save,
   refresh
 });
@@ -360,8 +186,8 @@ const {
 const problems = computed(() =>
   computeCheckoutProblems({
     checkout: c,
-    cycleConflictDate: cycleConflictDate.value,
-    hasFullDate: hasFullDate.value,
+    cycleConflictDate: dates.cycleConflictDate.value,
+    hasFullDate: dates.hasFullDate.value,
     phoneValue: phoneValue.value,
     cardLinkNeeded: store.cardLinkNeeded
   })
@@ -392,26 +218,16 @@ async function onCardUnlinked() {
   await refresh();
 }
 
-async function buyPack() {
-  message.value = '';
-  packOrder.value = null;
-  busy.value = true;
-  const res = await executeCheckoutBuyPack(store);
-  busy.value = false;
-  packOrder.value = res.packOrder;
-  message.value = res.message;
-}
-
-async function pay() {
+async function pay(payKind) {
   message.value = '';
   packOrder.value = null;
   phoneNotVerified.value = false;
   busy.value = true;
   const res = await executeCheckoutPay({
     store,
-    payKind: payInfo.value.kind,
+    payKind,
     onDone: () => emit('done'),
-    autoPick,
+    autoPick: dates.autoPick,
     refresh
   });
   busy.value = false;
@@ -425,33 +241,19 @@ async function pay() {
 onMounted(async () => {
   const hadDraftStartDate = Boolean(c.startDate);
   await store.loadOptions();
-  // Tự điền thông tin đã có của khách đã đăng nhập (khách vẫn tự do sửa trước khi xác nhận, không tự ghi đè hồ sơ gốc).
-  const cust = account.account?.customer;
-  syncCustomerFieldsFromAccount({ preserveExistingPhone: true });
-  const contact = normalizeContact(store.contact);
-  if (!c.phone && contact && contact.type === 'phone') {
-    const sp = splitPhone(contact.value);
-    c.phoneDial = sp.dial;
-    c.phone = sp.national;
-  }
-  // Đã xác thực SĐT ở tài khoản (OTP hoặc Zalo Mini App) với đúng số này thì không bắt xác thực lại
-  const rawAuthPhone = account.authUser?.phone || (cust?.phone_verified ? cust.phone : '') || '';
-  const authNorm = rawAuthPhone ? normalizeContact(rawAuthPhone.startsWith('+') || rawAuthPhone.startsWith('0') ? rawAuthPhone : `+${rawAuthPhone}`) : null;
-  if (authNorm && phoneValue.value && authNorm.value === phoneValue.value && (account.authUser?.phone_confirmed_at || cust?.phone_verified)) {
-    c.phoneVerified = true;
-  }
-  if (c.voucherCode) {
-    voucherInput.value = c.voucherCode;
-    await applyVoucher();
-  } else if (store.refCode) {
-    voucherInput.value = store.refCode;
-    await applyVoucher();
-  }
-  await loadAvailableDates();
-  await syncInitialEarliestDate(hadDraftStartDate);
+  await hydrateCheckoutOnMount({
+    store,
+    account,
+    phoneValue,
+    syncCustomerFieldsFromAccount: otp.syncCustomerFieldsFromAccount,
+    applyVoucher: voucher.applyVoucher,
+    voucherInput: voucher.voucherInput
+  });
+  await dates.loadAvailableDates();
+  await dates.syncInitialEarliestDate(hadDraftStartDate);
   await refresh();
-  lastReconciledUserId.value = account.authUser?.id || '';
-  mountReady.value = true;
+  dates.lastReconciledUserId.value = account.authUser?.id || '';
+  dates.mountReady.value = true;
 });
 
 watch(() => c.packId, save);
@@ -459,92 +261,4 @@ watch(() => c.packId, save);
 
 <style scoped>
 .co { display: grid; gap: 16px; max-width: 760px; margin: 0 auto; width: 100%; min-width: 0; }
-.sec { display: grid; gap: 14px; min-width: 0; }
-.sec > * { min-width: 0; max-width: 100%; }
-
-.sm-btn { padding: 8px 12px; font-size: 14px; white-space: nowrap; }
-.terms-toggle-btn :deep(svg),
-.legal-badge :deep(svg) { flex-shrink: 0; display: block; }
-
-.rate-note { font-size: 13px; font-weight: 600; color: var(--green-d); margin-left: 4px; }
-
-.terms-toggle-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  cursor: pointer;
-  padding-bottom: 8px;
-}
-.terms-toggle-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: none;
-  border: none;
-  color: var(--green-d);
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  padding: 6px 8px;
-  min-height: 44px;
-}
-.terms-collapsible {
-  margin-top: 8px;
-  padding: 14px;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-}
-.legal-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: var(--green-soft);
-  color: var(--green-d);
-  font-size: 12px;
-  font-weight: 800;
-  padding: 5px 12px;
-  border-radius: 999px;
-  margin-bottom: 10px;
-}
-.legal-list {
-  display: grid;
-  gap: 10px;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--ink);
-}
-
-.rules { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 16px; }
-.deadlines { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
-.deadlines li { display: flex; justify-content: space-between; gap: 10px; background: var(--bg); border-radius: 10px; padding: 8px 12px; font-size: 16px; }
-.checkbox-stack { display: grid; gap: 8px; margin-top: 10px; }
-.agree { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; font-size: 15px; font-weight: 600; cursor: pointer; }
-.agree input { width: 22px; height: 22px; accent-color: var(--green); flex-shrink: 0; margin-top: 2px; }
-
-.pay-bar { position: sticky; bottom: 0; background: rgba(249, 247, 236, .97); backdrop-filter: blur(8px); border-top: 1px solid var(--line); margin: 0 -20px; padding: 12px 20px max(12px, var(--zmp-safe-bottom, env(safe-area-inset-bottom, 0px))); display: grid; gap: 8px; z-index: 15; }
-.pay-breakdown { display: grid; gap: 4px; }
-.pay-line { display: flex; justify-content: space-between; font-size: 14px; }
-.pay-line.green { color: var(--green-d); font-weight: 600; }
-.pay-sum { display: flex; justify-content: space-between; align-items: baseline; }
-.pay-sum small { font-size: 15px; color: var(--muted); }
-.pay-sum b { font-size: 24px; }
-.need { color: var(--orange-ink); }
-
-.legal-link {
-  color: var(--green-d);
-  text-decoration: underline;
-  font-weight: 700;
-}
-.legal-link:hover {
-  color: var(--green);
-}
-
-@media (max-width: 768px) {
-  .pay-line, .pay-sum { flex-wrap: wrap; gap: 4px 10px; }
-  .pay-bar { margin: 0 -16px; padding: 10px 16px max(12px, var(--zmp-safe-bottom, env(safe-area-inset-bottom, 0px))); }
-  .pay-bar .pl-btn { width: 100%; }
-}
 </style>

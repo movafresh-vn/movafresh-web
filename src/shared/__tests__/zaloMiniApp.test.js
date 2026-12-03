@@ -114,6 +114,7 @@ describe('Zalo Mini App SDK helper & cấu hình', () => {
     const checkout = [
       readRoot('src/components/plans/StepCheckout.vue'),
       readRoot('src/components/plans/checkout/CheckoutRecipientSection.vue'),
+      readRoot('src/components/plans/checkout/CheckoutTermsSection.vue'),
       readRoot('src/components/plans/checkout/useCheckoutOtp.js')
     ].join('\n');
     expect(checkout).toContain('Dùng số điện thoại để định danh đơn hàng và bảo toàn số dư Fresh Credit của bạn');

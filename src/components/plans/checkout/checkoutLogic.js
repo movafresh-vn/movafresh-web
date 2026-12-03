@@ -1,6 +1,6 @@
 import { ref } from 'vue';
 import { BUSINESS } from '../../../shared/config/business';
-import { normalizeContact } from '../../../shared/domain/leads';
+import { normalizeContact, splitPhone } from '../../../shared/domain/leads';
 import { fmt } from '../../../shared/utils/formatters';
 
 export function formatDdMmYyyy(iso) {
@@ -166,4 +166,38 @@ export async function executeCheckoutPay({ store, payKind, onDone, autoPick, ref
     message = r.message;
   }
   return { done: false, packOrder, message, phoneNotVerified };
+}
+
+export async function hydrateCheckoutOnMount({
+  store,
+  account,
+  phoneValue,
+  syncCustomerFieldsFromAccount,
+  applyVoucher,
+  voucherInput
+}) {
+  const c = store.checkout;
+  const cust = account.account?.customer;
+  syncCustomerFieldsFromAccount({ preserveExistingPhone: true });
+  const contact = normalizeContact(store.contact);
+  if (!c.phone && contact && contact.type === 'phone') {
+    const sp = splitPhone(contact.value);
+    c.phoneDial = sp.dial;
+    c.phone = sp.national;
+  }
+  // Đã xác thực SĐT ở tài khoản (OTP hoặc Zalo Mini App) với đúng số này thì không bắt xác thực lại
+  const rawAuthPhone = account.authUser?.phone || (cust?.phone_verified ? cust.phone : '') || '';
+  const authNorm = rawAuthPhone
+    ? normalizeContact(rawAuthPhone.startsWith('+') || rawAuthPhone.startsWith('0') ? rawAuthPhone : `+${rawAuthPhone}`)
+    : null;
+  if (authNorm && phoneValue.value && authNorm.value === phoneValue.value && (account.authUser?.phone_confirmed_at || cust?.phone_verified)) {
+    c.phoneVerified = true;
+  }
+  if (c.voucherCode) {
+    voucherInput.value = c.voucherCode;
+    await applyVoucher();
+  } else if (store.refCode) {
+    voucherInput.value = store.refCode;
+    await applyVoucher();
+  }
 }

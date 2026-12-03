@@ -1,4 +1,4 @@
-import { getCurrentInstance, nextTick, onUnmounted, ref } from 'vue';
+import { computed, getCurrentInstance, nextTick, onUnmounted, ref } from 'vue';
 import { normalizeContact, splitPhone } from '../../../shared/domain/leads';
 
 export function useCheckoutOtp({
@@ -248,6 +248,16 @@ export function useCheckoutOtp({
     onUnmounted(cleanup);
   }
 
+  const otpProps = computed(() => ({
+    showOtpInline: showOtpInline.value,
+    otpInput: otpInput.value,
+    otpError: otpError.value,
+    otpBusy: otpBusy.value,
+    otpResendLeft: otpResendLeft.value,
+    zaloPhoneBusy: zaloPhoneBusy.value,
+    phoneErr: phoneErr.value
+  }));
+
   return {
     showOtpInline,
     otpInput,
@@ -258,6 +268,7 @@ export function useCheckoutOtp({
     zaloAuthBusy,
     zaloPhoneBusy,
     phoneErr,
+    otpProps,
     stopOtpTimer,
     startOtpCountdown,
     stopSmsOtpListener,

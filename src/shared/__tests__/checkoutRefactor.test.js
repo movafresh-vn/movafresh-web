@@ -28,6 +28,7 @@ import {
   computeMealRates,
   executeCheckoutBuyPack,
   executeCheckoutPay,
+  hydrateCheckoutOnMount,
   useCheckoutVoucher
 } from '../../components/plans/checkout/checkoutLogic';
 import { useCheckoutOtp } from '../../components/plans/checkout/useCheckoutOtp';
@@ -779,6 +780,60 @@ describe('StepCheckout Refactor Characterization Tests (PR 1)', () => {
       expect(syncCustomerFieldsFromAccount).toHaveBeenCalledTimes(1);
       expect(phoneNotVerified.value).toBe(false);
       expect(refresh).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('hydrateCheckoutOnMount & Orchestrator StepCheckout (PR 6)', () => {
+    it('hydrateCheckoutOnMount đồng bộ contact/SĐT đã xác thực và tự áp dụng voucher/refCode nếu có', async () => {
+      const store = usePlanFlowStore();
+      seedStoreForPreview(store);
+      store.checkout.phone = '';
+      store.checkout.phoneVerified = false;
+      store.checkout.voucherCode = '';
+      store.contact = '0908111222';
+      store.setRef('MOVA-MOUNT');
+      cust.previewSubscription.mockResolvedValueOnce(okRes(makePreviewData()));
+
+      const account = {
+        authUser: { id: 'u1', phone: '+84908111222', phone_confirmed_at: '2026-12-01T00:00:00Z' },
+        account: { customer: { name: 'Lan', address: '12 Lê Lợi', district: 'Quận 1', phone: '0908111222', phone_verified: true } }
+      };
+      const phoneValue = ref('0908111222');
+      const syncCustomerFieldsFromAccount = vi.fn();
+      const v = useCheckoutVoucher({ store });
+
+      await hydrateCheckoutOnMount({
+        store,
+        account,
+        phoneValue,
+        syncCustomerFieldsFromAccount,
+        applyVoucher: v.applyVoucher,
+        voucherInput: v.voucherInput
+      });
+
+      expect(syncCustomerFieldsFromAccount).toHaveBeenCalledWith({ preserveExistingPhone: true });
+      expect(store.checkout.phone).toBe('0908111222');
+      expect(store.checkout.phoneVerified).toBe(true);
+      expect(v.appliedVoucher.value?.code).toBe('MOVA-MOUNT');
+    });
+
+    it('StepCheckout.vue giữ vai trò orchestrator gọn (~220-260 LOC) và kết nối đủ các section checkout/', () => {
+      const src = readSrc('components/plans/StepCheckout.vue');
+      const lines = src.trimEnd().split('\n').length;
+      expect(lines).toBeGreaterThanOrEqual(200);
+      expect(lines).toBeLessThanOrEqual(270);
+      expect(src).toContain("defineEmits(['done'])");
+      for (const comp of [
+        'CheckoutDeliverySection',
+        'CheckoutRecipientSection',
+        'CheckoutPaymentSection',
+        'CheckoutVoucherCard',
+        'CheckoutTermsSection',
+        'CheckoutFaqSection',
+        'CheckoutPayBar'
+      ]) {
+        expect(src).toContain(`<${comp}`);
+      }
     });
   });
 });

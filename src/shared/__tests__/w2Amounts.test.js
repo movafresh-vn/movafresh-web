@@ -72,7 +72,11 @@ describe('W2-05: số tiền ở bước thanh toán do máy chủ tính', () =>
   });
 
   it('W2-05: giao diện thanh toán không còn con số ưu đãi tự tính hay mã giảm giá giả', () => {
-    const tpl = `${read('components/plans/StepCheckout.vue')}\n${read('components/plans/checkout/CheckoutPaymentSection.vue')}`;
+    const tpl = [
+      read('components/plans/StepCheckout.vue'),
+      read('components/plans/checkout/CheckoutPaymentSection.vue'),
+      read('components/plans/checkout/CheckoutPayBar.vue')
+    ].join('\n');
     expect(tpl).not.toMatch(/100000|15000|20000|25000/);
     expect(tpl).not.toMatch(/MOVA20|FREESHIP|1234/);
     expect(tpl).toMatch(/data-testid="pay-breakdown"/);

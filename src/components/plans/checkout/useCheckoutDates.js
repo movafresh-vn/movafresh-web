@@ -348,6 +348,24 @@ export function useCheckoutDates({
     );
   }
 
+  const deliveryProps = computed(() => ({
+    loadingDates: loadingDates.value,
+    minSelectableDate: minSelectableDate.value,
+    dateReconcileNotice: dateReconcileNotice.value,
+    earliestFeasible: earliestFeasible.value,
+    dateSnapNotice: dateSnapNotice.value,
+    availDatesMeta: availDatesMeta.value,
+    selectableAvailDates: selectableAvailDates.value,
+    activeQuickDate: activeQuickDate.value,
+    activeQuickDay: activeQuickDay.value,
+    earliestCycleDate: earliestCycleDate.value,
+    occupiedIntervals: occupiedIntervals.value,
+    selectedDayLabel: selectedDayLabel.value,
+    selectedSlotObj: selectedSlotObj.value,
+    slots: slots.value,
+    hasFullDate: hasFullDate.value
+  }));
+
   return {
     loadingDates,
     dateSnapNotice,
@@ -373,6 +391,7 @@ export function useCheckoutDates({
     activeQuickDate,
     activeQuickDay,
     selectedSlotObj,
+    deliveryProps,
     autoPick,
     loadAvailableDates,
     syncInitialEarliestDate,
