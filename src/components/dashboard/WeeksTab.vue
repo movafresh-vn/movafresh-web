@@ -39,7 +39,7 @@
         </button>
       </nav>
 
-      <WeekCard v-if="current" :key="current.week_index" :week="current" @change="(t) => (changing = { week: current, target: t })" @skip="(w) => (skipping = w)" />
+      <WeekCard v-if="current" :key="`${data.subscription.id}:${current.week_index}`" :week="current" @change="(t) => (changing = { week: current, target: t })" @skip="(w) => (skipping = w)" />
 
       <!-- Quyền lợi khách hàng & Quản lý thanh toán 1 chạm (Luật BVQLNTD 19/2023) -->
       <section v-if="data.subscription.status === 'active'" class="pl-card plan-actions-card">

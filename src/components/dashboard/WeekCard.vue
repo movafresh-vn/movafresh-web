@@ -305,6 +305,7 @@ async function submitAddMeal() {
   addKey ||= newKey();
   try {
     const r = await api.customer.addWeekMeals({
+      subscription_id: props.week.subscription_id,
       week_index: props.week.number,
       add_meals: [{ dishes }],
       idempotency_key: addKey
@@ -337,6 +338,7 @@ async function submitExtra() {
   extraKey ||= newKey();
   try {
     const r = await api.customer.addWeekMeals({
+      subscription_id: props.week.subscription_id,
       week_index: props.week.number,
       portion_updates: meal.dishes.map((d) => ({ meal_index: meal.meal_index, kind: d.kind, servings: extraServings.value })),
       idempotency_key: extraKey

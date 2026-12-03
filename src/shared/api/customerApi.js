@@ -202,7 +202,7 @@ export function createCustomerApi(deps = {}) {
       const profile = drafts.profileOf(req.profile_id);
       if (!profile) return fail('PROFILE_NOT_FOUND', 'Không tìm thấy hồ sơ');
       const weekNumber = req.week_number || 1;
-      const baseMeals = await aiBaseMeals(profile, weekNumber);
+      const baseMeals = req.skipAi ? null : await aiBaseMeals(profile, weekNumber);
       const extra = (req.custom_upsell_additions || []).some((x) => x.startsWith('extra_') && x.includes('protein'));
       return draftEnvelope(drafts.generate({ profileId: profile.id, weekNumber, upsellsExtraProtein: extra, baseMeals }));
     },

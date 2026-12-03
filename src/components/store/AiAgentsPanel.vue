@@ -206,6 +206,7 @@ async function refreshGu() {
 }
 
 async function runAgents() {
+  if (loading.value) return;
   loading.value = true;
   error.value = '';
   mealPlan.value = null;
