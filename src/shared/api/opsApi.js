@@ -451,7 +451,7 @@ export function createOpsApi({ http = sharedHttp, fetchImpl } = {}) {
 
       settings: () => call('finSettings'),
       /** Chỉ nhận openingCashVnd và accountMap; thời điểm xuất hóa đơn luôn là "khi giao hàng" (khác bản giả lập). */
-      saveSettings: (_ctx, input = {}) => call('finSaveSettings', { body: compact({ openingCashVnd: input.openingCashVnd, accountMap: input.accountMap, issueOn: input.issueOn }) })
+      saveSettings: (_ctx, input = {}) => call('finSaveSettings', { body: compact({ openingCashVnd: input.openingCashVnd, accountMap: input.accountMap, issueOn: input.issueOn, lowCreditThresholdVnd: input.lowCreditThresholdVnd }) })
     },
 
     monitoring: {
