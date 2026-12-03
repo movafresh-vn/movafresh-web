@@ -20,7 +20,33 @@ export const EXCEPTION_KIND = {
   cold_discard: 'QC hủy hàng (vượt nhiệt)'
 };
 
-export const FAIL_REASON = { unreachable: 'Không liên lạc được', wrong_address: 'Sai địa chỉ', customer_reschedule: 'Khách hẹn lại' };
+export const FAIL_REASON = {
+  unreachable: 'Không liên lạc được',
+  wrong_address: 'Sai địa chỉ',
+  customer_reschedule: 'Khách hẹn lại',
+  temp_breach: 'Lỗi chuỗi lạnh / nhiệt độ ngoài 0–4°C',
+  technical_issue: 'Sự cố kỹ thuật / phương tiện'
+};
+
+export const FLEET_MODE = {
+  shift_6h: 'Shipper ca 6h (12–18k/đơn)',
+  per_order: 'Shipper riêng theo đơn',
+  app_multistop: 'App đa điểm (15–25k/đơn)',
+  app_single: 'App tức thì đơn lẻ (35–60k/đơn)',
+  van_500kg: 'Van 500 kg (ngoài giờ cấm QĐ 23/2018)',
+  reefer_van: 'Xe tải lạnh / 3PL (<= 2,5 tấn)'
+};
+
+export const HUB_LABEL = {
+  thu_duc_bac: 'Hub Thủ Đức Bắc',
+  an_phu_cat_lai: 'Hub An Phú / Cát Lái',
+  pilot_q12: 'Hub Quận 12 (Pilot)'
+};
+
+export const HANDOVER_MODE = {
+  direct_customer: 'Giao trực tiếp cho khách',
+  approved_reception_cool: 'Gửi bảo vệ / lễ tân (có nơi mát + khách đồng ý)'
+};
 
 export const WAIT_REASON = {
   waiting_truck: 'Chờ xe về kho phụ',
@@ -49,13 +75,16 @@ const LOGISTICS_ERRORS = {
   ROUTE_NOT_FOUND: 'Không tìm thấy tuyến này (có thể đã được lập lại).',
   ROUTE_STATE: 'Tuyến này không còn ở trạng thái cho phép thao tác.',
   NOT_SORTED: 'Còn thùng chưa chia vào tuyến.',
-  TEMP_REQUIRED: 'Nhập nhiệt độ trước khi xuất kho.',
-  ORDER_ON_HOLD: 'Có thùng đang bị giữ vì thu hồi lô nguyên liệu.',
+  TEMP_REQUIRED: 'Nhập nhiệt độ 0–4°C trước khi xác nhận.',
+  ORDER_ON_HOLD: 'Đơn đang bị giữ để QC kiểm tra chất lượng / chuỗi lạnh.',
   SHIPPER_NOT_FOUND: 'Không tìm thấy shipper.',
+  SHIPPER_BUSY: 'Shipper đã nhận tuyến khác trong cùng khung giờ.',
   NOT_YOUR_STOP: 'Điểm giao này không thuộc tuyến của bạn.',
   STOP_STATE: 'Điểm giao này đã được xử lý.',
   REASON_INVALID: 'Chọn lý do không giao được.',
-  CALL_REQUIRED: 'Cần gọi khách ít nhất một lần trước khi báo không liên lạc được.',
+  CALL_REQUIRED: 'Cần gọi khách ít nhất 2 lần trước khi báo không liên lạc được.',
+  RECEPTION_CONSENT_REQUIRED: 'Gửi bảo vệ/lễ tân bắt buộc có đồng ý của khách, nơi mát/tủ lạnh và tên người nhận thay.',
+  LEAVE_AT_DOOR_FORBIDDEN: 'Hàng tươi 0–4°C tuyệt đối không được để trước cửa dưới nắng.',
   EXCEPTION_NOT_FOUND: 'Không tìm thấy ngoại lệ này.',
   RESOLVE_INVALID: 'Cách xử lý chưa hợp lệ cho ngoại lệ này.',
   ALERT_NOT_FOUND: 'Không tìm thấy cảnh báo nhiệt độ này.',

@@ -18,7 +18,7 @@ describe('W7-03: app shipper bắt ảnh bằng chứng theo hướng dẫn giao
   it('W7-03: ShipperView chặn xác nhận khi cần ảnh mà chưa chụp (trước khi gọi máy chủ), và chỉ bỏ ảnh khi điểm giao cho phép', () => {
     const t = read('ops/views/shipper/ShipperView.vue');
     expect(t).toMatch(/if \(photoRequired\(st\) && !photo\.value\)/);
-    expect(t).toContain('Cần chụp ảnh thùng hàng trước cửa');
+    expect(t).toContain('Cần chụp ảnh bàn giao thùng hàng');
     expect(t).toContain("photoRequired(st) ? '(bắt buộc)'");
     expect(t).toMatch(/<PhotoInput v-model="photo" testid="sp-photo"/);
   });

@@ -16,8 +16,10 @@
       <p class="ops-muted">Tuyến chỉ lập cho các đơn đã chốt sổ và đã về kho phụ (xe lạnh đã nhận xong).</p>
     </section>
 
+    <LastMileMonitorBar v-if="mode === 'plan'" :monitor="monitor" />
+
     <section v-if="board && board.day && mode === 'plan'" class="alert-ok mock-note" data-testid="mock-note">
-      <strong>Lập tuyến theo cụm.</strong> {{ board.engine }}
+      <strong>Lập tuyến theo cụm &amp; chuẩn lạnh 0–4°C.</strong> {{ board.engine }}
     </section>
 
     <section v-for="s in board ? board.slots : []" :key="s.slotId" class="ops-card rb-slot" :class="{ 'ops-noprint': sheet }" :data-slot="s.slotId">
@@ -36,7 +38,7 @@
           <legend class="ops-muted">Shipper chạy khung này (sức chở thùng / chuyến)</legend>
           <label v-for="sh in board.shippers" :key="sh.id" class="check-row">
             <input v-model="chosen" type="checkbox" :value="sh.id" :disabled="s.busyShippers.includes(sh.id)" :data-shipper="sh.id" />
-            <span>{{ sh.name }} ({{ sh.capacityBoxes }})</span>
+            <span>{{ sh.name }} ({{ sh.capacityBoxes }} thùng · {{ sh.maxWeightKg || 30 }} kg)</span>
           </label>
         </fieldset>
         <button class="ops-btn ops-btn-primary" type="button" data-testid="rb-plan" @click="plan(s)">Lập tuyến tự động</button>
@@ -54,28 +56,53 @@
           <span class="ops-pill" :class="r.status === 'planned' ? 'ops-pill-warn' : 'ops-pill-ok'">{{ ROUTE_STATUS[r.status] }}</span>
         </div>
         <p class="rb-meta">
-          <b>{{ r.shipperName }}</b> · {{ r.boxes }} / {{ r.capacityBoxes }} thùng
-          · ước tính {{ r.estMinutes }} phút <span v-if="!r.fitsWindow" class="ops-pill ops-pill-bad">dài hơn khung giờ</span>
+          <b>{{ r.shipperName || 'Chưa gán shipper' }}</b> · {{ r.boxes }} / {{ r.capacityBoxes || '—' }} thùng
+          · {{ r.estimatedWeightKg != null ? r.estimatedWeightKg : (r.boxes * 3.5).toFixed(1) }} / {{ r.maxWeightKg || 30 }} kg
+          · {{ r.gelPacksTotal || r.stops.length }} túi gel 500g
+          · <span class="ops-pill">{{ HUB_LABEL[r.hubCode] || r.hubCode || 'Hub Thủ Đức Bắc' }}</span>
+          · ước tính {{ r.estMinutes }} phút
+          <span v-if="!r.fitsWindow" class="ops-pill ops-pill-bad">dài hơn khung giờ</span>
           <span v-if="r.mock" class="ops-pill" title="Thứ tự điểm theo cụm khu - phường, chưa tối ưu theo bản đồ">cụm khu</span>
         </p>
-        <div class="ops-bar-track"><div class="ops-bar-fill" :style="{ width: Math.min(100, Math.round((r.boxes / r.capacityBoxes) * 100)) + '%' }"></div></div>
+
+        <div v-if="r.warnings && r.warnings.length" class="alert-bad" role="alert" style="margin-bottom: 8px;" data-testid="rb-route-warnings">
+          <div v-for="w in r.warnings" :key="w.code">• {{ w.message }}</div>
+        </div>
+
+        <div v-if="mode === 'plan' && r.status === 'planned' && canPlan" class="rb-assign-bar">
+          <label class="ops-muted">Shipper:</label>
+          <select class="ops-input ops-input-sm" :value="r.shipperId || ''" :aria-label="`Shipper cho ${routeLabel(r.id)}`" data-testid="rb-assign-shipper" @change="assignShipper(r, $event)">
+            <option value="">— Chưa gán shipper —</option>
+            <option v-for="sh in board.shippers" :key="sh.id" :value="sh.id">{{ sh.name }} ({{ sh.capacityBoxes }} thùng / {{ sh.maxWeightKg || 30 }}kg)</option>
+          </select>
+          <label class="ops-muted">Xuất từ Hub:</label>
+          <select class="ops-input ops-input-sm" :value="r.hubCode || 'thu_duc_bac'" :aria-label="`Hub cho ${routeLabel(r.id)}`" data-testid="rb-assign-hub" @change="assignHub(r, $event)">
+            <option v-for="(label, code) in HUB_LABEL" :key="code" :value="code">{{ label }}</option>
+          </select>
+        </div>
+
+        <div class="ops-bar-track"><div class="ops-bar-fill" :class="{ 'bar-bad': (r.estimatedWeightKg || 0) > (r.maxWeightKg || 30) }" :style="{ width: Math.min(100, Math.round((r.boxes / (r.capacityBoxes || 10)) * 100)) + '%' }"></div></div>
 
         <div class="ops-table-wrap">
           <table class="ops-table rb-stops">
             <thead>
               <tr>
                 <th>#</th><th>Mã đơn</th><th>Khu · phường</th>
+                <th v-if="mode === 'plan'">Đá gel</th>
                 <th v-if="withRecipient">Người nhận</th>
                 <th>Trạng thái</th>
                 <th v-if="mode === 'sort'">Chia / kệ</th>
-                <th v-if="mode === 'plan'">Chuyển tuyến</th>
+                <th v-if="mode === 'plan'">Thứ tự &amp; chuyển tuyến</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="st in r.stops" :key="st.orderId" :data-stop="st.orderId">
+              <tr v-for="(st, idx) in r.stops" :key="st.orderId" :data-stop="st.orderId">
                 <td>{{ st.seq }}</td>
                 <td class="mono">{{ st.orderId }}</td>
                 <td>{{ st.district }}<small>{{ st.ward }}</small></td>
+                <td v-if="mode === 'plan'">
+                  <span class="ops-pill" :class="(st.recommendedGelPacks || 1) >= 2 ? 'ops-pill-warn' : ''">{{ st.recommendedGelPacks || 1 }} túi{{ (st.recommendedGelPacks || 1) >= 2 ? ' (cuối tuyến dày)' : '' }}</span>
+                </td>
                 <td v-if="withRecipient">
                   <template v-if="st.recipient"><strong>{{ st.recipient.name }}</strong><small>{{ st.recipient.address }}</small><small>{{ st.recipient.phone }}</small></template>
                 </td>
@@ -88,10 +115,14 @@
                   </template>
                   <span v-else class="ops-muted">{{ st.sorted ? st.sorted.location || 'đã chia' : '' }}</span>
                 </td>
-                <td v-if="mode === 'plan'">
+                <td v-if="mode === 'plan'" class="rb-order-cell">
+                  <div v-if="r.status === 'planned' && canPlan && r.stops.length > 1" class="rb-seq-btns">
+                    <button class="ops-btn ops-btn-small" type="button" :disabled="idx === 0" data-testid="rb-seq-up" @click="reorderStop(r, idx, -1)">↑</button>
+                    <button class="ops-btn ops-btn-small" type="button" :disabled="idx === r.stops.length - 1" data-testid="rb-seq-down" @click="reorderStop(r, idx, 1)">↓</button>
+                  </div>
                   <select v-if="r.status === 'planned' && plannedOthers(s, r).length" class="ops-input ops-input-sm" :aria-label="`Chuyển ${st.orderId}`" data-testid="rb-move" @change="move(st, $event)">
                     <option value="">Giữ nguyên</option>
-                    <option v-for="o in plannedOthers(s, r)" :key="o.id" :value="o.id">{{ o.shipperName }} ({{ o.boxes }}/{{ o.capacityBoxes }})</option>
+                    <option v-for="o in plannedOthers(s, r)" :key="o.id" :value="o.id">{{ o.shipperName || 'Chưa gán' }} ({{ o.boxes }}/{{ o.capacityBoxes || '—' }})</option>
                   </select>
                 </td>
               </tr>
@@ -107,7 +138,6 @@
           <button class="ops-btn" type="button" data-testid="rb-sheet" @click="openSheet(r)">Phiếu tuyến để in</button>
         </div>
 
-        <!-- Xuất kho -->
         <form v-if="mode === 'dispatch' && r.status === 'planned'" class="rb-dispatch" novalidate @submit.prevent="dispatch(r)">
           <p v-if="r.sortedCount < r.stops.length" class="ops-error" data-testid="rb-unsorted">Còn {{ r.stops.length - r.sortedCount }} thùng chưa chia vào tuyến (vào Chia khung/tuyến).</p>
           <div class="field-grid">
@@ -122,7 +152,7 @@
               <p class="help" :class="{ 'ops-error': tempBad(tempF[r.id], 'frozen') }">Ngưỡng ngăn đông ≤ {{ frozen.max }}°C.</p>
             </div>
           </div>
-          <button class="ops-btn ops-btn-primary ops-btn-block" type="submit" :disabled="r.sortedCount < r.stops.length" data-testid="rb-dispatch">Xuất kho · giao cho {{ r.shipperName }}</button>
+          <button class="ops-btn ops-btn-primary ops-btn-block" type="submit" :disabled="r.sortedCount < r.stops.length" data-testid="rb-dispatch">Xuất kho · giao cho {{ r.shipperName || 'shipper' }}</button>
         </form>
         <p v-else-if="mode === 'dispatch' && r.dispatchedAt" class="ops-muted">
           Xuất kho lúc {{ dt(r.dispatchedAt) }} · nhiệt độ {{ tempText(r.dispatchTempC) }}.
@@ -143,14 +173,16 @@ import { BUSINESS } from '../../shared/config/business';
 import { ctx, session } from '../session';
 import { useLive } from '../useLive';
 import { hhmm, shortDay } from '../format';
-import { ROUTE_STATUS, STOP_PILL, STOP_STATUS, WAIT_REASON, dt, logisticsError, routeLabel, tempText } from '../logisticsUi';
+import { HUB_LABEL, ROUTE_STATUS, STOP_PILL, STOP_STATUS, WAIT_REASON, dt, logisticsError, routeLabel, tempText } from '../logisticsUi';
+import LastMileMonitorBar from './LastMileMonitorBar.vue';
 import RouteSheet from './RouteSheet.vue';
 
-const props = defineProps({ mode: { type: String, default: 'plan' } }); // plan | sort | dispatch
+const props = defineProps({ mode: { type: String, default: 'plan' } });
 
 const chill = BUSINESS.temperature.chill;
 const frozen = BUSINESS.temperature.frozen;
 const board = ref(null);
+const monitor = ref(null);
 const error = ref('');
 const ok = ref('');
 const sel = ref(null);
@@ -169,13 +201,16 @@ const withRecipient = computed(() => Boolean(board.value && board.value.canSeeRe
 
 async function load() {
   try {
-    board.value = await api.ops.routes.board(ctx.value, sel.value);
-    sel.value = board.value.day;
-    if (!chosenInit && board.value.shippers) {
-      chosen.value = board.value.shippers.map((x) => x.id);
+    const b = await api.ops.routes.board(ctx.value, sel.value);
+    const mon = props.mode === 'plan' ? await api.ops.logistics.lastMileMonitor(ctx.value, b.day || sel.value) : null;
+    board.value = b;
+    monitor.value = mon;
+    sel.value = b.day;
+    if (!chosenInit && b.shippers) {
+      chosen.value = b.shippers.map((x) => x.id);
       chosenInit = true;
     }
-    for (const s of board.value.slots) {
+    for (const s of b.slots) {
       s.routes.forEach((r, i) => {
         for (const st of r.stops) if (loc[st.orderId] === undefined) loc[st.orderId] = defaultLoc(s, r, i);
       });
@@ -200,9 +235,9 @@ const tempBad = (v, cls) => {
   return cls === 'frozen' ? n > frozen.max : n > chill.max || n < chill.min;
 };
 
-function pick(d) {
+async function pick(d) {
   sel.value = d;
-  load();
+  await load();
 }
 
 async function run(fn, okText) {
@@ -230,6 +265,24 @@ async function move(st, ev) {
   const to = ev.target.value;
   if (!to) return;
   await run(() => api.ops.routes.moveStop(ctx.value, { orderId: st.orderId, toRouteId: to }), `Đã chuyển ${st.orderId} sang tuyến ${routeLabel(to)}.`);
+}
+
+async function assignShipper(r, ev) {
+  const val = ev.target.value || null;
+  await run(() => api.ops.logistics.assignRoute(ctx.value, { routeId: r.id, shipperId: val }), (x) => `Đã gán ${x.shipperName || 'trống'} cho ${routeLabel(r.id)}.`);
+}
+
+async function assignHub(r, ev) {
+  const hubCode = ev.target.value;
+  await run(() => api.ops.logistics.assignRoute(ctx.value, { routeId: r.id, hubCode }), `Đã đổi Hub cho ${routeLabel(r.id)}.`);
+}
+
+async function reorderStop(r, idx, dir) {
+  const next = idx + dir;
+  if (next < 0 || next >= r.stops.length) return;
+  const ids = r.stops.map((s) => s.orderId);
+  [ids[idx], ids[next]] = [ids[next], ids[idx]];
+  await run(() => api.ops.logistics.assignRoute(ctx.value, { routeId: r.id, stopOrder: ids }), `Đã cập nhật thứ tự điểm dừng tuyến ${routeLabel(r.id)}.`);
 }
 
 const sortOne = (r, st) => run(() => api.ops.hub.sortBox(ctx.value, { routeId: r.id, orderId: st.orderId, location: loc[st.orderId] || '' }));

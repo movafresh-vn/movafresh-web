@@ -257,7 +257,23 @@ export function createOpsApi({ http = sharedHttp, fetchImpl } = {}) {
       costs: (_ctx, day = null) => call('logCosts', { query: { day } }),
       saveHubCost: (_ctx, { day, laborVnd, rentVnd, iceVnd, otherVnd }) => call('logHubCost', { body: compact({ day, laborVnd, rentVnd, iceVnd, otherVnd }) }),
       publishedCosts: () => call('logPublishedCosts'),
-      kpis: (_ctx, { from = null, to = null } = {}) => call('logKpis', { query: { from, to } })
+      kpis: (_ctx, { from = null, to = null } = {}) => call('logKpis', { query: { from, to } }),
+      shippers: () => call('logShippers'),
+      createShipper: (_ctx, body) => call('logCreateShipper', { body: compact(body) }),
+      updateShipper: (_ctx, { id, ...body }) => call('logUpdateShipper', { params: { id }, body: compact(body) }),
+      assignRoute: (_ctx, { routeId, shipperId, hubCode, stopOrder }) =>
+        call('logRouteAssign', {
+          params: { id: routeId },
+          body: {
+            ...(shipperId !== undefined ? { shipper_id: shipperId } : {}),
+            ...(hubCode !== undefined ? { hub_code: hubCode } : {}),
+            ...(stopOrder !== undefined ? { stop_order: stopOrder } : {})
+          }
+        }),
+      lastMileMonitor: (_ctx, day = null) => call('logLastMileMonitor', { query: { day } }),
+      simulate: (_ctx, body) => call('logSimulate', { body: compact(body) }),
+      planConfig: () => call('logPlanConfig'),
+      savePlanConfig: (_ctx, body) => call('logSavePlanConfig', { body: compact(body) })
     },
 
     /**
@@ -295,12 +311,32 @@ export function createOpsApi({ http = sharedHttp, fetchImpl } = {}) {
      */
     shipper: {
       board: (_ctx, { asShipperId = null, day = null } = {}) => callShipper('board', { query: { as_shipper_id: asShipperId, day } }),
-      callCustomer: (_ctx, { orderId, asShipperId = null }) => callShipper('call', { params: { ref: orderId }, body: asShipperId ? { as_shipper_id: asShipperId } : {} }),
-      async deliver(_ctx, { orderId, photo = null, tempC = null, recovered = null, asShipperId = null }) {
+      callCustomer: (_ctx, { orderId, channel = null, note = '', asShipperId = null }) =>
+        callShipper('call', { params: { ref: orderId }, body: compact({ channel, ...(note ? { note } : {}), as_shipper_id: asShipperId }) }),
+      async deliver(_ctx, {
+        orderId,
+        photo = null,
+        tempC = null,
+        recovered = null,
+        handoverMode = null,
+        alternateReceiverName = null,
+        hasCoolStorageConfirmed = null,
+        customerConsentConfirmed = null,
+        asShipperId = null
+      }) {
         const p = await photoPath(photo, 'delivery_proof');
         return callShipper('deliver', {
           params: { ref: orderId },
-          body: compact({ photo_path: p, temp_c: tempC, recovered: recovered ? compact(recovered) : null, as_shipper_id: asShipperId })
+          body: compact({
+            photo_path: p,
+            temp_c: tempC,
+            recovered: recovered ? compact(recovered) : null,
+            handover_mode: handoverMode,
+            alternate_receiver_name: alternateReceiverName || null,
+            has_cool_storage_confirmed: hasCoolStorageConfirmed,
+            customer_consent_confirmed: customerConsentConfirmed,
+            as_shipper_id: asShipperId
+          })
         });
       },
       fail: (_ctx, { orderId, reason, note = '', asShipperId = null }) =>

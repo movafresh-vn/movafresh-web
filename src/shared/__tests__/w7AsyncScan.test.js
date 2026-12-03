@@ -9,6 +9,7 @@ const FILES = [
   'ops/views/logistics/ExceptionsView.vue',
   'ops/views/logistics/ColdChainView.vue',
   'ops/views/logistics/CostKpiView.vue',
+  'ops/views/logistics/FleetHubView.vue',
   'ops/views/logistics/LogisticsLayout.vue',
   'ops/views/logistics/RoutesView.vue',
   'ops/views/hub/ArrivalView.vue',
@@ -17,7 +18,10 @@ const FILES = [
   'ops/views/hub/DispatchOutView.vue',
   'ops/views/shipper/ShipperView.vue',
   'ops/components/RouteBoard.vue',
-  'ops/components/RouteSheet.vue'
+  'ops/components/RouteSheet.vue',
+  'ops/components/LastMileMonitorBar.vue',
+  'ops/components/PlanScheduleHubCard.vue',
+  'ops/components/CostSimulatorPanel.vue'
 ];
 
 describe('W7-01: màn logistics, kho phụ nhận xe và shipper chờ mọi lời gọi API', () => {

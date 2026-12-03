@@ -538,3 +538,13 @@ Cập nhật ngày 19/11/2026 sau buổi họp chiến lược và tinh chỉnh 
 15. Tỷ lệ bao phủ: mẫu số có nên cộng cả tiền các tuần đã thu trước chưa giao (thẻ, chuyển khoản trọn gói) không? Mock: không, đổi bằng BUSINESS.finance.coverage.includePrepaidOrders.
 16. Khuyến mãi đã dùng khi giao hàng hạch toán net (không là doanh thu) hay gross (doanh thu khuyến mãi tách riêng kèm chi phí khuyến mãi)? Đổi bằng BUSINESS.finance.promoTreatment.
 17. Hóa đơn xuất khi nạp hay khi giao (BUSINESS.invoicing.issueOn), thuế suất từng nhóm hàng và VAT của khoản nạp (finance.topupInvoiceVatRate) cần kế toán xác nhận.
+
+## 6. Đồng bộ Chặng cuối 0–4°C & Đội xe vận hành (V2.3 — 03/12/2026)
+
+Các endpoint vận hành đã được thêm vào `movafresh-platform/docs/api-contract.json` và đồng bộ sang `src/shared/api/opsRoutes.js` + `opsApi.js` (toàn bộ tuân thủ **Zero COD** và chuẩn chuỗi lạnh `0–4°C`):
+
+- `GET /api/v2/ops/logistics/shippers` · `POST /api/v2/ops/logistics/shippers` · `PATCH /api/v2/ops/logistics/shippers/:id`: quản trị đội shipper và phương tiện (`fleet_mode`, tải tối đa `30 kg`, thùng `0–4°C`, khu ưu tiên, shipper riêng).
+- `PATCH /api/v2/ops/logistics/routes/:id/assign`: điều phối thủ công tuyến `planned` (gán/gỡ `shipper_id`, chọn `hub_code` giữa Thủ Đức Bắc và An Phú / Cát Lái, đảo thứ tự `stop_order`, tự tính `recommended_gel_packs` cho điểm cuối tuyến và trả cảnh báo tải xe máy > 30 kg, giờ cấm tải QĐ 23/2018, cụm cao cấp dùng shipper app).
+- `GET /api/v2/ops/logistics/last-mile-monitor`: giám sát tập trung các tuyến giao, đơn quá giới hạn `120 phút` rời Hub, cảnh báo nhiệt `0–4°C` và điểm chưa gọi xác nhận khung `07:00–09:00`.
+- `POST /api/v2/ops/logistics/simulate` & `GET/PATCH /api/v2/ops/logistics/plan-config`: mô phỏng chi phí toàn tuyến BMT → TP.HCM + chặng cuối (tính đủ đá gel `1/3,5` và phân tách tỷ lệ cụm cao cấp) và cấu hình động lịch trình tuyến đêm, 2 Hub và bảng giá tham khảo/đã chốt.
+- Siết `POST /api/v2/shipper/stops/:ref/call` (hỗ trợ `channel: call | sms | zalo`) và `POST /api/v2/shipper/stops/:ref/deliver`: bắt buộc kiểm nhiệt `0–4°C` Fail-Closed (tự giữ đơn `order_holds` khi lệch), cấm `leave_at_door`, gửi bảo vệ/lễ tân bắt buộc đủ 3 xác nhận và gọi tối thiểu 2 lần khi vắng mặt.

@@ -110,6 +110,14 @@ export const OPS_ROUTES = {
   logHubCost: ['PUT', '/ops/logistics/hub-costs'],
   logPublishedCosts: ['GET', '/ops/logistics/costs/published'],
   logKpis: ['GET', '/ops/logistics/kpis'],
+  logShippers: ['GET', '/ops/logistics/shippers'],
+  logCreateShipper: ['POST', '/ops/logistics/shippers'],
+  logUpdateShipper: ['PATCH', '/ops/logistics/shippers/:id'],
+  logRouteAssign: ['PATCH', '/ops/logistics/routes/:id/assign'],
+  logLastMileMonitor: ['GET', '/ops/logistics/last-mile-monitor'],
+  logSimulate: ['POST', '/ops/logistics/simulate'],
+  logPlanConfig: ['GET', '/ops/logistics/plan-config'],
+  logSavePlanConfig: ['PATCH', '/ops/logistics/plan-config'],
 
   // Giao nhanh 24-36 giờ (ĐỀ XUẤT 2.4.0, mặc định tắt): cài đặt/chính sách, báo giá, so sánh, kịch bản, chặng cuối thủ công, QA lô, đơn giao nhanh
   expSettings: ['GET', '/ops/logistics/express/settings'],

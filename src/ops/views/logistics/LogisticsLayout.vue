@@ -22,6 +22,7 @@ const ALL_TABS = [
   { key: 'exceptions', to: '/logistics/giao-hang', title: 'Giao hàng & ngoại lệ' },
   { key: 'cold', to: '/logistics/chuoi-lanh', title: 'Chuỗi lạnh' },
   { key: 'cost', to: '/logistics/chi-phi-kpi', title: 'Chi phí & KPI' },
+  { key: 'fleet', to: '/logistics/doi-xe', title: 'Đội xe & Hub 0–4°C' },
   { key: 'express', to: '/logistics/giao-nhanh', title: 'Giao nhanh 24-36h', perm: 'expressRead' }
 ];
 const tabs = ALL_TABS.filter((t) => !t.perm || can(t.perm));

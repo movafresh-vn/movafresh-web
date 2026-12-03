@@ -1,6 +1,14 @@
 <template>
   <section>
     <h1>Chi phí &amp; KPI</h1>
+    <div class="ops-subnav ops-noprint" style="margin-bottom: 12px;" role="tablist" aria-label="Chế độ xem chi phí">
+      <button class="ops-subtab" :class="{ active: tab === 'actual' }" type="button" data-testid="ck-tab-actual" @click="tab = 'actual'">Chi phí thực tế &amp; KPI</button>
+      <button class="ops-subtab" :class="{ active: tab === 'sim' }" type="button" data-testid="ck-tab-sim" @click="tab = 'sim'">Mô phỏng toàn tuyến 0–4°C</button>
+    </div>
+
+    <CostSimulatorPanel v-if="tab === 'sim'" />
+
+    <template v-else>
     <p class="ops-muted proc-note">
       Chi phí logistics mỗi thùng = (xe chặng dài + kho phụ + chặng cuối) / số thùng của ngày giao. Con số này tự đẩy sang Tài chính (<code>db.logisticsCosts</code>). Số tiền chưa nhập dùng mức mặc định trong cấu hình và được đánh dấu "dự kiến".
     </p>
@@ -101,11 +109,13 @@
         </table>
       </div>
     </section>
+    </template>
   </section>
 </template>
 
 <script setup>
 import { reactive, ref, watch } from 'vue';
+import CostSimulatorPanel from '../../components/CostSimulatorPanel.vue';
 import { api } from '../../../shared/api';
 import { BUSINESS } from '../../../shared/config/business';
 import { fmt } from '../../../shared/utils/formatters';
@@ -122,6 +132,7 @@ const HUB_FIELDS = [
   { k: 'otherVnd', label: 'Chi phí khác' }
 ];
 
+const tab = ref('actual');
 const data = ref(null);
 const kpi = ref(null);
 const error = ref('');

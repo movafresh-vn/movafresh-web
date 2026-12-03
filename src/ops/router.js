@@ -63,6 +63,7 @@ const logisticsChildren = [
   { path: 'giao-hang', name: 'logistics-exceptions', component: () => import('./views/logistics/ExceptionsView.vue') },
   { path: 'chuoi-lanh', name: 'logistics-cold', component: () => import('./views/logistics/ColdChainView.vue') },
   { path: 'chi-phi-kpi', name: 'logistics-cost', component: () => import('./views/logistics/CostKpiView.vue') },
+  { path: 'doi-xe', name: 'logistics-fleet', component: () => import('./views/logistics/FleetHubView.vue') },
   // Giao nhanh 24-36 giờ (ĐỀ XUẤT, mặc định tắt)
   { path: 'giao-nhanh', name: 'logistics-express', component: () => import('./views/logistics/ExpressView.vue'), meta: { perm: 'expressRead' } }
 ];
