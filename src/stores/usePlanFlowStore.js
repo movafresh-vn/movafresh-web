@@ -4,6 +4,7 @@ import { errorKind, withGiftCard } from '../shared/api/requests';
 import { DEFAULT_INSTRUCTION, normalizeInstruction } from '../shared/api/adapters/checkout';
 import { BUSINESS } from '../shared/config/business';
 import { normalizeContact } from '../shared/domain/leads';
+import { resolveZoneAlias } from '../shared/domain/delivery';
 import { normalizeRestrictionIds, surveyAnswersFromProfile } from '../shared/domain/profilePreferences';
 import { checkoutErrorMessage, PAYMENT_TOKEN_REQUIRED, PLAN_FLOW_KEY } from '../shared/domain/checkoutError';
 
@@ -382,7 +383,14 @@ export const usePlanFlowStore = defineStore('planFlow', {
 
     districtForForm(districts) {
       const typed = this.answers.district.toLowerCase();
-      return districts.find((d) => typed.includes(d.toLowerCase())) || districts[0];
+      const direct = districts.find((d) => typed.includes(d.toLowerCase()));
+      if (direct) return direct;
+      const alias = resolveZoneAlias(this.answers.district);
+      if (alias) {
+        const matched = districts.find((d) => d.toLowerCase() === alias.district.toLowerCase());
+        if (matched) return matched;
+      }
+      return districts[0];
     },
 
     /** Sức chứa còn lại của từng ngày giao (khung giờ đã chọn): ngày hết chỗ không cho chọn. */

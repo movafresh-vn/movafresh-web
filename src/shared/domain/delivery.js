@@ -1,6 +1,49 @@
 import { BUSINESS, getZone } from '../config/business';
 import { atDay, addDays, dayKeySequence, dayKey, HOUR } from '../utils/time';
 
+const ZONE_ALIASES = [
+  {
+    zoneId: 'Z4',
+    zoneName: 'Thủ Đức',
+    district: 'Thủ Đức',
+    patterns: [
+      /(?:^|[^a-z0-9])(?:quan|q\.?)\s*2(?![0-9])/i,
+      /(?:^|[^a-z0-9])(?:quan|q\.?)\s*9(?![0-9])/i,
+      /(?:^|[^a-z0-9])thao\s*dien(?=$|[^a-z0-9])/i,
+      /(?:^|[^a-z0-9])an\s*phu(?!\s*dong)(?=$|[^a-z0-9])/i,
+      /(?:^|[^a-z0-9])thu\s*thiem(?=$|[^a-z0-9])/i,
+      /(?:^|[^a-z0-9])cat\s*lai(?=$|[^a-z0-9])/i,
+      /(?:^|[^a-z0-9])thanh\s*my\s*loi(?=$|[^a-z0-9])/i,
+      /(?:^|[^a-z0-9])binh\s*trung(?=$|[^a-z0-9])/i,
+      /(?:^|[^a-z0-9])phuoc\s*long\s*[ab](?=$|[^a-z0-9])/i,
+      /(?:^|[^a-z0-9])tang\s*nhon\s*phu(?=$|[^a-z0-9])/i,
+      /(?:^|[^a-z0-9])hiep\s*phu(?=$|[^a-z0-9])/i,
+      /(?:^|[^a-z0-9])long\s*thanh\s*my(?=$|[^a-z0-9])/i
+    ]
+  }
+];
+
+function stripDiacritics(str) {
+  return String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/gi, 'd')
+    .toLowerCase()
+    .trim();
+}
+
+/** Nhận diện các tên quận cũ / phường thuộc vùng giao hợp lệ (vd: Q2, Q9, Thảo Điền, An Phú → Thủ Đức Z4). */
+export function resolveZoneAlias(text) {
+  const normalized = stripDiacritics(text);
+  if (!normalized) return null;
+  for (const entry of ZONE_ALIASES) {
+    if (entry.patterns.some((re) => re.test(normalized))) {
+      return { zoneId: entry.zoneId, zoneName: entry.zoneName, district: entry.district };
+    }
+  }
+  return null;
+}
+
 export const ACTIVE_ORDER_STATUSES = ['scheduled', 'paid', 'charge_failed', 'locked', 'in_production', 'shipped', 'delivered'];
 
 export function findSlot(zone, slotId) {

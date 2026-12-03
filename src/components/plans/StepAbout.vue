@@ -69,9 +69,25 @@
               v-model="customText"
               class="pl-input"
               type="text"
-              placeholder="Ví dụ Dĩ An, Biên Hòa, Vũng Tàu..."
+              placeholder="Ví dụ Quận 2, Thảo Điền, Dĩ An, Biên Hòa..."
               @input="outOfZone = false"
             />
+            <div v-if="matchedZoneAlias" class="pl-panel good zone-alias-hint" role="status">
+              <div class="zone-alias-text">
+                <MapPin :size="16" aria-hidden="true" />
+                <span>
+                  Khu vực này thuộc vùng giao <b>{{ matchedZoneAlias.zoneName }} ({{ matchedZoneAlias.zoneId }})</b>. Mova Fresh giao tận cửa nhà bạn.
+                </span>
+              </div>
+              <button
+                type="button"
+                class="pl-btn sm primary"
+                @click="applyZoneAlias(matchedZoneAlias)"
+              >
+                <Check :size="15" aria-hidden="true" />
+                <span>Chọn {{ matchedZoneAlias.district }}</span>
+              </button>
+            </div>
           </div>
 
           <div v-if="outOfZone" class="pl-panel warn" role="alert">
@@ -472,7 +488,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   Baby, Ban, Beef, Check, ChefHat, Clock, Drumstick, Fish, Flame,
-  Heart, Leaf, Milk, PenLine, Salad, Shell, ShieldCheck,
+  Heart, Leaf, MapPin, Milk, PenLine, Salad, Shell, ShieldCheck,
   Snowflake, Sparkles, Sprout, ThumbsDown, ThumbsUp, Truck, User,
   Users, Utensils, UtensilsCrossed, Wallet, Wheat
 } from 'lucide-vue-next';
@@ -481,6 +497,7 @@ import { usePlanFlowStore } from '../../stores/usePlanFlowStore';
 import { api } from '../../shared/api';
 import { BUSINESS } from '../../shared/config/business';
 import { fmt } from '../../shared/utils/formatters';
+import { resolveZoneAlias } from '../../shared/domain/delivery';
 import { budgetChoiceLabel, budgetExplain } from '../../shared/domain/budgetExplain';
 import { figmaImg } from '../../shared/utils/assets';
 
@@ -952,6 +969,11 @@ const currentSceneSubtitle = computed(() => {
   }
 });
 
+const matchedZoneAlias = computed(() => {
+  if (!customOpen.value) return null;
+  return resolveZoneAlias(customText.value);
+});
+
 const canNext = computed(() => {
   if (q.value === 1) return customOpen.value ? customText.value.trim().length > 1 : Boolean(store.answers.district);
   return true;
@@ -990,6 +1012,12 @@ function pickDistrict(d) {
   store.setAnswer('district', d);
 }
 
+function applyZoneAlias(alias) {
+  if (!alias) return;
+  customText.value = '';
+  pickDistrict(alias.district);
+}
+
 function chooseOther() {
   outOfZone.value = false;
   store.waitlist = null;
@@ -1003,7 +1031,12 @@ async function joinWaitlist() {
 
 async function next() {
   if (q.value === 1 && customOpen.value) {
-    const text = customText.value.trim();
+    const alias = matchedZoneAlias.value;
+    const text = alias ? alias.district : customText.value.trim();
+    if (alias) {
+      customOpen.value = false;
+      customText.value = '';
+    }
     store.setAnswer('district', text);
     if (!(await api.customer.checkArea(text)).served) {
       outOfZone.value = true;
@@ -1046,6 +1079,27 @@ function clearBudgetAndFinish() {
 .about-welcome {
   max-width: 620px;
   margin: 0 auto;
+}
+
+.zone-alias-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+}
+.zone-alias-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 220px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.zone-alias-text :deep(svg) {
+  flex-shrink: 0;
+  color: var(--green-d);
 }
 
 /* Split screen layout */

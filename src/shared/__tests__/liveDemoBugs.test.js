@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { createSSRApp, defineComponent, h } from 'vue';
@@ -5,6 +7,7 @@ import { renderToString } from 'vue/server-renderer';
 import { adaptWeeks } from '../api/adapters/account';
 import { createCustomerApi } from '../api/customerApi';
 import { createPlanDrafts } from '../api/planDraft';
+import { resolveZoneAlias } from '../domain/delivery';
 import { fakeHttp } from './helpers/fakeHttp';
 
 const mocks = vi.hoisted(() => ({
@@ -326,5 +329,50 @@ describe('Hiển thị số suất trên từng bữa ở WeekCard.vue', () => {
     setupState.extraMealIdx = 3;
     setupState.syncExtraServings(3);
     expect(setupState.extraServings).toBe(10);
+  });
+});
+
+describe('Hotfix Demo 21h30: Nhận diện Quận 2 / Quận 9 -> Thủ Đức (Z4) & Layout MealChangeSheet', () => {
+  it('resolveZoneAlias & checkArea nhận diện Quận 2, Q2, Quận 9, Q9, Thảo Điền, An Phú thuộc Z4 Thủ Đức', async () => {
+    for (const input of ['Quận 2', 'Q2', 'q.2', 'Quận 9', 'Q9', 'Thảo Điền', 'thao dien', 'An Phú', 'Phường Thảo Điền, Q2']) {
+      expect(resolveZoneAlias(input), `Alias cho "${input}"`).toEqual({
+        zoneId: 'Z4',
+        zoneName: 'Thủ Đức',
+        district: 'Thủ Đức'
+      });
+    }
+    for (const nonMatch of ['Quận 12', 'Tân Phú', 'An Phú Đông, Quận 12', 'Vũng Tàu', 'Quận 20']) {
+      expect(resolveZoneAlias(nonMatch), `Không khớp nhầm "${nonMatch}"`).toBeNull();
+    }
+
+    const http = fakeHttp({
+      'GET /delivery/zones': [
+        { zone_id: 'Z4', name: 'Thủ Đức', districts: ['Thủ Đức', 'TP. Thủ Đức'], delivery_days: ['tuesday', 'saturday'] },
+        { zone_id: 'Z6', name: 'Gò Vấp – Quận 12', districts: ['Gò Vấp', 'Quận 12'], delivery_days: ['wednesday', 'sunday'] }
+      ]
+    });
+    const customer = createCustomerApi({ http, token: async () => null });
+    expect(await customer.checkArea('Quận 2')).toEqual({ served: true, zone_id: 'Z4', zone_name: 'Thủ Đức' });
+    expect(await customer.checkArea('Thảo Điền')).toEqual({ served: true, zone_id: 'Z4', zone_name: 'Thủ Đức' });
+    expect(await customer.checkArea('Q9')).toEqual({ served: true, zone_id: 'Z4', zone_name: 'Thủ Đức' });
+    expect(await customer.checkArea('An Phú')).toEqual({ served: true, zone_id: 'Z4', zone_name: 'Thủ Đức' });
+    expect(await customer.checkArea('An Phú Đông, Quận 12')).toEqual({ served: true, zone_id: 'Z6', zone_name: 'Gò Vấp – Quận 12' });
+  });
+
+  it('MealChangeSheet.vue và main.css chặn tràn ngang modal ở cả desktop và mobile', () => {
+    const sheet = readFileSync(resolve(process.cwd(), 'src/components/dashboard/MealChangeSheet.vue'), 'utf8');
+    const styleBlock = sheet.match(/<style scoped>[\s\S]*<\/style>/)?.[0] || '';
+    expect(styleBlock).toContain('box-sizing: border-box');
+    expect(styleBlock).toContain('min-width: 0');
+    expect(styleBlock).toContain('minmax(0, 1fr)');
+    expect(styleBlock).not.toContain('white-space: nowrap');
+
+    const mainCss = readFileSync(resolve(process.cwd(), 'src/assets/styles/main.css'), 'utf8');
+    expect(mainCss).toContain('grid-template-columns: minmax(0, 1fr)');
+    expect(mainCss).toContain('overflow-x: hidden');
+
+    const stepAbout = readFileSync(resolve(process.cwd(), 'src/components/plans/StepAbout.vue'), 'utf8');
+    expect(stepAbout).toContain('resolveZoneAlias');
+    expect(stepAbout).toContain('matchedZoneAlias');
   });
 });

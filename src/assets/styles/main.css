@@ -403,6 +403,7 @@ a.btn.orange:hover:not(:disabled) {
   background: var(--overlay-dark);
   backdrop-filter: blur(4px);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: 16px;
 }
@@ -418,13 +419,16 @@ a.btn.orange:hover:not(:disabled) {
 }
 
 .mbox {
+  box-sizing: border-box;
   background: var(--card);
   color: var(--ink);
   border-radius: 22px;
   max-width: 680px;
   width: 100%;
+  min-width: 0;
   max-height: 90vh;
   overflow-y: auto;
+  overflow-x: hidden;
   position: relative;
   box-shadow: var(--shadow-2);
 }

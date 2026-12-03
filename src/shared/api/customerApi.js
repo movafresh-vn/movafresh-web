@@ -17,6 +17,7 @@ import {
 } from './adapters/account';
 import { adaptCreated, adaptDeliveryOptions, adaptPreview, buildSubscriptionBody, DOW_BY_NAME } from './adapters/checkout';
 import { aiMealsToBase, createPlanDrafts } from './planDraft';
+import { resolveZoneAlias } from '../domain/delivery';
 import { normalizeRestrictionIds } from '../domain/profilePreferences';
 
 export const ok = (data) => ({ status: 'success', data });
@@ -89,7 +90,15 @@ export function createCustomerApi(deps = {}) {
       if (!(e instanceof HttpError)) throw e;
       list = cfg.zones.map((z) => ({ zone_id: z.id, name: z.name, districts: z.districts, province: null }));
     }
-    return list.find((z) => z.districts.some((d) => t.includes(d.toLowerCase()))) || null;
+    const direct = list.find((z) => z.districts.some((d) => t.includes(d.toLowerCase())));
+    if (direct) return direct;
+    const alias = resolveZoneAlias(text);
+    if (alias) {
+      return list.find((z) => z.zone_id === alias.zoneId)
+        || list.find((z) => z.districts.some((d) => d.toLowerCase() === alias.district.toLowerCase()))
+        || null;
+    }
+    return null;
   }
 
   /** Tải món từ backend vào catalog dùng chung của phễu. Lỗi mạng thì giữ catalog đang có. */
@@ -444,7 +453,10 @@ export function createCustomerApi(deps = {}) {
         if (req.address) {
           const text = String(req.address).trim();
           const z = await zoneForText(text);
-          const district = z ? z.districts.find((d) => text.toLowerCase().includes(d.toLowerCase())) : null;
+          const alias = z ? resolveZoneAlias(text) : null;
+          const district = z
+            ? (z.districts.find((d) => text.toLowerCase().includes(d.toLowerCase())) || (alias && z.zone_id === alias.zoneId ? alias.district : null))
+            : null;
           if (!district) throw new HttpError('Hãy ghi rõ quận/huyện trong địa chỉ để Mova Fresh xếp tuyến giao', { code: 'ADDRESS_DISTRICT_REQUIRED', status: 400 });
           body.address = { street: text, district, ...(z.province ? { city: z.province } : {}) };
         }
