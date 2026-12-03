@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { adaptLatePayment, adaptWeeks } from '../api/adapters/account';
+import { HttpError } from '../api/http';
+import { createCustomerApi } from '../api/customerApi';
+import { createPlanDrafts } from '../api/planDraft';
 import { read } from './helpers/asyncScan';
+import { fakeHttp } from './helpers/fakeHttp';
 
 const week = (over = {}) => ({
   week_index: 3, status: 'delivered', status_label: 'Đã giao', editable: false, deadline_at: '2026-12-01T01:00:00.000Z', delivery_date: '2026-12-03', slot_id: 'early_morning_06_08',
@@ -61,5 +65,52 @@ describe('W3-02: thẻ tuần hiện ảnh giao hàng và trạng thái thanh to
     expect(tpl).toMatch(/Hãy chọn ít nhất món đạm cho bữa mới/);
     expect(tpl).toMatch(/BATCH_LOCKED/);
     expect(tpl).toMatch(/CUTOFF_PASSED/);
+  });
+
+  it('W3-02: thêm bữa mới gợi ý món của Đầu bếp từ đường mới theo tuần, lỗi thì ẩn lặng', async () => {
+    const tpl = read('components/dashboard/WeekCard.vue');
+    const apiSrc = read('shared/api/customerApi.js');
+    // Khối gợi ý chỉ ở form "Thêm bữa mới", gọi đường mới theo tuần.
+    expect(tpl).toMatch(/data-testid="chef-suggestions"/);
+    expect(tpl).toMatch(/Đầu bếp gợi ý cho bữa này/);
+    expect(tpl).toMatch(/v-for="s in chefSuggestions"/);
+    expect(tpl).toMatch(/s\.chef_reason/);
+    expect(tpl).toMatch(/pickSuggestion\(s\)/);
+    expect(tpl).toMatch(/addPick\[s\.kind\] = s\.dish_id/);
+    expect(tpl).toMatch(/Bạn vẫn chọn món khác bên dưới nếu muốn/);
+    expect(tpl).toMatch(/api\.customer\.getExtraMealSuggestions\(\{ week_index: props\.week\.week_index/);
+    // Không dùng đường gợi ý chung cũ.
+    expect(tpl).not.toMatch(/recommendations\/personalized/);
+    expect(tpl).not.toMatch(/getPersonalizedRecommendations/);
+    expect(apiSrc).toMatch(/getExtraMealSuggestions/);
+    expect(apiSrc).toMatch(/extra-meal-suggestions/);
+    expect(apiSrc).not.toMatch(/recommendations\/personalized/);
+    // Không từ cấm trên giao diện gợi ý.
+    expect(tpl).not.toMatch(/Dùng thử/);
+    expect(tpl).not.toMatch(/19\.500/);
+    expect(tpl).not.toMatch(/hamburger/i);
+    expect(tpl).not.toMatch(/\bAI\b/);
+    // Đường mới được gọi thật với đúng đường dẫn theo tuần; lỗi HTTP ném ra để giao diện nuốt lặng.
+    const memStore = () => { let v = { profiles: {}, plans: {} }; return { read: () => v, write: (x) => { v = x; } }; };
+    const FIXED = new Date('2026-11-23T01:00:00.000Z');
+    const makeApi = (table) => createCustomerApi({
+      http: fakeHttp(table),
+      token: async () => 'tok',
+      now: () => FIXED,
+      drafts: createPlanDrafts({ storage: memStore(), now: () => FIXED }),
+      ai: {}
+    });
+    const api = makeApi({
+      'GET /subscription/weeks/3/extra-meal-suggestions': {
+        items: [{ dish_id: 'D-PRT-002', name: 'Gà nướng', kind: 'protein', chef_reason: 'Hợp khẩu vị nhà bạn' }],
+        week_index: 3, editable: true, recommendation_source: 'chef'
+      }
+    });
+    const res = await api.getExtraMealSuggestions({ week_index: 2 });
+    expect(res.items[0]).toMatchObject({ dish_id: 'D-PRT-002', name: 'Gà nướng', kind: 'protein', chef_reason: 'Hợp khẩu vị nhà bạn' });
+    const down = makeApi({
+      'GET /subscription/weeks/3/extra-meal-suggestions': new HttpError('Không tìm thấy', { code: 'NOT_FOUND', status: 404 })
+    });
+    await expect(down.getExtraMealSuggestions({ week_index: 2 })).rejects.toThrow(HttpError);
   });
 });
