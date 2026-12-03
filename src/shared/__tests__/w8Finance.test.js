@@ -87,8 +87,10 @@ describe('W8-api: tài chính, giám sát, tổng quan trên backend thật', ()
     expect(http.calls[2].body).toEqual({ poIds: ['PO-2'], method: 'bank_transfer', ref: 'DOT-1' });
     await a.finance.saveSettings(null, { openingCashVnd: 5_000_000, issueOn: 'delivery' });
     await a.finance.saveSettings(null, { accountMap: { revenue: '5111' } });
+    await a.finance.saveSettings(null, { lowCreditThresholdVnd: 200_000 });
     expect(http.calls[3].body).toEqual({ openingCashVnd: 5_000_000, issueOn: 'delivery' });
     expect(http.calls[4].body).toEqual({ accountMap: { revenue: '5111' } });
+    expect(http.calls[5].body).toEqual({ lowCreditThresholdVnd: 200_000 });
   });
 
   it('W8-04: doanh thu, margin, bút toán, giám sát, tổng quan: bộ lọc đi trên query; giá vốn thùng theo mã đơn', async () => {

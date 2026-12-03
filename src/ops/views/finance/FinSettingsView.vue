@@ -9,6 +9,18 @@
     <p v-if="msg" class="ops-ok" role="status" data-testid="fs-msg">{{ msg }}</p>
     <template v-if="data">
       <section class="ops-card">
+        <h2>Cảnh báo Fresh Credit thấp</h2>
+        <p class="ops-muted">Khách nhận thông báo trong ứng dụng khi số dư khả dụng thấp hơn ngưỡng. Mỗi đợt số dư thấp chỉ nhắc một lần.</p>
+        <form class="fin-tools" @submit.prevent="saveThreshold">
+          <div>
+            <label for="s-low-credit">Ngưỡng thông báo (đ)</label>
+            <input id="s-low-credit" v-model.number="form.lowCreditThresholdVnd" type="number" min="0" max="2000000000" step="1" required class="ops-input" :disabled="!data.canEditLowCreditThreshold" />
+          </div>
+          <button v-if="data.canEditLowCreditThreshold" class="ops-btn ops-btn-primary" type="submit">Lưu ngưỡng</button>
+        </form>
+        <p class="ops-muted">Chỉ quản trị viên được thay đổi ngưỡng. Nhập 0 để tắt cảnh báo.</p>
+      </section>
+      <section class="ops-card">
         <h2>Số dư đầu kỳ và hóa đơn</h2>
         <form class="fin-tools" novalidate @submit.prevent="saveGeneral">
           <div><label for="s-cash">Số dư tiền đầu kỳ (đ)</label><input id="s-cash" v-model.number="form.openingCashVnd" type="number" min="0" step="100000" class="ops-input" :disabled="!data.canEdit" data-testid="fs-cash" /></div>
@@ -65,7 +77,7 @@ const data = ref(null);
 const error = ref('');
 const msg = ref('');
 const actionError = ref('');
-const form = reactive({ openingCashVnd: 0, issueOn: 'delivery' });
+const form = reactive({ openingCashVnd: 0, issueOn: 'delivery', lowCreditThresholdVnd: 0 });
 const map = reactive({});
 let loaded = false;
 
@@ -75,6 +87,7 @@ async function load() {
     if (!loaded) {
       form.openingCashVnd = data.value.openingCashVnd;
       form.issueOn = data.value.issueOn;
+      form.lowCreditThresholdVnd = data.value.lowCreditThresholdVnd;
       for (const a of data.value.accountMap) map[a.key] = a.code;
       loaded = true;
     }
@@ -100,4 +113,5 @@ async function save(input, okText) {
 
 const saveGeneral = () => save({ openingCashVnd: Number(form.openingCashVnd), issueOn: form.issueOn }, 'Đã lưu cài đặt.');
 const saveMap = () => save({ accountMap: { ...map } }, 'Đã lưu bảng ánh xạ tài khoản. CSV bút toán xuất sau đó dùng các mã này.');
+const saveThreshold = () => save({ lowCreditThresholdVnd: form.lowCreditThresholdVnd }, 'Đã lưu ngưỡng thông báo.');
 </script>
