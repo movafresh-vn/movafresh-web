@@ -28,9 +28,9 @@
           <p v-if="!lot.recipes.length" class="pl-note">{{ t('legal.qrTrace.multiDishNote') }}</p>
           <article v-for="r in lot.recipes" :key="r.dish_id" class="recipe">
             <h3>{{ dishName(r) }} <span class="pl-pill">{{ t('legal.qrTrace.minutesPill', { minutes: r.minutes }) }}</span></h3>
-            <p v-if="r.sauce_name" class="pl-note">{{ t('legal.qrTrace.sauceNote', { sauce: r.sauce_name }) }}</p>
+            <p v-if="r.sauce_name" class="pl-note">{{ t('legal.qrTrace.sauceNote', { sauce: sauceDisplayName(r) }) }}</p>
             <ol>
-              <li v-for="(s, i) in r.steps" :key="i">{{ s }}</li>
+              <li v-for="(s, i) in dishSteps(r, r.steps)" :key="i">{{ s }}</li>
             </ol>
           </article>
         </section>
@@ -90,7 +90,7 @@ import { fmt } from '../shared/utils/formatters';
 import { fmtDate, fmtDeadline } from '../shared/utils/time';
 import { useMovaStore } from '../stores/useMovaStore';
 
-const { t, locale, dishName } = useI18n();
+const { t, locale, dishName, sauceDisplayName, dishSteps } = useI18n();
 const route = useRoute();
 const store = useMovaStore();
 const reward = BUSINESS.incentives.rewards.share;

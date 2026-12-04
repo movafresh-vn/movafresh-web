@@ -19,8 +19,8 @@
             </span>
           </div>
           <div v-if="d.sauce_code" class="taste">
-            <div class="grp" role="group" :aria-label="t('account.rating.tasteGroupAria', { sauce: d.sauce_name })">
-              <span class="gl">{{ t('account.rating.saucePrefix', { sauce: d.sauce_name }) }}</span>
+            <div class="grp" role="group" :aria-label="t('account.rating.tasteGroupAria', { sauce: sauceDisplayName(d) })">
+              <span class="gl">{{ t('account.rating.saucePrefix', { sauce: sauceDisplayName(d) }) }}</span>
               <button v-for="s in SALT" :key="s.id" type="button" class="pl-chip sm" :class="{ on: d.rating?.sauce_salt === s.id }" :aria-pressed="Boolean(d.rating?.sauce_salt === s.id)" @click="rate(o, d, { sauce_salt: s.id })">{{ s.label }}</button>
             </div>
             <div class="grp" role="group" :aria-label="t('account.rating.spiceGroupAria')">
@@ -40,7 +40,7 @@ import { api } from '../../shared/api';
 import { useI18n } from '../../shared/i18n';
 import { useMovaStore } from '../../stores/useMovaStore';
 
-const { t, dishName } = useI18n();
+const { t, dishName, sauceDisplayName } = useI18n();
 defineProps({ orders: { type: Array, required: true } });
 const emit = defineEmits(['rated']);
 const store = useMovaStore();

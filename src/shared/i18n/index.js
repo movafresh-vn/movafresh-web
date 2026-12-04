@@ -1,6 +1,17 @@
 import { ref } from 'vue';
 import vi from './locales/vi';
 import en from './locales/en';
+import {
+  EN_DISHES,
+  EN_REGIONS,
+  EN_SAUCES,
+  EN_SKUS,
+  EN_STAPLES,
+  DISH_BY_NORM_NAME,
+  SAUCE_BY_NORM_NAME,
+  SKU_BY_NORM_NAME,
+  normalizeCatalogText
+} from './locales/en/catalog';
 
 export const LOCALE_STORAGE_KEY = 'movafresh_locale';
 export const SUPPORTED_LOCALES = ['vi', 'en'];
@@ -160,6 +171,40 @@ export function formatDeadline(input) {
   return locale.value === 'en' ? `${hm} ${wd.slice(0, 3)}, ${dmy}` : `${hm} ${wd} ${dmy}`;
 }
 
+function resolveDishId(dish) {
+  if (!dish || typeof dish !== 'object') return '';
+  const direct = dish.dish_id || dish.id || dish.slug || '';
+  if (direct && EN_DISHES[direct]) return direct;
+  const rawName = dish.name || '';
+  return rawName ? (DISH_BY_NORM_NAME.get(normalizeCatalogText(rawName)) || '') : '';
+}
+
+function resolveSauceCode(sauce) {
+  if (!sauce) return '';
+  if (typeof sauce === 'string') {
+    if (EN_SAUCES[sauce]) return sauce;
+    return SAUCE_BY_NORM_NAME.get(normalizeCatalogText(sauce)) || '';
+  }
+  if (typeof sauce !== 'object') return '';
+  const code = sauce.sauce_code || sauce.code || sauce.id || sauce.sauce || '';
+  if (code && EN_SAUCES[code]) return code;
+  const rawName = sauce.sauce_name || sauce.name || '';
+  return rawName ? (SAUCE_BY_NORM_NAME.get(normalizeCatalogText(rawName)) || '') : '';
+}
+
+function resolveSkuCode(item) {
+  if (!item) return '';
+  if (typeof item === 'string') {
+    if (EN_SKUS[item]) return item;
+    return SKU_BY_NORM_NAME.get(normalizeCatalogText(item)) || '';
+  }
+  if (typeof item !== 'object') return '';
+  const code = item.sku || item.id || '';
+  if (code && EN_SKUS[code]) return code;
+  const rawName = item.name || '';
+  return rawName ? (SKU_BY_NORM_NAME.get(normalizeCatalogText(rawName)) || '') : '';
+}
+
 export function localizedField(obj, field = 'name') {
   if (!obj || typeof obj !== 'object') return '';
   if (locale.value === 'en') {
@@ -172,9 +217,166 @@ export function localizedField(obj, field = 'name') {
   return typeof base === 'string' ? base : '';
 }
 
-export const dishName = (dish) => localizedField(dish, 'name');
-export const dishDesc = (dish) => localizedField(dish, 'terroir_story') || localizedField(dish, 'description');
-export const sauceDisplayName = (sauce) => localizedField(sauce, 'name');
+export function dishName(dish) {
+  if (typeof dish === 'string') {
+    if (locale.value === 'en') {
+      const id = EN_DISHES[dish] ? dish : DISH_BY_NORM_NAME.get(normalizeCatalogText(dish));
+      if (id && EN_DISHES[id]?.name) return EN_DISHES[id].name;
+    }
+    return dish;
+  }
+  if (!dish || typeof dish !== 'object') return '';
+  if (locale.value === 'en') {
+    const apiEn = dish.name_en || dish.nameEn;
+    if (typeof apiEn === 'string' && apiEn.trim()) return apiEn.trim();
+    const id = resolveDishId(dish);
+    if (id && EN_DISHES[id]?.name) return EN_DISHES[id].name;
+  }
+  return typeof dish.name === 'string' ? dish.name : '';
+}
+
+export function regionName(regionOrDish) {
+  if (!regionOrDish) return '';
+  if (typeof regionOrDish === 'object') {
+    if (locale.value === 'en') {
+      const apiEn = regionOrDish.terroir_region_en || regionOrDish.terroir_regionEn;
+      if (typeof apiEn === 'string' && apiEn.trim()) return apiEn.trim();
+      const id = resolveDishId(regionOrDish);
+      if (id && EN_DISHES[id]?.terroir_region && !regionOrDish.terroir_region_en) {
+        // Respect region lookup if raw terroir_region matches a known map or use catalog entry
+        const mappedRaw = EN_REGIONS[regionOrDish.terroir_region];
+        return mappedRaw || EN_DISHES[id].terroir_region;
+      }
+    }
+    const raw = regionOrDish.terroir_region || '';
+    if (locale.value !== 'en') return raw;
+    return regionName(raw);
+  }
+  const raw = String(regionOrDish);
+  if (locale.value !== 'en') return raw;
+  if (EN_REGIONS[raw]) return EN_REGIONS[raw];
+  const norm = normalizeCatalogText(raw);
+  for (const [k, v] of Object.entries(EN_REGIONS)) {
+    if (normalizeCatalogText(k) === norm) return v;
+  }
+  let replaced = raw;
+  for (const [k, v] of Object.entries(EN_REGIONS)) {
+    if (replaced.includes(k)) replaced = replaced.replaceAll(k, v);
+  }
+  return replaced;
+}
+
+export function dishProvenance(dish) {
+  if (!dish || typeof dish !== 'object') return '';
+  if (locale.value === 'en') {
+    const apiEn = dish.terroir_story_en || dish.terroir_storyEn || dish.description_en || dish.descriptionEn;
+    if (typeof apiEn === 'string' && apiEn.trim()) return apiEn.trim();
+    const id = resolveDishId(dish);
+    if (id && EN_DISHES[id]?.terroir_story) return EN_DISHES[id].terroir_story;
+  }
+  return dish.terroir_story || dish.description || '';
+}
+
+export const dishDesc = dishProvenance;
+
+export function dishChefTip(dish) {
+  if (!dish || typeof dish !== 'object') return '';
+  if (locale.value === 'en') {
+    const apiEn = dish.chef_note_en || dish.chef_noteEn;
+    if (typeof apiEn === 'string' && apiEn.trim()) return apiEn.trim();
+    const id = resolveDishId(dish);
+    if (id && EN_DISHES[id]?.chef_note) return EN_DISHES[id].chef_note;
+  }
+  return dish.chef_note || '';
+}
+
+export function dishPrepDetail(dish) {
+  if (!dish || typeof dish !== 'object') return '';
+  if (locale.value === 'en') {
+    const apiEn = dish.portion_specs?.size_detail_en || dish.size_detail_en || dish.spec_en;
+    if (typeof apiEn === 'string' && apiEn.trim()) return apiEn.trim();
+    const id = resolveDishId(dish);
+    if (id && EN_DISHES[id]?.size_detail) return EN_DISHES[id].size_detail;
+  }
+  return dish.portion_specs?.size_detail || dish.spec || '';
+}
+
+export function dishSteps(dish, fallbackRecipeSteps = []) {
+  const viSteps = Array.isArray(fallbackRecipeSteps) && fallbackRecipeSteps.length
+    ? fallbackRecipeSteps
+    : (Array.isArray(dish?.cooking_steps) ? dish.cooking_steps : []);
+  if (locale.value !== 'en') return viSteps;
+  if (Array.isArray(dish?.cooking_steps_en) && dish.cooking_steps_en.length) {
+    return dish.cooking_steps_en;
+  }
+  const id = resolveDishId(dish);
+  if (id && Array.isArray(EN_DISHES[id]?.steps) && EN_DISHES[id].steps.length) {
+    return EN_DISHES[id].steps;
+  }
+  return viSteps;
+}
+
+export function sauceDisplayName(sauce) {
+  if (!sauce) return '';
+  if (typeof sauce === 'string') {
+    if (locale.value === 'en') {
+      const code = resolveSauceCode(sauce);
+      if (code && EN_SAUCES[code]?.name) return EN_SAUCES[code].name;
+    }
+    return sauce;
+  }
+  if (typeof sauce !== 'object') return '';
+  if (locale.value === 'en') {
+    const apiEn = sauce.sauce_name_en || sauce.sauceNameEn || sauce.name_en || sauce.nameEn;
+    if (typeof apiEn === 'string' && apiEn.trim()) return apiEn.trim();
+    const code = resolveSauceCode(sauce);
+    if (code && EN_SAUCES[code]?.name) return EN_SAUCES[code].name;
+  }
+  return sauce.sauce_name || sauce.name || '';
+}
+
+export function sauceDesc(sauce) {
+  if (!sauce) return '';
+  if (locale.value === 'en') {
+    if (typeof sauce === 'object') {
+      const apiEn = sauce.desc_en || sauce.descEn;
+      if (typeof apiEn === 'string' && apiEn.trim()) return apiEn.trim();
+    }
+    const code = resolveSauceCode(sauce);
+    if (code && EN_SAUCES[code]?.desc) return EN_SAUCES[code].desc;
+  }
+  return typeof sauce === 'object' ? (sauce.desc || '') : '';
+}
+
+export function ingredientName(item, fallbackId = '') {
+  const raw = typeof item === 'string' ? item : (item?.name || fallbackId || '');
+  if (locale.value !== 'en') return raw;
+  if (item && typeof item === 'object') {
+    const apiEn = item.name_en || item.nameEn;
+    if (typeof apiEn === 'string' && apiEn.trim()) return apiEn.trim();
+  }
+  const code = resolveSkuCode(item) || resolveSkuCode(fallbackId);
+  if (code && EN_SKUS[code]?.name) return EN_SKUS[code].name;
+  const directStaple = EN_STAPLES[raw];
+  if (directStaple) return directStaple;
+  return raw;
+}
+
+export function ingredientDesc(skuOrDish) {
+  if (!skuOrDish) return '';
+  if (typeof skuOrDish === 'object' && skuOrDish.portion_specs) {
+    return dishPrepDetail(skuOrDish);
+  }
+  if (locale.value === 'en') {
+    if (typeof skuOrDish === 'object') {
+      const apiEn = skuOrDish.prep_en || skuOrDish.prepEn || skuOrDish.size_detail_en;
+      if (typeof apiEn === 'string' && apiEn.trim()) return apiEn.trim();
+    }
+    const code = resolveSkuCode(skuOrDish);
+    if (code && EN_SKUS[code]?.prep) return EN_SKUS[code].prep;
+  }
+  return typeof skuOrDish === 'object' ? (skuOrDish.prep || skuOrDish.size_detail || '') : '';
+}
 
 export function useI18n() {
   return {
@@ -190,7 +392,15 @@ export function useI18n() {
     localizedField,
     dishName,
     dishDesc,
+    dishProvenance,
+    dishChefTip,
+    dishPrepDetail,
+    dishSteps,
     sauceDisplayName,
+    sauceDesc,
+    regionName,
+    ingredientName,
+    ingredientDesc,
     setRouteTitleKey
   };
 }

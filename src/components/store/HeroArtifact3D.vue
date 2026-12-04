@@ -10,7 +10,7 @@
 </template>
 
 <script setup>
-import { onMounted, onUnmounted, ref, watch } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { MODEL_SLOTS, resolveModelSlotUrl } from '../../shared/3d/modelRegistry';
 import { cutoutImg, STUDIO_CUTOUTS } from '../../shared/utils/assets';
 import { useI18n } from '../../shared/i18n';
@@ -546,7 +546,7 @@ onMounted(async () => {
   }
 });
 
-onUnmounted(() => {
+onBeforeUnmount(() => {
   isUnmounted = true;
   cleanupEvents?.();
   loopHandle?.dispose();

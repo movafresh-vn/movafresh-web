@@ -37,7 +37,7 @@
         <!-- Lớp phủ đáy hiển thị thông tin -->
         <div class="hero-content-overlay">
           <div class="hero-meta-row">
-            <span class="terroir-pill"><MapPin :size="12" aria-hidden="true" /> {{ sanitizeLabel(localizedField(dish, 'terroir_region') || t('menus.menusView.regionFallback')) }}</span>
+            <span class="terroir-pill"><MapPin :size="12" aria-hidden="true" /> {{ sanitizeLabel(regionName(dish) || t('menus.menusView.regionFallback')) }}</span>
             <span class="kind-pill" :class="dish?.kind">{{ getKindBadge(dish?.kind) }}</span>
           </div>
           <h2 class="hero-dish-title">{{ dishName(dish) }}</h2>
@@ -255,7 +255,17 @@ import { recipeFor } from '../../shared/data/recipes';
 import { dishImageFor } from '../../shared/utils/assets';
 import { useI18n } from '../../shared/i18n';
 
-const { locale, t, dishName, localizedField, sauceDisplayName } = useI18n();
+const {
+  t,
+  dishName,
+  dishProvenance,
+  dishChefTip,
+  dishPrepDetail,
+  dishSteps,
+  sauceDisplayName,
+  regionName,
+  ingredientName
+} = useI18n();
 
 const props = defineProps({
   dish: { type: Object, required: true },
@@ -267,8 +277,8 @@ const props = defineProps({
 
 defineEmits(['close', 'select']);
 
-const storyText = computed(() => localizedField(props.dish, 'terroir_story') || localizedField(props.dish, 'description'));
-const chefNoteText = computed(() => localizedField(props.dish, 'chef_note'));
+const storyText = computed(() => dishProvenance(props.dish));
+const chefNoteText = computed(() => dishChefTip(props.dish));
 const pantryItems = computed(() => {
   const list = t('menus.dishModal.pantryList');
   return Array.isArray(list) ? list : [];
@@ -282,7 +292,7 @@ const sanitizeLabel = (text) => {
   if (!text) return text;
   if (!props.cleanHome) return String(text);
   return String(text)
-    .replace(/\s*(Đắk Lắk|Đak Lak|Buôn Đôn|Cư M'gar|Chư Sê|Krông Búk|Tây Nguyên)/gi, '')
+    .replace(/\s*(?:Đắk Lắk|Đak Lak|Dak Lak Highlands|Dak Lak|Buôn Đôn|Buon Don|Cư M'gar|Cu M'gar|Chư Sê|Chu Se|Krông Búk|Krong Buk|Central Highlands|Tây Nguyên)/gi, '')
     .replace(/\s+/g, ' ')
     .trim();
 };
@@ -352,14 +362,15 @@ const allergenList = computed(() => {
 const bomItems = computed(() => {
   const bom = props.dish?.bom || [];
   const size = props.householdSize || 2;
+  const specText = dishPrepDetail(props.dish) || t('menus.dishModal.specFallback');
   return bom.map((b) => {
     const sku = SKUS[b.sku];
     const totalGrams = (b.gramsPerPerson || 100) * size;
     return {
       sku: b.sku,
-      name: sanitizeLabel(localizedField(sku, 'name') || b.sku),
+      name: sanitizeLabel(ingredientName(sku || b.sku, b.sku)),
       totalGrams,
-      spec: props.dish?.portion_specs?.size_detail || props.dish?.spec || t('menus.dishModal.specFallback')
+      spec: specText
     };
   });
 });
@@ -389,10 +400,7 @@ const sauceInfo = computed(() => {
 
 const formattedSteps = computed(() => {
   const r = recipeFor(props.dish?.id);
-  const enSteps = locale.value === 'en' && Array.isArray(props.dish?.cooking_steps_en) && props.dish.cooking_steps_en.length
-    ? props.dish.cooking_steps_en
-    : null;
-  const rawSteps = enSteps || r?.steps || props.dish?.cooking_steps || [];
+  const rawSteps = dishSteps(props.dish, r?.steps);
   if (rawSteps.length >= 3) {
     return rawSteps.map((st) => {
       const matchTime = st.match(/\(([^)]+)\)/);

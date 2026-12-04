@@ -161,7 +161,7 @@ import { DISHES, SKUS } from '../../shared/data/catalog';
 import { campaignActive, seasonalDishes, tetAddons, toggleAddon } from '../../shared/domain/campaign';
 import { useI18n } from '../../shared/i18n';
 
-const { t, localizedField } = useI18n();
+const { locale, t, localizedField, ingredientName } = useI18n();
 defineEmits(['next']);
 const store = usePlanFlowStore();
 store.clearCheckoutErrors();
@@ -297,8 +297,13 @@ async function onDishView(dishId) {
 const staples = computed(() => {
   const s = activeWeekObj.value?.weekly_staples || (plan.value && plan.value.weekly_staples);
   if (!s) return '';
-  const rice = s.rice_grams ? `khoảng ${(s.rice_grams / 1000).toFixed(1).replace('.', ',')} kg gạo ST25 cho cả tuần` : '';
-  const fruit = s.fruits.length ? `trái cây theo tuần: ${s.fruits.join(', ')}` : '';
+  const rawKg = s.rice_grams ? (s.rice_grams / 1000).toFixed(1) : '';
+  const kg = locale.value === 'en' ? rawKg : rawKg.replace('.', ',');
+  const rice = s.rice_grams ? t('plans.stepMenu.staplesRiceWeek', { kg }) : '';
+  const fruitsText = Array.isArray(s.fruits) && s.fruits.length
+    ? s.fruits.map((f) => ingredientName(f)).join(', ')
+    : '';
+  const fruit = fruitsText ? t('plans.stepMenu.staplesFruitWeek', { fruits: fruitsText }) : '';
   return [rice, fruit].filter(Boolean).join('; ') + '.';
 });
 </script>

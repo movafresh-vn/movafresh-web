@@ -60,7 +60,7 @@
         </div>
         <ul class="dishes">
           <li v-for="d in m.dishes" :key="d.kind">
-            <span class="dn">{{ dishName(d) }}<small v-if="d.sauce_name"> · {{ d.sauce_name }}</small></span>
+            <span class="dn">{{ dishName(d) }}<small v-if="d.sauce_name"> · {{ sauceDisplayName(d) }}</small></span>
             <button v-if="m.editable && SWAP.includes(d.kind)" type="button" class="swap" :aria-label="t('account.weekCard.swapAria', { name: dishName(d) })" @click="$emit('change', { meal: m, dish: d })">{{ t('account.weekCard.swapBtn') }}</button>
           </li>
         </ul>
@@ -182,7 +182,7 @@ import { fmt } from '../../shared/utils/formatters';
 import { fmtDay, fmtDeadline, serverNow } from '../../shared/utils/time';
 import { useMovaStore } from '../../stores/useMovaStore';
 
-const { t, dishName } = useI18n();
+const { t, dishName, sauceDisplayName } = useI18n();
 const props = defineProps({ week: { type: Object, required: true } });
 defineEmits(['change', 'skip']);
 const store = useMovaStore();

@@ -78,7 +78,7 @@
               <button type="button" class="opt" :class="{ cur: o.current }" :disabled="o.current" @click="choose(p.kind, o.dish_id)">
                 <div class="opt-left">
                   <span class="opt-name">{{ dishName(o) }}</span>
-                  <small v-if="o.sauce_name" class="muted">{{ t('plans.mealCard.saucePrefix', { name: o.sauce_name }) }}</small>
+                  <small v-if="o.sauce_name" class="muted">{{ t('plans.mealCard.saucePrefix', { name: sauceDisplayName(o) }) }}</small>
                 </div>
                 <span class="delta tier" data-testid="dish-tier">
                   {{ o.current ? t('plans.mealCard.currentDish') : tierText(o.dish_id) }}
@@ -91,7 +91,7 @@
     </ul>
 
     <footer v-if="meal.highlight_sauce" class="sauce">
-      {{ t('plans.mealCard.highlightSauceLabel') }} <b>{{ meal.highlight_sauce.name }}</b>
+      {{ t('plans.mealCard.highlightSauceLabel') }} <b>{{ sauceDisplayName(meal.highlight_sauce) }}</b>
     </footer>
 
     <!-- Modal Chi tiết món dùng chung -->
@@ -128,7 +128,7 @@ import FactoryMenuModal from '../modals/FactoryMenuModal.vue';
 import DishDetailModal from '../modals/DishDetailModal.vue';
 import { useI18n } from '../../shared/i18n';
 
-const { t, dishName } = useI18n();
+const { t, dishName, sauceDisplayName, ingredientName } = useI18n();
 
 const props = defineProps({
   meal: { type: Object, required: true },
@@ -226,9 +226,19 @@ const displayedOptions = computed(() => {
     const q = searchQuery.value.trim().toLowerCase();
     list = list.filter((o) => {
       const d = DISHES[o.dish_id];
-      const matchName = o.name.toLowerCase().includes(q);
-      const matchSauce = o.sauce_name && o.sauce_name.toLowerCase().includes(q);
-      const matchSku = d?.bom?.some((b) => (SKUS[b.sku]?.name || '').toLowerCase().includes(q));
+      const matchName =
+        (o.name || '').toLowerCase().includes(q) ||
+        dishName(o).toLowerCase().includes(q);
+      const matchSauce =
+        (o.sauce_name && o.sauce_name.toLowerCase().includes(q)) ||
+        (o.sauce_name && sauceDisplayName(o).toLowerCase().includes(q));
+      const matchSku = d?.bom?.some((b) => {
+        const sku = SKUS[b.sku];
+        return (
+          (sku?.name || '').toLowerCase().includes(q) ||
+          ingredientName(sku || b.sku, b.sku).toLowerCase().includes(q)
+        );
+      });
       return matchName || matchSauce || matchSku;
     });
   } else if (!showAllDishes.value && crossIngredientOptions.value.length) {
@@ -269,7 +279,7 @@ function formatBomGrams(gramsPerPerson) {
 }
 
 function getSkuName(skuId) {
-  return SKUS[skuId]?.name || skuId;
+  return ingredientName(SKUS[skuId] || skuId, skuId);
 }
 
 function kindLabel(kind) {

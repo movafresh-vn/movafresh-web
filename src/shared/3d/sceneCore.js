@@ -34,8 +34,10 @@ export async function loadThreeStack() {
   return { THREE, RoomEnvironment, GLTFLoader };
 }
 
+const RENDERER_CLEANUPS = new WeakMap();
+
 /** Khởi tạo WebGLRenderer chuẩn điện ảnh ACES Filmic, khóa DPR <= 2. */
-export function createStudioRenderer(THREE, canvas, { width, height, exposure = 1.15 } = {}) {
+export function createStudioRenderer(THREE, canvas, { width, height, exposure = 1.15, onContextLost } = {}) {
   const renderer = new THREE.WebGLRenderer({
     canvas,
     antialias: true,
@@ -49,6 +51,18 @@ export function createStudioRenderer(THREE, canvas, { width, height, exposure = 
   renderer.toneMappingExposure = exposure;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+
+  if (canvas?.addEventListener) {
+    const handleContextLost = (event) => {
+      event?.preventDefault?.();
+      onContextLost?.(event);
+    };
+    canvas.addEventListener('webglcontextlost', handleContextLost, false);
+    RENDERER_CLEANUPS.set(renderer, () => {
+      canvas.removeEventListener('webglcontextlost', handleContextLost, false);
+    });
+  }
+
   return renderer;
 }
 
@@ -302,28 +316,46 @@ export function mountSceneLoop(containerEl, renderer, camera, { onFrame, onResiz
   };
 }
 
-/** Giải phóng sạch toàn bộ Geometry, Material, Texture và Renderer khi unmount. */
+/** Giải phóng sạch toàn bộ Geometry, Material, Texture, Listener và Renderer khi unmount. */
 export function disposeSceneGraph(scene, renderer, extraDisposables = []) {
   scene?.traverse((obj) => {
-    if (obj.geometry) obj.geometry.dispose();
+    if (obj.geometry) obj.geometry.dispose?.();
     if (obj.material) {
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       for (const m of mats) {
         if (!m) continue;
-        for (const key of ['map', 'roughnessMap', 'metalnessMap', 'normalMap', 'alphaMap', 'emissiveMap']) {
+        for (const key of [
+          'map',
+          'roughnessMap',
+          'metalnessMap',
+          'normalMap',
+          'alphaMap',
+          'emissiveMap',
+          'aoMap',
+          'bumpMap',
+          'specularMap',
+          'lightMap',
+          'displacementMap',
+          'envMap'
+        ]) {
           if (m[key] && typeof m[key].dispose === 'function') m[key].dispose();
         }
         m.dispose?.();
       }
     }
   });
+  if (scene?.environment && typeof scene.environment.dispose === 'function') {
+    scene.environment.dispose();
+  }
   for (const d of extraDisposables) {
     d?.dispose?.();
   }
-  try {
-    renderer?.getContext?.()?.getExtension?.('WEBGL_lose_context')?.loseContext();
-  } catch {
-    // Ignore context loss helper error if already released
+  if (renderer) {
+    const cleanupListener = RENDERER_CLEANUPS.get(renderer);
+    if (cleanupListener) {
+      cleanupListener();
+      RENDERER_CLEANUPS.delete(renderer);
+    }
+    renderer.dispose?.();
   }
-  renderer?.dispose?.();
 }

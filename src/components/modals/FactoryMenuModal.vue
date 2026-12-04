@@ -58,7 +58,7 @@
         >
           <div class="f-card-top">
             <div class="f-card-header">
-              <span class="f-region-pill"><MapPin :size="12" aria-hidden="true" /> {{ localizedField(d, 'terroir_region') || t('menus.menusView.regionFallback') }}</span>
+              <span class="f-region-pill"><MapPin :size="12" aria-hidden="true" /> {{ regionName(d) || t('menus.menusView.regionFallback') }}</span>
               <span v-if="isCurrent(d.id)" class="f-current-pill">{{ t('menus.factoryModal.currentPill') }}</span>
               <span
                 v-else
@@ -69,7 +69,7 @@
               </span>
             </div>
             <h3 class="f-dish-name">{{ dishName(d) }}</h3>
-            <p class="f-dish-desc">{{ localizedField(d, 'terroir_story') || d.spec || '' }}</p>
+            <p class="f-dish-desc">{{ dishProvenance(d) || d.spec || '' }}</p>
           </div>
 
           <div class="f-card-meta">
@@ -127,7 +127,7 @@ import { recipeFor } from '../../shared/data/recipes';
 import { tierLabel } from '../../shared/domain/mealTier';
 import { useI18n } from '../../shared/i18n';
 
-const { t, dishName, localizedField, sauceDisplayName } = useI18n();
+const { t, dishName, dishProvenance, regionName, sauceDisplayName, ingredientName } = useI18n();
 
 const props = defineProps({
   currentDishId: { type: String, default: '' },
@@ -174,10 +174,22 @@ const filteredDishes = computed(() => {
   if (searchQuery.value.trim()) {
     const q = searchQuery.value.trim().toLowerCase();
     list = list.filter((d) => {
-      const matchName = d.name.toLowerCase().includes(q);
-      const matchRegion = (d.terroir_region || '').toLowerCase().includes(q);
-      const matchSauce = d.sauce && (SAUCES[d.sauce]?.name || '').toLowerCase().includes(q);
-      const matchSku = d.bom?.some((b) => (SKUS[b.sku]?.name || '').toLowerCase().includes(q));
+      const matchName = d.name.toLowerCase().includes(q) || dishName(d).toLowerCase().includes(q);
+      const matchRegion =
+        (d.terroir_region || '').toLowerCase().includes(q) ||
+        regionName(d).toLowerCase().includes(q);
+      const sauceObj = d.sauce ? SAUCES[d.sauce] : null;
+      const matchSauce = sauceObj && (
+        (sauceObj.name || '').toLowerCase().includes(q) ||
+        sauceDisplayName(sauceObj).toLowerCase().includes(q)
+      );
+      const matchSku = d.bom?.some((b) => {
+        const sku = SKUS[b.sku];
+        return (
+          (sku?.name || '').toLowerCase().includes(q) ||
+          ingredientName(sku || b.sku, b.sku).toLowerCase().includes(q)
+        );
+      });
       return matchName || matchRegion || matchSauce || matchSku;
     });
   }

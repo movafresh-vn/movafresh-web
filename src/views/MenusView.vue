@@ -93,7 +93,7 @@
 
             <!-- Dòng xuất xứ gắn đáy ảnh -->
             <div class="terroir-strip">
-              <MapPin :size="12" aria-hidden="true" /> <span>{{ localizedField(dish, 'terroir_region') || t('menus.menusView.regionFallback') }}</span>
+              <MapPin :size="12" aria-hidden="true" /> <span>{{ regionName(dish) || t('menus.menusView.regionFallback') }}</span>
             </div>
           </div>
 
@@ -206,7 +206,7 @@ import { dishImageFor } from '../shared/utils/assets';
 import { useI18n } from '../shared/i18n';
 
 const route = useRoute();
-const { t, dishName, localizedField, sauceDisplayName } = useI18n();
+const { t, dishName, regionName, sauceDisplayName } = useI18n();
 
 const WEEKS = computed(() => {
   const list = t('menus.menusView.weeks');

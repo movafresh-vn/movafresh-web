@@ -62,7 +62,7 @@
             >
               <b>{{ dishName(o) }}</b>
               <small>
-                <template v-if="o.sauce_name">{{ o.sauce_name }} · </template>
+                <template v-if="o.sauce_name">{{ sauceDisplayName(o) }} · </template>
                 <span class="num" :class="{ up: o.price_delta_vnd > 0, down: o.price_delta_vnd < 0 }">
                   {{ o.current ? t('account.mealChange.currentTag') : deltaText(o.price_delta_vnd) }}
                 </span>
@@ -156,7 +156,7 @@ import { recipeFor } from '../../shared/data/recipes';
 import FactoryMenuModal from '../modals/FactoryMenuModal.vue';
 import DishDetailModal from '../modals/DishDetailModal.vue';
 
-const { t, dishName } = useI18n();
+const { t, dishName, sauceDisplayName, ingredientName } = useI18n();
 const props = defineProps({
   week: { type: Object, required: true },
   target: { type: Object, required: true } // { meal, dish }
@@ -216,11 +216,20 @@ const filteredOptions = computed(() => {
   const q = searchQuery.value.trim().toLowerCase();
   return options.value.filter((o) => {
     const d = DISHES[o.dish_id];
-    return (
-      o.name.toLowerCase().includes(q) ||
+    const matchName =
+      (o.name || '').toLowerCase().includes(q) ||
+      dishName(o).toLowerCase().includes(q);
+    const matchSauce =
       (o.sauce_name && o.sauce_name.toLowerCase().includes(q)) ||
-      d?.bom?.some((b) => (SKUS[b.sku]?.name || '').toLowerCase().includes(q))
-    );
+      (o.sauce_name && sauceDisplayName(o).toLowerCase().includes(q));
+    const matchSku = d?.bom?.some((b) => {
+      const sku = SKUS[b.sku];
+      return (
+        (sku?.name || '').toLowerCase().includes(q) ||
+        ingredientName(sku || b.sku, b.sku).toLowerCase().includes(q)
+      );
+    });
+    return matchName || matchSauce || matchSku;
   });
 });
 

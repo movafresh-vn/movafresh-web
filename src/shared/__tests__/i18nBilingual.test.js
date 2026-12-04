@@ -8,15 +8,24 @@ import { renderToString } from 'vue/server-renderer';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import viLocale from '../i18n/locales/vi';
 import enLocale from '../i18n/locales/en';
+import { EN_DISHES, EN_REGIONS, EN_SAUCES, EN_SKUS } from '../i18n/locales/en/catalog';
+import { DISHES, SAUCES, SKUS } from '../data/catalog';
 import {
   LOCALE_STORAGE_KEY,
+  dishChefTip,
   dishName,
+  dishPrepDetail,
+  dishProvenance,
+  dishSteps,
   formatDeadline,
   formatMoney,
   formatShortWeekday,
   formatWeekdayDate,
+  ingredientName,
   locale,
   readStoredLocale,
+  regionName,
+  sauceDisplayName,
   setLocale,
   t,
   toggleLocale
@@ -393,5 +402,185 @@ describe('i18n Bilingual (VI / EN) Verification', () => {
         expect(css, `Built ${name} must not match bare :lang(en)`).not.toMatch(/:lang\(\s*['"]?en['"]?\s*\)\s*\{[^}]*font-size\s*:/i);
       }
     }
+  });
+
+  it('Translates 100% of DISHES, SAUCES, SKUS & regions in en/catalog.js with zero forbidden words', () => {
+    const enCatalogEntries = [
+      ...Object.entries(EN_REGIONS).map(([k, v]) => [`region:${k}`, v]),
+      ...Object.entries(EN_SAUCES).flatMap(([k, v]) => [
+        [`sauce:${k}.name`, v.name],
+        [`sauce:${k}.desc`, v.desc]
+      ]),
+      ...Object.entries(EN_SKUS).flatMap(([k, v]) => [
+        [`sku:${k}.name`, v.name],
+        [`sku:${k}.prep`, v.prep]
+      ]),
+      ...Object.entries(EN_DISHES).flatMap(([k, v]) => [
+        [`dish:${k}.name`, v.name],
+        [`dish:${k}.terroir_region`, v.terroir_region],
+        [`dish:${k}.terroir_story`, v.terroir_story],
+        [`dish:${k}.chef_note`, v.chef_note],
+        [`dish:${k}.size_detail`, v.size_detail],
+        [`dish:${k}.storage_guide`, v.storage_guide],
+        ...(v.steps || []).map((st, idx) => [`dish:${k}.steps[${idx}]`, st])
+      ])
+    ];
+
+    for (const [label, val] of enCatalogEntries) {
+      expect(typeof val === 'string' && val.trim().length > 0, `${label} must be non-empty`).toBe(true);
+      expect(val, `Vietnamese diacritic leaked in ${label}`).not.toMatch(/[ăâêôơưđáàảãạấầẩẫậắằẳẵặéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ]/i);
+      expect(val, `Forbidden word in ${label}`).not.toMatch(/\b(?:wallet|e-wallet|HelloFresh|AI)\b/i);
+      expect(val, `Forbidden COD in ${label}`).not.toMatch(/(?<!Zero\s)\bCOD\b/);
+      expect(val, `Forbidden leave at door in ${label}`).not.toMatch(/leave\s+at\s+(?:the\s+)?door/i);
+      expect(val, `Standalone MOVA without Fresh in ${label}`).not.toMatch(/\bMOVA\b(?!\s+FRESH)/i);
+    }
+
+    setLocale('en');
+    for (const d of Object.values(DISHES)) {
+      expect(dishName(d)).toBe(EN_DISHES[d.id].name);
+      expect(regionName(d)).toBe(EN_DISHES[d.id].terroir_region);
+      expect(dishProvenance(d)).toBe(EN_DISHES[d.id].terroir_story);
+      expect(dishChefTip(d)).toBe(EN_DISHES[d.id].chef_note);
+      expect(dishPrepDetail(d)).toBe(EN_DISHES[d.id].size_detail);
+      expect(dishSteps(d)).toEqual(EN_DISHES[d.id].steps);
+    }
+    for (const s of Object.values(SAUCES)) {
+      expect(sauceDisplayName(s)).toBe(EN_SAUCES[s.id].name);
+      expect(sauceDisplayName(s.name)).toBe(EN_SAUCES[s.id].name);
+    }
+    for (const sku of Object.values(SKUS)) {
+      expect(ingredientName(sku)).toBe(EN_SKUS[sku.id].name);
+    }
+
+    // Check API *_en priority over catalog lookup
+    expect(dishName({ id: 'D-PRT-001', name: 'Ba rọi', name_en: 'API Override Braised Pork' })).toBe('API Override Braised Pork');
+    setLocale('vi');
+    expect(dishName(DISHES['D-PRT-001'])).toBe('Ba rọi heo thảo mộc kho củ sen');
+  });
+
+  it('MealPhilosophySection switches tabs 01 -> 02..05 on click and renders full EN content without VI leakage', async () => {
+    setLocale('en');
+    vi.stubGlobal('window', {
+      matchMedia: () => ({ matches: true }),
+      setTimeout: globalThis.setTimeout,
+      clearTimeout: globalThis.clearTimeout,
+      requestAnimationFrame: (cb) => cb()
+    });
+    const MealPhilosophySection = (await import('../../components/store/MealPhilosophySection.vue')).default;
+    let capturedSetup = null;
+    const StatefulWrapper = defineComponent({
+      setup(props, ctx) {
+        if (!capturedSetup) {
+          capturedSetup = MealPhilosophySection.setup(props, { ...ctx, expose: () => {} });
+        }
+        return capturedSetup;
+      },
+      ssrRender: MealPhilosophySection.ssrRender
+    });
+
+    const renderStateHtml = async () => {
+      const app = createSSRApp({ render: () => h(StatefulWrapper) });
+      app.use(createPinia());
+      app.use(createRouter({ history: createMemoryHistory(), routes: [{ path: '/:pathMatch(.*)*', component: { render: () => null } }] }));
+      return renderToString(app);
+    };
+
+    const html01 = await renderStateHtml();
+    expect(html01).toContain('01 / 05');
+    expect(html01).toContain('Caramelized Herbal Pork Belly with Lotus Root');
+    expect(html01).toContain('Lotus Root Caramelized Braise Sauce');
+
+    // Click handler selectTab(1) -> 02 Crisp Greens
+    capturedSetup.selectTab(1);
+    expect(capturedSetup.activeIndex.value).toBe(1);
+    const html02 = await renderStateHtml();
+    expect(html02).toContain('02 / 05');
+    expect(html02).toContain('Crisp · Greens');
+    expect(html02).toContain('Roasted Oyster Sauce Baby Broccoli');
+    expect(html02).toContain('Roasted Oyster &amp; Mushroom Sauce (45g)');
+    expect(html02).not.toContain('Bông cải xanh');
+    expect(html02).not.toContain('Xốt Dầu Hào');
+    expect(html02).not.toContain('Xốt Kho Tàu');
+
+    // Keyboard ArrowRight from idx 1 -> idx 2 (Soup)
+    capturedSetup.onTabKeydown({ key: 'ArrowRight', preventDefault: () => {} }, 1);
+    expect(capturedSetup.activeIndex.value).toBe(2);
+    const html03 = await renderStateHtml();
+    expect(html03).toContain('03 / 05');
+    expect(html03).toContain('Sweet Pumpkin &amp; Pork Spare Rib Soup');
+    expect(html03).not.toContain('Canh sườn non');
+
+    // Click 04 (Carbs) and 05 (Dessert)
+    capturedSetup.selectTab(3);
+    expect(capturedSetup.activeIndex.value).toBe(3);
+    const html04 = await renderStateHtml();
+    expect(html04).toContain('04 / 05');
+    expect(html04).toContain('Organic Soc Trang ST25 Steamed Rice');
+
+    capturedSetup.selectTab(4);
+    expect(capturedSetup.activeIndex.value).toBe(4);
+    const html05 = await renderStateHtml();
+    expect(html05).toContain('05 / 05');
+    expect(html05).toContain('IQF Flash-Frozen Orchard Lychees');
+  });
+
+  it('MenusView, FactoryMenuModal search, and DishDetailModal render complete EN catalog without VI leakage', async () => {
+    setLocale('en');
+    const MenusView = (await import('../../views/MenusView.vue')).default;
+    const DishDetailModal = (await import('../../components/modals/DishDetailModal.vue')).default;
+    const FactoryMenuModal = (await import('../../components/modals/FactoryMenuModal.vue')).default;
+
+    const menusHtml = await renderComp(MenusView, {}, '/menus');
+    expect(menusHtml).toContain('Caramelized Herbal Pork Belly with Lotus Root');
+    expect(menusHtml).toContain('Lotus Root Caramelized Braise Sauce');
+    expect(menusHtml).toContain('Vung Tau Sea');
+    expect(menusHtml).toContain('Soc Trang • Mekong Delta');
+    expect(menusHtml).not.toContain('Ba rọi heo thảo mộc kho củ sen');
+    expect(menusHtml).not.toContain('Xốt Kho Tàu Củ Sen');
+    expect(menusHtml).not.toContain('Biển Vũng Tàu');
+
+    const modalHtml = await renderComp(DishDetailModal, {
+      dish: DISHES['D-PRT-005'],
+      householdSize: 2,
+      showSelect: false
+    });
+    expect(modalHtml).toContain('Claypot Caramelized Vung Tau Sea Cobia');
+    expect(modalHtml).toContain('Vung Tau Sea');
+    expect(modalHtml).toContain('Vung Tau coastal cobia prized for sweet snowy flesh');
+    expect(modalHtml).toContain('Mova Fresh Chef Tip:');
+    expect(modalHtml).toContain('Vung Tau Sea Cobia Steak Cut');
+    expect(modalHtml).toContain('Southern Claypot Caramelize Sauce');
+    expect(modalHtml).toContain('Arrange cobia steaks in a deep pan');
+    expect(modalHtml).not.toContain('Cá bớp biển Vũng Tàu kho tộ');
+    expect(modalHtml).not.toContain('Biển Vũng Tàu');
+    expect(modalHtml).not.toContain('Xốt Kho Tộ');
+
+    const factoryHtml = await renderComp(FactoryMenuModal, {
+      currentDishId: 'D-PRT-001',
+      currentKind: 'protein',
+      householdSize: 2
+    });
+    expect(factoryHtml).toContain('Shaken Lean Beef Loin with Classic Black Pepper');
+    expect(factoryHtml).toContain('Vung Tau Sea');
+    expect(factoryHtml).not.toContain('Thăn bò nạc lúc lắc');
+    expect(factoryHtml).not.toContain('Biển Vũng Tàu');
+
+    // Bilingual search in FactoryMenuModal matches both EN ("Vung Tau") and VI ("bò lúc lắc")
+    let fSetup = null;
+    const FWrap = defineComponent({
+      props: ['currentDishId', 'currentKind', 'householdSize'],
+      setup(props, ctx) {
+        if (!fSetup) fSetup = FactoryMenuModal.setup(props, { ...ctx, expose: () => {} });
+        return fSetup;
+      },
+      ssrRender: FactoryMenuModal.ssrRender
+    });
+    await renderComp(FWrap, { currentDishId: 'D-PRT-001', currentKind: 'protein', householdSize: 2 });
+    fSetup.searchQuery.value = 'Shaken Lean Beef';
+    expect(fSetup.filteredDishes.value.some((d) => d.id === 'D-PRT-002')).toBe(true);
+    fSetup.searchQuery.value = 'thăn bò';
+    expect(fSetup.filteredDishes.value.some((d) => d.id === 'D-PRT-002')).toBe(true);
+    fSetup.searchQuery.value = 'Vung Tau';
+    expect(fSetup.filteredDishes.value.some((d) => d.id === 'D-PRT-005')).toBe(true);
   });
 });

@@ -22,25 +22,25 @@ export default {
         tabTitle: 'Savory · Protein',
         roleTitle: 'The savory anchor of the table',
         roleCopy: 'Clean meats and seafood cut to even cooking thickness — sear and glaze in minutes with 26g–34g protein, without fussing over pantry staples.',
-        dishTitle: 'Ba rọi heo thảo mộc kho củ sen',
+        dishTitle: 'Caramelized Herbal Pork Belly with Lotus Root',
         originLabel: 'Selected partner farms',
-        sauceLine: 'Xốt Kho Tàu Củ Sen (75g)'
+        sauceLine: 'Lotus Root Caramelized Braise Sauce (75g)'
       },
       veg: {
         shortLabel: 'Greens',
         tabTitle: 'Crisp · Greens',
         roleTitle: 'Fresh greens to balance richness',
         roleCopy: 'Fresh farm vegetables trimmed to the stem at our prep facility. Toss straight into a warm pan for 5 minutes to lock in crisp sweetness.',
-        dishTitle: 'Bông cải xanh baby xốt dầu hào nấm',
+        dishTitle: 'Roasted Oyster Sauce Baby Broccoli',
         originLabel: 'Daily-harvested greens',
-        sauceLine: 'Xốt Dầu Hào Nấm Đông Cô (45g)'
+        sauceLine: 'Roasted Oyster & Mushroom Sauce (45g)'
       },
       soup: {
         shortLabel: 'Soup',
         tabTitle: 'Warm · Soup',
         roleTitle: 'Comforting broth for every generation',
         roleCopy: 'Pork ribs and sweet pumpkin pre-cut to simmer clear and sweet in just 10 minutes — gentle for both kids and grandparents.',
-        dishTitle: 'Canh sườn non hầm bí đỏ',
+        dishTitle: 'Sweet Pumpkin & Pork Spare Rib Soup',
         originLabel: 'Herb-fed farm pork',
         sauceLine: 'Pre-portioned pork ribs & pumpkin — pure natural sweetness'
       },
@@ -89,7 +89,7 @@ export default {
     chefQuoteLabel: 'MOVA FRESH EXECUTIVE CHEF NOTES',
     chefQuoteText: '“Free-range highland chicken has firm, flavorful fibers, yet dries out quickly if rushed. Mova Fresh Chefs lock moisture in with wild honey and fresh ginger first — so a quick 15-minute sear turns golden crisp.”',
     chefQuoteDishPrefix: 'Featured dish:',
-    chefQuoteDishName: 'Gà thả vườn nướng sả mật ong rừng',
+    chefQuoteDishName: 'Wild-Honey Lemongrass Grilled Free-Range Chicken',
     honeyChickenAlt: 'Herb lemongrass wild honey grilled chicken with charred baby bok choy and fresh ginger'
   },
   box: {

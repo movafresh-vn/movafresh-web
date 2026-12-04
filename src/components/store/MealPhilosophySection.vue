@@ -130,7 +130,7 @@ import { FIGMA_WARM_HEX } from '../../shared/3d/warmMaterials';
 import { setHomeChapterTheme, useObserveChapterTheme } from '../../composables/useHomeChapterTheme';
 import { useI18n } from '../../shared/i18n';
 
-const { t, dishName } = useI18n();
+const { t, dishName, sauceDisplayName } = useI18n();
 
 const FiveFlavorFlood3D = defineAsyncComponent(() => import('./FiveFlavorFlood3D.vue'));
 
@@ -208,7 +208,7 @@ const trayParts = computed(() => [
     featuredDish: DISHES['D-PRT-001'],
     dishTitle: t('home.philosophy.parts.protein.dishTitle'),
     originLabel: t('home.philosophy.parts.protein.originLabel'),
-    sauceLine: `${SAUCES['XOT-01'].name} (${SAUCES['XOT-01'].grams}g)`,
+    sauceLine: `${sauceDisplayName(SAUCES['XOT-01'])} (${SAUCES['XOT-01'].grams}g)`,
   },
   {
     id: 'veg',
@@ -223,7 +223,7 @@ const trayParts = computed(() => [
     featuredDish: DISHES['D-VEG-001'],
     dishTitle: t('home.philosophy.parts.veg.dishTitle'),
     originLabel: t('home.philosophy.parts.veg.originLabel'),
-    sauceLine: `${SAUCES['XOT-04'].name} (${SAUCES['XOT-04'].grams}g)`,
+    sauceLine: t('home.philosophy.parts.veg.sauceLine'),
   },
   {
     id: 'soup',
@@ -286,8 +286,9 @@ const waveStyle = computed(() => ({
 }));
 
 function triggerColorWave(nextPart, event) {
+  if (typeof window === 'undefined' || !sectionRef.value) return;
   const reduced = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
-  if (reduced || !sectionRef.value) return;
+  if (reduced) return;
 
   const secRect = sectionRef.value.getBoundingClientRect();
   let xPct = 50;
@@ -316,7 +317,9 @@ const { isHeaderZoneActive } = useObserveChapterTheme(
 
 function selectTab(idx, event = null) {
   if (idx === activeIndex.value) return;
-  const nextPart = trayParts[idx] || trayParts[0];
+  const parts = trayParts.value;
+  const nextPart = parts[idx] || parts[0];
+  if (!nextPart) return;
   triggerColorWave(nextPart, event);
   activeIndex.value = idx;
   if (isHeaderZoneActive.value) {
@@ -330,7 +333,8 @@ function selectTab(idx, event = null) {
 }
 
 function onTabKeydown(event, idx) {
-  const len = trayParts.length;
+  const len = trayParts.value.length;
+  if (!len) return;
   let nextIdx = null;
   if (event.key === 'ArrowRight') nextIdx = (idx + 1) % len;
   else if (event.key === 'ArrowLeft') nextIdx = (idx - 1 + len) % len;
