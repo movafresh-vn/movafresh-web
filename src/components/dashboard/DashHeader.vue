@@ -4,17 +4,17 @@
       <div class="u-avatar" aria-hidden="true">{{ initial }}</div>
       <div>
         <h1>{{ c?.name }}</h1>
-        <p class="muted">{{ c?.phone }}<template v-if="c?.zone_name"> · Khu {{ c.zone_name }}</template></p>
+        <p class="muted">{{ c?.phone }}<template v-if="c?.zone_name"> · {{ t('account.header.zonePrefix', { zone: c.zone_name }) }}</template></p>
       </div>
     </div>
     <div class="u-stats">
       <button type="button" class="stat" @click="$emit('tab', 'credit')">
-        <small>Fresh Credit</small>
+        <small>{{ t('account.header.freshCredit') }}</small>
         <b class="num">{{ fmt(store.balance?.total_vnd ?? 0) }}</b>
-        <span class="num">Tiền ăn {{ fmt(store.balance?.real_vnd ?? 0) }}</span>
+        <span class="num">{{ t('account.header.mealBalance', { amount: fmt(store.balance?.real_vnd ?? 0) }) }}</span>
       </button>
       <div class="stat plain" v-if="sub">
-        <small>Gói của bạn</small>
+        <small>{{ t('account.header.yourPlan') }}</small>
         <b>{{ statusText }}</b>
         <span>{{ sub?.slot_label }}</span>
       </div>
@@ -24,15 +24,17 @@
 
 <script setup>
 import { computed } from 'vue';
+import { useI18n } from '../../shared/i18n';
 import { useMovaStore } from '../../stores/useMovaStore';
 import { fmt } from '../../shared/utils/formatters';
 
+const { t } = useI18n();
 defineEmits(['tab']);
 const store = useMovaStore();
 const c = computed(() => store.account?.customer || {});
 const sub = computed(() => store.account?.subscription || null);
-const initial = computed(() => (c.value?.name || 'K').trim().split(/\s+/).pop().charAt(0));
-const statusText = computed(() => (sub.value?.status === 'active' ? `${sub.value?.weeks || 0} tuần` : 'Đã dừng'));
+const initial = computed(() => (c.value?.name || t('account.header.defaultInitial')).trim().split(/\s+/).pop().charAt(0));
+const statusText = computed(() => (sub.value?.status === 'active' ? t('account.header.weeksCount', { weeks: sub.value?.weeks || 0 }) : t('account.header.stopped')));
 </script>
 
 <style scoped>

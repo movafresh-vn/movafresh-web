@@ -1,26 +1,26 @@
 <template>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="login-title" @click.self="store.closeModal">
     <div class="mbox box">
-      <button class="mclose" type="button" @click="store.closeModal" aria-label="Đóng"><X :size="18" aria-hidden="true" /></button>
+      <button class="mclose" type="button" @click="store.closeModal" :aria-label="t('login.closeAria')"><X :size="18" aria-hidden="true" /></button>
       <BrandLogo class="login-logo" variant="onWhite" :width="96" />
-      <h2 id="login-title" class="pl-h2">Tài khoản Mova Fresh</h2>
+      <h2 id="login-title" class="pl-h2">{{ t('login.title') }}</h2>
 
       <template v-if="store.isLoggedIn || store.authUser">
         <p class="pl-lead">
-          Bạn đang vào tài khoản <b>{{ store.userName || store.authUser?.phone || store.authUser?.email }}</b>.
+          {{ t('login.signedInPrefix') }} <b>{{ store.userName || store.authUser?.phone || store.authUser?.email }}</b>.
         </p>
         <div class="stack">
-          <router-link to="/account" class="pl-btn primary" @click="store.closeModal">Xem gói của tôi</router-link>
-          <button class="pl-btn" type="button" :disabled="busy" @click="logout">Đăng xuất</button>
+          <router-link to="/account" class="pl-btn primary" @click="store.closeModal">{{ t('login.viewMyPlan') }}</router-link>
+          <button class="pl-btn" type="button" :disabled="busy" @click="logout">{{ t('login.logout') }}</button>
         </div>
       </template>
 
       <template v-else>
         <p class="pl-lead">
-          Nhập số điện thoại (hoặc email) bạn dùng đăng ký gói. Mova Fresh gửi mã OTP để xác nhận đúng là bạn, không cần mật khẩu.
+          {{ t('login.lead') }}
         </p>
         <form v-if="supabase" class="stack" @submit.prevent="submit">
-          <label class="pl-label" for="login-contact">Số điện thoại hoặc email</label>
+          <label class="pl-label" for="login-contact">{{ t('login.contactLabel') }}</label>
           <div class="contact-row">
             <DialSelect v-if="!isEmail" v-model="dial" :disabled="otpSent || busy" />
             <input
@@ -30,13 +30,13 @@
               type="text"
               inputmode="tel"
               autocomplete="username"
-              placeholder="0908 123 456"
+              :placeholder="t('login.contactPlaceholder')"
               :disabled="otpSent || busy"
               required
             />
           </div>
           <template v-if="otpSent">
-            <label class="pl-label" for="login-otp">Mã OTP</label>
+            <label class="pl-label" for="login-otp">{{ t('login.otpLabel') }}</label>
             <input
               id="login-otp"
               v-model="otp"
@@ -45,19 +45,19 @@
               inputmode="numeric"
               autocomplete="one-time-code"
               maxlength="10"
-              placeholder="Nhập mã OTP"
+              :placeholder="t('login.otpPlaceholder')"
               required
             />
           </template>
           <p v-if="error" class="pl-error" role="alert">{{ error }}</p>
           <button class="pl-btn primary" type="submit" :disabled="busy">
-            {{ busy ? 'Đang xử lý…' : otpSent ? 'Xác thực OTP' : 'Gửi mã OTP' }}
+            {{ busy ? t('login.processing') : otpSent ? t('login.verifyOtp') : t('login.sendOtp') }}
           </button>
-          <button v-if="otpSent" class="pl-btn" type="button" :disabled="busy" @click="reset">Đổi số điện thoại</button>
+          <button v-if="otpSent" class="pl-btn" type="button" :disabled="busy" @click="reset">{{ t('login.changePhone') }}</button>
         </form>
         <!-- Đăng nhập nhanh: trên Zalo Mini App ẩn Google & OAuth Web redirect, chỉ dùng Zalo SDK -->
         <div v-if="supabase" class="google-block">
-          <p class="pl-note or">hoặc</p>
+          <p class="pl-note or">{{ t('login.or') }}</p>
           <button v-if="!inMiniApp" class="pl-btn social-btn google-btn" type="button" data-testid="google-signin" :disabled="busy" @click="google">
             <svg class="social-ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
               <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
@@ -65,23 +65,23 @@
               <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
               <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
             </svg>
-            <span>Tiếp tục với Google</span>
+            <span>{{ t('login.googleBtn') }}</span>
           </button>
           <button class="pl-btn social-btn zalo-btn" type="button" data-testid="zalo-signin" :disabled="busy" @click="zalo">
             <svg class="social-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path fill="currentColor" d="M12 2.2C6.48 2.2 2 6.13 2 10.98c0 2.7 1.38 5.1 3.55 6.71L4.55 21.8l4.46-1.74c.96.26 1.97.4 2.99.4 5.52 0 10-3.93 10-8.78 0-5.24-4.48-9.48-10-9.48Z" />
               <path fill="#0068FF" d="M7.65 14.25v-1.3l3.36-4.12H7.88V7.45h4.82v1.3l-3.36 4.12h3.44v1.38H7.65Zm6.1 0V7.45h1.55v6.8h-1.55Zm2.55 0V9.55h1.45v4.7H16.3Z" />
             </svg>
-            <span>Tiếp tục với Zalo</span>
+            <span>{{ t('login.zaloBtn') }}</span>
           </button>
           <p v-if="oauthError" class="pl-panel warn oauth-alert" role="alert" data-testid="oauth-error">{{ oauthError }}</p>
           <p v-if="inMiniApp" class="pl-note">
-            Đăng nhập bằng tài khoản Zalo. Số điện thoại chỉ được xác nhận khi bạn bấm liên kết hoặc đặt gói để bảo toàn số dư Fresh Credit.
+            {{ t('login.zmpNote') }}
           </p>
-          <p v-else class="pl-note">Dùng Google hoặc Zalo thì bạn vẫn cần xác thực số điện thoại bằng mã OTP khi thanh toán gói.</p>
+          <p v-else class="pl-note">{{ t('login.webNote') }}</p>
         </div>
-        <p v-else class="pl-note" role="alert">Chưa cấu hình đăng nhập (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY).</p>
-        <router-link to="/plans" class="pl-btn ghost" @click="store.closeModal">Chưa có gói? Thiết kế thực đơn</router-link>
+        <p v-else class="pl-note" role="alert">{{ t('login.noConfig') }}</p>
+        <router-link to="/plans" class="pl-btn ghost" @click="store.closeModal">{{ t('login.noPlanCta') }}</router-link>
       </template>
     </div>
   </div>
@@ -97,6 +97,9 @@ import { signInWithZalo } from '../../services/zaloAuth';
 import { isZaloMiniApp } from '../../services/zaloMiniApp';
 import { localizeAuthError } from '../../shared/domain/authError';
 import { useMovaStore } from '../../stores/useMovaStore';
+import { useI18n } from '../../shared/i18n';
+
+const { t } = useI18n();
 
 const store = useMovaStore();
 const inMiniApp = isZaloMiniApp();
@@ -141,7 +144,7 @@ async function google() {
   try {
     await store.loginWithGoogle();
   } catch (e) {
-    oauthError.value = localizeAuthError(e, 'Chưa đăng nhập được bằng Google.');
+    oauthError.value = localizeAuthError(e, t('login.googleErr'));
     busy.value = false;
   }
 }
@@ -155,7 +158,7 @@ async function zalo() {
     if (inMiniApp) {
       const res = await store.loginWithZaloMiniApp();
       if (!res.ok) {
-        oauthError.value = res.message || 'Chưa đăng nhập được bằng Zalo Mini App.';
+        oauthError.value = res.message || t('login.zmpErr');
         busy.value = false;
         return;
       }
@@ -165,7 +168,7 @@ async function zalo() {
     }
     await signInWithZalo();
   } catch (e) {
-    oauthError.value = localizeAuthError(e, 'Chưa đăng nhập được bằng Zalo.');
+    oauthError.value = localizeAuthError(e, t('login.zaloErr'));
     busy.value = false;
   }
 }

@@ -1,5 +1,5 @@
 <template>
-  <nav v-if="isVisible" class="zmp-bnav" aria-label="Điều hướng chính Zalo Mini App">
+  <nav v-if="isVisible" class="zmp-bnav" :aria-label="t('nav.zmpAria')">
     <router-link
       v-for="tab in tabs"
       :key="tab.to"
@@ -58,7 +58,7 @@
           <circle cx="12" cy="7" r="4" />
           <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
         </svg>
-        <span v-if="tab.badge && store.alertCount" class="zmp-dot" aria-label="Có thông báo mới"></span>
+        <span v-if="tab.badge && store.alertCount" class="zmp-dot" :aria-label="t('nav.newBadgeAria')"></span>
       </span>
       <span class="zmp-lbl">{{ tab.label }}</span>
     </router-link>
@@ -70,6 +70,7 @@ import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { useMovaStore } from '../../stores/useMovaStore';
 import { isZaloMiniApp } from '../../services/zaloMiniApp';
+import { useI18n } from '../../shared/i18n';
 
 const props = defineProps({
   hidden: {
@@ -80,14 +81,15 @@ const props = defineProps({
 
 const store = useMovaStore();
 const route = useRoute();
+const { t } = useI18n();
 const inMiniApp = isZaloMiniApp();
 
-const tabs = [
-  { to: '/', label: 'Trang chủ', icon: 'home' },
-  { to: '/menus', label: 'Thực đơn', icon: 'menus' },
-  { to: '/plans', label: 'Thiết kế bữa', icon: 'plans' },
-  { to: '/account', label: 'Tài khoản', icon: 'account', badge: true }
-];
+const tabs = computed(() => [
+  { to: '/', label: t('nav.home'), icon: 'home' },
+  { to: '/menus', label: t('nav.menusZmp'), icon: 'menus' },
+  { to: '/plans', label: t('nav.plansZmp'), icon: 'plans' },
+  { to: '/account', label: t('nav.account'), icon: 'account', badge: true }
+]);
 
 const isCheckoutOrStickyStep = computed(() => {
   if (!route || route.path !== '/plans') return false;

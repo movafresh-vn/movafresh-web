@@ -12,7 +12,7 @@
     <div class="box3d-toolbar">
       <div class="box3d-status">
         <span class="temp-pill num"><Snowflake :size="14" aria-hidden="true" /> 0°C – 4°C</span>
-        <span class="hint-text">Chạm vào hộp hoặc bấm nút để đóng/mở nắp</span>
+        <span class="hint-text">{{ t('home.box.box3d.hint') }}</span>
       </div>
       <div class="box3d-controls">
         <button
@@ -21,14 +21,14 @@
           :aria-pressed="isOpen ? 'true' : 'false'"
           @click="toggleOpen"
         >
-          {{ isOpen ? 'Đóng nắp hộp' : 'Mở nắp hộp 3D' }}
+          {{ isOpen ? t('home.box.box3d.closeLid') : t('home.box.box3d.openLid') }}
         </button>
         <button
           type="button"
           class="box-ctrl-btn ghost"
           @click="cycleAngle"
         >
-          ↻ Góc nhìn ({{ angleLabel }})
+          {{ t('home.box.box3d.anglePrefix', { angle: angleLabel }) }}
         </button>
       </div>
     </div>
@@ -37,7 +37,7 @@
       class="box3d-viewport"
       role="button"
       tabindex="0"
-      :aria-label="isOpen ? 'Đóng nắp hộp 3D Mova Fresh' : 'Mở nắp hộp 3D Mova Fresh'"
+      :aria-label="isOpen ? t('home.box.box3d.closeAria') : t('home.box.box3d.openAria')"
       @pointermove="onStageMove"
       @pointerleave="onStageLeave"
       @click="toggleOpen"
@@ -53,11 +53,11 @@
         <div class="carton-body">
           <div class="face face-front">
             <img :src="logoUrl" alt="MOVA FRESH" class="box-logo" />
-            <span class="face-stamp">CHUỖI LẠNH TẬN BẾP · 0–4°C</span>
+            <span class="face-stamp">{{ t('home.box.box3d.frontStamp') }}</span>
           </div>
           <div class="face face-side">
             <span class="side-badge">BB-THUNG-01</span>
-            <span class="side-sub">3 lớp giữ nhiệt 6 giờ</span>
+            <span class="side-sub">{{ t('home.box.box3d.sideSub') }}</span>
           </div>
           <div class="face face-inner"></div>
         </div>
@@ -65,7 +65,7 @@
         <!-- Nắp hộp quay mở/đóng từ bản lề sau theo biến --open-p (0 -> 1) -->
         <div class="carton-lid">
           <div class="lid-top">
-            <span class="lid-tape">NIÊM PHONG CHUỖI LẠNH MOVA FRESH</span>
+            <span class="lid-tape">{{ t('home.box.box3d.lidTape') }}</span>
           </div>
         </div>
 
@@ -94,35 +94,16 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { Snowflake } from 'lucide-vue-next';
 import { isZaloMiniApp } from '../../services/zaloMiniApp';
 import { figmaImg } from '../../shared/utils/assets';
+import { useI18n } from '../../shared/i18n';
 
+const { t } = useI18n();
 const logoUrl = figmaImg('brand-logo-full.svg');
 
-const layers = [
-  {
-    id: 'protein',
-    tag: 'Tầng 1 · Hút chân không',
-    title: 'Đạm tươi sơ chế sạch',
-    desc: 'Thịt heo thảo mộc, thăn bò tươi, cá bớp biển định lượng chuẩn gram.'
-  },
-  {
-    id: 'greens',
-    tag: 'Tầng 2 · Khay rau củ & quả',
-    title: 'Rau củ sạch & Trái cây IQF',
-    desc: 'Rau hữu cơ rửa sạch cắt khúc; chuối chín cây hoặc vải thiều IQF.'
-  },
-  {
-    id: 'sauce',
-    tag: 'Tầng 3 · Chuẩn vị',
-    title: 'Gói xốt Mova Fresh chuẩn vị',
-    desc: 'Pha sẵn chuẩn vị từng món; không đóng gói mắm muối dầu ăn thừa thãi.'
-  },
-  {
-    id: 'gel',
-    tag: 'Tầng đáy · Bảo ôn',
-    title: 'Đá gel -18°C & Túi xốp bạc',
-    desc: 'Giữ nhiệt độ 0–4°C ổn định suốt hành trình giao lạnh tận bếp.'
-  }
-];
+const LAYER_IDS = ['protein', 'greens', 'sauce', 'gel'];
+const layers = computed(() => {
+  const list = t('home.box.box3d.layers');
+  return Array.isArray(list) ? list.map((l, idx) => ({ ...l, id: LAYER_IDS[idx] || String(idx) })) : [];
+});
 
 const stageRef = ref(null);
 const manualOpen = ref(null); // null = theo cuộn trang, true/false = người dùng tự chọn
@@ -134,12 +115,15 @@ const reducedMotion = ref(false);
 const cssScrollSupported = ref(false);
 
 const angles = [
-  { label: 'Mặc định', rx: -16, ry: -22 },
-  { label: 'Chính diện', rx: -10, ry: 0 },
-  { label: 'Từ trên', rx: -28, ry: 16 }
+  { rx: -16, ry: -22 },
+  { rx: -10, ry: 0 },
+  { rx: -28, ry: 16 }
 ];
 
-const angleLabel = computed(() => angles[angleIdx.value].label);
+const angleLabel = computed(() => {
+  const names = t('home.box.box3d.angles');
+  return Array.isArray(names) ? (names[angleIdx.value] || '') : '';
+});
 const isOpen = computed(() => (manualOpen.value !== null ? manualOpen.value : scrollProgress.value >= 0.32));
 const effectiveProgress = computed(() => {
   if (manualOpen.value === true) return 1;

@@ -1,21 +1,28 @@
 <template>
-  <nav class="prog" aria-label="Tiến trình đăng ký">
+  <nav class="prog" :aria-label="t('plans.progress.aria')">
     <ol>
-      <li v-for="(s, i) in STEPS" :key="s" :class="{ done: i + 1 < step, cur: i + 1 === step }" :aria-current="i + 1 === step ? 'step' : undefined">
-        <button type="button" class="dot" :disabled="!canGo(i + 1)" :aria-label="`Bước ${i + 1}: ${s}`" @click="$emit('go', i + 1)">
+      <li v-for="(s, i) in steps" :key="i" :class="{ done: i + 1 < step, cur: i + 1 === step }" :aria-current="i + 1 === step ? 'step' : undefined">
+        <button type="button" class="dot" :disabled="!canGo(i + 1)" :aria-label="t('plans.progress.stepAria', { n: i + 1, label: s })" @click="$emit('go', i + 1)">
           <Check v-if="i + 1 < step" :size="18" :stroke-width="2.6" aria-hidden="true" />
           <span v-else class="num">{{ i + 1 }}</span>
         </button>
         <span class="lbl">{{ s }}</span>
       </li>
     </ol>
-    <p class="mini">Bước <b class="num">{{ step }}</b>/4 · {{ STEPS[step - 1] }}</p>
+    <p class="mini">{{ t('plans.progress.mini', { step, label: steps[step - 1] }) }}</p>
   </nav>
 </template>
 
 <script setup>
+import { computed } from 'vue';
 import { Check } from 'lucide-vue-next';
-const STEPS = ['Về bạn', 'Thực đơn tuần 1', 'Giao hàng và thanh toán', 'Hoàn tất'];
+import { useI18n } from '../../shared/i18n';
+
+const { t } = useI18n();
+const steps = computed(() => {
+  const list = t('plans.progress.steps');
+  return Array.isArray(list) ? list : [];
+});
 
 const props = defineProps({ step: { type: Number, required: true }, reach: { type: Number, default: 1 } });
 defineEmits(['go']);

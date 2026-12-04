@@ -1,0 +1,340 @@
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
+import { createSSRApp, defineComponent, h } from 'vue';
+import { renderToString } from 'vue/server-renderer';
+import { createMemoryHistory, createRouter } from 'vue-router';
+import viLocale from '../i18n/locales/vi';
+import enLocale from '../i18n/locales/en';
+import {
+  LOCALE_STORAGE_KEY,
+  dishName,
+  formatDeadline,
+  formatMoney,
+  formatShortWeekday,
+  formatWeekdayDate,
+  locale,
+  readStoredLocale,
+  setLocale,
+  t,
+  toggleLocale
+} from '../i18n';
+import { resolveZoneAlias, findZoneForText } from '../domain/delivery';
+import { BUSINESS } from '../config/business';
+
+const ZONES = BUSINESS.zones;
+
+const mocks = vi.hoisted(() => ({
+  creditSummary: vi.fn(),
+  weekCashflow: vi.fn(),
+  mealOptions: vi.fn(),
+  getExtraMealSuggestions: vi.fn(),
+  getAccount: vi.fn(),
+  getAccessToken: vi.fn(),
+  deliveryOptions: vi.fn()
+}));
+
+vi.mock('../api', () => ({
+  api: {
+    customer: {
+      creditSummary: mocks.creditSummary,
+      weekCashflow: mocks.weekCashflow,
+      mealOptions: mocks.mealOptions,
+      getExtraMealSuggestions: mocks.getExtraMealSuggestions,
+      getAccount: mocks.getAccount,
+      deliveryOptions: mocks.deliveryOptions
+    }
+  }
+}));
+
+vi.mock('../../services/supabase', () => ({
+  getAccessToken: mocks.getAccessToken,
+  refreshAuthSession: vi.fn(),
+  signOut: vi.fn()
+}));
+
+import LangSwitcher from '../../components/common/LangSwitcher.vue';
+import StepAbout from '../../components/plans/StepAbout.vue';
+import WeekCard from '../../components/dashboard/WeekCard.vue';
+import MealChangeSheet from '../../components/dashboard/MealChangeSheet.vue';
+import CreditTab from '../../components/dashboard/CreditTab.vue';
+
+function collectLeafKeys(obj, prefix = '') {
+  const out = [];
+  if (Array.isArray(obj)) {
+    obj.forEach((item, idx) => {
+      out.push(...collectLeafKeys(item, `${prefix}[${idx}]`));
+    });
+    return out;
+  }
+  if (obj && typeof obj === 'object') {
+    for (const key of Object.keys(obj)) {
+      const next = prefix ? `${prefix}.${key}` : key;
+      out.push(...collectLeafKeys(obj[key], next));
+    }
+    return out;
+  }
+  out.push({ path: prefix, value: obj });
+  return out;
+}
+
+async function renderComp(Component, props = {}, url = '/') {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/:pathMatch(.*)*', component: { render: () => null } }]
+  });
+  await router.push(url);
+  await router.isReady();
+  const Root = defineComponent({
+    render() {
+      return h(Component, props);
+    }
+  });
+  const app = createSSRApp(Root);
+  app.use(createPinia());
+  app.use(router);
+  return renderToString(app, { modules: new Set() });
+}
+
+function createMemoryStorage() {
+  const store = new Map();
+  return {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+    clear: () => store.clear()
+  };
+}
+
+let origLocalStorage;
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+  origLocalStorage = globalThis.localStorage;
+  const mem = createMemoryStorage();
+  Object.defineProperty(globalThis, 'localStorage', { value: mem, configurable: true, writable: true });
+  setLocale('vi');
+
+  for (const fn of Object.values(mocks)) fn.mockReset();
+  mocks.getAccessToken.mockResolvedValue(null);
+  mocks.getAccount.mockResolvedValue({ status: 'error', error: { status: 401, code: 'UNAUTHORIZED' } });
+  mocks.deliveryOptions.mockResolvedValue({
+    status: 'success',
+    data: {
+      zone_id: 'Z1',
+      province: 'TP.HCM',
+      districts: ZONES.flatMap((z) => z.districts),
+      options: []
+    }
+  });
+  mocks.mealOptions.mockResolvedValue({
+    status: 'success',
+    data: {
+      deadline_label: '08:00 02/01/2027',
+      options: [
+        { dish_id: 'D1', name: 'Ba rọi kho', sauce_name: 'Xốt kho tiêu', price_delta_vnd: 0, current: true },
+        { dish_id: 'D2', name: 'Bò lúc lắc', name_en: 'Shaking Beef', sauce_name: 'Xốt tiêu đen', price_delta_vnd: 15000, current: false }
+      ]
+    }
+  });
+  mocks.creditSummary.mockResolvedValue({
+    status: 'success',
+    data: {
+      balance: { total_vnd: 1200000, real_vnd: 1000000, promo_vnd: 200000, held_real_vnd: 0, held_promo_vnd: 0 },
+      reconciliation: { manual_reconciliation_required: true, unallocated_real_vnd: 0 },
+      spend_order: ['real', 'promo'],
+      alert: null,
+      alert_unavailable: false,
+      history: [{ id: 'h1', label: 'Mua gói', at: '2026-12-01T02:00:00Z', compartment: 'real', before_vnd: 0, after_vnd: 1000000, amount_vnd: 1000000 }],
+      next_cursor: null
+    }
+  });
+  mocks.weekCashflow.mockResolvedValue({
+    status: 'success',
+    data: {
+      weeks: [
+        {
+          week_id: 'w1',
+          week_index: 1,
+          order_code: 'MV-270104-0001',
+          delivery_date: '2027-01-04',
+          hold_state: 'held',
+          held_real_vnd: 400000,
+          held_promo_vnd: 50000,
+          captured_real_vnd: 0,
+          captured_promo_vnd: 0,
+          refunded_real_vnd: 0,
+          refunded_promo_vnd: 0,
+          external_paid_vnd: 0,
+          payable_vnd: 450000
+        }
+      ]
+    }
+  });
+});
+
+afterEach(() => {
+  setLocale('vi');
+  Object.defineProperty(globalThis, 'localStorage', { value: origLocalStorage, configurable: true, writable: true });
+});
+
+describe('i18n Bilingual (VI / EN) Verification', () => {
+  it('100% key parity between vi.js and en.js with zero empty values', () => {
+    const viEntries = collectLeafKeys(viLocale);
+    const enEntries = collectLeafKeys(enLocale);
+    const viMap = new Map(viEntries.map((e) => [e.path, e.value]));
+    const enMap = new Map(enEntries.map((e) => [e.path, e.value]));
+
+    const missingInEn = [...viMap.keys()].filter((k) => !enMap.has(k));
+    const missingInVi = [...enMap.keys()].filter((k) => !viMap.has(k));
+
+    expect(missingInEn, `Keys in vi missing in en: ${missingInEn.join(', ')}`).toEqual([]);
+    expect(missingInVi, `Keys in en missing in vi: ${missingInVi.join(', ')}`).toEqual([]);
+    expect(viEntries.length).toBeGreaterThan(700);
+
+    for (const [k, v] of viMap.entries()) {
+      expect(['string', 'number'].includes(typeof v), `vi.${k} must be string or number`).toBe(true);
+      if (typeof v === 'string') expect(v.trim().length, `vi.${k} cannot be empty`).toBeGreaterThan(0);
+      else expect(Number.isFinite(v), `vi.${k} must be finite`).toBe(true);
+    }
+    for (const [k, v] of enMap.entries()) {
+      expect(['string', 'number'].includes(typeof v), `en.${k} must be string or number`).toBe(true);
+      if (typeof v === 'string') expect(v.trim().length, `en.${k} cannot be empty`).toBeGreaterThan(0);
+      else expect(Number.isFinite(v), `en.${k} must be finite`).toBe(true);
+    }
+  });
+
+  it('Zero forbidden legal/financial/competitor/brand terms in BOTH vi and en dictionaries', () => {
+    const allStrings = [...collectLeafKeys(viLocale), ...collectLeafKeys(enLocale)].filter((e) => typeof e.value === 'string');
+    const forbiddenPatterns = [
+      { name: 'ví điện tử', re: /ví\s+điện\s+tử/i },
+      { name: 'e-wallet / wallet', re: /\b(?:e-wallet|digital\s+wallet|wallet)\b/i },
+      { name: 'cash on delivery / standalone COD', re: /(?:\bcash\s+on\s+delivery\b|(?<!Zero\s)\bCOD\b)/ },
+      { name: 'leave at door / để trước cửa', re: /(?:leave\s+at\s+(?:the\s+)?door|để\s+trước\s+cửa)/i },
+      { name: 'HelloFresh', re: /hellofresh/i },
+      { name: 'customer-facing AI', re: /\bAI\b/ }
+    ];
+
+    for (const { path, value } of allStrings) {
+      for (const { name, re } of forbiddenPatterns) {
+        expect(value, `Forbidden "${name}" found at ${path}`).not.toMatch(re);
+      }
+      // Standalone MOVA/Mova without Fresh (allow explicit voucher code MOVA-XXXX, #MovaFresh, @movafresh.vn)
+      const cleaned = value
+        .replace(/MOVA-(?:XXXX|[A-Z0-9]+)/g, '')
+        .replace(/#MovaFresh/g, '')
+        .replace(/movafresh\.vn/gi, '');
+      expect(cleaned, `Standalone MOVA/Mova without Fresh at ${path}`).not.toMatch(/\bMOVA\b(?!\s+FRESH)/i);
+    }
+  });
+
+  it('Supports fallback to vi, param interpolation, money/date formatting and natural dish name fallback', () => {
+    expect(t('nav.home')).toBe('Trang chủ');
+    expect(t('missing.never.existed')).toBe('');
+    expect(formatMoney(798000)).toBe('798.000đ');
+    expect(formatWeekdayDate('2027-01-04')).toBe('Thứ Hai 04/01/2027');
+    expect(formatDeadline('2027-01-02T01:00:00.000Z')).toBe('08:00 Thứ Bảy 02/01/2027');
+    expect(formatShortWeekday(1)).toBe('Thứ 2');
+
+    setLocale('en');
+    expect(globalThis.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('en');
+    expect(readStoredLocale()).toBe('en');
+    expect(t('nav.home')).toBe('Home');
+    expect(formatMoney(798000)).toBe('798,000₫');
+    expect(formatWeekdayDate('2027-01-04')).toBe('Mon, 04/01/2027');
+    expect(formatDeadline('2027-01-02T01:00:00.000Z')).toBe('08:00 Sat, 02/01/2027');
+    expect(formatShortWeekday('2027-01-04')).toBe('Mon');
+
+    expect(dishName({ name: 'Thịt kho tàu' })).toBe('Thịt kho tàu');
+    expect(dishName({ name: 'Thịt kho tàu', name_en: 'Caramelized Pork Belly' })).toBe('Caramelized Pork Belly');
+
+    expect(toggleLocale()).toBe('vi');
+    expect(locale.value).toBe('vi');
+  });
+
+  it('Maps bilingual Z4 Thủ Đức zone aliases (District 2, D2, District 9, D9, Thao Dien, An Phu, Quận 2, Q2)', () => {
+    for (const q of ['District 2', 'D2', 'District 9', 'D9', 'Thao Dien', 'An Phu', 'Quận 2', 'Q2', 'Quận 9']) {
+      expect(resolveZoneAlias(q), `Alias "${q}"`).toMatchObject({ zoneId: 'Z4', district: 'Thủ Đức' });
+      expect(findZoneForText(q, ZONES), `findZoneForText("${q}")`)?.toMatchObject({ id: 'Z4' });
+    }
+  });
+
+  it('LangSwitcher, StepAbout, WeekCard, MealChangeSheet and CreditTab render VI by default and switch cleanly to EN and back', async () => {
+    const sampleWeek = {
+      week_index: 0,
+      number: 1,
+      subscription_id: 'sub-i18n',
+      status: 'editable',
+      status_label: 'Có thể đổi món',
+      editable: true,
+      deadline_label: '08:00 Thứ Bảy 02/01/2027',
+      boxes: [{ order_id: 'O1', delivery_label: 'Thứ Hai 04/01/2027', slot_label: '06:00–08:00' }],
+      meals: [
+        {
+          order_id: 'O1',
+          meal_index: 1,
+          servings: 2,
+          price_vnd: 120000,
+          dishes: [{ kind: 'protein', dish_id: 'D1', name: 'Ba rọi kho' }]
+        }
+      ],
+      amount_vnd: 120000,
+      discount_vnd: 0,
+      charge: { state: 'held', at: '2028-01-01T00:00:00.000Z', reason: '' },
+      skip: { allowed: true, code: null, reason: '' }
+    };
+    const swapTarget = { meal: { meal_index: 1, household_size: 2 }, dish: { kind: 'protein', dish_id: 'D1', name: 'Ba rọi kho' } };
+
+    // 1. Default Vietnamese
+    const lsVi = await renderComp(LangSwitcher);
+    expect(lsVi).toMatch(/class="active lang-btn" aria-pressed="true"[^>]*data-testid="lang-vi"/);
+
+    const aboutVi = await renderComp(StepAbout, {}, '/plans?q=1');
+    expect(aboutVi).toContain('Nhà bạn ở quận/huyện nào tại TP.HCM?');
+    expect(aboutVi).toContain('Bước 1/6');
+    expect(aboutVi).toContain('Chuỗi xe lạnh 0–4°C');
+
+    const weekVi = await renderComp(WeekCard, { week: sampleWeek });
+    expect(weekVi).toContain('Tuần 1');
+    expect(weekVi).toContain('2 suất');
+    expect(weekVi).toContain('Tạm giữ · Chốt trừ lúc');
+    expect(weekVi).toContain('Thêm bữa / tăng suất');
+
+    const sheetVi = await renderComp(MealChangeSheet, { week: sampleWeek, target: swapTarget });
+    expect(sheetVi).toContain('Đổi món linh hoạt');
+
+    const creditVi = await renderComp(CreditTab);
+    expect(creditVi).toContain('Đang tải số dư và lịch sử Fresh Credit');
+
+    // 2. Switch to English
+    setLocale('en');
+    expect(locale.value).toBe('en');
+    expect(globalThis.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('en');
+
+    const lsEn = await renderComp(LangSwitcher);
+    expect(lsEn).toMatch(/class="active lang-btn" aria-pressed="true"[^>]*data-testid="lang-en"/);
+
+    const aboutEn = await renderComp(StepAbout, {}, '/plans?q=1');
+    expect(aboutEn).toContain('Which district in Ho Chi Minh City do you live in?');
+    expect(aboutEn).toContain('Step 1/6');
+    expect(aboutEn).toContain('0–4°C cold-chain');
+
+    const weekEn = await renderComp(WeekCard, { week: sampleWeek });
+    expect(weekEn).toContain('Week 1');
+    expect(weekEn).toContain('2 servings');
+    expect(weekEn).toContain('Held · Auto-charges at');
+    expect(weekEn).toContain('Add meal / increase servings');
+
+    const sheetEn = await renderComp(MealChangeSheet, { week: sampleWeek, target: swapTarget });
+    expect(sheetEn).toContain('Flexible Dish Swap');
+
+    const creditEn = await renderComp(CreditTab);
+    expect(creditEn).toContain('Loading Fresh Credit balance');
+
+    // 3. Switch back to Vietnamese
+    setLocale('vi');
+    expect(locale.value).toBe('vi');
+    const weekBack = await renderComp(WeekCard, { week: sampleWeek });
+    expect(weekBack).toContain('Tuần 1');
+    expect(weekBack).toContain('2 suất');
+  });
+});

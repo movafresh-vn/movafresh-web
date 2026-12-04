@@ -1,53 +1,52 @@
 <template>
-  <section class="pl-card support" aria-label="Đầu bếp Mova Fresh hỗ trợ">
-    <h2 class="pl-h2">Đầu bếp Mova Fresh hỗ trợ</h2>
-    <p class="pl-note">Xem thông tin mới nhất và gửi yêu cầu cho Mova Fresh. Yêu cầu không tự đổi đơn hoặc hoàn tiền.</p>
+  <section class="pl-card support" :aria-label="t('account.support.aria')">
+    <h2 class="pl-h2">{{ t('account.support.title') }}</h2>
+    <p class="pl-note">{{ t('account.support.note') }}</p>
     <p v-if="loadError" class="pl-error" role="alert">{{ loadError }}</p>
     <template v-if="account">
-      <p class="num">Fresh Credit: <b>{{ fmt(account.credit.total_vnd) }}</b>
-        (tiền ăn {{ fmt(account.credit.real_vnd) }}, khuyến mãi {{ fmt(account.credit.promo_vnd) }}).</p>
-      <p v-if="account.alert" class="pl-error">Tuần {{ account.alert.week_index + 1 }} còn thiếu {{ fmt(account.alert.shortfall_vnd) }}; trừ lúc {{ account.alert.charge_label }}.</p>
+      <p class="num">{{ t('account.support.fcLine', { total: fmt(account.credit.total_vnd), real: fmt(account.credit.real_vnd), promo: fmt(account.credit.promo_vnd) }) }}</p>
+      <p v-if="account.alert" class="pl-error">{{ t('account.support.alertLine', { week: account.alert.week_index + 1, shortfall: fmt(account.alert.shortfall_vnd), time: account.alert.charge_label }) }}</p>
     </template>
     <ul v-if="weeks.length">
       <li v-for="w in weeks" :key="`${w.subscription_id || 'sub'}:${w.week_index}:${w.delivery_date}`">
-        Tuần {{ w.number }}{{ w.order_code ? ` · ${w.order_code}` : '' }}: {{ w.status_label }} · hạn đổi {{ w.deadline_label }}
+        {{ t('account.support.weekLine', { n: w.number, codePart: w.order_code ? ` · ${w.order_code}` : '', status: w.status_label, deadline: w.deadline_label }) }}
       </li>
     </ul>
-    <p v-else-if="loaded && !loadError" class="pl-note">Chưa có tuần giao.</p>
-    <button class="pl-btn sm" type="button" :disabled="loading" @click="load">Cập nhật thông tin</button>
+    <p v-else-if="loaded && !loadError" class="pl-note">{{ t('account.support.noWeeks') }}</p>
+    <button class="pl-btn sm" type="button" :disabled="loading" @click="load">{{ t('account.support.refreshBtn') }}</button>
 
     <div v-if="requests.length" class="history">
-      <h3>Yêu cầu bạn đã gửi</h3>
+      <h3>{{ t('account.support.historyTitle') }}</h3>
       <ul>
         <li v-for="req in requests" :key="req.id" class="req-item">
           <div>
             <b>#{{ req.id }} · {{ statusLabel[req.status] || req.status }}</b>
             <p class="msg">{{ req.message }}</p>
             <p v-if="req.reply_message" class="reply">
-              <b>Phản hồi từ Mova Fresh:</b> {{ req.reply_message }}
+              <b>{{ t('account.support.replyPrefix') }}</b> {{ req.reply_message }}
             </p>
           </div>
         </li>
       </ul>
     </div>
     <form class="support-form" @submit.prevent="submit">
-      <label for="support-category">Loại yêu cầu</label>
+      <label for="support-category">{{ t('account.support.categoryLabel') }}</label>
       <select id="support-category" v-model="category" class="pl-input" :disabled="busy || uncertain">
-        <option value="address_change">Đổi địa chỉ</option>
-        <option value="damaged_goods">Hàng hỏng</option>
-        <option value="other">Yêu cầu khác</option>
+        <option value="address_change">{{ t('account.support.categories.address_change') }}</option>
+        <option value="damaged_goods">{{ t('account.support.categories.damaged_goods') }}</option>
+        <option value="other">{{ t('account.support.categories.other') }}</option>
       </select>
-      <label for="support-message">Nội dung (có thể kèm mã đơn)</label>
+      <label for="support-message">{{ t('account.support.messageLabel') }}</label>
       <textarea id="support-message" v-model.trim="message" class="pl-input" maxlength="2000" required :disabled="busy || uncertain" />
       <p v-if="sendError" class="pl-error" role="alert">{{ sendError }}</p>
-      <p v-if="sent" role="status">Đã ghi nhận yêu cầu #{{ sent }}. Mova Fresh cần xử lý thủ công; chưa thay đổi đơn.</p>
-      <button class="pl-btn primary" type="submit" :disabled="busy || !message">{{ uncertain ? 'Gửi lại cùng yêu cầu' : 'Gửi yêu cầu' }}</button>
+      <p v-if="sent" role="status">{{ t('account.support.sentMsg', { id: sent }) }}</p>
+      <button class="pl-btn primary" type="submit" :disabled="busy || !message">{{ uncertain ? t('account.support.resendBtn') : t('account.support.submitBtn') }}</button>
     </form>
 
-    <div class="oa-channel" aria-label="Kênh hỗ trợ trực tiếp Zalo OA">
+    <div class="oa-channel" :aria-label="t('account.support.oaAria')">
       <div>
-        <b>Cần trao đổi nhanh với Chăm sóc Khách hàng?</b>
-        <p class="pl-note">Nhắn Zalo Official Account Mova Fresh hoặc gọi 1900 8899 (06:00 – 21:00 hàng ngày).</p>
+        <b>{{ t('account.support.oaTitle') }}</b>
+        <p class="pl-note">{{ t('account.support.oaDesc') }}</p>
       </div>
       <div class="oa-actions">
         <a
@@ -58,7 +57,7 @@
           @click="openExt($event, 'https://zalo.me')"
         >
           <MessageCircle :size="16" aria-hidden="true" />
-          <span>Chat Zalo OA</span>
+          <span>{{ t('account.support.oaChatBtn') }}</span>
         </a>
         <a href="tel:19008899" class="pl-btn outline sm" @click="openExt($event, 'tel:19008899')">
           <Phone :size="16" aria-hidden="true" />
@@ -70,13 +69,15 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { MessageCircle, Phone } from 'lucide-vue-next';
 import { api } from '../../shared/api';
 import { newKey } from '../../shared/api/http';
+import { useI18n } from '../../shared/i18n';
 import { fmt } from '../../shared/utils/formatters';
 import { isZaloMiniApp, openExternalUrl } from '../../services/zaloMiniApp';
 
+const { t } = useI18n();
 const inMiniApp = isZaloMiniApp();
 function openExt(event, url) {
   if (!inMiniApp) return;
@@ -87,7 +88,7 @@ function openExt(event, url) {
 const account = ref(null);
 const weeks = ref([]);
 const requests = ref([]);
-const statusLabel = { open: 'Chờ tiếp nhận', in_progress: 'Đang xử lý', resolved: 'Đã xử lý' };
+const statusLabel = computed(() => t('account.support.statusLabels') || {});
 const loading = ref(false);
 const loaded = ref(false);
 const loadError = ref('');
@@ -128,7 +129,7 @@ async function load() {
     weeks.value = merged;
     if (reqs.status === 'success') requests.value = reqs.data.requests || [];
   } catch {
-    loadError.value = 'Không tải được thông tin. Vui lòng thử lại.';
+    loadError.value = t('account.support.loadErr');
   } finally {
     loading.value = false;
     loaded.value = true;
@@ -145,7 +146,7 @@ async function submit() {
     const r = await api.customer.supportRequest({ category: category.value, message: message.value, key });
     if (r.status === 'error') {
       if (r.error.code === 'BAD_RESPONSE' || r.error.status >= 500) uncertain.value = true;
-      sendError.value = uncertain.value ? 'Chưa xác nhận được kết quả. Hãy gửi lại cùng yêu cầu tại đây, không tải lại trang.' : r.error.message;
+      sendError.value = uncertain.value ? t('account.support.uncertainErr') : r.error.message;
       if (!uncertain.value) key = null;
       return;
     }
@@ -156,7 +157,7 @@ async function submit() {
     await load();
   } catch {
     uncertain.value = true;
-    sendError.value = 'Chưa xác nhận được kết quả. Kiểm tra kết nối và gửi lại cùng yêu cầu tại đây, không tải lại trang.';
+    sendError.value = t('account.support.networkUncertainErr');
   } finally {
     busy.value = false;
   }

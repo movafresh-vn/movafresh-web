@@ -97,8 +97,10 @@ describe('W2: chọn ngày giao khả dụng sớm nhất & đồng bộ bảng 
       read('components/plans/checkout/CheckoutDeliverySection.vue'),
       read('components/plans/checkout/useCheckoutDates.js')
     ].join('\n');
+    const plansVi = read('shared/i18n/locales/vi/plans.js');
     expect(src).toMatch(/:min="minSelectableDate \|\| undefined"/);
-    expect(src).toMatch(/Sớm nhất khả dụng:/);
+    expect(src).toMatch(/plans\.checkout\.delivery\.earliestLabel/);
+    expect(plansVi).toMatch(/Sớm nhất khả dụng:/);
     expect(src).toMatch(/pickEarliestFeasibleDate/);
     expect(src).toMatch(/slot-left[\s\S]*slot-right-pill/);
   });

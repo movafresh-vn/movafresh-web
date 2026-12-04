@@ -2,15 +2,15 @@
   <section class="about-container" aria-live="polite">
     <!-- Màn đầu: q = 0 (Đăng nhập MXH & Liên hệ nhanh) -->
     <div v-if="q === 0" class="pl-card about-welcome">
-      <h1 class="pl-h1">Thiết kế thực đơn riêng cho nhà bạn</h1>
+      <h1 class="pl-h1">{{ t('plans.about.welcomeTitle') }}</h1>
       <p class="pl-lead">
-        Đăng ký gói 4 tuần, nhận thẻ quà tặng đến
+        {{ t('plans.about.welcomeLeadPre') }}
         <b class="num">{{ fmt(giftMax) }}</b>
-        chia đều theo từng tuần. Bắt đầu ngay, không cần mật khẩu rườm rà.
+        {{ t('plans.about.welcomeLeadPost') }}
       </p>
 
       <form class="pl-stack" @submit.prevent="saveContact">
-        <label class="pl-label" for="plContact">Số điện thoại hoặc Email</label>
+        <label class="pl-label" for="plContact">{{ t('plans.about.contactLabel') }}</label>
         <input
           id="plContact"
           v-model="contactInput"
@@ -18,11 +18,11 @@
           type="text"
           inputmode="email"
           autocomplete="email"
-          placeholder="Ví dụ 0987 654 321 hoặc ten@email.com"
+          :placeholder="t('plans.about.contactPlaceholder')"
           required
         />
         <p v-if="store.error" class="pl-error" role="alert">{{ store.error }}</p>
-        <button class="pl-btn primary" type="submit">Bắt đầu khảo sát (1 phút)</button>
+        <button class="pl-btn primary" type="submit">{{ t('plans.about.startBtn') }}</button>
       </form>
     </div>
 
@@ -31,8 +31,8 @@
       <!-- Cột Trái: Câu hỏi, vùng tương tác & Hộp cam kết ngữ cảnh -->
       <div class="about-left pl-card">
         <div class="q-head">
-          <button class="pl-back" type="button" @click="go(q - 1)">‹ Quay lại</button>
-          <span class="q-count num">Bước {{ q }}/{{ LAST }}</span>
+          <button class="pl-back" type="button" @click="go(q - 1)">{{ t('plans.about.backBtn') }}</button>
+          <span class="q-count num">{{ t('plans.about.stepCounter', { q, last: LAST }) }}</span>
         </div>
         <div class="q-bar" aria-hidden="true">
           <i :style="{ width: (Math.min(q, LAST) / LAST * 100) + '%' }"></i>
@@ -40,8 +40,8 @@
 
         <!-- 1. Quận / Huyện -->
         <div v-if="q === 1" class="step-body">
-          <h2 class="step-title">Nhà bạn ở quận/huyện nào tại TP.HCM?</h2>
-          <p class="step-sub">Mova Fresh giao chuỗi lạnh 0–4°C xuyên đêm tận cửa nhà bạn.</p>
+          <h2 class="step-title">{{ t('plans.about.q1.title') }}</h2>
+          <p class="step-sub">{{ t('plans.about.q1.sub') }}</p>
 
           <div class="pl-chips">
             <button
@@ -59,24 +59,24 @@
               :class="{ on: customOpen }"
               :aria-pressed="customOpen"
               @click="customOpen = true"
-            >Khu vực khác</button>
+            >{{ t('plans.about.q1.otherBtn') }}</button>
           </div>
 
           <div v-if="customOpen" class="pl-stack other-zone-input">
-            <label class="pl-label" for="plOther">Gõ tên quận/huyện hoặc tỉnh của bạn:</label>
+            <label class="pl-label" for="plOther">{{ t('plans.about.q1.otherLabel') }}</label>
             <input
               id="plOther"
               v-model="customText"
               class="pl-input"
               type="text"
-              placeholder="Ví dụ Quận 2, Thảo Điền, Dĩ An, Biên Hòa..."
+              :placeholder="t('plans.about.q1.otherPlaceholder')"
               @input="outOfZone = false"
             />
             <div v-if="matchedZoneAlias" class="pl-panel good zone-alias-hint" role="status">
               <div class="zone-alias-text">
                 <MapPin :size="16" aria-hidden="true" />
                 <span>
-                  Khu vực này thuộc vùng giao <b>{{ matchedZoneAlias.zoneName }} ({{ matchedZoneAlias.zoneId }})</b>. Mova Fresh giao tận cửa nhà bạn.
+                  {{ t('plans.about.q1.aliasHintPrefix') }} <b>{{ matchedZoneAlias.zoneName }} ({{ matchedZoneAlias.zoneId }})</b>{{ t('plans.about.q1.aliasHintSuffix') }}
                 </span>
               </div>
               <button
@@ -85,48 +85,48 @@
                 @click="applyZoneAlias(matchedZoneAlias)"
               >
                 <Check :size="15" aria-hidden="true" />
-                <span>Chọn {{ matchedZoneAlias.district }}</span>
+                <span>{{ t('plans.about.q1.chooseDistrictBtn', { district: matchedZoneAlias.district }) }}</span>
               </button>
             </div>
           </div>
 
           <div v-if="outOfZone" class="pl-panel warn" role="alert">
-            <b>Mova Fresh chưa giao tới {{ store.answers.district }}.</b>
-            <p v-if="!store.waitlist">Để lại thông tin, Mova Fresh sẽ báo ngay khi xe lạnh mở tuyến mới tới khu của bạn.</p>
-            <p v-else class="ok-line">Đã ghi nhận. Mova Fresh sẽ báo qua <b>{{ store.contact }}</b> khi có chuyến tới {{ store.waitlist.district }}.</p>
-            <button v-if="!store.waitlist" class="pl-btn orange" type="button" @click="joinWaitlist">Báo tôi khi Mova Fresh mở tuyến</button>
-            <button class="pl-btn" type="button" @click="chooseOther">Chọn khu vực khác</button>
+            <b>{{ t('plans.about.q1.outOfZoneTitle', { district: store.answers.district }) }}</b>
+            <p v-if="!store.waitlist">{{ t('plans.about.q1.waitlistPrompt') }}</p>
+            <p v-else class="ok-line">{{ t('plans.about.q1.waitlistDone', { contact: store.contact, district: store.waitlist.district }) }}</p>
+            <button v-if="!store.waitlist" class="pl-btn orange" type="button" @click="joinWaitlist">{{ t('plans.about.q1.waitlistBtn') }}</button>
+            <button class="pl-btn" type="button" @click="chooseOther">{{ t('plans.about.q1.chooseOtherAreaBtn') }}</button>
           </div>
         </div>
 
         <!-- 2. Quy mô gia đình: Người lớn & Trẻ em (0-12 tuổi) -->
         <div v-else-if="q === 2" class="step-body">
-          <h2 class="step-title">Nhà bạn có mấy thành viên ăn cơm nhà?</h2>
-          <p class="step-sub">Tách riêng người lớn và trẻ nhỏ giúp Đầu bếp Mova Fresh định lượng gram chuẩn xác và nêm nếm vừa vị.</p>
+          <h2 class="step-title">{{ t('plans.about.q2.title') }}</h2>
+          <p class="step-sub">{{ t('plans.about.q2.sub') }}</p>
 
           <div class="family-steppers-grid">
             <!-- Stepper Người lớn -->
             <div class="stepper-card">
-              <span class="stepper-label"><User :size="16" aria-hidden="true" /> Người lớn</span>
+              <span class="stepper-label"><User :size="16" aria-hidden="true" /> {{ t('plans.about.q2.adultsTitle') }}</span>
               <PeopleStepper
                 :model-value="adultsCount"
                 :min="1"
                 :max="10"
-                label="người lớn"
-                sublabel="từ 12 tuổi trở lên"
+                :label="t('plans.about.q2.adultsLabel')"
+                :sublabel="t('plans.about.q2.adultsSub')"
                 @update:model-value="updateAdults"
               />
             </div>
 
             <!-- Stepper Trẻ em (0-12 tuổi) -->
             <div class="stepper-card">
-              <span class="stepper-label"><Baby :size="16" aria-hidden="true" /> Trẻ em</span>
+              <span class="stepper-label"><Baby :size="16" aria-hidden="true" /> {{ t('plans.about.q2.childrenTitle') }}</span>
               <PeopleStepper
                 :model-value="childrenCount"
                 :min="0"
                 :max="6"
-                label="trẻ em"
-                sublabel="bé 0–12 tuổi"
+                :label="t('plans.about.q2.childrenLabel')"
+                :sublabel="t('plans.about.q2.childrenSub')"
                 @update:model-value="updateChildren"
               />
             </div>
@@ -136,22 +136,22 @@
           <div class="family-summary-badge">
             <span class="total-head">
               <UtensilsCrossed :size="16" aria-hidden="true" />
-              <span>Tổng quy mô: <b>{{ totalHouseholdSize }} thành viên</b> (~{{ totalHouseholdSize }} suất/bữa)</span>
+              <span>{{ t('plans.about.q2.summaryPrefix') }} <b>{{ t('plans.about.q2.summaryMembers', { count: totalHouseholdSize }) }}</b> {{ t('plans.about.q2.summaryServings', { count: totalHouseholdSize }) }}</span>
             </span>
             <p v-if="childrenCount > 0" class="child-priority-hint">
-              <Heart :size="15" aria-hidden="true" class="inline-ico" /> <span><b>Nhà có trẻ nhỏ:</b> Đầu bếp Mova Fresh sẽ tự động ưu tiên các món mềm ngọt tự nhiên, thanh đạm và lọc tuyệt đối ớt cay để bé ăn ngon miệng.</span>
+              <Heart :size="15" aria-hidden="true" class="inline-ico" /> <span><b>{{ t('plans.about.q2.childPriorityPrefix') }}</b> {{ t('plans.about.q2.childPriorityBody') }}</span>
             </p>
           </div>
         </div>
 
         <!-- 3. Khẩu vị & Nguồn đạm (Thích / Hạn chế) -->
         <div v-else-if="q === 3" class="step-body">
-          <h2 class="step-title">Khẩu vị &amp; Nguồn đạm yêu thích của gia đình?</h2>
-          <p class="step-sub">Chọn Thích để ưu tiên nhiều hơn, hoặc Hạn chế nếu nhà bạn ít ăn món đó.</p>
+          <h2 class="step-title">{{ t('plans.about.q3.title') }}</h2>
+          <p class="step-sub">{{ t('plans.about.q3.sub') }}</p>
 
           <!-- Nhóm Nguồn Đạm -->
           <div class="pref-section">
-            <h3 class="pref-group-title"><Beef :size="17" aria-hidden="true" /> 6 Nhóm nguồn đạm tươi sạch</h3>
+            <h3 class="pref-group-title"><Beef :size="17" aria-hidden="true" /> {{ t('plans.about.q3.proteinsTitle') }}</h3>
             <div class="thumbs-grid">
               <div
                 v-for="p in PROTEIN_SOURCES"
@@ -170,13 +170,13 @@
                   </div>
                 </div>
 
-                <div class="thumb-btns" role="group" :aria-label="`Lựa chọn cho ${p.name}`">
+                <div class="thumb-btns" role="group" :aria-label="t('plans.about.q3.choiceAria', { name: p.name })">
                   <button
                     type="button"
                     class="thumb-btn like"
                     :class="{ active: getProteinPref(p.id) === 'like' }"
-                    :title="`Thích ${p.name}`"
-                    :aria-label="`Thích ${p.name}`"
+                    :title="t('plans.about.q3.likeTitle', { name: p.name })"
+                    :aria-label="t('plans.about.q3.likeTitle', { name: p.name })"
                     :aria-pressed="getProteinPref(p.id) === 'like'"
                     @click="setProteinPref(p.id, 'like')"
                   >
@@ -186,8 +186,8 @@
                     type="button"
                     class="thumb-btn dislike"
                     :class="{ active: getProteinPref(p.id) === 'dislike' }"
-                    :title="`Hạn chế ${p.name}`"
-                    :aria-label="`Hạn chế ${p.name}`"
+                    :title="t('plans.about.q3.dislikeTitle', { name: p.name })"
+                    :aria-label="t('plans.about.q3.dislikeTitle', { name: p.name })"
                     :aria-pressed="getProteinPref(p.id) === 'dislike'"
                     @click="setProteinPref(p.id, 'dislike')"
                   >
@@ -200,7 +200,7 @@
 
           <!-- Nhóm Phong cách ẩm thực -->
           <div class="pref-section" style="margin-top: 14px;">
-            <h3 class="pref-group-title"><Utensils :size="17" aria-hidden="true" /> 3 Phong cách ẩm thực</h3>
+            <h3 class="pref-group-title"><Utensils :size="17" aria-hidden="true" /> {{ t('plans.about.q3.cuisinesTitle') }}</h3>
             <div class="thumbs-grid">
               <div
                 v-for="c in CUISINE_STYLES"
@@ -219,13 +219,13 @@
                   </div>
                 </div>
 
-                <div class="thumb-btns" role="group" :aria-label="`Lựa chọn cho ${c.name}`">
+                <div class="thumb-btns" role="group" :aria-label="t('plans.about.q3.choiceAria', { name: c.name })">
                   <button
                     type="button"
                     class="thumb-btn like"
                     :class="{ active: getCuisinePref(c.id) === 'like' }"
-                    :title="`Thích phong cách ${c.name}`"
-                    :aria-label="`Thích phong cách ${c.name}`"
+                    :title="t('plans.about.q3.likeStyleTitle', { name: c.name })"
+                    :aria-label="t('plans.about.q3.likeStyleTitle', { name: c.name })"
                     :aria-pressed="getCuisinePref(c.id) === 'like'"
                     @click="setCuisinePref(c.id, 'like')"
                   >
@@ -235,8 +235,8 @@
                     type="button"
                     class="thumb-btn dislike"
                     :class="{ active: getCuisinePref(c.id) === 'dislike' }"
-                    :title="`Hạn chế ${c.name}`"
-                    :aria-label="`Hạn chế ${c.name}`"
+                    :title="t('plans.about.q3.dislikeTitle', { name: c.name })"
+                    :aria-label="t('plans.about.q3.dislikeTitle', { name: c.name })"
                     :aria-pressed="getCuisinePref(c.id) === 'dislike'"
                     @click="setCuisinePref(c.id, 'dislike')"
                   >
@@ -250,8 +250,8 @@
 
         <!-- 4. Kiêng cữ & Dị ứng (Zero-Tolerance) -->
         <div v-else-if="q === 4" class="step-body">
-          <h2 class="step-title">Nhà bạn có kiêng cữ hay dị ứng thực phẩm nào không?</h2>
-          <p class="step-sub">Chọn các chất gây dị ứng hoặc nguyên liệu gia đình bạn không ăn.</p>
+          <h2 class="step-title">{{ t('plans.about.q4.title') }}</h2>
+          <p class="step-sub">{{ t('plans.about.q4.sub') }}</p>
 
           <!-- Lưới ô vuông kiêng cữ -->
           <div class="allergies-grid">
@@ -272,55 +272,55 @@
 
           <!-- Ô nhập kiêng cữ khác -->
           <div v-if="showCustomAvoidInput" class="custom-input-box">
-            <label class="pl-label" for="customAvoid">Gõ món kiêng hoặc chất dị ứng khác:</label>
+            <label class="pl-label" for="customAvoid">{{ t('plans.about.q4.customLabel') }}</label>
             <input
               id="customAvoid"
               v-model="customAvoidText"
               class="pl-input"
               type="text"
-              placeholder="Ví dụ: kiêng bột ngọt, mè đen, nấm rơm, thịt cừu..."
+              :placeholder="t('plans.about.q4.customPlaceholder')"
               @input="analyzeAvoidText"
             />
             <p v-if="avoidAnalysisTags.length" class="auto-tag-hint">
               <Check :size="14" aria-hidden="true" />
-              <span>Đã tự động loại trừ: <b>{{ avoidAnalysisTags.join(', ') }}</b></span>
+              <span>{{ t('plans.about.q4.autoExcluded') }} <b>{{ avoidAnalysisTags.join(', ') }}</b></span>
             </p>
             <p v-else-if="customAvoidText.trim()" class="auto-tag-hint">
               <Check :size="14" aria-hidden="true" />
-              <span>Đã ghi nhận kiêng riêng: <b>{{ customAvoidText.trim() }}</b> (lọc theo tên món &amp; đính kèm ghi chú cho xưởng sơ chế Mova Fresh)</span>
+              <span>{{ t('plans.about.q4.customRecordedPre') }} <b>{{ customAvoidText.trim() }}</b> {{ t('plans.about.q4.customRecordedPost') }}</span>
             </p>
           </div>
         </div>
 
         <!-- 5. Số bữa nấu tại nhà & Thể trạng gia đình -->
         <div v-else-if="q === 5" class="step-body">
-          <h2 class="step-title">Mỗi tuần nhà bạn nấu mấy bữa ở nhà?</h2>
-          <p class="step-sub">Đầu bếp Mova Fresh sẽ gửi đủ nguyên liệu tươi cho các bữa trong tuần.</p>
+          <h2 class="step-title">{{ t('plans.about.q5.title') }}</h2>
+          <p class="step-sub">{{ t('plans.about.q5.sub') }}</p>
 
           <div class="stepper-wrap" style="padding: 10px 0;">
-            <div class="ps" role="group" aria-label="Số bữa mỗi tuần">
+            <div class="ps" role="group" :aria-label="t('plans.about.q5.mealsGroupAria')">
               <button
                 type="button"
                 class="ps-btn"
                 :disabled="store.answers.meals <= 3"
-                aria-label="Bớt một bữa"
+                :aria-label="t('plans.about.q5.lessMealAria')"
                 @click="store.setAnswer('meals', store.answers.meals - 1)"
               >−</button>
               <div class="ps-val num">
                 <b>{{ store.answers.meals }}</b>
-                <span>bữa / tuần</span>
+                <span>{{ t('plans.about.q5.mealsPerWeekUnit') }}</span>
               </div>
               <button
                 type="button"
                 class="ps-btn"
                 :disabled="store.answers.meals >= 21"
-                aria-label="Thêm một bữa"
+                :aria-label="t('plans.about.q5.moreMealAria')"
                 @click="store.setAnswer('meals', store.answers.meals + 1)"
               >+</button>
             </div>
           </div>
 
-          <h3 class="pref-group-title" style="margin-top: 16px;">Mục tiêu thể trạng gia đình:</h3>
+          <h3 class="pref-group-title" style="margin-top: 16px;">{{ t('plans.about.q5.needsTitle') }}</h3>
           <div class="pl-chips col">
             <button
               v-for="n in HEALTH_NEEDS"
@@ -334,25 +334,25 @@
           </div>
 
           <div v-if="showCustomNeedInput" class="custom-input-box">
-            <label class="pl-label" for="customNeed">Gõ tình trạng sức khỏe khác:</label>
+            <label class="pl-label" for="customNeed">{{ t('plans.about.q5.customNeedLabel') }}</label>
             <input
               id="customNeed"
               v-model="customNeedText"
               class="pl-input"
               type="text"
-              placeholder="Ví dụ: ít đạm purin, kiêng mỡ động vật, dạ dày nhạy cảm..."
+              :placeholder="t('plans.about.q5.customNeedPlaceholder')"
               @input="analyzeNeedText"
             />
             <p v-if="needAnalysisTags.length" class="auto-tag-hint">
-              <Check :size="14" aria-hidden="true" /> Đã tự động ghi nhận: <b>{{ needAnalysisTags.join(', ') }}</b>
+              <Check :size="14" aria-hidden="true" /> {{ t('plans.about.q5.autoNeedPrefix') }} <b>{{ needAnalysisTags.join(', ') }}</b>
             </p>
           </div>
         </div>
 
         <!-- 6. Chi tiêu đi chợ hàng tuần (Trần mềm định hướng) -->
         <div v-else-if="q === 6" class="step-body">
-          <h2 class="step-title">Mỗi tuần nhà bạn thường chi bao nhiêu tiền đi chợ?</h2>
-          <p class="step-sub">Định mức ngân sách giúp Đầu bếp Mova Fresh cân đối các món đạm thượng hạng (bò, cá bớp, tôm) hợp túi tiền gia đình.</p>
+          <h2 class="step-title">{{ t('plans.about.q6.title') }}</h2>
+          <p class="step-sub">{{ t('plans.about.q6.sub') }}</p>
 
           <div class="pl-chips col">
             <button
@@ -370,20 +370,20 @@
               :class="{ on: isCustomBudget }"
               :aria-pressed="isCustomBudget"
               @click="toggleCustomBudget"
-            >Khác (nhập mức chi tiêu cụ thể)</button>
+            >{{ t('plans.about.q6.otherBudgetBtn') }}</button>
           </div>
 
           <!-- Khung nhập chi tiêu tùy chỉnh -->
           <p v-if="budgetNote" class="budget-explain" data-testid="budget-explain" role="status">{{ budgetNote.text }}</p>
 
-          <div v-if="isCustomBudget" class="custom-budget-box" role="group" aria-label="Nhập mức chi tiêu cụ thể">
-            <label class="pl-label" for="customBudgetInput">Mức chi tiêu dự kiến mỗi tuần (VNĐ):</label>
+          <div v-if="isCustomBudget" class="custom-budget-box" role="group" :aria-label="t('plans.about.q6.customBoxAria')">
+            <label class="pl-label" for="customBudgetInput">{{ t('plans.about.q6.customInputLabel') }}</label>
             <div class="custom-budget-stepper">
               <button
                 type="button"
                 class="budget-step-btn"
                 :disabled="customBudgetValue <= MIN_BUDGET"
-                aria-label="Giảm 100.000đ"
+                :aria-label="t('plans.about.q6.stepDownAria')"
                 @click="stepBudget(-BUDGET_STEP)"
               >−</button>
               <div class="budget-input-wrap">
@@ -393,7 +393,7 @@
                   class="pl-input budget-num-input"
                   type="text"
                   inputmode="numeric"
-                  placeholder="1.800.000đ"
+                  :placeholder="t('plans.about.q6.customPlaceholder')"
                   @input="onBudgetTextInput"
                   @blur="onBudgetTextBlur"
                 />
@@ -402,12 +402,12 @@
                 type="button"
                 class="budget-step-btn"
                 :disabled="customBudgetValue >= MAX_BUDGET"
-                aria-label="Tăng 100.000đ"
+                :aria-label="t('plans.about.q6.stepUpAria')"
                 @click="stepBudget(BUDGET_STEP)"
               >+</button>
             </div>
             <p class="budget-hint">
-              Bước nhảy 100.000đ (từ {{ fmt(MIN_BUDGET) }} đến {{ fmt(MAX_BUDGET) }}). Trần mềm định hướng để Đầu bếp Mova Fresh gợi ý món ăn phù hợp.
+              {{ t('plans.about.q6.hint', { min: fmt(MIN_BUDGET), max: fmt(MAX_BUDGET) }) }}
             </p>
           </div>
         </div>
@@ -426,21 +426,21 @@
         <!-- Fixed / compact footer navigation -->
         <div class="q-foot">
           <button v-if="q < LAST" class="pl-btn primary step-next-btn" type="button" :disabled="!canNext" @click="next">
-            Tiếp tục
+            {{ t('plans.about.continueBtn') }}
           </button>
           <template v-else>
             <button class="pl-btn primary step-next-btn" type="button" @click="finish">
-              Xem thực đơn Đầu bếp thiết kế cho tôi
+              {{ t('plans.about.finishBtn') }}
             </button>
             <button class="pl-btn ghost" type="button" @click="clearBudgetAndFinish">
-              Bỏ qua câu ngân sách
+              {{ t('plans.about.skipBudgetBtn') }}
             </button>
           </template>
         </div>
       </div>
 
       <!-- Cột Phải: Khung hình ảnh ẩm thực nguyên bản, không bị che tâm -->
-      <aside class="about-right" aria-label="Hình ảnh ẩm thực minh họa">
+      <aside class="about-right" :aria-label="t('plans.about.visualAria')">
         <div class="visual-card">
           <div class="visual-img-container">
             <img :src="currentSceneImage" :alt="currentSceneTitle" class="visual-photo" loading="eager" decoding="async" />
@@ -452,7 +452,7 @@
                 </span>
                 <span class="art-badge alt">
                   <Clock :size="13" aria-hidden="true" />
-                  <span>Nấu 15 phút — 1 chảo</span>
+                  <span>{{ t('plans.about.visualTimeBadge') }}</span>
                 </span>
               </div>
               <div class="art-caption-box">
@@ -466,15 +466,15 @@
           <div class="visual-pillars">
             <div class="pillar-item">
               <span class="p-icon" aria-hidden="true"><Leaf :size="17" :stroke-width="1.9" /></span>
-              <span>Nguyên liệu sơ chế sạch</span>
+              <span>{{ t('plans.about.pillars.0') }}</span>
             </div>
             <div class="pillar-item">
               <span class="p-icon" aria-hidden="true"><Snowflake :size="17" :stroke-width="1.9" /></span>
-              <span>Xe lạnh 0–4°C xuyên đêm</span>
+              <span>{{ t('plans.about.pillars.1') }}</span>
             </div>
             <div class="pillar-item">
               <span class="p-icon" aria-hidden="true"><Sparkles :size="17" :stroke-width="1.9" /></span>
-              <span>Đổi món &amp; dừng 1 chạm</span>
+              <span>{{ t('plans.about.pillars.2') }}</span>
             </div>
           </div>
         </div>
@@ -500,7 +500,9 @@ import { fmt } from '../../shared/utils/formatters';
 import { resolveZoneAlias } from '../../shared/domain/delivery';
 import { budgetChoiceLabel, budgetExplain } from '../../shared/domain/budgetExplain';
 import { figmaImg } from '../../shared/utils/assets';
+import { useI18n } from '../../shared/i18n';
 
+const { t } = useI18n();
 const LAST = 6;
 
 const store = usePlanFlowStore();
@@ -575,21 +577,21 @@ function updateChildren(val) {
 }
 
 // Danh mục 6 nhóm đạm tươi sạch
-const PROTEIN_SOURCES = [
-  { id: 'beef', name: 'Thịt bò nạc tuyển chọn', iconComp: Beef, desc: 'Thăn bò mềm ngọt tự nhiên' },
-  { id: 'pork', name: 'Thịt heo thảo mộc', iconComp: Drumstick, desc: 'Ba rọi, sườn non chuẩn sạch' },
-  { id: 'chicken', name: 'Gà thả vườn', iconComp: UtensilsCrossed, desc: 'Gà ta thớ thịt săn chắc' },
-  { id: 'fish', name: 'Cá biển tươi Vũng Tàu', iconComp: Fish, desc: 'Cá bớp cắt khoanh dày ngọt thịt' },
-  { id: 'seafood', name: 'Tôm & Hải sản', iconComp: Shell, desc: 'Tôm sú bóc nõn rút chỉ tiện lợi' },
-  { id: 'plant', name: 'Đạm thực vật & Nấm', iconComp: Sprout, desc: 'Đậu hũ non, nấm đùi gà thanh nhẹ' }
-];
+const PROTEIN_SOURCES = computed(() => [
+  { id: 'beef', name: t('plans.about.q3.proteins.beef.name'), iconComp: Beef, desc: t('plans.about.q3.proteins.beef.desc') },
+  { id: 'pork', name: t('plans.about.q3.proteins.pork.name'), iconComp: Drumstick, desc: t('plans.about.q3.proteins.pork.desc') },
+  { id: 'chicken', name: t('plans.about.q3.proteins.chicken.name'), iconComp: UtensilsCrossed, desc: t('plans.about.q3.proteins.chicken.desc') },
+  { id: 'fish', name: t('plans.about.q3.proteins.fish.name'), iconComp: Fish, desc: t('plans.about.q3.proteins.fish.desc') },
+  { id: 'seafood', name: t('plans.about.q3.proteins.seafood.name'), iconComp: Shell, desc: t('plans.about.q3.proteins.seafood.desc') },
+  { id: 'plant', name: t('plans.about.q3.proteins.plant.name'), iconComp: Sprout, desc: t('plans.about.q3.proteins.plant.desc') }
+]);
 
 // Danh mục 3 phong cách ẩm thực
-const CUISINE_STYLES = [
-  { id: 'viet', name: 'Thuần Việt', iconComp: Salad, desc: 'Cơm nhà 3 miền chuẩn vị Á Đông ấm cúng' },
-  { id: 'asian', name: 'Đồ Á hiện đại', iconComp: Utensils, desc: 'Món Hàn, Trung, Đài phong vị đậm đà' },
-  { id: 'western', name: 'Đồ Tây thượng hạng', iconComp: ChefHat, desc: 'Steak bò, áp chảo, mì Ý xốt kem nấm' }
-];
+const CUISINE_STYLES = computed(() => [
+  { id: 'viet', name: t('plans.about.q3.cuisines.viet.name'), iconComp: Salad, desc: t('plans.about.q3.cuisines.viet.desc') },
+  { id: 'asian', name: t('plans.about.q3.cuisines.asian.name'), iconComp: Utensils, desc: t('plans.about.q3.cuisines.asian.desc') },
+  { id: 'western', name: t('plans.about.q3.cuisines.western.name'), iconComp: ChefHat, desc: t('plans.about.q3.cuisines.western.desc') }
+]);
 
 function getProteinPref(id) {
   return store.answers.proteinPrefs?.[id] || 'neutral';
@@ -640,20 +642,16 @@ function setCuisinePref(id, type) {
 }
 
 // Danh mục Kiêng cữ / Dị ứng dạng lưới ô vuông (đồng bộ 1-1 với catalog.js và SURVEY_AVOID_MAP ở backend)
-const ALLERGY_ITEMS = [
-  { id: 'none', label: 'Không kiêng gì', iconComp: Check },
-  { id: 'no_seafood', label: 'Hải sản', iconComp: Fish },
-  // Bật lại khi menu bổ sung món riêng có gắn nhãn trong catalog & taxonomy backend:
-  // { id: 'no_shellfish', label: 'Tôm cua vỏ', iconComp: Shell }, // Hải sản (no_seafood) hiện đã lọc cá biển và tôm sú.
-  // { id: 'no_peanuts', label: 'Đậu phộng', iconComp: Nut },
-  // { id: 'no_nuts', label: 'Các loại hạt', iconComp: Sprout },
-  { id: 'no_gluten', label: 'Gluten', iconComp: Wheat },
-  { id: 'no_lactose', label: 'Sữa/Lactose', iconComp: Milk },
-  { id: 'no_beef', label: 'Không ăn Bò', iconComp: Beef },
-  { id: 'no_pork', label: 'Không ăn Heo', iconComp: Ban },
-  { id: 'no_spicy', label: 'Không ăn cay', iconComp: Flame },
-  { id: 'custom_avoid', label: 'Khác (tự nhập)', iconComp: PenLine }
-];
+const ALLERGY_ITEMS = computed(() => [
+  { id: 'none', label: t('plans.about.q4.items.none'), iconComp: Check },
+  { id: 'no_seafood', label: t('plans.about.q4.items.no_seafood'), iconComp: Fish },
+  { id: 'no_gluten', label: t('plans.about.q4.items.no_gluten'), iconComp: Wheat },
+  { id: 'no_lactose', label: t('plans.about.q4.items.no_lactose'), iconComp: Milk },
+  { id: 'no_beef', label: t('plans.about.q4.items.no_beef'), iconComp: Beef },
+  { id: 'no_pork', label: t('plans.about.q4.items.no_pork'), iconComp: Ban },
+  { id: 'no_spicy', label: t('plans.about.q4.items.no_spicy'), iconComp: Flame },
+  { id: 'custom_avoid', label: t('plans.about.q4.items.custom_avoid'), iconComp: PenLine }
+]);
 
 const showCustomAvoidInput = ref(Boolean(store.answers.avoidNote));
 const customAvoidText = ref(store.answers.avoidNote || '');
@@ -692,32 +690,32 @@ function toggleAvoidItem(id) {
 
 function analyzeAvoidText() {
   const raw = customAvoidText.value;
-  const t = raw.toLowerCase();
+  const low = raw.toLowerCase();
   const tags = [];
   const curAvoid = [...(store.answers.avoid || [])];
 
-  if (t.includes('bò') || t.includes('beef')) {
-    tags.push('Thịt bò');
+  if (low.includes('bò') || low.includes('beef')) {
+    tags.push(t('plans.about.q4.detectedTags.beef'));
     if (!curAvoid.includes('no_beef')) curAvoid.push('no_beef');
   }
-  if (t.includes('heo') || t.includes('lợn') || t.includes('pork')) {
-    tags.push('Thịt heo');
+  if (low.includes('heo') || low.includes('lợn') || low.includes('pork')) {
+    tags.push(t('plans.about.q4.detectedTags.pork'));
     if (!curAvoid.includes('no_pork')) curAvoid.push('no_pork');
   }
-  if (t.includes('tôm') || t.includes('cua') || t.includes('cá') || t.includes('hải sản') || t.includes('seafood')) {
-    tags.push('Hải sản');
+  if (low.includes('tôm') || low.includes('cua') || low.includes('cá') || low.includes('hải sản') || low.includes('seafood') || low.includes('shrimp') || low.includes('prawn') || low.includes('fish') || low.includes('crab')) {
+    tags.push(t('plans.about.q4.detectedTags.seafood'));
     if (!curAvoid.includes('no_seafood')) curAvoid.push('no_seafood');
   }
-  if (t.includes('cay') || t.includes('ớt') || t.includes('tiêu')) {
-    tags.push('Đồ cay');
+  if (low.includes('cay') || low.includes('ớt') || low.includes('tiêu') || low.includes('spicy') || low.includes('chili') || low.includes('pepper')) {
+    tags.push(t('plans.about.q4.detectedTags.spicy'));
     if (!curAvoid.includes('no_spicy')) curAvoid.push('no_spicy');
   }
-  if (t.includes('bột mì') || t.includes('gluten') || t.includes('bánh mì')) {
-    tags.push('Gluten');
+  if (low.includes('bột mì') || low.includes('gluten') || low.includes('bánh mì') || low.includes('wheat') || low.includes('flour')) {
+    tags.push(t('plans.about.q4.detectedTags.gluten'));
     if (!curAvoid.includes('no_gluten')) curAvoid.push('no_gluten');
   }
-  if (t.includes('sữa') || t.includes('lactose') || t.includes('bơ sữa')) {
-    tags.push('Lactose');
+  if (low.includes('sữa') || low.includes('lactose') || low.includes('bơ sữa') || low.includes('milk') || low.includes('dairy')) {
+    tags.push(t('plans.about.q4.detectedTags.lactose'));
     if (!curAvoid.includes('no_lactose')) curAvoid.push('no_lactose');
   }
 
@@ -727,18 +725,18 @@ function analyzeAvoidText() {
 }
 
 // Nhu cầu sức khỏe & Thể trạng
-const HEALTH_NEEDS = [
-  { id: 'balanced', label: 'Cân bằng dinh dưỡng' },
-  { id: 'gym', label: 'Tăng cơ / Tập Gym' },
-  { id: 'weight_loss', label: 'Giảm mỡ / Giữ dáng' },
-  { id: 'limit_sugar', label: 'Hạn chế đường (tham khảo dinh dưỡng)' },
-  { id: 'sensitive_stomach', label: 'Tiêu hóa nhẹ nhàng' },
-  { id: 'elderly', label: 'Người lớn tuổi' },
-  { id: 'young_child', label: 'Trẻ nhỏ' },
-  { id: 'gout', label: 'Ít đạm purin (tham khảo dinh dưỡng)' },
-  { id: 'meat_lover', label: 'Thích ăn nhiều thịt' },
-  { id: 'custom_need', label: 'Khác (tự nhập)' }
-];
+const HEALTH_NEEDS = computed(() => [
+  { id: 'balanced', label: t('plans.about.q5.needs.balanced') },
+  { id: 'gym', label: t('plans.about.q5.needs.gym') },
+  { id: 'weight_loss', label: t('plans.about.q5.needs.weight_loss') },
+  { id: 'limit_sugar', label: t('plans.about.q5.needs.limit_sugar') },
+  { id: 'sensitive_stomach', label: t('plans.about.q5.needs.sensitive_stomach') },
+  { id: 'elderly', label: t('plans.about.q5.needs.elderly') },
+  { id: 'young_child', label: t('plans.about.q5.needs.young_child') },
+  { id: 'gout', label: t('plans.about.q5.needs.gout') },
+  { id: 'meat_lover', label: t('plans.about.q5.needs.meat_lover') },
+  { id: 'custom_need', label: t('plans.about.q5.needs.custom_need') }
+]);
 
 const showCustomNeedInput = ref(false);
 const customNeedText = ref('');
@@ -763,34 +761,34 @@ function toggleNeed(id) {
 }
 
 function analyzeNeedText() {
-  const t = customNeedText.value.toLowerCase();
+  const low = customNeedText.value.toLowerCase();
   const tags = [];
   const cur = [...(store.answers.needs || [])];
   const curAvoid = [...(store.answers.avoid || [])];
 
-  if (t.includes('gout') || t.includes('gút') || t.includes('purin')) {
-    tags.push('Ít đạm purin (tham khảo)');
+  if (low.includes('gout') || low.includes('gút') || low.includes('purin')) {
+    tags.push(t('plans.about.q5.detectedNeeds.gout'));
     if (!cur.includes('gout')) cur.push('gout');
     if (!curAvoid.includes('no_seafood')) curAvoid.push('no_seafood');
   }
-  if (t.includes('không hải sản') || t.includes('dị ứng hải sản') || t.includes('kiêng hải sản')) {
-    tags.push('Kiêng hải sản');
+  if (low.includes('không hải sản') || low.includes('dị ứng hải sản') || low.includes('kiêng hải sản') || low.includes('no seafood')) {
+    tags.push(t('plans.about.q5.detectedNeeds.noSeafood'));
     if (!curAvoid.includes('no_seafood')) curAvoid.push('no_seafood');
   }
-  if (t.includes('dầu') || t.includes('dạ dày') || t.includes('tiêu hóa') || t.includes('thanh đạm')) {
-    tags.push('Thanh đạm / Dễ tiêu');
+  if (low.includes('dầu') || low.includes('dạ dày') || low.includes('tiêu hóa') || low.includes('thanh đạm') || low.includes('stomach') || low.includes('gentle') || low.includes('digest')) {
+    tags.push(t('plans.about.q5.detectedNeeds.gentle'));
     if (!cur.includes('sensitive_stomach')) cur.push('sensitive_stomach');
   }
-  if (t.includes('gym') || t.includes('cơ bắp') || t.includes('tập')) {
-    tags.push('Tăng cơ / Tập Gym');
+  if (low.includes('gym') || low.includes('cơ bắp') || low.includes('tập') || low.includes('protein') || low.includes('fitness') || low.includes('muscle')) {
+    tags.push(t('plans.about.q5.detectedNeeds.gym'));
     if (!cur.includes('gym')) cur.push('gym');
   }
-  if (t.includes('đường') || t.includes('tiểu đường')) {
-    tags.push('Hạn chế đường (tham khảo)');
+  if (low.includes('đường') || low.includes('tiểu đường') || low.includes('sugar') || low.includes('diabetes')) {
+    tags.push(t('plans.about.q5.detectedNeeds.sugar'));
     if (!cur.includes('limit_sugar')) cur.push('limit_sugar');
   }
-  if (t.includes('giảm cân') || t.includes('giảm mỡ') || t.includes('béo')) {
-    tags.push('Giảm mỡ / Low carb');
+  if (low.includes('giảm cân') || low.includes('giảm mỡ') || low.includes('béo') || low.includes('weight') || low.includes('low carb') || low.includes('fat')) {
+    tags.push(t('plans.about.q5.detectedNeeds.weightLoss'));
     if (!cur.includes('weight_loss')) cur.push('weight_loss');
   }
 
@@ -847,7 +845,7 @@ function parseBudgetString(str) {
 function onBudgetTextInput(e) {
   const raw = e.target.value;
   let num = parseBudgetString(raw);
-  if (e.inputType === 'deleteContentBackward' && !raw.endsWith('đ')) num = Math.floor(num / 10);
+  if (e.inputType === 'deleteContentBackward' && !/[đ₫]$/.test(raw)) num = Math.floor(num / 10);
   if (!num) {
     customBudgetValue.value = 0;
     customBudgetText.value = '';
@@ -876,73 +874,60 @@ const currentCommitment = computed(() => {
     case 1:
       return {
         iconComp: Truck,
-        title: 'Sơ chế sạch 100%, xe lạnh 0–4°C xuyên đêm:',
-        desc: 'Nông sản và thịt cá được sơ chế đóng khay vô trùng tại xưởng sơ chế Mova Fresh, chuyển xe lạnh về TP.HCM lúc sáng sớm. Bạn luôn có thể đổi từng món hoặc dừng gói 1 chạm bất kỳ lúc nào.'
+        title: t('plans.about.commitments.q1Title'),
+        desc: t('plans.about.commitments.q1Desc')
       };
     case 2:
       return {
         iconComp: ChefHat,
-        title: 'Khẩu phần may đo chuẩn xác từng gram:',
+        title: t('plans.about.commitments.q2Title'),
         desc: childrenCount.value > 0
-          ? 'Định lượng theo số người lớn và trẻ nhỏ. Đầu bếp Mova Fresh tự động ưu tiên các món mềm ngọt tự nhiên, vị thanh mát, hoàn toàn không cay cho các bữa ăn có bé nhỏ.'
-          : 'Định lượng theo đúng số thành viên gia đình, triệt tiêu lãng phí thức ăn thừa. Nấu nhanh 15 phút — 1 chảo gọn nhẹ, tiết kiệm 2 tiếng đi chợ & nấu nướng mỗi ngày.'
+          ? t('plans.about.commitments.q2DescKids')
+          : t('plans.about.commitments.q2DescAdults')
       };
     case 3:
       return {
         iconComp: Beef,
-        title: 'Đa dạng nguồn đạm, cân đối dinh dưỡng mỗi ngày:',
-        desc: 'Đầu bếp Mova Fresh tự động xếp thực đơn luân phiên giữa Bò nạc, Heo thảo mộc, Gà thả vườn và Cá biển tươi, kết hợp gói xốt công thức riêng giúp mâm cơm gia đình không bao giờ ngán.'
+        title: t('plans.about.commitments.q3Title'),
+        desc: t('plans.about.commitments.q3Desc')
       };
     case 4:
       return {
         iconComp: ShieldCheck,
-        title: 'Cam kết Zero-Tolerance lọc cứng 100% chất dị ứng:',
-        desc: 'Hệ thống loại trừ tuyệt đối mọi món ăn chứa nguyên liệu bạn kiêng cữ. Xưởng sơ chế Mova Fresh phân luồng cách ly, đảm bảo an toàn tuyệt đối cho người thân.'
+        title: t('plans.about.commitments.q4Title'),
+        desc: t('plans.about.commitments.q4Desc')
       };
     case 5:
       return {
         iconComp: Salad,
-        title: 'Linh hoạt số bữa & Cân bằng calo gia đình:',
-        desc: 'Từ 3 đến 7 bữa/tuần tùy lịch sinh hoạt của nhà bạn. Bạn có thể tạm hoãn tuần bận rộn hoặc đổi món thoải mái trước giờ chốt sổ 08:00 sáng ngày D-2.'
+        title: t('plans.about.commitments.q5Title'),
+        desc: t('plans.about.commitments.q5Desc')
       };
     case 6:
       return {
         iconComp: Wallet,
-        title: 'Kiểm soát chi tiêu, hoàn tiền minh bạch trong 7 ngày:',
-        desc: 'Ngân sách chỉ là trần mềm định hướng. Bạn trả trước theo gói nhưng luôn có thể dừng gói bất kỳ lúc nào và nhận hoàn 100% tiền ăn các bữa chưa giao trong 7 ngày làm việc.'
+        title: t('plans.about.commitments.q6Title'),
+        desc: t('plans.about.commitments.q6Desc')
       };
     default:
       return {
         iconComp: Sparkles,
-        title: 'Cam kết chất lượng từ Mova Fresh:',
-        desc: 'Thực phẩm sạch chuẩn vị gia đình, nói không với COD trôi nổi và không chất bảo quản công nghiệp.'
+        title: t('plans.about.commitments.defaultTitle'),
+        desc: t('plans.about.commitments.defaultDesc')
       };
   }
 });
 
 // Trực quan hóa Visual Card cột phải
 const currentSceneBadge = computed(() => {
-  switch (q.value) {
-    case 1: return { iconComp: Truck, text: 'Chuỗi xe lạnh 0–4°C' };
-    case 2: return { iconComp: Users, text: 'Mâm cơm gia đình 5 món' };
-    case 3: return { iconComp: Beef, text: 'Đạm sạch chuẩn vị' };
-    case 4: return { iconComp: ShieldCheck, text: 'An toàn dị ứng 100%' };
-    case 5: return { iconComp: Salad, text: 'Dinh dưỡng cân đối' };
-    case 6: return { iconComp: Wallet, text: 'Tiết kiệm 2 giờ/ngày' };
-    default: return { iconComp: Leaf, text: 'Nông sản tuyển chọn' };
-  }
+  const badgeKey = q.value >= 1 && q.value <= 6 ? String(q.value) : 'default';
+  const icons = { 1: Truck, 2: Users, 3: Beef, 4: ShieldCheck, 5: Salad, 6: Wallet, default: Leaf };
+  return { iconComp: icons[badgeKey], text: t(`plans.about.scenes.${badgeKey}.badge`) };
 });
 
 const currentSceneTitle = computed(() => {
-  switch (q.value) {
-    case 1: return 'Giao tận bếp TP.HCM & Đông Nam Bộ';
-    case 2: return 'Cơm nhà 15 phút — Chỉ 1 chảo';
-    case 3: return 'Nông sản tươi sạch tuyển chọn';
-    case 4: return 'Phân xưởng vô trùng cách ly sạch sẽ';
-    case 5: return 'Thực đơn do Đầu bếp thiết kế riêng';
-    case 6: return 'Chi phí minh bạch, tiết kiệm tối đa';
-    default: return 'Hộp nguyên liệu chuẩn Đầu bếp Mova Fresh';
-  }
+  const key = q.value >= 1 && q.value <= 6 ? String(q.value) : 'default';
+  return t(`plans.about.scenes.${key}.title`);
 });
 
 const currentSceneImage = computed(() => {
@@ -958,15 +943,8 @@ const currentSceneImage = computed(() => {
 });
 
 const currentSceneSubtitle = computed(() => {
-  switch (q.value) {
-    case 1: return 'Xe lạnh giao sáng trước 10:00 tại TP.HCM trong thùng cách nhiệt 6 giờ giữ trọn độ tươi.';
-    case 2: return 'Rau củ thịt cá thái sẵn 100%, kèm túi xốt định lượng. Bật bếp 15 phút là cả nhà quây quần.';
-    case 3: return 'Ba rọi thảo mộc, Bò lúc lắc tiêu đen, Cá bớp Vũng Tàu, Gạo hữu cơ ST25 & Vải thiều IQF.';
-    case 4: return 'Loại bỏ hoàn toàn các chất dị ứng gia đình kiêng cữ. Khay hút chân không dán sticker rõ ràng.';
-    case 5: return '5 cấu phần hoàn chỉnh: Món Đạm + Rau xanh + Canh ấm + Tinh bột + Trái cây tráng miệng.';
-    case 6: return 'Chỉ từ ~45.000đ/suất. Rẻ hơn ăn ngoài, ngon sạch hơn tự đi chợ nhặt rau chặt thịt.';
-    default: return 'Mở hộp là nấu ngay, không cần chuẩn bị dao thớt cầu kỳ.';
-  }
+  const key = q.value >= 1 && q.value <= 6 ? String(q.value) : 'default';
+  return t(`plans.about.scenes.${key}.sub`);
 });
 
 const matchedZoneAlias = computed(() => {

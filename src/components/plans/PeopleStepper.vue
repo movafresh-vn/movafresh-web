@@ -1,26 +1,32 @@
 <template>
-  <div class="ps" role="group" :aria-label="label">
-    <button type="button" class="ps-btn" :disabled="modelValue <= min" :aria-label="`Bớt một ${label}`" @click="$emit('update:modelValue', modelValue - 1)">−</button>
+  <div class="ps" role="group" :aria-label="resolvedLabel">
+    <button type="button" class="ps-btn" :disabled="modelValue <= min" :aria-label="t('plans.stepper.lessAria', { label: resolvedLabel })" @click="$emit('update:modelValue', modelValue - 1)">−</button>
     <div class="ps-val num">
       <b>{{ modelValue }}</b>
-      <span>{{ label }}</span>
+      <span>{{ resolvedLabel }}</span>
       <small v-if="sublabel" class="sublabel">{{ sublabel }}</small>
     </div>
-    <button type="button" class="ps-btn" :disabled="modelValue >= max" :aria-label="`Thêm một ${label}`" @click="$emit('update:modelValue', modelValue + 1)">+</button>
+    <button type="button" class="ps-btn" :disabled="modelValue >= max" :aria-label="t('plans.stepper.moreAria', { label: resolvedLabel })" @click="$emit('update:modelValue', modelValue + 1)">+</button>
   </div>
 </template>
 
 <script setup>
+import { computed } from 'vue';
 import { BUSINESS } from '../../shared/config/business';
+import { useI18n } from '../../shared/i18n';
 
-defineProps({
+const { t } = useI18n();
+
+const props = defineProps({
   modelValue: { type: Number, required: true },
   min: { type: Number, default: BUSINESS.plan.householdMin },
   max: { type: Number, default: BUSINESS.plan.householdMax },
-  label: { type: String, default: 'người ăn' },
+  label: { type: String, default: '' },
   sublabel: { type: String, default: '' }
 });
 defineEmits(['update:modelValue']);
+
+const resolvedLabel = computed(() => props.label || t('plans.stepper.defaultLabel'));
 </script>
 
 <style scoped>

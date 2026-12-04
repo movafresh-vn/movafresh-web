@@ -1,14 +1,14 @@
 <template>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="swap-title" @click.self="close">
     <div class="mbox box">
-      <button class="mclose" type="button" :disabled="busy" @click="close" aria-label="Đóng"><X :size="18" aria-hidden="true" /></button>
-      <h2 id="swap-title" class="pl-h2">Đổi món linh hoạt</h2>
-      <p class="pl-note">Tuần {{ week.number }}, bữa {{ target.meal.meal_index }}. Đang chọn: <b>{{ target.dish.name }}</b></p>
+      <button class="mclose" type="button" :disabled="busy" @click="close" :aria-label="t('account.mealChange.closeAria')"><X :size="18" aria-hidden="true" /></button>
+      <h2 id="swap-title" class="pl-h2">{{ t('account.mealChange.title') }}</h2>
+      <p class="pl-note">{{ t('account.mealChange.subtitlePre', { week: week.number, meal: target.meal.meal_index }) }} <b>{{ dishName(target.dish) }}</b></p>
 
       <p v-if="loadError" class="pl-error" role="alert">{{ loadError }}</p>
 
       <template v-else-if="!preview">
-        <p class="pl-note">Đổi được đến <b>{{ deadline }}</b>.</p>
+        <p class="pl-note">{{ t('account.mealChange.deadlinePre') }} <b>{{ deadline }}</b>.</p>
 
         <!-- Tìm kiếm và Mở rộng -->
         <div class="swap-search-bar">
@@ -18,7 +18,7 @@
               v-model="searchQuery"
               type="text"
               class="pl-input search-box"
-              placeholder="Tìm kiếm món hoặc nguyên liệu (bò, gà, cá, tôm, heo...)"
+              :placeholder="t('account.mealChange.searchPlaceholder')"
             />
           </div>
           <button
@@ -27,13 +27,13 @@
             @click="showFactoryModal = true"
           >
             <Store :size="15" aria-hidden="true" />
-            <span>Mở toàn bộ thực đơn nhà máy</span>
+            <span>{{ t('account.mealChange.openFactoryBtn') }}</span>
           </button>
         </div>
 
         <!-- Gợi ý chéo nguyên liệu -->
         <div v-if="!searchQuery && crossSuggestions.length" class="cross-box">
-          <span class="cross-title">Gợi ý đổi nguyên liệu chính khác:</span>
+          <span class="cross-title">{{ t('account.mealChange.crossSuggTitle') }}</span>
           <div class="cross-chips">
             <button
               v-for="o in crossSuggestions"
@@ -42,7 +42,7 @@
               class="sugg-chip"
               @click="choose(o)"
             >
-              <b>{{ o.name }}</b>
+              <b>{{ dishName(o) }}</b>
               <span class="num sugg-delta" :class="{ up: o.price_delta_vnd > 0, down: o.price_delta_vnd < 0 }">
                 {{ deltaText(o.price_delta_vnd) }}
               </span>
@@ -60,19 +60,19 @@
               role="listitem"
               @click="choose(o)"
             >
-              <b>{{ o.name }}</b>
+              <b>{{ dishName(o) }}</b>
               <small>
                 <template v-if="o.sauce_name">{{ o.sauce_name }} · </template>
                 <span class="num" :class="{ up: o.price_delta_vnd > 0, down: o.price_delta_vnd < 0 }">
-                  {{ o.current ? 'Đang chọn' : deltaText(o.price_delta_vnd) }}
+                  {{ o.current ? t('account.mealChange.currentTag') : deltaText(o.price_delta_vnd) }}
                 </span>
               </small>
             </button>
             <button
               type="button"
               class="detail-mini-btn"
-              title="Xem chi tiết"
-              aria-label="Xem chi tiết món"
+              :title="t('account.mealChange.detailTitle')"
+              :aria-label="t('account.mealChange.detailAria')"
               @click.stop="openDetail(o.dish_id)"
             ><Info :size="16" aria-hidden="true" /></button>
           </div>
@@ -80,40 +80,40 @@
       </template>
 
       <template v-else>
-        <p class="pl-note">Hạn đổi món: <b>{{ preview.deadline_label }}</b>.</p>
+        <p class="pl-note">{{ t('account.mealChange.swapDeadlinePre') }} <b>{{ preview.deadline_label }}</b>.</p>
         <div class="sum">
-          <p><span class="muted">Từ</span> <b>{{ preview.from.name }}</b></p>
-          <p><span class="muted">Sang</span> <b>{{ preview.to.name }}</b></p>
-          <p v-if="preview.carb_reset" class="pl-note">Món tinh bột quay về {{ preview.carb_reset.name }} cho hợp món mới.</p>
+          <p><span class="muted">{{ t('account.mealChange.fromLbl') }}</span> <b>{{ dishName(preview.from) }}</b></p>
+          <p><span class="muted">{{ t('account.mealChange.toLbl') }}</span> <b>{{ dishName(preview.to) }}</b></p>
+          <p v-if="preview.carb_reset" class="pl-note">{{ t('account.mealChange.carbResetNote', { name: dishName(preview.carb_reset) }) }}</p>
         </div>
 
         <div class="pl-panel" :class="preview.delta_vnd > 0 ? 'warn' : 'good'" role="status">
           <p class="num">
-            <template v-if="preview.delta_vnd === 0">Giá tuần không đổi.</template>
-            <template v-else>Chênh lệch: <b class="big">{{ preview.delta_vnd > 0 ? '+' : '−' }}{{ fmt(Math.abs(preview.delta_vnd)) }}</b></template>
+            <template v-if="preview.delta_vnd === 0">{{ t('account.mealChange.noPriceChange') }}</template>
+            <template v-else>{{ t('account.mealChange.diffPrefix') }} <b class="big">{{ preview.delta_vnd > 0 ? '+' : '−' }}{{ fmt(Math.abs(preview.delta_vnd)) }}</b></template>
           </p>
           <p v-if="preview.settle?.mode === 'charge'" class="num">
-            Tuần này đã bị trừ tiền, nên phần chênh lệch trừ thêm vào Fresh Credit:
-            còn <b>{{ fmt(preview.settle.balance_before_vnd) }}</b> → <b>{{ fmt(preview.settle.balance_after_vnd) }}</b>.
+            {{ t('account.mealChange.settleCharge') }}
+            <b>{{ fmt(preview.settle.balance_before_vnd) }}</b> → <b>{{ fmt(preview.settle.balance_after_vnd) }}</b>.
           </p>
           <p v-else-if="preview.settle?.mode === 'refund'" class="num">
-            Tuần này đã bị trừ tiền, nên Mova Fresh hoàn phần chênh lệch vào Fresh Credit:
-            từ <b>{{ fmt(preview.settle.balance_before_vnd) }}</b> lên <b>{{ fmt(preview.settle.balance_after_vnd) }}</b>.
+            {{ t('account.mealChange.settleRefund') }}
+            <b>{{ fmt(preview.settle.balance_before_vnd) }}</b> {{ t('account.mealChange.settleRefundMid') }} <b>{{ fmt(preview.settle.balance_after_vnd) }}</b>.
           </p>
           <p v-else class="num">
-            Tuần này chưa bị trừ tiền. Số tiền sẽ trừ lúc <b>{{ preview.charge_label }}</b> đổi từ {{ fmt(preview.old_amount_vnd) }} thành <b>{{ fmt(preview.new_amount_vnd) }}</b>.
+            {{ t('account.mealChange.settleUnchargedPre') }} <b>{{ preview.charge_label }}</b> {{ t('account.mealChange.settleUnchargedMid') }} {{ fmt(preview.old_amount_vnd) }} {{ t('account.mealChange.settleUnchargedTo') }} <b>{{ fmt(preview.new_amount_vnd) }}</b>.
           </p>
         </div>
 
         <p v-if="preview.settle && !preview.settle.enough" class="pl-error" role="alert">
-          Fresh Credit còn thiếu {{ fmt(preview.settle.short_vnd) }} cho phần chênh lệch này. Hãy mua thêm Gói Suất ăn rồi đổi lại, hoặc chọn món khác.
+          {{ t('account.mealChange.shortErr', { amount: fmt(preview.settle.short_vnd) }) }}
         </p>
         <p v-if="error" class="pl-error" role="alert">{{ error }}</p>
 
         <div class="btns">
-          <button v-if="!preview.settle || preview.settle.enough" class="pl-btn primary" type="button" :disabled="busy" @click="confirm">Xác nhận đổi món</button>
-          <button v-else class="pl-btn orange" type="button" @click="topup">Mua thêm Gói Fresh Credit</button>
-          <button class="pl-btn" type="button" :disabled="busy || uncertain" @click="preview = null">Chọn món khác</button>
+          <button v-if="!preview.settle || preview.settle.enough" class="pl-btn primary" type="button" :disabled="busy" @click="confirm">{{ t('account.mealChange.confirmBtn') }}</button>
+          <button v-else class="pl-btn orange" type="button" @click="topup">{{ t('account.mealChange.topupBtn') }}</button>
+          <button class="pl-btn" type="button" :disabled="busy || uncertain" @click="preview = null">{{ t('account.mealChange.pickOtherBtn') }}</button>
         </div>
       </template>
 
@@ -149,12 +149,14 @@ import { api } from '../../shared/api';
 import { newKey } from '../../shared/api/http';
 import { fmt } from '../../shared/utils/formatters';
 import { checkoutErrorMessage } from '../../shared/domain/checkoutError';
+import { useI18n } from '../../shared/i18n';
 import { useMovaStore } from '../../stores/useMovaStore';
 import { DISHES, SKUS } from '../../shared/data/catalog';
 import { recipeFor } from '../../shared/data/recipes';
 import FactoryMenuModal from '../modals/FactoryMenuModal.vue';
 import DishDetailModal from '../modals/DishDetailModal.vue';
 
+const { t, dishName } = useI18n();
 const props = defineProps({
   week: { type: Object, required: true },
   target: { type: Object, required: true } // { meal, dish }
@@ -191,7 +193,7 @@ async function onFactorySelect(dish) {
   await choose(o);
 }
 
-const deltaText = (v) => (v === 0 ? 'Cùng giá' : `${v > 0 ? '+' : '−'}${fmt(Math.abs(v))}`);
+const deltaText = (v) => (v === 0 ? t('account.mealChange.samePrice') : `${v > 0 ? '+' : '−'}${fmt(Math.abs(v))}`);
 
 const crossSuggestions = computed(() => {
   const curDish = DISHES[props.target.dish.dish_id];
@@ -256,17 +258,17 @@ async function confirm() {
     if (r.status === 'error') {
       if (r.error.code === 'BAD_RESPONSE' || r.error.status >= 500) uncertain.value = true;
       error.value = uncertain.value
-        ? 'Chưa xác nhận được kết quả. Hãy bấm xác nhận lại tại đây để dùng cùng mã yêu cầu.'
+        ? t('account.mealChange.uncertainErr')
         : checkoutErrorMessage(r.error.code, r.error.message);
       return;
     }
     uncertain.value = false;
     await store.refresh();
-    store.toast(`Đã đổi sang ${picked.name}`);
+    store.toast(t('account.mealChange.swappedToast', { name: dishName(picked) }));
     emit('done');
   } catch {
     uncertain.value = true;
-    error.value = 'Chưa xác nhận được kết quả. Kiểm tra kết nối rồi bấm xác nhận lại tại đây; Mova Fresh sẽ dùng cùng mã yêu cầu.';
+    error.value = t('account.mealChange.networkUncertainErr');
   } finally {
     busy.value = false;
   }
@@ -274,7 +276,7 @@ async function confirm() {
 
 function close() {
   if (busy.value) return;
-  if (uncertain.value && !window.confirm('Kết quả đổi món chưa rõ. Hãy kiểm tra tuần giao trước khi thử thao tác mới. Bạn vẫn muốn đóng?')) return;
+  if (uncertain.value && !window.confirm(t('account.mealChange.closeConfirm'))) return;
   emit('close');
 }
 

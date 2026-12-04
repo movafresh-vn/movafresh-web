@@ -1,26 +1,26 @@
 <template>
   <div class="weeks-tab">
     <p v-if="loadError" class="pl-error" role="alert">{{ loadError }}</p>
-    <p v-if="!data" class="pl-note">Đang tải…</p>
+    <p v-if="!data" class="pl-note">{{ t('account.weeksTab.loading') }}</p>
 
     <section v-else-if="!data.subscription" class="pl-card empty">
-      <h2 class="pl-h2">Bạn chưa có gói đang chạy</h2>
-      <p class="pl-lead">Thiết kế thực đơn và đăng ký gói 4 tuần để bắt đầu.</p>
-      <router-link to="/plans" class="pl-btn primary">Thiết kế thực đơn</router-link>
+      <h2 class="pl-h2">{{ t('account.weeksTab.emptyTitle') }}</h2>
+      <p class="pl-lead">{{ t('account.weeksTab.emptyLead') }}</p>
+      <router-link to="/plans" class="pl-btn primary">{{ t('account.weeksTab.emptyBtn') }}</router-link>
     </section>
 
     <template v-else>
       <label v-if="subscriptions.length > 1" class="pl-card">
-        <span class="pl-label">Chọn gói của bạn</span>
+        <span class="pl-label">{{ t('account.weeksTab.selectPlanLabel') }}</span>
         <select v-model="selectedSubscription" class="pl-input" @change="changeSubscription">
           <option v-for="s in subscriptions" :key="s.id" :value="s.id">
-            {{ s.first_delivery_date ? `Giao từ ${shortDate(s.first_delivery_date)}` : 'Gói chưa có lịch' }} — {{ s.status === 'active' ? 'Đang hoạt động' : 'Đã dừng' }}
+            {{ s.first_delivery_date ? t('account.weeksTab.subStartDate', { date: shortDate(s.first_delivery_date) }) : t('account.weeksTab.subNoSchedule') }} — {{ s.status === 'active' ? t('account.weeksTab.subActive') : t('account.weeksTab.subStopped') }}
           </option>
         </select>
       </label>
       <section v-if="data.subscription.status !== 'active'" class="pl-panel note-end">
-        Gói này đã dừng. Các chuyến đã chốt sổ trước đó vẫn được giao.
-        <router-link to="/plans" class="pl-btn sm">Đăng ký gói mới</router-link>
+        {{ t('account.weeksTab.stoppedBanner') }}
+        <router-link to="/plans" class="pl-btn sm">{{ t('account.weeksTab.registerNewBtn') }}</router-link>
       </section>
 
       <RatingCard v-if="ratings.length" :orders="ratings" @rated="loadRatings" />
@@ -28,12 +28,12 @@
       <RenewCard v-if="data.renewal && data.renewal.due && data.subscription.status === 'active'" :key="data.subscription.id + ':' + data.weeks.length" :subscription-id="data.subscription.id" :remaining="data.renewal.remaining_weeks" @done="load" />
 
       <!-- Dải tuần -->
-      <nav class="strip" aria-label="Các tuần của tôi">
+      <nav class="strip" :aria-label="t('account.weeksTab.stripAria')">
         <button
           v-for="w in data.weeks" :key="w.week_index" type="button" class="pill" :class="[w.status, { sel: w.week_index === selected }]"
           :aria-pressed="w.week_index === selected" @click="selected = w.week_index"
         >
-          <b>Tuần {{ w.number }}</b>
+          <b>{{ t('account.weeksTab.weekTitle', { n: w.number }) }}</b>
           <span class="d">{{ w.boxes?.[0]?.delivery_date ? shortDate(w.boxes[0].delivery_date) : '' }}</span>
           <span class="s">{{ w.status_label }}</span>
         </button>
@@ -44,14 +44,14 @@
       <!-- Quyền lợi khách hàng & Quản lý thanh toán 1 chạm (Luật BVQLNTD 19/2023) -->
       <section v-if="data.subscription.status === 'active'" class="pl-card plan-actions-card">
         <div class="actions-header">
-          <span class="shield-badge"><ShieldCheck :size="14" aria-hidden="true" /> BẢO VỆ NGƯỜI TIÊU DÙNG</span>
-          <h3 class="actions-h3">Quản lý gói &amp; Hủy 1 chạm bất kỳ lúc nào</h3>
-          <p class="actions-sub">Không cam kết trói buộc · Xem thông tin hủy hoặc hoàn tiền trước khi xác nhận · Thông báo trước 7 ngày làm việc khi kết thúc chu kỳ.</p>
+          <span class="shield-badge"><ShieldCheck :size="14" aria-hidden="true" /> {{ t('account.weeksTab.actionsBadge') }}</span>
+          <h3 class="actions-h3">{{ t('account.weeksTab.actionsTitle') }}</h3>
+          <p class="actions-sub">{{ t('account.weeksTab.actionsSub') }}</p>
         </div>
         <div class="actions-btns">
           <button class="pl-btn outline danger-btn" type="button" @click="stopping = true">
             <CircleSlash :size="16" aria-hidden="true" />
-            <span>Dừng hoặc hủy gói</span>
+            <span>{{ t('account.weeksTab.stopOrCancelBtn') }}</span>
           </button>
           <button
             v-if="data.subscription.payment_method === 'card'"
@@ -60,7 +60,7 @@
             @click="unlinkCardAction"
           >
             <CreditCard :size="16" aria-hidden="true" />
-            <span>Hủy liên kết thẻ/ví đối tác</span>
+            <span>{{ t('account.weeksTab.unlinkBtn') }}</span>
           </button>
           <button
             v-if="data.subscription.payment_method !== 'card'"
@@ -70,7 +70,7 @@
             @click="linking = true"
           >
             <CreditCard :size="16" aria-hidden="true" />
-            <span>Liên kết thẻ/ví đối tác</span>
+            <span>{{ t('account.weeksTab.linkBtn') }}</span>
           </button>
           <button
             v-if="current?.skip?.allowed"
@@ -80,7 +80,7 @@
             @click="skipping = current"
           >
             <PauseCircle :size="16" aria-hidden="true" />
-            <span>Tạm hoãn tuần này (Không mất ưu đãi)</span>
+            <span>{{ t('account.weeksTab.skipThisWeekBtn') }}</span>
           </button>
         </div>
       </section>
@@ -98,7 +98,8 @@ import { computed, ref, watch, onMounted, nextTick } from 'vue';
 import { useRoute } from 'vue-router';
 import { CircleSlash, CreditCard, PauseCircle, ShieldCheck } from 'lucide-vue-next';
 import { api } from '../../shared/api';
-import { dowOfKey, parseDayKey } from '../../shared/utils/time';
+import { useI18n } from '../../shared/i18n';
+import { parseDayKey } from '../../shared/utils/time';
 import { useMovaStore } from '../../stores/useMovaStore';
 import WeekCard from './WeekCard.vue';
 import MealChangeSheet from './MealChangeSheet.vue';
@@ -108,6 +109,7 @@ import LinkCardSheet from './LinkCardSheet.vue';
 import RenewCard from './RenewCard.vue';
 import RatingCard from './RatingCard.vue';
 
+const { t, formatShortWeekday } = useI18n();
 defineEmits(['tab']);
 const store = useMovaStore();
 const route = useRoute();
@@ -128,7 +130,7 @@ const current = computed(() => (data.value ? data.value.weeks.find((w) => w.week
 
 function shortDate(key) {
   const { y, m, d } = parseDayKey(key);
-  const dow = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][dowOfKey(key)];
+  const dow = formatShortWeekday(key);
   return `${dow} ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
 }
 
@@ -187,18 +189,18 @@ async function afterLink() {
 
 async function afterUnlink() {
   linking.value = false;
-  store.toast('Đã hủy liên kết thẻ/ví đối tác thành công');
+  store.toast(t('account.weeksTab.unlinkSuccess'));
   await load();
 }
 
 async function unlinkCardAction() {
-  if (window.confirm('Bạn có chắc chắn muốn hủy liên kết thẻ/ví đối tác? Sau khi hủy, Mova Fresh sẽ không tự động trừ tiền các tuần tiếp theo.')) {
+  if (window.confirm(t('account.weeksTab.unlinkConfirm'))) {
     const res = await api.customer.unlinkCard();
     if (res.status === 'success') {
-      store.toast('Đã hủy liên kết thẻ/ví đối tác thành công');
+      store.toast(t('account.weeksTab.unlinkSuccess'));
       await load();
     } else {
-      store.toast(res.error?.message || 'Không thể hủy liên kết lúc này');
+      store.toast(res.error?.message || t('account.weeksTab.unlinkErr'));
     }
   }
 }

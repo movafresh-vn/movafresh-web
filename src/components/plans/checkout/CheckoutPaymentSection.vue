@@ -1,15 +1,11 @@
 <template>
   <!-- 3. Thanh toán -->
   <section class="pl-card sec">
-    <h2 class="pl-h2">3. Thanh toán</h2>
+    <h2 class="pl-h2">{{ t('plans.checkout.payment.title') }}</h2>
     <p v-if="phoneNotVerified" class="pl-panel warn" role="alert" data-testid="phone-not-verified">{{ phoneNotVerifiedMsg }}</p>
     <div v-if="needsAuth" class="pl-panel warn needs-auth-box" role="status" data-testid="needs-auth">
       <p>
-        {{
-          inMiniApp
-            ? 'Đăng nhập Zalo hoặc xác nhận số điện thoại ở mục 2 để Mova Fresh tính số tiền chính xác và bảo toàn số dư Fresh Credit của bạn.'
-            : 'Xác thực số điện thoại ở mục 2 để Mova Fresh tính số tiền chính xác cho bạn (giá, ưu đãi và lịch trừ tiền do hệ thống tính, không ước lượng).'
-        }}
+        {{ inMiniApp ? t('plans.checkout.payment.zmpNeedsAuth') : t('plans.checkout.payment.webNeedsAuth') }}
       </p>
       <button
         v-if="inMiniApp"
@@ -19,60 +15,60 @@
         :disabled="zaloAuthBusy"
         @click="emit('login-zalo')"
       >
-        {{ zaloAuthBusy ? 'Đang đăng nhập Zalo…' : 'Tiếp tục với Zalo' }}
+        {{ zaloAuthBusy ? t('plans.checkout.payment.zaloAuthBusy') : t('plans.checkout.payment.zaloContinueBtn') }}
       </button>
     </div>
     <p v-else-if="!preview && storeError" class="pl-error" role="alert">{{ storeError }}</p>
-    <p v-else-if="!preview" class="pl-note">Chọn ngày và khung giờ giao để xem số tiền chi tiết.</p>
+    <p v-else-if="!preview" class="pl-note">{{ t('plans.checkout.payment.pickDateNote') }}</p>
 
-    <div class="methods" role="radiogroup" aria-label="Hình thức thanh toán">
+    <div class="methods" role="radiogroup" :aria-label="t('plans.checkout.payment.methodsAria')">
       <!-- a. Fresh Credit -->
       <div class="method" :class="{ on: c.method === 'fresh_credit' }">
         <button type="button" role="radio" :aria-checked="c.method === 'fresh_credit'" class="m-head" @click="emit('set-method', 'fresh_credit')">
           <span class="radio" :class="{ on: c.method === 'fresh_credit' }"></span>
-          <span class="m-title">Gói Suất ăn trả trước (Fresh Credit) <span class="pl-pill">Ưu đãi chiết khấu khi mua gói</span></span>
+          <span class="m-title">{{ t('plans.checkout.payment.fcTitle') }} <span class="pl-pill">{{ t('plans.checkout.payment.fcBadge') }}</span></span>
         </button>
         <div v-if="preview && c.method === 'fresh_credit'" class="m-body">
           <div v-if="fc.covered" class="pl-panel good fc-summary-box" data-testid="credit-covered">
             <div class="fc-summary-rows">
               <div class="fc-summary-row">
-                <span>Số dư Fresh Credit hiện có</span>
+                <span>{{ t('plans.checkout.payment.fcBalRow') }}</span>
                 <b class="num">{{ fmt(fc.balance_vnd) }}</b>
               </div>
               <div class="fc-summary-row">
-                <span>Cần thanh toán Tuần 1</span>
+                <span>{{ t('plans.checkout.payment.fcWeek1NeedRow') }}</span>
                 <b class="num">{{ fmt(fc.week1_payable_vnd) }}</b>
               </div>
             </div>
             <div class="fc-summary-badge-row">
-              <span class="fc-enough-badge"><Check :size="14" aria-hidden="true" /> Đủ số dư — Không cần nạp thêm</span>
+              <span class="fc-enough-badge"><Check :size="14" aria-hidden="true" /> {{ t('plans.checkout.payment.fcEnoughBadge') }}</span>
             </div>
           </div>
-          <div v-else class="offers" role="radiogroup" aria-label="Gói suất ăn trả trước">
+          <div v-else class="offers" role="radiogroup" :aria-label="t('plans.checkout.payment.fcPacksAria')">
             <p class="pl-note" data-testid="credit-shortfall">
-              Fresh Credit hiện có {{ fmt(fc.balance_vnd) }}, tuần 1 cần {{ fmt(fc.week1_payable_vnd) }}: còn thiếu <b class="num">{{ fmt(fc.shortfall_vnd) }}</b>.
-              <template v-if="fc.pack_id">Gói nhỏ nhất đủ phần thiếu là <b>{{ fc.pack_label || exactLabel }}</b> (trả {{ fmt(fc.pay_vnd) }}, nhận {{ fmt(fc.credit_received_vnd) }}).</template>
+              {{ t('plans.checkout.payment.fcShortPre', { balance: fmt(fc.balance_vnd), need: fmt(fc.week1_payable_vnd) }) }} <b class="num">{{ fmt(fc.shortfall_vnd) }}</b>.
+              <template v-if="fc.pack_id">{{ t('plans.checkout.payment.fcSmallestPack', { label: fc.pack_label || exactLabel, pay: fmt(fc.pay_vnd), credit: fmt(fc.credit_received_vnd) }) }}</template>
             </p>
             <button v-if="fc.pack_id" type="button" role="radio" :aria-checked="c.packId === 'exact'" class="offer" :class="{ on: c.packId === 'exact' }" @click="emit('set-pack', 'exact')">
               <span class="offer-n">{{ exactLabel }}</span>
-              <span class="offer-get num">Nhận {{ fmt(fc.credit_received_vnd) }}</span>
-              <span class="offer-pay num">Trả {{ fmt(fc.pay_vnd) }}</span>
+              <span class="offer-get num">{{ t('plans.checkout.payment.receivePrefix', { amount: fmt(fc.credit_received_vnd) }) }}</span>
+              <span class="offer-pay num">{{ t('plans.checkout.payment.payPrefix', { amount: fmt(fc.pay_vnd) }) }}</span>
             </button>
             <button v-for="p in fc.packs" :key="p.pack_id" type="button" role="radio" :aria-checked="c.packId === p.pack_id" class="offer" :class="{ on: c.packId === p.pack_id }" @click="emit('set-pack', p.pack_id)">
               <span class="offer-n">{{ p.label }}</span>
-              <span class="offer-get num">Nhận {{ fmt(p.credit_received_vnd) }}</span>
-              <span class="offer-pay num">Trả {{ fmt(p.pay_vnd) }}</span>
+              <span class="offer-get num">{{ t('plans.checkout.payment.receivePrefix', { amount: fmt(p.credit_received_vnd) }) }}</span>
+              <span class="offer-pay num">{{ t('plans.checkout.payment.payPrefix', { amount: fmt(p.pay_vnd) }) }}</span>
             </button>
-            <p v-if="!fc.pack_id" class="pl-error" role="alert">Chưa có Gói Suất ăn trả trước đủ giá trị cho phần thiếu. Hãy chọn cách trả khác.</p>
+            <p v-if="!fc.pack_id" class="pl-error" role="alert">{{ t('plans.checkout.payment.noSuitablePack') }}</p>
           </div>
           <p class="pl-note">
-            Fresh Credit là điểm bữa ăn trả trước, chỉ dùng để đổi suất ăn tại Mova Fresh; không rút tiền mặt trực tiếp và không chuyển nhượng.
-            <template v-if="fc.covered">Tuần 1 trừ ngay từ Fresh Credit, các tuần sau tự trừ trước giờ giao {{ chargeHours }} giờ (72 tiếng).</template>
-            <template v-else>Tuần 1 sẽ được trừ khi Fresh Credit đủ; các tuần sau tự trừ trước giờ giao {{ chargeHours }} giờ (72 tiếng).</template>
+            {{ t('plans.checkout.payment.fcLegalPre') }}
+            <template v-if="fc.covered">{{ t('plans.checkout.payment.fcLegalCovered', { hours: chargeHours }) }}</template>
+            <template v-else>{{ t('plans.checkout.payment.fcLegalShort', { hours: chargeHours }) }}</template>
           </p>
           <div v-if="packOrder" class="pl-panel warn" role="status" data-testid="pack-order">
-            <b>Chuyển khoản để mua gói</b>
-            <p>Chuyển đúng <b class="num">{{ fmt(packOrder.pay_vnd) }}</b> với nội dung <b class="ref">{{ packOrder.transfer_content }}</b>. Khi tiền về, Mova Fresh cộng {{ fmt(packOrder.credit_received_vnd) }} vào Fresh Credit, rồi bạn bấm kích hoạt gói lại.</p>
+            <b>{{ t('plans.checkout.payment.packOrderTitle') }}</b>
+            <p>{{ t('plans.checkout.payment.packOrderBodyPre') }} <b class="num">{{ fmt(packOrder.pay_vnd) }}</b> {{ t('plans.checkout.payment.packOrderBodyMid') }} <b class="ref">{{ packOrder.transfer_content }}</b>{{ t('plans.checkout.payment.packOrderBodyPost', { amount: fmt(packOrder.credit_received_vnd) }) }}</p>
           </div>
         </div>
       </div>
@@ -81,18 +77,18 @@
       <div class="method" :class="{ on: c.method === 'bank_transfer_4w' }">
         <button type="button" role="radio" :aria-checked="c.method === 'bank_transfer_4w'" class="m-head" @click="emit('set-method', 'bank_transfer_4w')">
           <span class="radio" :class="{ on: c.method === 'bank_transfer_4w' }"></span>
-          <span class="m-title">Chuyển khoản VietQR một lần cho cả chu kỳ<span v-if="preview">&nbsp;{{ preview.cycle_weeks.length }} tuần</span></span>
+          <span class="m-title">{{ t('plans.checkout.payment.bankTitle') }}<span v-if="preview">&nbsp;{{ t('plans.checkout.payment.bankWeeks', { weeks: preview.cycle_weeks.length }) }}</span></span>
         </button>
         <div v-if="preview && c.method === 'bank_transfer_4w'" class="m-body bank">
           <div class="bank-info">
-            <p class="bank-amount-row">Số tiền cần chuyển: <b class="num big">{{ fmt(preview.bank_transfer_4w.pay_vnd) }}</b></p>
+            <p class="bank-amount-row">{{ t('plans.checkout.payment.bankNeedAmount') }} <b class="num big">{{ fmt(preview.bank_transfer_4w.pay_vnd) }}</b></p>
             <div class="bank-sample-card">
-              <div><span>Ngân hàng:</span><b>{{ bank.bankName }}</b></div>
-              <div><span>Số tài khoản:</span><b class="num">{{ bank.accountNo }}</b></div>
-              <div><span>Chủ tài khoản:</span><b>{{ bank.accountName }}</b></div>
-              <div><span>Nội dung dự kiến:</span><b class="ref">{{ bankPreviewContent }}</b></div>
+              <div><span>{{ t('plans.checkout.payment.bankNameLbl') }}</span><b>{{ bank.bankName }}</b></div>
+              <div><span>{{ t('plans.checkout.payment.bankAccLbl') }}</span><b class="num">{{ bank.accountNo }}</b></div>
+              <div><span>{{ t('plans.checkout.payment.bankOwnerLbl') }}</span><b>{{ bank.accountName }}</b></div>
+              <div><span>{{ t('plans.checkout.payment.bankContentLbl') }}</span><b class="ref">{{ bankPreviewContent }}</b></div>
             </div>
-            <p class="pl-note">Giữ đúng nội dung chuyển khoản khi xác nhận để hệ thống tự đối soát và bắt đầu sơ chế ngay khi tiền về.</p>
+            <p class="pl-note">{{ t('plans.checkout.payment.bankContentNote') }}</p>
           </div>
           <VietQrPreview :amount="preview.bank_transfer_4w.pay_vnd" :transfer-content="bankPreviewContent" />
         </div>
@@ -102,40 +98,40 @@
       <div class="method" :class="{ on: c.method === 'card' }">
         <button type="button" role="radio" :aria-checked="c.method === 'card'" class="m-head" @click="emit('set-method', 'card')">
           <span class="radio" :class="{ on: c.method === 'card' }"></span>
-          <span class="m-title">Trừ tiền định kỳ qua Thẻ / Ví đối tác (MoMo, ZaloPay, VNPAY, Thẻ quốc tế)</span>
+          <span class="m-title">{{ t('plans.checkout.payment.cardTitle') }}</span>
         </button>
         <div v-if="c.method === 'card'" class="m-body">
-          <div class="partners-strip" aria-label="Đối tác hỗ trợ">
+          <div class="partners-strip" :aria-label="t('plans.checkout.payment.partnersAria')">
             <span class="partner-pill">MoMo</span>
             <span class="partner-pill">ZaloPay</span>
             <span class="partner-pill">VNPAY</span>
-            <span class="partner-pill">Thẻ quốc tế</span>
+            <span class="partner-pill">{{ t('plans.checkout.payment.intlCard') }}</span>
           </div>
           <div class="unlink-commitment">
             <span class="c-shield" aria-hidden="true"><ShieldCheck :size="20" :stroke-width="2" /></span>
             <div>
-              <b>Cam kết minh bạch:</b> Tự động trừ từng tuần trước giờ giao {{ chargeHours }} giờ (72 tiếng). Bạn có thể hủy liên kết thẻ/ví đối tác bất kỳ lúc nào chỉ với 1 chạm.
+              <b>{{ t('plans.checkout.payment.transparentPrefix') }}</b> {{ t('plans.checkout.payment.transparentBody', { hours: chargeHours }) }}
             </div>
           </div>
           <div v-if="cardLinkNeeded" class="card-link-callout" data-testid="card-link-needed" role="status">
             <p class="card-callout-text" data-testid="card-state">
-              Chưa liên kết thẻ hoặc ví đối tác. Hãy liên kết để kích hoạt trừ tiền tự động trước mỗi tuần giao.
+              {{ t('plans.checkout.payment.cardNotLinked') }}
             </p>
-            <button class="pl-btn primary sm-btn" type="button" data-testid="link-card-open" @click="emit('open-link-card')">Liên kết Thẻ / Ví đối tác ngay</button>
+            <button class="pl-btn primary sm-btn" type="button" data-testid="link-card-open" @click="emit('open-link-card')">{{ t('plans.checkout.payment.linkCardNowBtn') }}</button>
           </div>
           <div v-else class="card-linked-bar">
             <p v-if="preview" class="pl-note" data-testid="card-state">
-              <span class="inline-status"><Check :size="14" aria-hidden="true" /> Đã liên kết thẻ/ví đối tác.</span>
+              <span class="inline-status"><Check :size="14" aria-hidden="true" /> {{ t('plans.checkout.payment.cardLinkedOk') }}</span>
             </p>
-            <button class="pl-btn outline sm-btn" type="button" data-testid="link-card-open" @click="emit('open-link-card')">{{ preview ? 'Quản lý liên kết thẻ/ví' : 'Liên kết hoặc quản lý thẻ/ví' }}</button>
+            <button class="pl-btn outline sm-btn" type="button" data-testid="link-card-open" @click="emit('open-link-card')">{{ preview ? t('plans.checkout.payment.manageCardBtn') : t('plans.checkout.payment.linkOrManageBtn') }}</button>
           </div>
           <ul v-if="preview" class="charges">
             <li v-for="(ch, i) in preview.card.charges" :key="i">
-              <span>{{ ch.now ? 'Hôm nay' : fmtDeadline(new Date(ch.charge_at)) }}<small class="muted"> · tuần {{ ch.week_index + 1 }}</small></span>
+              <span>{{ ch.now ? t('plans.checkout.payment.todayWord') : fmtDeadline(new Date(ch.charge_at)) }}<small class="muted"> {{ t('plans.checkout.payment.weekPrefix', { n: ch.week_index + 1 }) }}</small></span>
               <b class="num">{{ fmt(ch.amount_vnd) }}</b>
             </li>
           </ul>
-          <p class="pl-note">Thẻ/ví không trừ được thì Mova Fresh báo ngay để bạn cập nhật trước hạn đổi món.</p>
+          <p class="pl-note">{{ t('plans.checkout.payment.cardFailNote') }}</p>
         </div>
       </div>
     </div>
@@ -148,8 +144,11 @@ import { Check, ShieldCheck } from 'lucide-vue-next';
 import VietQrPreview from '../VietQrPreview.vue';
 import { BUSINESS } from '../../../shared/config/business';
 import { checkoutErrorMessage } from '../../../shared/domain/checkoutError';
+import { useI18n } from '../../../shared/i18n';
 import { fmt } from '../../../shared/utils/formatters';
 import { fmtDeadline } from '../../../shared/utils/time';
+
+const { t } = useI18n();
 
 const props = defineProps({
   checkout: { type: Object, required: true },
@@ -174,10 +173,14 @@ const chargeHours = BUSINESS.timings.chargeBeforeDeliveryHours;
 const bank = BUSINESS.finance.bank;
 
 const fc = computed(() => props.preview.fresh_credit);
-const exactLabel = computed(() => `Gói ${BUSINESS.subscription.defaultWeeks} tuần phù hợp (${(props.mealsCount || 5) * 4} bữa ~ ${(props.mealsCount || 5) * 4 * (props.householdSize || 2)} suất)`);
+const exactLabel = computed(() => t('plans.checkout.payment.exactPackLabel', {
+  weeks: BUSINESS.subscription.defaultWeeks,
+  meals: (props.mealsCount || 5) * 4,
+  servings: (props.mealsCount || 5) * 4 * (props.householdSize || 2)
+}));
 const phoneNotVerifiedMsg = computed(() =>
   props.inMiniApp
-    ? 'Số điện thoại của bạn chưa được xác thực. Vui lòng bấm xác nhận liên kết SĐT với Zalo hoặc xác thực mã OTP ở mục 2 (Nơi nhận hàng) trước khi thanh toán.'
+    ? t('plans.checkout.payment.zmpPhoneNotVerified')
     : checkoutErrorMessage('PHONE_NOT_VERIFIED')
 );
 const bankPreviewContent = computed(() => {

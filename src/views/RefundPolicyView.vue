@@ -1,99 +1,64 @@
 <template>
   <div class="legal-page">
     <div class="wrap">
-      <nav class="breadcrumb" aria-label="Đường dẫn trang">
-        <router-link to="/">Trang chủ</router-link>
+      <nav class="breadcrumb" :aria-label="t('legal.terms.breadcrumbAria')">
+        <router-link to="/">{{ t('legal.terms.homeLink') }}</router-link>
         <span class="sep">›</span>
-        <span>Chính sách Giao nhận, Đổi trả &amp; Hoàn tiền 7 ngày</span>
+        <span>{{ t('legal.refund.breadcrumbCurrent') }}</span>
       </nav>
 
       <article class="legal-card pl-card">
         <header class="legal-header">
           <div class="legal-badge-strip">
-            <span class="l-badge green">CAM KẾT HOÀN TIỀN 7 NGÀY LÀM VIỆC</span>
-            <span class="l-badge">Nghị định 254/2026/NĐ-CP</span>
+            <span class="l-badge green">{{ t('legal.refund.badgeGreen') }}</span>
+            <span class="l-badge">{{ t('legal.refund.badgeLaw') }}</span>
           </div>
-          <h1 class="legal-h1">Chính sách Giao nhận, Đổi trả &amp; Hoàn tiền</h1>
-          <p class="legal-sub">
-            Cam kết chất lượng chuỗi lạnh 0–4°C, bảo vệ quyền lợi người tiêu dùng và quy trình hoàn trả minh bạch trong 7 ngày làm việc.
-          </p>
+          <h1 class="legal-h1">{{ t('legal.refund.h1') }}</h1>
+          <p class="legal-sub">{{ t('legal.refund.sub') }}</p>
         </header>
 
         <section class="legal-content">
-          <h2>1. Quy chuẩn Giao nhận &amp; Chuỗi cung ứng lạnh 0–4°C</h2>
-          <p>
-            1.1. <b>Quy cách đóng thùng cách nhiệt tiêu chuẩn (`BB-THUNG-01`):</b>
-            Mỗi kiện hàng meal-kit của Mova Fresh được đóng gói bằng bộ thùng carton sóng 3 lớp chịu lực, lót túi xốp bạc cách nhiệt và đá gel sinh học giữ lạnh sâu, đảm bảo nhiệt độ ổn định trong ngưỡng <b>0°C đến 4°C liên tục suốt 6 giờ</b> kể từ khi xuất kho trung chuyển TP.HCM.
-          </p>
-          <p>
-            1.2. <b>Linh hoạt khi khách hàng vắng nhà:</b>
-            Trường hợp quý khách không có mặt trực tiếp tại thời điểm giao hàng, shipper sẽ làm theo hướng dẫn giao lạnh đã chọn (gửi lễ tân/bảo vệ chung cư hoặc đặt trước cửa căn hộ), chụp ảnh hiện trường rõ nét để quý khách hoàn toàn yên tâm. Nhờ thùng cách nhiệt 6 giờ, nguyên liệu vẫn giữ trọn độ tươi sống.
-          </p>
-          <p>
-            1.3. <b>Khung giờ xanh &amp; Tần suất giao hàng:</b>
-            Mova Fresh khuyến khích giao hàng vào <b>Khung giờ xanh (06:00 – 08:00 sáng)</b> với ưu đãi giảm ngay 15.000đ để né kẹt xe, xe lạnh di chuyển nhanh nhất đến bếp của bạn. Gói mới được giao 1 lần/tuần.
-          </p>
+          <h2>{{ t('legal.refund.s1Title') }}</h2>
+          <p>{{ t('legal.refund.s1p1') }}</p>
+          <p>{{ t('legal.refund.s1p2') }}</p>
+          <p>{{ t('legal.refund.s1p3') }}</p>
 
-          <h2>2. Chính sách Đổi trả &amp; Đền bù sự cố chất lượng</h2>
-          <p>
-            2.1. <b>Trường hợp được đổi trả / đền bù 100%:</b>
-          </p>
+          <h2>{{ t('legal.refund.s2Title') }}</h2>
+          <p><b>{{ t('legal.refund.s2p1Intro') }}</b></p>
           <ul>
-            <li>Khay nguyên liệu bị rách màng niêm phong, xì túi hút chân không khi vận chuyển.</li>
-            <li>Rau củ bị dập nát, thịt cá không đạt độ tươi hoặc có mùi khác lạ.</li>
-            <li>Giao thiếu món, giao sai món so với thực đơn đã chốt của tuần.</li>
-            <li>Giao chậm trễ quá khung giờ cam kết mà không báo trước gây ảnh hưởng đến bữa ăn gia đình.</li>
+            <li v-for="(item, idx) in s2Bullets" :key="idx">{{ item }}</li>
           </ul>
-          <p>
-            2.2. <b>Quy trình xử lý siêu tốc trong 2 giờ:</b>
-            Quý khách chỉ cần chụp ảnh khay nguyên liệu gặp sự cố và gửi qua Zalo OA hoặc Hotline <b>1900 8899</b> trong vòng 24 giờ kể từ lúc nhận hàng. Mova Fresh sẽ áp dụng một trong hai phương án theo nguyện vọng của quý khách:
-          </p>
+          <p>{{ t('legal.refund.s2p2') }}</p>
           <ul>
-            <li><b>Phương án 1 (Giao bù khẩn cấp):</b> Shipper giao bù nguyên liệu tươi mới trong vòng 2–3 giờ nội thành TP.HCM.</li>
-            <li><b>Phương án 2 (Bồi hoàn điểm bữa ăn):</b> Hoàn ngay 100% giá trị bữa ăn đó vào tài khoản Fresh Credit kèm voucher ưu đãi cho chuyến giao tiếp theo.</li>
+            <li v-for="(opt, idx) in s2Options" :key="idx"><b>{{ opt.bold }}</b> {{ opt.text }}</li>
           </ul>
 
-          <h2>3. Cam kết Hoàn tiền trong 7 ngày làm việc khi Dừng gói</h2>
-          <p>
-            3.1. <b>Quyền dừng gói bất kỳ lúc nào:</b>
-            Mova Fresh cam kết không có điều khoản trói buộc hay phạt hủy ngang. Quý khách có quyền chủ động bấm <b>"Dừng gói 1 chạm"</b> ngay tại trang tài khoản.
-          </p>
-          <p>
-            3.2. <b>Thời hạn hoàn tiền:</b>
-            Số tiền tương ứng với các bữa ăn chưa sản xuất, chưa giao sẽ được chuyển khoản hoàn trả 100% về tài khoản ngân hàng hoặc phương thức thanh toán nguồn của quý khách trong vòng <b>7 ngày làm việc</b> (không tính Thứ Bảy, Chủ Nhật và ngày lễ theo luật định).
-          </p>
-          <p>
-            3.3. <b>Công thức tính tiền hoàn trả minh bạch:</b>
-          </p>
+          <h2>{{ t('legal.refund.s3Title') }}</h2>
+          <p>{{ t('legal.refund.s3p1') }}</p>
+          <p>{{ t('legal.refund.s3p2') }}</p>
+          <p><b>{{ t('legal.refund.s3p3Intro') }}</b></p>
           <div class="calc-box">
-            $$\text{Số tiền hoàn trả} = \text{Tổng tiền thực nạp của gói} - \left(\text{Số bữa đã nhận} \times \text{Đơn giá bữa ăn không ưu đãi}\right)$$
-            <p>
-              <i>*Ví dụ: Quý khách mua Gói 4 tuần gồm 20 bữa với giá ưu đãi 2.200.000đ (đơn giá niêm yết 130.000đ/bữa). Sau khi nhận 5 bữa, quý khách dừng gói. Số tiền hoàn lại là: $2.200.000đ - (5 \times 130.000đ) = 1.550.000đ$, chuyển khoản đủ trong 7 ngày làm việc.</i>
-            </p>
+            <p><b>{{ t('legal.refund.calcFormula') }}</b></p>
+            <p><i>{{ t('legal.refund.calcExample') }}</i></p>
           </div>
 
-          <h2>4. Quy định Hóa đơn điện tử GTGT từng lần giao (NĐ 254/2026)</h2>
-          <p>
-            4.1. <b>Căn cứ pháp lý:</b>
-            Theo quy định tại Điều 9 khoản 1, khoản 3 Nghị định số 254/2026/NĐ-CP của Chính phủ, suất ăn là hàng hóa thực phẩm giao định kỳ nhiều lần, doanh nghiệp có trách nhiệm xuất hóa đơn điện tử cho từng lần giao hàng thực tế.
-          </p>
-          <p>
-            4.2. Hệ thống Mova Fresh cấu hình tự động lập hóa đơn GTGT điện tử khi shipper xác nhận giao hàng thành công. Khách hàng cá nhân hoặc doanh nghiệp có thể tra cứu và tải hóa đơn trực tiếp tại tab Quản lý đơn hàng hoặc qua email.
-          </p>
+          <h2>{{ t('legal.refund.s4Title') }}</h2>
+          <p>{{ t('legal.refund.s4p1') }}</p>
+          <p>{{ t('legal.refund.s4p2') }}</p>
 
-          <h2>5. Kênh tiếp nhận và hỗ trợ hoàn tiền</h2>
+          <h2>{{ t('legal.refund.s5Title') }}</h2>
           <div class="contact-box">
-            <p><b>Bộ phận Dịch vụ Khách hàng &amp; Đối soát Tài chính Mova Fresh</b></p>
-            <p class="c-line"><Phone :size="15" aria-hidden="true" /><span>Hotline xử lý đổi trả &amp; hoàn tiền: <b>1900 8899</b> (Nhánh 1)</span></p>
-            <p class="c-line"><MessageCircle :size="15" aria-hidden="true" /><span>Hỗ trợ Zalo Official: <b>Mova Fresh Official</b> (tìm kiếm trên Zalo)</span></p>
-            <p class="c-line"><Mail :size="15" aria-hidden="true" /><span>Email kế toán: <b>ketoan@movafresh.vn</b></span></p>
-            <p class="c-line"><Clock :size="15" aria-hidden="true" /><span>Thời gian làm việc: 06:00 – 21:00 (tất cả các ngày trong tuần)</span></p>
+            <p><b>{{ t('legal.refund.deptTitle') }}</b></p>
+            <p class="c-line"><Phone :size="15" aria-hidden="true" /><span>{{ t('legal.refund.hotline') }}</span></p>
+            <p class="c-line"><MessageCircle :size="15" aria-hidden="true" /><span>{{ t('legal.refund.zalo') }}</span></p>
+            <p class="c-line"><Mail :size="15" aria-hidden="true" /><span>{{ t('legal.refund.email') }}</span></p>
+            <p class="c-line"><Clock :size="15" aria-hidden="true" /><span>{{ t('legal.refund.hours') }}</span></p>
           </div>
         </section>
 
         <footer class="legal-footer">
-          <router-link to="/terms" class="pl-btn outline">Xem Điều khoản dịch vụ ›</router-link>
-          <router-link to="/faq" class="pl-btn primary">Xem Trung tâm Hỏi đáp (FAQs) ›</router-link>
+          <router-link to="/terms" class="pl-btn outline">{{ t('legal.refund.footerTermsLink') }}</router-link>
+          <router-link to="/faq" class="pl-btn primary">{{ t('legal.refund.footerFaqLink') }}</router-link>
         </footer>
       </article>
     </div>
@@ -101,7 +66,13 @@
 </template>
 
 <script setup>
+import { computed } from 'vue';
 import { Clock, Mail, MessageCircle, Phone } from 'lucide-vue-next';
+import { useI18n } from '../shared/i18n';
+
+const { t } = useI18n();
+const s2Bullets = computed(() => t('legal.refund.s2Bullets') || []);
+const s2Options = computed(() => t('legal.refund.s2Options') || []);
 </script>
 
 <style scoped>

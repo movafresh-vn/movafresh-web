@@ -1,8 +1,8 @@
 <template>
   <div class="co">
     <header>
-      <h1 class="pl-h1">Giao hàng và thanh toán</h1>
-      <p class="pl-lead">Chọn ngày giao, điền nơi nhận và trả trước một lần. Tiền vào trước để xưởng sơ chế Mova Fresh bắt đầu chuẩn bị cho bạn.</p>
+      <h1 class="pl-h1">{{ t('plans.checkout.title') }}</h1>
+      <p class="pl-lead">{{ t('plans.checkout.lead') }}</p>
     </header>
 
     <!-- 1. Giao hàng -->
@@ -125,7 +125,9 @@ import {
 } from './checkout/checkoutLogic';
 import { useCheckoutOtp } from './checkout/useCheckoutOtp';
 import { useCheckoutDates } from './checkout/useCheckoutDates';
+import { useI18n } from '../../shared/i18n';
 
+const { t } = useI18n();
 const emit = defineEmits(['done']);
 const store = usePlanFlowStore();
 const account = useMovaStore();

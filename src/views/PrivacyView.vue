@@ -1,81 +1,58 @@
 <template>
   <div class="legal-page">
     <div class="wrap">
-      <nav class="breadcrumb" aria-label="Đường dẫn trang">
-        <router-link to="/">Trang chủ</router-link>
+      <nav class="breadcrumb" :aria-label="t('legal.terms.breadcrumbAria')">
+        <router-link to="/">{{ t('legal.terms.homeLink') }}</router-link>
         <span class="sep">›</span>
-        <span>Chính sách Bảo mật Thông tin</span>
+        <span>{{ t('legal.privacy.breadcrumbCurrent') }}</span>
       </nav>
 
       <article class="legal-card pl-card">
         <header class="legal-header">
           <div class="legal-badge-strip">
-            <span class="l-badge green">BẢO VỆ DỮ LIỆU CÁ NHÂN</span>
-            <span class="l-badge">Nghị định 13/2023/NĐ-CP</span>
+            <span class="l-badge green">{{ t('legal.privacy.badgeGreen') }}</span>
+            <span class="l-badge">{{ t('legal.privacy.badgeLaw') }}</span>
           </div>
-          <h1 class="legal-h1">Chính sách Bảo mật Thông tin Khách hàng</h1>
-          <p class="legal-sub">
-            Mova Fresh cam kết bảo vệ tuyệt đối dữ liệu cá nhân, quyền riêng tư và thông tin khẩu vị của bạn và gia đình.
-          </p>
+          <h1 class="legal-h1">{{ t('legal.privacy.h1') }}</h1>
+          <p class="legal-sub">{{ t('legal.privacy.sub') }}</p>
         </header>
 
         <section class="legal-content">
-          <h2>1. Mục đích thu thập dữ liệu cá nhân</h2>
-          <p>
-            Chúng tôi chỉ thu thập các trường thông tin tối thiểu cần thiết để phục vụ trải nghiệm nấu nướng và giao nhận:
-          </p>
+          <h2>{{ t('legal.privacy.s1Title') }}</h2>
+          <p>{{ t('legal.privacy.s1Intro') }}</p>
           <ul>
-            <li><b>Số điện thoại:</b> Dùng để gửi mã xác thực OTP bảo mật khi tạo đơn, thông báo trạng thái đơn hàng và để shipper liên hệ giao hàng tận nơi.</li>
-            <li><b>Địa chỉ nhận hàng:</b> Điều phối tuyến xe lạnh giao hàng nhanh chóng trong khung giờ yêu cầu.</li>
-            <li><b>Khẩu vị, kiêng cữ &amp; dị ứng:</b> Tùy biến thực đơn, kích hoạt cơ chế lọc cứng 100% món ăn chứa chất dị ứng đảm bảo an toàn tính mạng và sức khỏe cho gia đình bạn.</li>
-            <li><b>Email (nếu đăng ký):</b> Gửi hóa đơn điện tử GTGT hợp pháp và bản tin công thức nấu ăn Đầu bếp Mova Fresh (+15.000đ điểm bữa ăn).</li>
+            <li v-for="(b, idx) in s1Bullets" :key="idx"><b>{{ b.bold }}</b> {{ b.text }}</li>
           </ul>
 
-          <h2>2. Nguyên tắc Che giấu thông tin nhận diện (PII Masking)</h2>
-          <p>
-            2.1. <b>Bảo vệ dữ liệu trong nội bộ xưởng sản xuất:</b>
-            Tại xưởng sơ chế Mova Fresh và hệ thống vận hành `/ops.html`, công nhân và quản đốc chỉ nhìn thấy bảng tổng hợp định mức nguyên liệu thô (BOM Reverse Aggregator) và mã suất ăn. Tên họ, số điện thoại và địa chỉ nhà của khách hàng được ẩn 100% khỏi màn hình xưởng.
-          </p>
-          <p>
-            2.2. <b>Giao diện Shipper chặng cuối:</b>
-            Shipper chỉ thấy địa chỉ giao hàng và số điện thoại được che một phần (Ví dụ: `0987***321`), không thể xem số dư tài khoản hay lịch sử chi tiêu của quý khách.
-          </p>
+          <h2>{{ t('legal.privacy.s2Title') }}</h2>
+          <p>{{ t('legal.privacy.s2p1') }}</p>
+          <p>{{ t('legal.privacy.s2p2') }}</p>
 
-          <h2>3. Cam kết Không chia sẻ dữ liệu trái phép</h2>
-          <p>
-            3.1. Mova Fresh <b>tuyệt đối không bán, không cho thuê, không chia sẻ</b> thông tin cá nhân của khách hàng cho bất kỳ tổ chức hay bên thứ ba nào vì mục đích quảng cáo hoặc thương mại.
-          </p>
-          <p>
-            3.2. Dữ liệu chỉ được cung cấp cho các đối tác hạ tầng thiết yếu (cổng thanh toán thẻ, ngân hàng VietQR, hệ thống máy chủ chứng thực bảo mật) trong phạm vi tối thiểu để xử lý giao dịch.
-          </p>
+          <h2>{{ t('legal.privacy.s3Title') }}</h2>
+          <p>{{ t('legal.privacy.s3p1') }}</p>
+          <p>{{ t('legal.privacy.s3p2') }}</p>
 
-          <h2>4. Quyền của Chủ thể dữ liệu (Quyền của Khách hàng)</h2>
-          <p>
-            Căn cứ Nghị định 13/2023/NĐ-CP về Bảo vệ dữ liệu cá nhân, quý khách có toàn bộ các quyền sau:
-          </p>
+          <h2>{{ t('legal.privacy.s4Title') }}</h2>
+          <p>{{ t('legal.privacy.s4Intro') }}</p>
           <ul>
-            <li><b>Quyền xem và chỉnh sửa:</b> Tự do cập nhật số điện thoại, địa chỉ nhận hàng và danh mục khẩu vị bất kỳ lúc nào tại trang Quản lý tài khoản.</li>
-            <li><b>Quyền từ chối nhận tin quảng cáo (Opt-out):</b> Bấm hủy nhận bản tin công thức qua link ở chân mỗi email hoặc tắt thông báo Zalo với 1 thao tác.</li>
-            <li><b>Quyền yêu cầu xóa hoặc ẩn danh hóa dữ liệu:</b> Quý khách có quyền yêu cầu xóa toàn bộ lịch sử tài khoản, thông tin liên hệ khỏi hệ thống cơ sở dữ liệu của Mova Fresh khi ngừng sử dụng dịch vụ.</li>
+            <li v-for="(b, idx) in s4Bullets" :key="idx"><b>{{ b.bold }}</b> {{ b.text }}</li>
           </ul>
 
-          <h2>5. Lưu trữ và Bảo mật kỹ thuật</h2>
-          <p>
-            Mọi dữ liệu truyền tải giữa thiết bị của quý khách và hệ thống Mova Fresh được mã hóa theo tiêu chuẩn an toàn cao nhất (SSL/TLS 256-bit). Hệ thống kiểm soát truy cập phân quyền nghiêm ngặt theo vai trò với khóa bảo mật riêng biệt.
-          </p>
+          <h2>{{ t('legal.privacy.s5Title') }}</h2>
+          <p>{{ t('legal.privacy.s5p1') }}</p>
 
-          <h2>6. Liên hệ Bộ phận Bảo vệ dữ liệu (DPO)</h2>
+          <h2>{{ t('legal.privacy.s6Title') }}</h2>
           <div class="contact-box">
-            <p><b>Phòng An ninh Thông tin &amp; Pháp chế — Mova Fresh Việt Nam</b></p>
-            <p class="c-line"><Mail :size="15" aria-hidden="true" /><span>Email tiếp nhận yêu cầu dữ liệu: <b>privacy@movafresh.vn</b></span></p>
-            <p class="c-line"><Phone :size="15" aria-hidden="true" /><span>Hotline: <b>1900 8899</b> (Hỗ trợ 06:00 – 21:00)</span></p>
-            <p>Thời hạn phản hồi và giải quyết yêu cầu xóa dữ liệu: Trong vòng <b>72 giờ làm việc</b>.</p>
+            <p><b>{{ t('legal.privacy.dpoTitle') }}</b></p>
+            <p class="c-line"><Mail :size="15" aria-hidden="true" /><span>{{ t('legal.privacy.dpoEmail') }}</span></p>
+            <p class="c-line"><Phone :size="15" aria-hidden="true" /><span>{{ t('legal.privacy.dpoHotline') }}</span></p>
+            <p>{{ t('legal.privacy.dpoSla') }}</p>
           </div>
         </section>
 
         <footer class="legal-footer">
-          <router-link to="/terms" class="pl-btn outline">Xem Điều khoản sử dụng ›</router-link>
-          <router-link to="/faq" class="pl-btn primary">Xem Trung tâm Hỏi đáp ›</router-link>
+          <router-link to="/terms" class="pl-btn outline">{{ t('legal.privacy.footerTermsLink') }}</router-link>
+          <router-link to="/faq" class="pl-btn primary">{{ t('legal.privacy.footerFaqLink') }}</router-link>
         </footer>
       </article>
     </div>
@@ -83,7 +60,13 @@
 </template>
 
 <script setup>
+import { computed } from 'vue';
 import { Mail, Phone } from 'lucide-vue-next';
+import { useI18n } from '../shared/i18n';
+
+const { t } = useI18n();
+const s1Bullets = computed(() => t('legal.privacy.s1Bullets') || []);
+const s4Bullets = computed(() => t('legal.privacy.s4Bullets') || []);
 </script>
 
 <style scoped>

@@ -1,14 +1,14 @@
 <template>
   <!-- 2. Người nhận -->
   <section class="pl-card sec">
-    <h2 class="pl-h2">2. Nơi nhận hàng</h2>
+    <h2 class="pl-h2">{{ t('plans.checkout.recipient.title') }}</h2>
     <div class="pl-stack">
       <div>
-        <label class="pl-label" for="coName">Tên người nhận</label>
-        <input id="coName" v-model="c.name" class="pl-input" type="text" autocomplete="name" placeholder="Ví dụ Nguyễn Thị Lan" @change="emit('save')" />
+        <label class="pl-label" for="coName">{{ t('plans.checkout.recipient.nameLabel') }}</label>
+        <input id="coName" v-model="c.name" class="pl-input" type="text" autocomplete="name" :placeholder="t('plans.checkout.recipient.namePlaceholder')" @change="emit('save')" />
       </div>
       <div>
-        <label class="pl-label" for="coPhone">Số điện thoại người nhận</label>
+        <label class="pl-label" for="coPhone">{{ t('plans.checkout.recipient.phoneLabel') }}</label>
         <div class="phone-row">
           <DialSelect v-model="c.phoneDial" @update:model-value="emit('phone-change')" />
           <input
@@ -18,7 +18,7 @@
             type="tel"
             inputmode="tel"
             autocomplete="tel"
-            placeholder="0908 123 456"
+            :placeholder="t('plans.checkout.recipient.phonePlaceholder')"
             @input="emit('phone-change')"
             @change="emit('save')"
           />
@@ -29,9 +29,9 @@
             :disabled="otpBusy"
             @click="emit('request-otp')"
           >
-            {{ otpBusy && !showOtpInline ? 'Đang gửi mã…' : (showOtpInline ? 'Đang chờ nhập OTP' : 'Xác thực SĐT (OTP)') }}
+            {{ otpBusy && !showOtpInline ? t('plans.checkout.recipient.sendingCode') : (showOtpInline ? t('plans.checkout.recipient.waitingOtp') : t('plans.checkout.recipient.verifyPhoneBtn')) }}
           </button>
-          <span v-else class="verified-pill" data-testid="phone-verified-badge"><Check :size="14" aria-hidden="true" /> Đã xác thực SĐT</span>
+          <span v-else class="verified-pill" data-testid="phone-verified-badge"><Check :size="14" aria-hidden="true" /> {{ t('plans.checkout.recipient.verifiedBadge') }}</span>
         </div>
         <form
           v-if="showOtpInline && !c.phoneVerified"
@@ -39,9 +39,9 @@
           data-testid="inline-otp-box"
           @submit.prevent="emit('verify-otp')"
         >
-          <label class="inline-otp-label" for="coOtpInput">Mã xác thực OTP</label>
+          <label class="inline-otp-label" for="coOtpInput">{{ t('plans.checkout.recipient.otpLabel') }}</label>
           <p id="coOtpHint" class="inline-otp-msg">
-            Mova Fresh đã gửi mã OTP 6 số đến <b class="num">{{ phoneValue || c.phone }}</b>.
+            {{ t('plans.checkout.recipient.otpHintPre') }} <b class="num">{{ phoneValue || c.phone }}</b>.
           </p>
           <input
             id="coOtpInput"
@@ -54,14 +54,14 @@
             pattern="\d{4,10}"
             maxlength="10"
             aria-describedby="coOtpHint"
-            placeholder="Nhập mã OTP 6 số"
+            :placeholder="t('plans.checkout.recipient.otpPlaceholder')"
             required
             @input="emit('update:otpInput', $event.target.value)"
           />
           <p v-if="otpError" class="pl-error inline-otp-err" role="alert">{{ otpError }}</p>
           <div class="inline-otp-actions">
             <button class="pl-btn primary inline-otp-submit" type="submit" :disabled="otpBusy">
-              {{ otpBusy ? 'Đang xác nhận…' : 'Xác nhận OTP' }}
+              {{ otpBusy ? t('plans.checkout.recipient.otpConfirming') : t('plans.checkout.recipient.otpConfirmBtn') }}
             </button>
             <button
               class="pl-btn outline inline-otp-resend"
@@ -69,12 +69,12 @@
               :disabled="otpBusy || otpResendLeft > 0"
               @click="emit('resend-otp')"
             >
-              {{ otpResendLeft > 0 ? `Gửi lại (${otpResendLeft}s)` : 'Gửi lại mã' }}
+              {{ otpResendLeft > 0 ? t('plans.checkout.recipient.otpResendTimer', { sec: otpResendLeft }) : t('plans.checkout.recipient.otpResendBtn') }}
             </button>
           </div>
         </form>
         <div v-if="inMiniApp && !c.phoneVerified" class="pl-panel zalo-phone-consent" data-testid="zalo-phone-consent-box">
-          <p class="pl-note">Dùng số điện thoại để định danh đơn hàng và bảo toàn số dư Fresh Credit của bạn.</p>
+          <p class="pl-note">{{ t('plans.checkout.recipient.zaloConsentNote') }}</p>
           <button
             type="button"
             class="pl-btn zalo-btn sm-btn"
@@ -82,21 +82,21 @@
             :disabled="zaloPhoneBusy || otpBusy"
             @click="emit('link-zalo-phone')"
           >
-            {{ zaloPhoneBusy ? 'Đang xác nhận SĐT…' : 'Xác nhận liên kết SĐT với Zalo' }}
+            {{ zaloPhoneBusy ? t('plans.checkout.recipient.zaloLinking') : t('plans.checkout.recipient.zaloLinkBtn') }}
           </button>
         </div>
         <p v-if="phoneErr" class="pl-error phone-err" role="alert">{{ phoneErr }}</p>
       </div>
       <div>
-        <label class="pl-label" for="coStreet">Số nhà, tên đường, phường</label>
-        <input id="coStreet" v-model="c.street" class="pl-input" type="text" autocomplete="street-address" placeholder="Ví dụ 12 Nguyễn Văn Linh, P. Tân Phong" @change="emit('save')" />
+        <label class="pl-label" for="coStreet">{{ t('plans.checkout.recipient.streetLabel') }}</label>
+        <input id="coStreet" v-model="c.street" class="pl-input" type="text" autocomplete="street-address" :placeholder="t('plans.checkout.recipient.streetPlaceholder')" @change="emit('save')" />
       </div>
       <div>
-        <label class="pl-label" for="coWard">Phường/xã <span class="muted">(không bắt buộc, giúp Mova Fresh gom tuyến giao nhanh hơn)</span></label>
-        <input id="coWard" v-model="c.ward" class="pl-input" type="text" maxlength="60" autocomplete="address-level3" placeholder="Ví dụ Tân Phong" data-testid="ward" @change="emit('save')" />
+        <label class="pl-label" for="coWard">{{ t('plans.checkout.recipient.wardLabel') }} <span class="muted">{{ t('plans.checkout.recipient.wardOptNote') }}</span></label>
+        <input id="coWard" v-model="c.ward" class="pl-input" type="text" maxlength="60" autocomplete="address-level3" :placeholder="t('plans.checkout.recipient.wardPlaceholder')" data-testid="ward" @change="emit('save')" />
       </div>
       <div v-if="options">
-        <label class="pl-label" for="coArea">Quận/huyện</label>
+        <label class="pl-label" for="coArea">{{ t('plans.checkout.recipient.districtLabel') }}</label>
         <select id="coArea" v-model="c.district" class="pl-input" @change="emit('save')">
           <option v-for="d in options.districts" :key="d" :value="d">{{ d }}, {{ options.province }}</option>
         </select>
@@ -109,6 +109,9 @@
 import { ref } from 'vue';
 import { Check } from 'lucide-vue-next';
 import DialSelect from '../../modals/DialSelect.vue';
+import { useI18n } from '../../../shared/i18n';
+
+const { t } = useI18n();
 
 const props = defineProps({
   checkout: { type: Object, required: true },

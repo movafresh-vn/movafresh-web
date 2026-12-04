@@ -1,11 +1,11 @@
 <template>
-  <article class="week pl-card" :aria-label="`Tuần ${week.number}`">
+  <article class="week pl-card" :aria-label="t('account.weekCard.weekTitle', { n: week.number })">
     <header class="head">
       <div>
-        <h2 class="pl-h2">Tuần {{ week.number }}</h2>
-        <p v-if="week.order_code" class="muted num" data-testid="week-order-code">Mã đơn: <b>{{ week.order_code }}</b></p>
+        <h2 class="pl-h2">{{ t('account.weekCard.weekTitle', { n: week.number }) }}</h2>
+        <p v-if="week.order_code" class="muted num" data-testid="week-order-code">{{ t('account.weekCard.orderCodeLabel') }} <b>{{ week.order_code }}</b></p>
         <p class="when">
-          <span v-for="(b, i) in week.boxes" :key="b.order_id">{{ i ? ' và ' : '' }}{{ b.delivery_label }}</span>
+          <span v-for="(b, i) in week.boxes" :key="b.order_id">{{ i ? t('account.weekCard.andJoin') : '' }}{{ b.delivery_label }}</span>
           <span class="muted"> · {{ week.boxes?.[0]?.slot_label }}</span>
         </p>
       </div>
@@ -14,34 +14,34 @@
 
     <!-- Khoản thanh toán đến sau giờ chốt sổ: Mova Fresh xem xét, báo kết quả cho khách -->
     <p v-if="week.late_payment" class="pl-panel note late" :data-tone="week.late_payment.tone" data-testid="late-payment" role="status">
-      <b>Thanh toán đến sau giờ chốt sổ</b><br />{{ week.late_payment.label }}
+      <b>{{ t('account.weekCard.latePaymentTitle') }}</b><br />{{ week.late_payment.label }}
     </p>
 
     <p v-if="week.postponed_to_week != null" class="pl-panel note">
-      Tuần này đã tạm hoãn. Thực đơn dời sang <b>Tuần {{ week.postponed_to_week + 1 }}</b>, ưu đãi của tuần được giữ nguyên.
+      {{ t('account.weekCard.postponedNoticePre') }} <b>{{ t('account.weekCard.weekTitle', { n: week.postponed_to_week + 1 }) }}</b>{{ t('account.weekCard.postponedNoticePost') }}
     </p>
     <p v-if="week.shifted_from" class="pl-panel note" data-testid="shifted-from">
-      Tuần này dời sang ngày giao mới vì nghỉ lễ Tết (ngày giao ban đầu {{ fmtDay(week.shifted_from) }}).
+      {{ t('account.weekCard.shiftedNotice', { date: fmtDay(week.shifted_from) }) }}
     </p>
     <p v-if="week.postponed_to_week == null && week.moved_from_week != null" class="pl-panel note">
-      Đây là thực đơn của Tuần {{ week.moved_from_week + 1 }} đã tạm hoãn, dời xuống cuối gói.
+      {{ t('account.weekCard.movedFromNotice', { n: week.moved_from_week + 1 }) }}
     </p>
 
     <!-- Hạn đổi món: luôn là ngày giờ cụ thể -->
     <div v-if="week.status !== 'postponed' && week.status !== 'cancelled'" class="deadline" :class="{ open: week.editable }">
-      <small>{{ week.editable ? 'Đổi món trước' : 'Đã khóa từ' }}</small>
+      <small>{{ week.editable ? t('account.weekCard.deadlineOpen') : t('account.weekCard.deadlineLocked') }}</small>
       <b class="num">{{ week.deadline_label }}</b>
-      <span v-if="week.editable">Sau mốc này nhà máy chốt sổ và bắt đầu sơ chế, thực đơn không đổi được nữa.</span>
-      <span v-else>Nhà máy đã chốt sổ tuần này.</span>
+      <span v-if="week.editable">{{ t('account.weekCard.deadlineOpenNote') }}</span>
+      <span v-else>{{ t('account.weekCard.deadlineLockedNote') }}</span>
     </div>
 
     <dl class="money num">
       <div v-if="week.status !== 'postponed' && week.status !== 'cancelled'">
-        <dt>Số tiền tuần này</dt>
+        <dt>{{ t('account.weekCard.weekAmountLabel') }}</dt>
         <dd>{{ fmt(week.amount_vnd) }}</dd>
       </div>
       <div v-if="week.discount_vnd > 0 && week.status !== 'cancelled'">
-        <dt>Ưu đãi của tuần (thẻ quà tặng)</dt>
+        <dt>{{ t('account.weekCard.weekDiscountLabel') }}</dt>
         <dd class="good">−{{ fmt(week.discount_vnd) }}</dd>
       </div>
       <div v-if="chargeText">
@@ -53,21 +53,21 @@
     <ul class="meals">
       <li v-for="m in week.meals" :key="m.order_id + '-' + m.meal_index" class="meal">
         <div class="meal-h">
-          <b>Bữa {{ m.meal_index }}</b>
-          <span v-if="mealServings(m)" class="pl-pill" data-testid="meal-servings">{{ mealServings(m) }} suất</span>
-          <span v-if="m.western" class="pl-pill orange">Bữa Tây</span>
+          <b>{{ t('account.weekCard.mealTitle', { n: m.meal_index }) }}</b>
+          <span v-if="mealServings(m)" class="pl-pill" data-testid="meal-servings">{{ t('account.weekCard.servingsBadge', { n: mealServings(m) }) }}</span>
+          <span v-if="m.western" class="pl-pill orange">{{ t('account.weekCard.westernBadge') }}</span>
           <span class="num muted">{{ fmt(m.price_vnd) }}</span>
         </div>
         <ul class="dishes">
           <li v-for="d in m.dishes" :key="d.kind">
-            <span class="dn">{{ d.name }}<small v-if="d.sauce_name"> · {{ d.sauce_name }}</small></span>
-            <button v-if="m.editable && SWAP.includes(d.kind)" type="button" class="swap" :aria-label="`Đổi món ${d.name}`" @click="$emit('change', { meal: m, dish: d })">Đổi</button>
+            <span class="dn">{{ dishName(d) }}<small v-if="d.sauce_name"> · {{ d.sauce_name }}</small></span>
+            <button v-if="m.editable && SWAP.includes(d.kind)" type="button" class="swap" :aria-label="t('account.weekCard.swapAria', { name: dishName(d) })" @click="$emit('change', { meal: m, dish: d })">{{ t('account.weekCard.swapBtn') }}</button>
           </li>
         </ul>
       </li>
     </ul>
 
-    <ul v-if="week.boxes?.length > 1 && week.boxes.some((b) => ['shipping', 'delivered'].includes(b.phase))" class="box-status" aria-label="Trạng thái từng thùng">
+    <ul v-if="week.boxes?.length > 1 && week.boxes.some((b) => ['shipping', 'delivered'].includes(b.phase))" class="box-status" :aria-label="t('account.weekCard.boxStatusAria')">
       <li v-for="b in week.boxes" :key="'bs' + b.order_id" :data-phase="b.phase"><b>{{ b.delivery_label }}</b>: {{ b.phase_label }}</li>
     </ul>
 
@@ -80,83 +80,83 @@
         <template v-if="!imgFailed[b.order_id]">
           <img
             :src="b.photo_url"
-            alt="Ảnh giao hàng"
+            :alt="t('account.weekCard.photoAlt')"
             loading="lazy"
-            title="Bấm để xem ảnh phóng to"
+            :title="t('account.weekCard.photoTitle')"
             @error="onImgError(b.order_id)"
             @click="previewImg = b.photo_url"
           />
         </template>
-        <span v-else class="pl-pill">Đã lưu ảnh giao hàng</span>
-        <figcaption v-if="b.delivered_at">Giao lúc {{ fmtDeadline(new Date(b.delivered_at)) }}</figcaption>
+        <span v-else class="pl-pill">{{ t('account.weekCard.photoSavedFallback') }}</span>
+        <figcaption v-if="b.delivered_at">{{ t('account.weekCard.deliveredAt', { time: fmtDeadline(new Date(b.delivered_at)) }) }}</figcaption>
       </figure>
 
       <Teleport to="body">
         <div v-if="previewImg" class="photo-modal-backdrop" role="dialog" aria-modal="true" @click.self="previewImg = ''">
           <div class="photo-modal-content">
-            <button type="button" class="photo-modal-close" aria-label="Đóng" @click="previewImg = ''"><X :size="18" aria-hidden="true" /></button>
-            <img :src="previewImg" alt="Ảnh giao hàng phóng to" />
+            <button type="button" class="photo-modal-close" :aria-label="t('account.weekCard.closeAria')" @click="previewImg = ''"><X :size="18" aria-hidden="true" /></button>
+            <img :src="previewImg" :alt="t('account.weekCard.photoZoomAlt')" />
           </div>
         </div>
       </Teleport>
     </div>
-    <p v-else-if="week.status === 'delivered'" class="pl-note" data-testid="delivery-proof-pending">Ảnh giao hàng sẽ hiện ở đây khi shipper tải lên.</p>
+    <p v-else-if="week.status === 'delivered'" class="pl-note" data-testid="delivery-proof-pending">{{ t('account.weekCard.photoPendingNote') }}</p>
 
     <footer v-if="week.editable || week.skip?.allowed || skipHint" class="foot">
       <div class="foot-actions">
         <button v-if="week.editable" class="pl-btn sm" type="button" data-testid="toggle-extra-meals" @click="showExtra = !showExtra">
-          {{ showExtra ? 'Đóng thêm bữa / tăng suất' : 'Thêm bữa / tăng suất' }}
+          {{ showExtra ? t('account.weekCard.closeExtraBtn') : t('account.weekCard.openExtraBtn') }}
         </button>
-        <button v-if="week.skip?.allowed" class="pl-btn" type="button" @click="$emit('skip', week)">Tạm hoãn tuần này</button>
+        <button v-if="week.skip?.allowed" class="pl-btn" type="button" @click="$emit('skip', week)">{{ t('account.weekCard.skipBtn') }}</button>
       </div>
       <p v-if="!week.skip?.allowed && skipHint" class="pl-note">{{ skipHint }}</p>
 
       <form v-if="week.editable && showExtra" class="extra-form" @submit.prevent="onExtraSubmit">
-        <p class="pl-note">Tối đa 21 bữa/tuần (bao gồm bữa bổ sung) và tối đa 10 suất/món. Phần tăng thêm của tuần đã thanh toán được trừ bằng Fresh Credit; ưu đãi tuần đầu giữ nguyên.</p>
-        <div class="extra-mode" role="group" aria-label="Cách thêm">
-          <button type="button" class="pl-btn sm" :class="{ primary: extraMode === 'portion' }" :aria-pressed="extraMode === 'portion' ? 'true' : 'false'" @click="extraMode = 'portion'">Tăng suất bữa có sẵn</button>
-          <button type="button" class="pl-btn sm" :class="{ primary: extraMode === 'add' }" :aria-pressed="extraMode === 'add' ? 'true' : 'false'" @click="openAddMeal">Thêm bữa mới</button>
+        <p class="pl-note">{{ t('account.weekCard.extraLimitNote') }}</p>
+        <div class="extra-mode" role="group" :aria-label="t('account.weekCard.extraModeAria')">
+          <button type="button" class="pl-btn sm" :class="{ primary: extraMode === 'portion' }" :aria-pressed="extraMode === 'portion' ? 'true' : 'false'" @click="extraMode = 'portion'">{{ t('account.weekCard.portionModeBtn') }}</button>
+          <button type="button" class="pl-btn sm" :class="{ primary: extraMode === 'add' }" :aria-pressed="extraMode === 'add' ? 'true' : 'false'" @click="openAddMeal">{{ t('account.weekCard.addModeBtn') }}</button>
         </div>
 
         <template v-if="extraMode === 'portion'">
           <div class="extra-row">
             <label>
-              <span>Bữa cần tăng suất</span>
+              <span>{{ t('account.weekCard.portionMealLabel') }}</span>
               <select v-model.number="extraMealIdx" class="pl-input" @change="syncExtraServings()">
                 <option v-for="m in week.meals" :key="m.meal_index" :value="m.meal_index">{{ mealOptionLabel(m) }}</option>
               </select>
             </label>
             <label>
-              <span>Số suất mới (1–10)</span>
+              <span>{{ t('account.weekCard.newServingsLabel') }}</span>
               <input v-model.number="extraServings" class="pl-input num" type="number" min="1" max="10" required />
             </label>
           </div>
         </template>
         <template v-else>
-          <p class="pl-note">Chọn món cho bữa mới. Bữa chỉ được thêm khi nhà máy chưa chốt sổ tuần này; máy chủ kiểm tra lại giờ chốt sổ và lô hàng trước khi ghi.</p>
+          <p class="pl-note">{{ t('account.weekCard.addMealNote') }}</p>
           <div v-if="chefSuggestions.length" class="chef-suggestions" data-testid="chef-suggestions">
-            <p class="chef-title"><b>Đầu bếp gợi ý cho bữa này</b></p>
+            <p class="chef-title"><b>{{ t('account.weekCard.chefPicksTitle') }}</b></p>
             <ul>
               <li v-for="s in chefSuggestions" :key="s.dish_id">
                 <button type="button" class="chef-pick" @click="pickSuggestion(s)">
-                  <b>{{ s.name }}</b>
+                  <b>{{ dishName(s) }}</b>
                   <span v-if="s.chef_reason">{{ s.chef_reason }}</span>
                 </button>
               </li>
             </ul>
-            <p class="pl-note">Bạn vẫn chọn món khác bên dưới nếu muốn</p>
+            <p class="pl-note">{{ t('account.weekCard.chefPicksSub') }}</p>
           </div>
-          <p v-if="addLoading" class="pl-note" role="status">Đang tải món phù hợp với bạn…</p>
+          <p v-if="addLoading" class="pl-note" role="status">{{ t('account.weekCard.loadingAddMeals') }}</p>
           <div v-else class="extra-grid">
             <label v-for="k in ADD_KINDS" :key="k.kind">
               <span>{{ k.label }}</span>
               <select v-model="addPick[k.kind]" class="pl-input">
-                <option v-if="k.kind !== 'protein'" value="">— Không thêm —</option>
-                <option v-for="o in addOptions[k.kind]" :key="o.dish_id" :value="o.dish_id">{{ o.name }}</option>
+                <option v-if="k.kind !== 'protein'" value="">{{ t('account.weekCard.noAddOption') }}</option>
+                <option v-for="o in addOptions[k.kind]" :key="o.dish_id" :value="o.dish_id">{{ dishName(o) }}</option>
               </select>
             </label>
             <label>
-              <span>Số suất cho bữa mới (1–10)</span>
+              <span>{{ t('account.weekCard.addServingsLabel') }}</span>
               <input v-model.number="addServings" class="pl-input num" type="number" min="1" max="10" required />
             </label>
           </div>
@@ -164,7 +164,7 @@
         <p v-if="extraError" class="pl-error" role="alert">{{ extraError }}</p>
         <p v-if="extraOk" role="status">{{ extraOk }}</p>
         <button class="pl-btn primary sm extra-submit-btn" type="submit" :disabled="extraBusy || addLoading">
-          {{ extraBusy ? 'Đang cập nhật...' : extraMode === 'add' ? 'Xác nhận thêm bữa' : 'Xác nhận tăng suất' }}
+          {{ extraBusy ? t('account.weekCard.updatingBtn') : extraMode === 'add' ? t('account.weekCard.confirmAddBtn') : t('account.weekCard.confirmPortionBtn') }}
         </button>
       </form>
     </footer>
@@ -177,22 +177,18 @@ import { api } from '../../shared/api';
 import { X } from 'lucide-vue-next';
 import { newKey } from '../../shared/api/http';
 import { DISHES } from '../../shared/data/catalog';
+import { useI18n } from '../../shared/i18n';
 import { fmt } from '../../shared/utils/formatters';
 import { fmtDay, fmtDeadline, serverNow } from '../../shared/utils/time';
 import { useMovaStore } from '../../stores/useMovaStore';
 
+const { t, dishName } = useI18n();
 const props = defineProps({ week: { type: Object, required: true } });
 defineEmits(['change', 'skip']);
 const store = useMovaStore();
 const SWAP = ['protein', 'veg', 'soup', 'carb'];
-// Các nhóm món của một bữa MOVA (5 món). Món đạm bắt buộc, các nhóm còn lại tùy chọn.
-const ADD_KINDS = [
-  { kind: 'protein', label: 'Món đạm' },
-  { kind: 'soup', label: 'Món canh' },
-  { kind: 'veg', label: 'Món rau' },
-  { kind: 'carb', label: 'Món tinh bột' },
-  { kind: 'dessert', label: 'Tráng miệng' }
-];
+const KIND_IDS = ['protein', 'soup', 'veg', 'carb', 'dessert'];
+const ADD_KINDS = computed(() => KIND_IDS.map((kind) => ({ kind, label: t(`account.weekCard.kinds.${kind}`) })));
 
 function mealServings(m) {
   if (!m) return null;
@@ -204,7 +200,7 @@ function mealServings(m) {
 
 function mealOptionLabel(m) {
   const s = mealServings(m);
-  return s ? `Bữa ${m.meal_index} (hiện tại: ${s} suất)` : `Bữa ${m.meal_index}`;
+  return s ? t('account.weekCard.portionMealOpt', { n: m.meal_index, s }) : t('account.weekCard.portionMealOptSimple', { n: m.meal_index });
 }
 
 function defaultNewServingsFor(mealIdx) {
@@ -261,7 +257,7 @@ async function loadChefSuggestions() {
     const items = Array.isArray(res?.items) ? res.items : [];
     const valid = items.filter((s) => s && s.dish_id && s.kind && (addOptions[s.kind] || []).some((o) => o.dish_id === s.dish_id));
     // Đưa món được gợi ý lên đầu danh sách chọn của từng nhóm món (giữ đúng thứ tự gợi ý).
-    for (const k of ADD_KINDS) {
+    for (const k of ADD_KINDS.value) {
       const suggested = valid.filter((s) => s.kind === k.kind);
       if (!suggested.length) continue;
       const byId = new Map(addOptions[k.kind].map((o) => [o.dish_id, o]));
@@ -319,21 +315,21 @@ function onExtraSubmit() {
 }
 
 function addMealErrorMessage(err) {
-  if (err.code === 'CUTOFF_PASSED' || err.code === 'BATCH_LOCKED') return 'Nhà máy đã chốt sổ tuần này nên không thêm bữa được nữa.';
-  if (err.code === 'MEAL_LIMIT_EXCEEDED') return 'Tuần này đã đủ 21 bữa nên không thêm bữa mới được nữa.';
-  if (err.code === 'DISH_NOT_ELIGIBLE') return 'Có món không phù hợp với hồ sơ của bạn nên chưa thêm bữa được.';
-  return err.message || 'Có lỗi xảy ra, bạn thử lại nhé.';
+  if (err.code === 'CUTOFF_PASSED' || err.code === 'BATCH_LOCKED') return t('account.weekCard.errors.cutoffLocked');
+  if (err.code === 'MEAL_LIMIT_EXCEEDED') return t('account.weekCard.errors.limitExceeded');
+  if (err.code === 'DISH_NOT_ELIGIBLE') return t('account.weekCard.errors.dishNotEligible');
+  return err.message || t('account.weekCard.errors.fallback');
 }
 
 async function submitAddMeal() {
   if (extraBusy.value) return;
-  const dishes = ADD_KINDS.filter((k) => addPick[k.kind]).map((k) => ({ kind: k.kind, dish_id: addPick[k.kind], servings: addServings.value }));
+  const dishes = ADD_KINDS.value.filter((k) => addPick[k.kind]).map((k) => ({ kind: k.kind, dish_id: addPick[k.kind], servings: addServings.value }));
   if (!addPick.protein || !dishes.length) {
-    extraError.value = 'Hãy chọn ít nhất món đạm cho bữa mới.';
+    extraError.value = t('account.weekCard.errors.missingProtein');
     return;
   }
   if (!Number.isInteger(addServings.value) || addServings.value < 1 || addServings.value > 10) {
-    extraError.value = 'Số suất phải từ 1 đến 10.';
+    extraError.value = t('account.weekCard.errors.invalidServings');
     return;
   }
   extraBusy.value = true;
@@ -353,10 +349,10 @@ async function submitAddMeal() {
       return;
     }
     addKey = null;
-    extraOk.value = `Đã thêm bữa mới! Chênh lệch: ${fmt(r.data.delta_vnd)}.`;
+    extraOk.value = t('account.weekCard.addSuccess', { delta: fmt(r.data.delta_vnd) });
     await store.refresh();
   } catch {
-    extraError.value = 'Không kết nối được máy chủ. Bấm xác nhận lại để gửi cùng yêu cầu an toàn.';
+    extraError.value = t('account.weekCard.errors.connectRetry');
   } finally {
     extraBusy.value = false;
   }
@@ -366,7 +362,7 @@ async function submitExtra() {
   if (extraBusy.value) return;
   const meal = (props.week.meals || []).find((m) => m.meal_index === extraMealIdx.value);
   if (!meal || !meal.dishes?.length) {
-    extraError.value = 'Không tìm thấy bữa ăn hợp lệ.';
+    extraError.value = t('account.weekCard.errors.invalidMeal');
     return;
   }
   extraBusy.value = true;
@@ -386,10 +382,10 @@ async function submitExtra() {
       return;
     }
     extraKey = null;
-    extraOk.value = `Đã cập nhật! Chênh lệch: ${fmt(r.data.delta_vnd)}.`;
+    extraOk.value = t('account.weekCard.portionSuccess', { delta: fmt(r.data.delta_vnd) });
     await store.refresh();
   } catch {
-    extraError.value = 'Không kết nối được máy chủ. Bấm xác nhận lại để gửi cùng yêu cầu an toàn.';
+    extraError.value = t('account.weekCard.errors.connectRetry');
   } finally {
     extraBusy.value = false;
   }
@@ -409,12 +405,12 @@ const chargeText = computed(() => {
   const at = Number.isFinite(atMs) ? fmtDeadline(atDate) : '';
   const isFuture = Number.isFinite(atMs) && atMs > serverNow().getTime();
   switch (c.state) {
-    case 'scheduled': return { label: 'Mova Fresh sẽ trừ tiền lúc', value: at };
+    case 'scheduled': return { label: t('account.weekCard.chargeScheduled'), value: at };
     case 'paid':
     case 'held':
-      return { label: isFuture ? 'Tạm giữ · Chốt trừ lúc' : 'Đã trừ tiền lúc', value: at };
-    case 'prepaid': return { label: 'Đã trả trọn gói lúc', value: at };
-    case 'failed': return { label: 'Chưa trừ được tiền', value: c.reason };
+      return { label: isFuture ? t('account.weekCard.chargeHeldFuture') : t('account.weekCard.chargeCaptured'), value: at };
+    case 'prepaid': return { label: t('account.weekCard.chargePrepaid'), value: at };
+    case 'failed': return { label: t('account.weekCard.chargeFailed'), value: c.reason };
     default: return null;
   }
 });

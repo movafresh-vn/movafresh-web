@@ -17,7 +17,8 @@ import {
 } from './adapters/account';
 import { adaptCreated, adaptDeliveryOptions, adaptPreview, buildSubscriptionBody, DOW_BY_NAME } from './adapters/checkout';
 import { aiMealsToBase, createPlanDrafts } from './planDraft';
-import { resolveZoneAlias } from '../domain/delivery';
+import { findZoneForText, resolveZoneAlias } from '../domain/delivery';
+import { t } from '../i18n';
 import { normalizeRestrictionIds } from '../domain/profilePreferences';
 
 export const ok = (data) => ({ status: 'success', data });
@@ -82,7 +83,6 @@ export function createCustomerApi(deps = {}) {
   const packs = () => cached('packs', async () => adaptPacks((await call('creditPacks')).packs));
 
   async function zoneForText(text) {
-    const t = String(text || '').toLowerCase();
     let list;
     try {
       list = await zones();
@@ -90,15 +90,7 @@ export function createCustomerApi(deps = {}) {
       if (!(e instanceof HttpError)) throw e;
       list = cfg.zones.map((z) => ({ zone_id: z.id, name: z.name, districts: z.districts, province: null }));
     }
-    const direct = list.find((z) => z.districts.some((d) => t.includes(d.toLowerCase())));
-    if (direct) return direct;
-    const alias = resolveZoneAlias(text);
-    if (alias) {
-      return list.find((z) => z.zone_id === alias.zoneId)
-        || list.find((z) => z.districts.some((d) => d.toLowerCase() === alias.district.toLowerCase()))
-        || null;
-    }
-    return null;
+    return findZoneForText(text, list);
   }
 
   /** Tải món từ backend vào catalog dùng chung của phễu. Lỗi mạng thì giữ catalog đang có. */
@@ -202,7 +194,7 @@ export function createCustomerApi(deps = {}) {
       const zone = await zoneForText(a.living_area);
       if (!zone) {
         if (contact) await call('joinWaitlist', { body: { ...(req.lead_id ? { lead_id: req.lead_id } : { contact: contact.value }), district: String(a.living_area || 'không rõ').slice(0, 60) } }).catch(() => null);
-        return fail('OUT_OF_ZONE', 'Mova Fresh chưa giao tới khu vực này');
+        return fail('OUT_OF_ZONE', t('errors.checkout.OUT_OF_ZONE'));
       }
       return ok(drafts.createProfile({ req, zone: { zone_id: zone.zone_id, zone_name: zone.name, province: zone.province } }).out);
     },

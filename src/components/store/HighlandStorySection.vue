@@ -17,20 +17,20 @@
             <circle cx="496" cy="130" r="8" fill="#F89122" />
             <circle cx="882" cy="182" r="9" fill="#F25A29" />
           </svg>
-          <p class="fallback-route-note num">NÔNG TRẠI 05:00 → XƯỞNG SƠ CHẾ → GIAO LẠNH 0–4°C TẬN BẾP</p>
+          <p class="fallback-route-note num">{{ t('home.story.fallbackRoute') }}</p>
         </div>
         <div class="map-vignette" aria-hidden="true"></div>
       </div>
 
       <div class="wrap map-overlay-grid">
         <header class="map-head" data-reveal>
-          <p class="map-index">03 · CHUỖI LẠNH KHÉP KÍN 0–4°C</p>
+          <p class="map-index">{{ t('home.story.eyebrow') }}</p>
           <h2 id="coldchain-heading" class="map-title font-display">
-            Không qua chợ đầu mối. Nguyên liệu giữ trọn độ tươi từ nông trại về đến gian bếp bạn.
+            {{ t('home.story.title') }}
           </h2>
         </header>
 
-        <ol class="milestones-dock timeline-list" aria-label="Ba chặng chuỗi lạnh nguyên liệu Mova Fresh">
+        <ol class="milestones-dock timeline-list" :aria-label="t('home.story.milestonesAria')">
           <li
             v-for="(step, idx) in milestones"
             :key="step.stamp"
@@ -56,7 +56,7 @@
             <div ref="farmFrameRef" class="media-frame farm-frame" :style="parallaxFarmStyle">
               <img
                 :src="harvestImg"
-                alt="Đôi tay người nông dân thu hoạch rau củ tươi buổi sớm tại nông trại liên kết"
+                :alt="t('home.story.harvestAlt')"
                 width="800"
                 height="1066"
                 class="story-img"
@@ -65,24 +65,24 @@
               />
             </div>
             <figcaption class="story-caption">
-              Thu hoạch buổi sớm tại nông trại liên kết — rau củ đi thẳng vào dây chuyền làm sạch ngay trong ngày.
+              {{ t('home.story.harvestCaption') }}
             </figcaption>
           </figure>
 
           <blockquote class="chef-quote" :style="parallaxQuoteStyle">
-            <p class="quote-label">GHI CHÉP BẾP TRƯỞNG MOVA FRESH</p>
+            <p class="quote-label">{{ t('home.story.chefQuoteLabel') }}</p>
             <p class="quote-text font-display">
-              “Gà thả vườn săn chắc thớ thịt, nhưng nếu tẩm ướp vội rất dễ khô. Đầu bếp Mova Fresh ướp khóa ẩm cùng mật ong rừng và gừng tươi trước — để chiều về bạn đảo đúng 15 phút là da vàng óng.”
+              {{ t('home.story.chefQuoteText') }}
             </p>
             <footer class="quote-meta">
-              Về món <b>Gà thả vườn nướng sả mật ong rừng</b>
+              {{ t('home.story.chefQuoteDishPrefix') }} <b>{{ t('home.story.chefQuoteDishName') }}</b>
             </footer>
 
             <figure class="dish-mini-figure">
               <div ref="dishFrameRef" class="media-frame dish-frame">
                 <img
                   :src="honeyChickenImg"
-                  alt="Đĩa gà thả vườn nướng sả mật ong rừng dùng kèm cải chip nướng và gừng tươi"
+                  :alt="t('home.story.honeyChickenAlt')"
                   width="880"
                   height="660"
                   class="story-img"
@@ -105,6 +105,9 @@ import { canUseWebGL } from '../../shared/3d/sceneCore.js';
 import { isZaloMiniApp } from '../../services/zaloMiniApp';
 import { useScrollReveal } from '../../composables/useScrollReveal';
 import { useObserveChapterTheme } from '../../composables/useHomeChapterTheme';
+import { useI18n } from '../../shared/i18n';
+
+const { t } = useI18n();
 
 const HighlandRoute3D = defineAsyncComponent(() => import('./HighlandRoute3D.vue'));
 
@@ -120,26 +123,11 @@ useObserveChapterTheme(editorialBandRef, 'cream', 'highland-spread');
 const harvestImg = figmaImg('brand-farm-harvest.webp');
 const honeyChickenImg = figmaImg('meal-ga-nuong-mat-ong.webp');
 
-const milestones = [
-  {
-    stamp: '05:00 · Thu hoạch tuyển chọn',
-    progress: 0.14,
-    title: 'Tuyển chọn sáng sớm tại nông trại liên kết',
-    desc: 'Rau củ tươi, thịt sạch và hải sản được tuyển chọn trực tiếp từ vùng trồng & nhà cung cấp đạt chuẩn ngay trong sáng sớm.',
-  },
-  {
-    stamp: 'Trong ngày · Xưởng sơ chế chuẩn sạch',
-    progress: 0.52,
-    title: 'Rửa ba nước & Gói xốt Mova Fresh',
-    desc: 'Rửa sạch ba nước, cắt khúc đồng đều theo từng món và cô sẵn gói xốt Mova Fresh chuẩn gram — không đóng gói mắm muối dầu ăn dư thừa.',
-  },
-  {
-    stamp: '0–4°C · Giao lạnh tận gian bếp',
-    progress: 0.90,
-    title: 'Bảo ôn khép kín về thẳng căn bếp',
-    desc: 'Thực phẩm nằm gọn trong thùng bảo ôn giữ mát xuyên suốt hành trình về đến cửa. Chiều tan làm mở hộp nấu thẳng trong 15 phút.',
-  },
-];
+const STEP_PROGRESS = [0.14, 0.52, 0.90];
+const milestones = computed(() => {
+  const list = t('home.story.milestones');
+  return Array.isArray(list) ? list.map((m, i) => ({ ...m, progress: STEP_PROGRESS[i] ?? 0.5 })) : [];
+});
 
 const enable3D = ref(false);
 const webglFallback = ref(false);

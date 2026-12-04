@@ -1,19 +1,19 @@
 <template>
-  <div class="dish-modal-overlay" role="dialog" aria-modal="true" :aria-label="dish?.name" @click.self="$emit('close')">
+  <div class="dish-modal-overlay" role="dialog" aria-modal="true" :aria-label="dishName(dish)" @click.self="$emit('close')">
     <div class="dish-modal-box">
       <!-- Nút Chia sẻ & Đóng góc trên phải -->
       <div class="hero-top-actions">
         <button
           type="button"
           class="share-btn"
-          :title="copied ? 'Đã sao chép link!' : 'Chia sẻ món ăn'"
+          :title="copied ? t('menus.dishModal.copiedTitle') : t('menus.dishModal.shareTitle')"
           @click="shareDish"
         >
           <Check v-if="copied" :size="13" aria-hidden="true" />
           <Sparkles v-else :size="13" aria-hidden="true" />
-          <span>{{ copied ? 'Đã chép' : 'Chia sẻ' }}</span>
+          <span>{{ copied ? t('menus.dishModal.copiedBtn') : t('menus.dishModal.shareBtn') }}</span>
         </button>
-        <button class="mclose" type="button" aria-label="Đóng" @click="$emit('close')"><X :size="20" aria-hidden="true" /></button>
+        <button class="mclose" type="button" :aria-label="t('menus.dishModal.closeAria')" @click="$emit('close')"><X :size="20" aria-hidden="true" /></button>
       </div>
 
       <!-- 1. Ảnh lớn đầu Modal với Gradient tối nhẹ ở đáy -->
@@ -25,7 +25,7 @@
           <img
             v-if="dishImage"
             :src="dishImage"
-            :alt="dish.name"
+            :alt="dishName(dish)"
             class="hero-img"
             @error="(e) => (e.target.style.display = 'none')"
           />
@@ -37,10 +37,10 @@
         <!-- Lớp phủ đáy hiển thị thông tin -->
         <div class="hero-content-overlay">
           <div class="hero-meta-row">
-            <span class="terroir-pill"><MapPin :size="12" aria-hidden="true" /> {{ sanitizeLabel(dish?.terroir_region || 'Nông trại tuyển chọn') }}</span>
+            <span class="terroir-pill"><MapPin :size="12" aria-hidden="true" /> {{ sanitizeLabel(localizedField(dish, 'terroir_region') || t('menus.menusView.regionFallback')) }}</span>
             <span class="kind-pill" :class="dish?.kind">{{ getKindBadge(dish?.kind) }}</span>
           </div>
-          <h2 class="hero-dish-title">{{ dish?.name }}</h2>
+          <h2 class="hero-dish-title">{{ dishName(dish) }}</h2>
         </div>
       </div>
 
@@ -51,44 +51,44 @@
           <div class="stat-cell">
             <span class="stat-icon" aria-hidden="true"><Clock :size="18" /></span>
             <div class="stat-texts">
-              <span class="stat-lbl">Thời gian nấu</span>
-              <b class="stat-val">15 phút</b>
+              <span class="stat-lbl">{{ t('menus.dishModal.cookTimeLabel') }}</span>
+              <b class="stat-val">{{ t('menus.dishModal.cookTimeVal') }}</b>
             </div>
           </div>
           <div class="stat-cell">
             <span class="stat-icon" aria-hidden="true"><Flame :size="18" /></span>
             <div class="stat-texts">
-              <span class="stat-lbl">Năng lượng</span>
+              <span class="stat-lbl">{{ t('menus.dishModal.energyLabel') }}</span>
               <b class="stat-val num">{{ nutrition.calories }} kcal</b>
             </div>
           </div>
           <div class="stat-cell">
             <span class="stat-icon" aria-hidden="true"><Award :size="18" /></span>
             <div class="stat-texts">
-              <span class="stat-lbl">Chất đạm</span>
+              <span class="stat-lbl">{{ t('menus.dishModal.proteinLabel') }}</span>
               <b class="stat-val num">{{ nutrition.protein_g }}g</b>
             </div>
           </div>
           <div class="stat-cell">
             <span class="stat-icon" aria-hidden="true"><ChefHat :size="18" /></span>
             <div class="stat-texts">
-              <span class="stat-lbl">Độ khó</span>
-              <b class="stat-val">Dễ (1 chảo)</b>
+              <span class="stat-lbl">{{ t('menus.dishModal.diffLabel') }}</span>
+              <b class="stat-val">{{ t('menus.dishModal.diffVal') }}</b>
             </div>
           </div>
         </div>
 
         <!-- 3. Mô tả & Câu chuyện nguyên liệu + Mẹo Đầu bếp -->
-        <div v-if="dish?.terroir_story || dish?.chef_note" class="info-section terroir-box">
-          <div class="section-badge"><Leaf :size="13" aria-hidden="true" /> NGUỒN NGUYÊN LIỆU SẠCH &amp; GỢI Ý NẤU NGON</div>
-          <p v-if="dish?.terroir_story" class="terroir-text">
-            {{ dish.terroir_story }}
+        <div v-if="storyText || chefNoteText" class="info-section terroir-box">
+          <div class="section-badge"><Leaf :size="13" aria-hidden="true" /> {{ t('menus.dishModal.terroirBadge') }}</div>
+          <p v-if="storyText" class="terroir-text">
+            {{ storyText }}
           </p>
-          <div v-if="dish?.chef_note" class="chef-note-box">
+          <div v-if="chefNoteText" class="chef-note-box">
             <span class="chef-avatar" aria-hidden="true"><ChefHat :size="18" /></span>
             <div>
-              <b>Mẹo vàng từ Đầu bếp {{ brandName }}:</b>
-              <p>{{ dish.chef_note }}</p>
+              <b>{{ t('menus.dishModal.chefTipPrefix') }}</b>
+              <p>{{ chefNoteText }}</p>
             </div>
           </div>
         </div>
@@ -96,20 +96,20 @@
         <!-- 4. Cảnh báo Dị ứng 2 tầng (Zero-Tolerance) -->
         <div class="info-section allergy-box">
           <div class="allergy-header">
-            <span class="allergy-title-badge"><ShieldCheck :size="14" aria-hidden="true" /> THÔNG TIN CHẤT DỊ ỨNG &amp; AN TOÀN BẾP</span>
-            <span class="zero-badge">Zero-Tolerance</span>
+            <span class="allergy-title-badge"><ShieldCheck :size="14" aria-hidden="true" /> {{ t('menus.dishModal.allergyBadge') }}</span>
+            <span class="zero-badge">{{ t('menus.dishModal.zeroTolerance') }}</span>
           </div>
           
           <!-- Tầng 1: Liệt kê chất có trong món -->
           <div class="allergy-tier-1">
-            <span class="tier-label">Chất gây dị ứng có trong món:</span>
+            <span class="tier-label">{{ t('menus.dishModal.allergyTier1') }}</span>
             <div class="allergen-tags">
               <span v-for="tag in allergenList" :key="tag.label" class="allergen-tag" :class="tag.type">
                 <component :is="tag.iconComp" :size="13" aria-hidden="true" />
                 <span>{{ tag.label }}</span>
               </span>
               <span v-if="!allergenList.length" class="safe-tag">
-                <Check :size="13" aria-hidden="true" /> Không chứa chất gây dị ứng phổ biến
+                <Check :size="13" aria-hidden="true" /> {{ t('menus.dishModal.noAllergens') }}
               </span>
             </div>
           </div>
@@ -117,15 +117,15 @@
           <!-- Tầng 2: Ghi chú quy chuẩn xưởng sơ chế -->
           <p class="allergy-tier-2">
             <Info :size="14" aria-hidden="true" class="tier2-ico" />
-            <span><b>Ghi chú sơ chế:</b> Nguyên liệu được phân luồng vô trùng và sơ chế tách riêng tại xưởng sơ chế đạt chuẩn có xử lý hải sản, đậu phộng, mè và đậu nành. Đóng khay hút chân không kèm dán nhãn phân loại màu.</span>
+            <span><b>{{ t('menus.dishModal.prepNotePrefix') }}</b> {{ t('menus.dishModal.prepNoteBody') }}</span>
           </p>
         </div>
 
         <!-- 5. Lưới Nguyên liệu 2 cột (Khẩu phần cho X người) -->
         <div class="info-section">
           <div class="section-header-row">
-            <h3 class="section-title"><Scale :size="17" aria-hidden="true" /> Thành phần &amp; Định lượng tịnh</h3>
-            <span class="portion-badge">Khẩu phần cho <b>{{ householdSize }} người</b></span>
+            <h3 class="section-title"><Scale :size="17" aria-hidden="true" /> {{ t('menus.dishModal.ingredientsTitle') }}</h3>
+            <span class="portion-badge">{{ t('menus.dishModal.portionBadge', { size: householdSize }) }}</span>
           </div>
 
           <div class="ingredients-grid">
@@ -155,17 +155,15 @@
             <div class="prep-header">
               <span class="p-icon" aria-hidden="true"><Sparkles :size="18" /></span>
               <div>
-                <b>Gia vị bếp cơ bản</b>
-                <small class="prep-sub">Không kèm trong hộp</small>
+                <b>{{ t('menus.dishModal.pantryTitle') }}</b>
+                <small class="prep-sub">{{ t('menus.dishModal.pantrySub') }}</small>
               </div>
             </div>
             <ul class="prep-list">
-              <li><b>1–2 muỗng dầu ăn</b> (đảo áp chảo)</li>
-              <li><b>Muối / Nước mắm cơ bản</b></li>
-              <li><b>Nửa chén nước lọc</b> (kho / om xốt)</li>
+              <li v-for="(item, idx) in pantryItems" :key="idx">{{ item }}</li>
             </ul>
             <p class="prep-note">
-              <i>*Mọi căn bếp Việt đều có sẵn gia vị này; nhà máy không đóng gói để tránh lãng phí và rách vỡ bao bì.</i>
+              <i>{{ t('menus.dishModal.pantryNote') }}</i>
             </p>
           </div>
 
@@ -174,54 +172,52 @@
             <div class="prep-header">
               <span class="p-icon" aria-hidden="true"><Utensils :size="18" /></span>
               <div>
-                <b>Dụng cụ cần dùng</b>
-                <small class="prep-sub">Chỉ 15 phút — 1 chảo</small>
+                <b>{{ t('menus.dishModal.toolsTitle') }}</b>
+                <small class="prep-sub">{{ t('menus.dishModal.toolsSub') }}</small>
               </div>
             </div>
             <ul class="prep-list">
-              <li><b>1 chảo chống dính sâu lòng</b> (hoặc chảo gang)</li>
-              <li><b>1 nồi nấu canh nhỏ</b> (với mâm cơm có canh)</li>
-              <li><b>Kéo cắt túi nguyên liệu</b> chân không</li>
+              <li v-for="(item, idx) in toolsItems" :key="idx">{{ item }}</li>
             </ul>
             <p class="prep-note">
-              <i>*Không cần dao thớt cồng kềnh, mọi nguyên liệu đã rửa sạch và cắt khúc sẵn.</i>
+              <i>{{ t('menus.dishModal.toolsNote') }}</i>
             </p>
           </div>
         </div>
 
         <!-- 7. Bảng giá trị dinh dưỡng đầy đủ -->
         <div class="info-section">
-          <h3 class="section-title"><Salad :size="17" aria-hidden="true" /> Giá trị dinh dưỡng (1 khẩu phần chuẩn)</h3>
+          <h3 class="section-title"><Salad :size="17" aria-hidden="true" /> {{ t('menus.dishModal.nutritionTitle') }}</h3>
           <div class="full-nutri-table">
             <div class="nutri-box">
               <span class="n-val num">{{ nutrition.calories }}&nbsp;<span class="n-unit">kcal</span></span>
-              <span class="n-lbl">Calo</span>
+              <span class="n-lbl">{{ t('menus.dishModal.calLbl') }}</span>
             </div>
             <div class="nutri-box">
               <span class="n-val num">{{ nutrition.protein_g }}<span class="n-unit">g</span></span>
-              <span class="n-lbl">Chất đạm</span>
+              <span class="n-lbl">{{ t('menus.dishModal.proLbl') }}</span>
             </div>
             <div class="nutri-box">
               <span class="n-val num">{{ nutrition.carbs_g }}<span class="n-unit">g</span></span>
-              <span class="n-lbl">Tinh bột</span>
+              <span class="n-lbl">{{ t('menus.dishModal.carbLbl') }}</span>
             </div>
             <div class="nutri-box">
               <span class="n-val num">{{ nutrition.fat_g }}<span class="n-unit">g</span></span>
-              <span class="n-lbl">Chất béo</span>
+              <span class="n-lbl">{{ t('menus.dishModal.fatLbl') }}</span>
             </div>
             <div class="nutri-box">
               <span class="n-val num">{{ nutrition.fiber_g }}<span class="n-unit">g</span></span>
-              <span class="n-lbl">Chất xơ</span>
+              <span class="n-lbl">{{ t('menus.dishModal.fiberLbl') }}</span>
             </div>
           </div>
         </div>
 
         <!-- 8. 3 bước nấu nhanh dạng thẻ đánh số rõ ràng -->
         <div class="info-section">
-          <h3 class="section-title"><Clock :size="17" aria-hidden="true" /> 3 bước nấu nhanh (15 phút — 1 chảo)</h3>
+          <h3 class="section-title"><Clock :size="17" aria-hidden="true" /> {{ t('menus.dishModal.stepsTitle') }}</h3>
           <div class="cooking-steps-stack">
             <div v-for="(st, idx) in formattedSteps" :key="idx" class="step-card-item">
-              <div class="step-number-pill">Bước {{ idx + 1 }}</div>
+              <div class="step-number-pill">{{ t('menus.dishModal.stepLabel', { n: idx + 1 }) }}</div>
               <div class="step-text-wrap">
                 <b class="step-time-badge">{{ st.time }}</b>
                 <p class="step-action-desc">{{ st.action }}</p>
@@ -240,7 +236,7 @@
           @click="$emit('select', dish)"
         >
           <Check v-if="isCurrent" :size="16" aria-hidden="true" />
-          <span>{{ isCurrent ? 'Món hiện tại trong thực đơn' : 'Chọn đổi sang món này' }}</span>
+          <span>{{ isCurrent ? t('menus.dishModal.currentDishBtn') : t('menus.dishModal.selectDishBtn') }}</span>
         </button>
       </div>
     </div>
@@ -257,6 +253,9 @@ import {
 import { SKUS, SAUCES } from '../../shared/data/catalog';
 import { recipeFor } from '../../shared/data/recipes';
 import { dishImageFor } from '../../shared/utils/assets';
+import { useI18n } from '../../shared/i18n';
+
+const { locale, t, dishName, localizedField, sauceDisplayName } = useI18n();
 
 const props = defineProps({
   dish: { type: Object, required: true },
@@ -268,7 +267,17 @@ const props = defineProps({
 
 defineEmits(['close', 'select']);
 
-const brandName = 'Mova Fresh';
+const storyText = computed(() => localizedField(props.dish, 'terroir_story') || localizedField(props.dish, 'description'));
+const chefNoteText = computed(() => localizedField(props.dish, 'chef_note'));
+const pantryItems = computed(() => {
+  const list = t('menus.dishModal.pantryList');
+  return Array.isArray(list) ? list : [];
+});
+const toolsItems = computed(() => {
+  const list = t('menus.dishModal.toolsList');
+  return Array.isArray(list) ? list : [];
+});
+
 const sanitizeLabel = (text) => {
   if (!text) return text;
   if (!props.cleanHome) return String(text);
@@ -308,12 +317,12 @@ function getDishIcon(d) {
 
 function getKindBadge(kind) {
   switch (kind) {
-    case 'protein': return 'Đạm tươi sạch';
-    case 'veg': return 'Rau xanh hữu cơ';
-    case 'soup': return 'Canh ngọt ấm';
-    case 'carb': return 'Tinh bột lành mạnh';
-    case 'dessert': return 'Tráng miệng IQF';
-    default: return `Món ngon ${brandName}`;
+    case 'protein': return t('menus.dishModal.kinds.protein');
+    case 'veg': return t('menus.dishModal.kinds.veg');
+    case 'soup': return t('menus.dishModal.kinds.soup');
+    case 'carb': return t('menus.dishModal.kinds.carb');
+    case 'dessert': return t('menus.dishModal.kinds.dessert');
+    default: return t('menus.dishModal.kinds.fallback');
   }
 }
 
@@ -331,12 +340,12 @@ const nutrition = computed(() => {
 const allergenList = computed(() => {
   const tags = props.dish?.tags || [];
   const list = [];
-  if (tags.includes('seafood')) list.push({ label: 'Hải sản / Tôm cá', iconComp: Shell, type: 'danger' });
-  if (tags.includes('beef')) list.push({ label: 'Thịt bò', iconComp: Beef, type: 'warn' });
-  if (tags.includes('pork')) list.push({ label: 'Thịt heo', iconComp: Drumstick, type: 'warn' });
-  if (tags.includes('spicy')) list.push({ label: 'Ớt cay', iconComp: Flame, type: 'warn' });
-  if (tags.includes('gluten')) list.push({ label: 'Gluten / Bột mì', iconComp: Wheat, type: 'danger' });
-  if (tags.includes('lactose')) list.push({ label: 'Lactose / Sữa', iconComp: Milk, type: 'danger' });
+  if (tags.includes('seafood')) list.push({ label: t('menus.dishModal.allergens.seafood'), iconComp: Shell, type: 'danger' });
+  if (tags.includes('beef')) list.push({ label: t('menus.dishModal.allergens.beef'), iconComp: Beef, type: 'warn' });
+  if (tags.includes('pork')) list.push({ label: t('menus.dishModal.allergens.pork'), iconComp: Drumstick, type: 'warn' });
+  if (tags.includes('spicy')) list.push({ label: t('menus.dishModal.allergens.spicy'), iconComp: Flame, type: 'warn' });
+  if (tags.includes('gluten')) list.push({ label: t('menus.dishModal.allergens.gluten'), iconComp: Wheat, type: 'danger' });
+  if (tags.includes('lactose')) list.push({ label: t('menus.dishModal.allergens.lactose'), iconComp: Milk, type: 'danger' });
   return list;
 });
 
@@ -348,9 +357,9 @@ const bomItems = computed(() => {
     const totalGrams = (b.gramsPerPerson || 100) * size;
     return {
       sku: b.sku,
-      name: sanitizeLabel(sku?.name || b.sku),
+      name: sanitizeLabel(localizedField(sku, 'name') || b.sku),
       totalGrams,
-      spec: props.dish?.portion_specs?.size_detail || props.dish?.spec || 'Sơ chế sạch đóng khay chân không'
+      spec: props.dish?.portion_specs?.size_detail || props.dish?.spec || t('menus.dishModal.specFallback')
     };
   });
 });
@@ -359,41 +368,41 @@ const sauceInfo = computed(() => {
   const sId = props.dish?.sauce;
   if (sId && SAUCES[sId]) {
     return {
-      name: `Gói xốt ${brandName} chuẩn vị (${sanitizeLabel(SAUCES[sId].name)})`,
+      name: t('menus.dishModal.saucePackName', { name: sanitizeLabel(sauceDisplayName(SAUCES[sId])) }),
       grams: SAUCES[sId].grams || 70,
-      desc: `Công thức độc quyền của Đầu bếp ${brandName}, định lượng chính xác từng gram giúp nấu nhanh không cần nêm nếm.`
+      desc: t('menus.dishModal.saucePackDesc')
     };
   }
   if (props.dish?.kind === 'dessert') {
     return {
-      name: 'Trái cây tươi cấp đông nhanh IQF',
+      name: t('menus.dishModal.sauceIqfName'),
       grams: (props.householdSize || 2) * 80,
-      desc: 'Công nghệ cấp đông nhanh IQF giữ trọn 95% vitamin, quay lò vi sóng 1 phút ăn liền thanh mát.'
+      desc: t('menus.dishModal.sauceIqfDesc')
     };
   }
   return {
-    name: `Gói xốt xào / ướp ${brandName}`,
+    name: t('menus.dishModal.sauceGenericName'),
     grams: 60,
-    desc: 'Định lượng vừa vặn cho cả gia đình, chỉ cần đảo cùng chảo nóng.'
+    desc: t('menus.dishModal.sauceGenericDesc')
   };
 });
 
 const formattedSteps = computed(() => {
   const r = recipeFor(props.dish?.id);
-  const rawSteps = r?.steps || props.dish?.cooking_steps || [];
+  const enSteps = locale.value === 'en' && Array.isArray(props.dish?.cooking_steps_en) && props.dish.cooking_steps_en.length
+    ? props.dish.cooking_steps_en
+    : null;
+  const rawSteps = enSteps || r?.steps || props.dish?.cooking_steps || [];
   if (rawSteps.length >= 3) {
     return rawSteps.map((st) => {
       const matchTime = st.match(/\(([^)]+)\)/);
-      const time = matchTime ? matchTime[1] : '3–5 phút';
-      const action = st.replace(/\([^)]+\):?/, '').replace(/^Bước \d+:?/, '').trim();
+      const time = matchTime ? matchTime[1] : t('menus.dishModal.defaultTime');
+      const action = st.replace(/\([^)]+\):?/, '').replace(/^(?:Bước|Step)\s+\d+:?/i, '').trim();
       return { time, action: action || st };
     });
   }
-  return [
-    { time: '3 phút', action: 'Làm nóng chảo với 1 muỗng dầu ăn, cho nguyên liệu tươi đã để ráo vào áp chảo xém vàng đều hai mặt.' },
-    { time: '9 phút', action: `Rưới Gói xốt ${brandName} chuẩn vị kèm nửa chén nước lọc, đậy nắp đun lửa vừa để xốt ngấm sâu vào từng thớ thịt/rau củ.` },
-    { time: '3 phút', action: 'Mở nắp, đảo đều tay trên lửa lớn đến khi xốt sánh bóng thơm lừng rồi tắt bếp và dọn ra đĩa.' }
-  ];
+  const fb = t('menus.dishModal.fallbackSteps');
+  return Array.isArray(fb) ? fb : [];
 });
 </script>
 

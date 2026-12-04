@@ -1,84 +1,84 @@
 <template>
   <section v-if="loading && !data" class="pl-card fc-card" aria-busy="true" aria-live="polite">
-    <p class="pl-note">Đang tải ưu đãi và link giới thiệu…</p>
+    <p class="pl-note">{{ t('account.rewardsTab.loading') }}</p>
   </section>
 
   <section v-else-if="loadError && !data" class="pl-card fc-card" role="alert">
     <p class="pl-error">{{ loadError }}</p>
-    <button type="button" class="pl-btn outline sm" @click="load">Thử tải lại</button>
+    <button type="button" class="pl-btn outline sm" @click="load">{{ t('account.rewardsTab.retryBtn') }}</button>
   </section>
 
   <div v-else-if="data" class="rewards">
     <!-- Bảng số dư Fresh Credit đa năng -->
     <section v-if="creditSum?.balance" class="pl-card fc-card">
-      <p v-if="creditSum.alert_unavailable" class="pl-error" role="alert">Không tải được cảnh báo số dư cho tuần giao. Vui lòng thử lại.</p>
+      <p v-if="creditSum.alert_unavailable" class="pl-error" role="alert">{{ t('account.rewardsTab.alertUnavailable') }}</p>
       <div class="fc-head">
         <div>
-          <span class="account-tier-badge">TÀI KHOẢN SUẤT ĂN TRẢ TRƯỚC</span>
-          <h2 class="pl-h2">Số dư Fresh Credit của bạn</h2>
+          <span class="account-tier-badge">{{ t('account.rewardsTab.tierBadge') }}</span>
+          <h2 class="pl-h2">{{ t('account.rewardsTab.fcTitle') }}</h2>
         </div>
         <p class="total-amt num">{{ fmt(creditSum.balance.total_vnd) }}</p>
       </div>
 
       <div class="fc-split">
         <div class="fc-part">
-          <small>Tiền mua gói trả trước</small>
+          <small>{{ t('account.rewardsTab.realTitle') }}</small>
           <b class="num">{{ fmt(creditSum.balance.real_vnd) }}</b>
-          <span>Tiền mua gói suất ăn trực tiếp, được hoàn lại 100% các bữa chưa giao khi dừng gói (trong 7 ngày làm việc).</span>
+          <span>{{ t('account.rewardsTab.realDesc') }}</span>
         </div>
         <div class="fc-part promo">
-          <small>Điểm ưu đãi bữa ăn tặng kèm</small>
+          <small>{{ t('account.rewardsTab.promoTitle') }}</small>
           <b class="num">{{ fmt(creditSum.balance.promo_vnd) }}</b>
-          <span>Ưu đãi gói trả trước, mời bạn bè (100k), bản tin (15k), chia sẻ (20k).</span>
+          <span>{{ t('account.rewardsTab.promoDesc') }}</span>
         </div>
       </div>
 
       <div class="fc-note">
         <p class="fc-note-line">
           <Sparkles :size="16" aria-hidden="true" class="fc-note-ico" />
-          <span><b>Cơ chế hoạt động linh hoạt:</b> Dù bạn chọn thanh toán định kỳ bằng <b>VietQR</b> hay <b>Thẻ tín dụng / Ví đối tác (MoMo, ZaloPay, VNPAY)</b>, tài khoản <b>Fresh Credit</b> vẫn luôn hoạt động để tích lũy điểm ưu đãi giới thiệu, quà thành viên và tự động khấu trừ làm giảm số tiền khi đổi món hoặc gia hạn chu kỳ tiếp theo.</span>
+          <span><b>{{ t('account.rewardsTab.flexibleBold') }}</b> {{ t('account.rewardsTab.flexibleBodyPre') }} <b>{{ t('account.rewardsTab.flexibleBodyVietqr') }}</b> {{ t('account.rewardsTab.flexibleBodyOr') }} <b>{{ t('account.rewardsTab.flexibleBodyCard') }}</b>{{ t('account.rewardsTab.flexibleBodyMid') }} <b>{{ t('account.rewardsTab.flexibleBodyFc') }}</b> {{ t('account.rewardsTab.flexibleBodyPost') }}</span>
         </p>
       </div>
     </section>
 
     <section class="pl-card">
-      <h2 class="pl-h2">Mời bạn bè</h2>
+      <h2 class="pl-h2">{{ t('account.rewardsTab.inviteTitle') }}</h2>
       <p class="pl-lead">
-        Bạn của bạn đăng ký qua link mời được giảm ngay <b class="num">{{ fmt(r.referral.referee_vnd) }} Fresh Credit</b> vào đơn đầu tiên; sau khi bạn của bạn thanh toán gói đầu, bạn nhận ngay <b class="num">+{{ fmt(r.referral.referrer_vnd) }} Fresh Credit</b> vào tài khoản.
+        {{ t('account.rewardsTab.inviteLeadPre') }} <b class="num">{{ fmt(r.referral.referee_vnd) }} {{ t('account.rewardsTab.inviteLeadUnit') }}</b> {{ t('account.rewardsTab.inviteLeadMid') }} <b class="num">+{{ fmt(r.referral.referrer_vnd) }} {{ t('account.rewardsTab.inviteLeadUnit') }}</b> {{ t('account.rewardsTab.inviteLeadPost') }}
       </p>
-      <label class="pl-label" for="invite-link">Link mời riêng của bạn</label>
+      <label class="pl-label" for="invite-link">{{ t('account.rewardsTab.inviteLinkLabel') }}</label>
       <input id="invite-link" class="pl-input link" type="text" readonly :value="inviteUrl" @focus="$event.target.select()" />
       <div class="btns">
-        <button class="pl-btn primary" type="button" @click="shareInvite">{{ copiedInvite ? 'Đã sao chép liên kết' : 'Gửi link mời' }}</button>
+        <button class="pl-btn primary" type="button" @click="shareInvite">{{ copiedInvite ? t('account.rewardsTab.copiedBtn') : t('account.rewardsTab.sendInviteBtn') }}</button>
       </div>
       <ul v-if="r.referral.invited.length" class="invited">
-        <li v-for="i in r.referral.invited" :key="i.id"><span>{{ i.name }} đã đăng ký</span><b class="num">+{{ fmt(i.reward_vnd) }}</b></li>
+        <li v-for="i in r.referral.invited" :key="i.id"><span>{{ t('account.rewardsTab.invitedRow', { name: i.name }) }}</span><b class="num">+{{ fmt(i.reward_vnd) }}</b></li>
       </ul>
-      <p v-else class="pl-note">Chưa có bạn nào đăng ký qua link của bạn.</p>
+      <p v-else class="pl-note">{{ t('account.rewardsTab.noInvitedNote') }}</p>
     </section>
 
     <section class="pl-card">
-      <h2 class="pl-h2">Hoàn thiện hồ sơ thành viên</h2>
-      <p class="pl-lead">Nhận <b class="num">{{ fmt(r.profile.reward_vnd) }}</b> Fresh Credit khi điền đủ thông tin và lưu ý ăn uống của cả nhà.</p>
-      <template v-if="r.profile.claimed"><span class="pl-pill">Đã nhận thưởng</span></template>
+      <h2 class="pl-h2">{{ t('account.rewardsTab.profileTitle') }}</h2>
+      <p class="pl-lead">{{ t('account.rewardsTab.profileLeadPre') }} <b class="num">{{ fmt(r.profile.reward_vnd) }}</b> {{ t('account.rewardsTab.profileLeadPost') }}</p>
+      <template v-if="r.profile.claimed"><span class="pl-pill">{{ t('account.rewardsTab.profileClaimed') }}</span></template>
       <template v-else>
-        <p class="pl-note">Đã xong {{ r.profile.progress.done }} trên {{ r.profile.progress.total }} mục<template v-if="r.profile.progress.missing.length">. Còn thiếu: {{ r.profile.progress.missing.join(', ') }}</template>.</p>
-        <button class="pl-btn" type="button" @click="$emit('tab', 'profile')">Mở hồ sơ</button>
+        <p class="pl-note">{{ t('account.rewardsTab.profileProgress', { done: r.profile.progress.done, total: r.profile.progress.total, missingPart: r.profile.progress.missing.length ? t('account.rewardsTab.profileMissingPart', { items: r.profile.progress.missing.join(', ') }) : '' }) }}</p>
+        <button class="pl-btn" type="button" @click="$emit('tab', 'profile')">{{ t('account.rewardsTab.openProfileBtn') }}</button>
       </template>
     </section>
 
     <section class="pl-card">
-      <h2 class="pl-h2">Chia sẻ nhận thưởng</h2>
-      <p class="pl-lead">Mỗi lần chia sẻ nhận <b class="num">{{ fmt(r.share.reward_vnd) }}</b> Fresh Credit, tối đa {{ r.share.max_per_week }} lần mỗi tuần. Tuần này bạn đã nhận {{ r.share.used_this_week }} lần.</p>
+      <h2 class="pl-h2">{{ t('account.rewardsTab.shareTitle') }}</h2>
+      <p class="pl-lead">{{ t('account.rewardsTab.shareLeadPre') }} <b class="num">{{ fmt(r.share.reward_vnd) }}</b> {{ t('account.rewardsTab.shareLeadPost', { max: r.share.max_per_week, used: r.share.used_this_week }) }}</p>
       <div class="btns">
-        <button class="pl-btn" type="button" :disabled="busy" @click="shareMenu">Chia sẻ thực đơn tuần này</button>
+        <button class="pl-btn" type="button" :disabled="busy" @click="shareMenu">{{ t('account.rewardsTab.shareMenuBtn') }}</button>
         <label class="pl-btn file" :class="{ disabled: busy }">
-          Gửi ảnh món đã nấu
+          {{ t('account.rewardsTab.sharePhotoBtn') }}
           <input type="file" accept="image/*" class="sr" :disabled="busy" @change="sharePhoto" />
         </label>
       </div>
       <p v-if="message" class="pl-note" role="status">{{ message }}</p>
-      <p class="pl-note">Ảnh món đã nấu sẽ được xác nhận cộng thưởng ngay. Gắn #MovaFresh #ComNha15Phut khi đăng lên mạng xã hội.</p>
+      <p class="pl-note">{{ t('account.rewardsTab.shareHashNote') }}</p>
     </section>
   </div>
 </template>
@@ -87,9 +87,11 @@
 import { computed, ref, watch } from 'vue';
 import { Sparkles } from 'lucide-vue-next';
 import { api } from '../../shared/api';
+import { useI18n } from '../../shared/i18n';
 import { fmt } from '../../shared/utils/formatters';
 import { useMovaStore } from '../../stores/useMovaStore';
 
+const { t, dishName } = useI18n();
 defineEmits(['tab']);
 const store = useMovaStore();
 const data = ref(null);
@@ -109,10 +111,10 @@ async function load() {
   try {
     const [res, cRes] = await Promise.all([api.customer.rewards(), api.customer.creditSummary()]);
     if (res.status === 'success') data.value = res.data;
-    else loadError.value = res.error?.message || 'Không tải được dữ liệu ưu đãi. Vui lòng thử lại.';
+    else loadError.value = res.error?.message || t('account.rewardsTab.loadErr');
     if (cRes.status === 'success') creditSum.value = cRes.data;
   } catch {
-    loadError.value = 'Kết nối tạm gián đoạn. Vui lòng thử tải lại.';
+    loadError.value = t('account.rewardsTab.connectErr');
   } finally {
     loading.value = false;
   }
@@ -127,13 +129,13 @@ async function send(text, url, title = 'Mova Fresh') {
     return true;
   } catch (e) {
     // Khách đóng hộp chia sẻ thì không tính là đã chia sẻ; trình duyệt chặn sao chép thì báo để khách tự làm
-    if (!e || e.name !== 'AbortError') message.value = 'Trình duyệt không cho sao chép tự động. Bạn hãy chép nội dung này và gửi thủ công: ' + text + ' ' + url;
+    if (!e || e.name !== 'AbortError') message.value = t('account.rewardsTab.copyManual') + text + ' ' + url;
     return false;
   }
 }
 
 async function shareInvite() {
-  const done = await send('Mình nấu cơm nhà 15 phút với Mova Fresh: nguyên liệu sơ chế sẵn, sạch chuẩn từng gram. Đăng ký qua link này nhé:', inviteUrl.value);
+  const done = await send(t('account.rewardsTab.inviteShareText'), inviteUrl.value);
   if (done && !navigator.share) copiedInvite.value = true;
 }
 
@@ -143,7 +145,7 @@ async function claim(req) {
     message.value = res.error.message;
     return;
   }
-  message.value = `Đã cộng ${fmt(res.data.reward_vnd)} vào Fresh Credit (phần khuyến mãi).`;
+  message.value = t('account.rewardsTab.claimSuccess', { amount: fmt(res.data.reward_vnd) });
   await store.refresh();
 }
 
@@ -153,12 +155,12 @@ async function shareMenu() {
   const weeks = await api.customer.myWeeks();
   const w = weeks.status === 'success' ? weeks.data.weeks.find((x) => x.editable) || weeks.data.weeks[0] : null;
   if (!w) {
-    message.value = 'Bạn chưa có thực đơn để chia sẻ.';
+    message.value = t('account.rewardsTab.noMenuToShare');
     busy.value = false;
     return;
   }
-  const names = w.meals.map((m) => m.dishes[0].name).slice(0, 4).join(', ');
-  const done = await send(`Thực đơn tuần này của nhà mình với Mova Fresh: ${names}.`, `${location.origin}/`);
+  const names = w.meals.map((m) => dishName(m.dishes[0])).slice(0, 4).join(', ');
+  const done = await send(t('account.rewardsTab.menuShareText', { names }), `${location.origin}/`);
   if (done) await claim({ kind: 'menu', ref: `week-${w.week_index}` });
   busy.value = false;
 }

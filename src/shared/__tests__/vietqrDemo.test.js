@@ -47,7 +47,9 @@ describe('VietQR EMVCo & Demo Resilience', () => {
 
   it('không hiển thị QR hoặc tạo lệnh nạp khi thanh toán gói chưa sẵn sàng', () => {
     const topup = readFileSync(resolve(__dirname, '../../components/modals/TopupModal.vue'), 'utf8');
-    expect(topup).toContain('Thanh toán Gói Suất ăn trả trước chưa sẵn sàng');
+    const commonVi = readFileSync(resolve(__dirname, '../i18n/locales/vi/common.js'), 'utf8');
+    expect(topup).toContain("t('topup.notReady')");
+    expect(commonVi).toContain('Thanh toán Gói Suất ăn trả trước chưa sẵn sàng');
     expect(topup).not.toContain('VietQrSvg');
     expect(topup).not.toContain('api.customer.topUpCredit');
   });

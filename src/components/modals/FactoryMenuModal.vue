@@ -2,13 +2,13 @@
   <div class="f-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="f-modal-title" @click.self="$emit('close')">
     <div class="f-modal-box">
       <!-- Nút đóng -->
-      <button class="mclose" type="button" aria-label="Đóng" @click="$emit('close')"><X :size="20" aria-hidden="true" /></button>
+      <button class="mclose" type="button" :aria-label="t('menus.dishModal.closeAria')" @click="$emit('close')"><X :size="20" aria-hidden="true" /></button>
 
       <!-- Tiêu đề Header -->
       <div class="f-modal-head">
-        <span class="factory-badge">DANH MỤC THỰC ĐƠN ĐẦY ĐỦ · MOVA FRESH</span>
-        <h2 id="f-modal-title" class="f-modal-title">Toàn bộ thực đơn sơ chế chuẩn vị</h2>
-        <p class="f-modal-sub">Sơ chế sạch 100% · Đóng khay vô trùng · Chuỗi xe lạnh 0–4°C · Gói xốt Mova Fresh đặc biệt đi kèm</p>
+        <span class="factory-badge">{{ t('menus.factoryModal.badge') }}</span>
+        <h2 id="f-modal-title" class="f-modal-title">{{ t('menus.factoryModal.title') }}</h2>
+        <p class="f-modal-sub">{{ t('menus.factoryModal.subtitle') }}</p>
       </div>
 
       <!-- Ô tìm kiếm nhanh -->
@@ -19,34 +19,34 @@
             v-model="searchQuery"
             type="text"
             class="f-search-input"
-            placeholder="Tìm nhanh theo tên món hoặc nguyên liệu (bò, heo, gà, cá, tôm, rau, canh, mì...)"
+            :placeholder="t('menus.factoryModal.searchPlaceholder')"
             autofocus
           />
-          <button v-if="searchQuery" class="clear-btn" type="button" aria-label="Xóa tìm kiếm" @click="searchQuery = ''"><X :size="16" aria-hidden="true" /></button>
+          <button v-if="searchQuery" class="clear-btn" type="button" :aria-label="t('menus.factoryModal.clearSearchAria')" @click="searchQuery = ''"><X :size="16" aria-hidden="true" /></button>
         </div>
       </div>
 
       <!-- Thanh Tabs lọc theo nhóm món -->
       <div class="f-tabs" role="tablist">
         <button
-          v-for="t in tabs"
-          :key="t.key"
+          v-for="tab in tabs"
+          :key="tab.key"
           type="button"
           class="f-tab"
-          :class="{ active: activeTab === t.key }"
+          :class="{ active: activeTab === tab.key }"
           role="tab"
-          :aria-selected="activeTab === t.key"
-          @click="activeTab = t.key"
+          :aria-selected="activeTab === tab.key"
+          @click="activeTab = tab.key"
         >
-          {{ t.label }}
+          {{ tab.label }}
         </button>
       </div>
 
       <!-- Danh sách thẻ món -->
       <div class="f-dish-list" role="list">
         <div v-if="!filteredDishes.length" class="f-empty">
-          <p>Không tìm thấy món ăn phù hợp với từ khóa "<b>{{ searchQuery }}</b>".</p>
-          <button class="pl-btn sm" type="button" @click="searchQuery = ''; activeTab = 'all'">Xem tất cả món</button>
+          <p>{{ t('menus.factoryModal.emptyPrefix') }} "<b>{{ searchQuery }}</b>".</p>
+          <button class="pl-btn sm" type="button" @click="searchQuery = ''; activeTab = 'all'">{{ t('menus.factoryModal.viewAll') }}</button>
         </div>
 
         <div
@@ -58,8 +58,8 @@
         >
           <div class="f-card-top">
             <div class="f-card-header">
-              <span class="f-region-pill"><MapPin :size="12" aria-hidden="true" /> {{ d.terroir_region || 'Nông trại tuyển chọn' }}</span>
-              <span v-if="isCurrent(d.id)" class="f-current-pill">Đang chọn</span>
+              <span class="f-region-pill"><MapPin :size="12" aria-hidden="true" /> {{ localizedField(d, 'terroir_region') || t('menus.menusView.regionFallback') }}</span>
+              <span v-if="isCurrent(d.id)" class="f-current-pill">{{ t('menus.factoryModal.currentPill') }}</span>
               <span
                 v-else
                 class="f-delta-pill even"
@@ -68,8 +68,8 @@
                 {{ deltaLabel(d) }}
               </span>
             </div>
-            <h3 class="f-dish-name">{{ d.name }}</h3>
-            <p class="f-dish-desc">{{ d.terroir_story || d.spec || '' }}</p>
+            <h3 class="f-dish-name">{{ dishName(d) }}</h3>
+            <p class="f-dish-desc">{{ localizedField(d, 'terroir_story') || d.spec || '' }}</p>
           </div>
 
           <div class="f-card-meta">
@@ -79,7 +79,7 @@
             </div>
             <div v-if="d.nutrition_per_serving" class="f-nutri-line num">
               <span><b>{{ d.nutrition_per_serving.calories }}</b> kcal</span> ·
-              <span>Đạm <b>{{ d.nutrition_per_serving.protein_g }}g</b></span>
+              <span>{{ t('menus.factoryModal.proteinLabel') }} <b>{{ d.nutrition_per_serving.protein_g }}g</b></span>
             </div>
           </div>
 
@@ -89,7 +89,7 @@
               class="f-btn-detail"
               @click="openDetail(d)"
             >
-              Chi tiết
+              {{ t('menus.factoryModal.detailBtn') }}
             </button>
             <button
               type="button"
@@ -98,7 +98,7 @@
               :disabled="isCurrent(d.id)"
               @click="selectDish(d)"
             >
-              {{ isCurrent(d.id) ? 'Món hiện tại' : 'Chọn đổi món này' }}
+              {{ isCurrent(d.id) ? t('menus.factoryModal.currentDishBtn') : t('menus.factoryModal.selectBtn') }}
             </button>
           </div>
         </div>
@@ -125,6 +125,9 @@ import DishDetailModal from './DishDetailModal.vue';
 import { DISHES, SAUCES, SKUS } from '../../shared/data/catalog';
 import { recipeFor } from '../../shared/data/recipes';
 import { tierLabel } from '../../shared/domain/mealTier';
+import { useI18n } from '../../shared/i18n';
+
+const { t, dishName, localizedField, sauceDisplayName } = useI18n();
 
 const props = defineProps({
   currentDishId: { type: String, default: '' },
@@ -139,17 +142,17 @@ const searchQuery = ref('');
 const activeTab = ref('all');
 const detailDish = ref(null);
 
-const tabs = [
-  { key: 'all', label: 'Tất cả (21)' },
-  { key: 'protein_viet', label: 'Món Đạm Việt' },
-  { key: 'protein_western', label: 'Món Đạm Âu' },
-  { key: 'veg', label: 'Rau xanh' },
-  { key: 'soup', label: 'Canh' },
-  { key: 'carb', label: 'Tinh bột' },
-  { key: 'dessert', label: 'Tráng miệng IQF' }
-];
-
 const allDishes = computed(() => Object.values(DISHES));
+
+const tabs = computed(() => [
+  { key: 'all', label: t('menus.factoryModal.tabs.all', { count: allDishes.value.length }) },
+  { key: 'protein_viet', label: t('menus.factoryModal.tabs.protein_viet') },
+  { key: 'protein_western', label: t('menus.factoryModal.tabs.protein_western') },
+  { key: 'veg', label: t('menus.factoryModal.tabs.veg') },
+  { key: 'soup', label: t('menus.factoryModal.tabs.soup') },
+  { key: 'carb', label: t('menus.factoryModal.tabs.carb') },
+  { key: 'dessert', label: t('menus.factoryModal.tabs.dessert') }
+]);
 
 function getTabGroup(d) {
   if (d.id.startsWith('D-WST-')) return 'protein_western';
@@ -188,20 +191,20 @@ function isCurrent(dishId) {
 
 function sauceName(d) {
   if (d.sauce && SAUCES[d.sauce]) {
-    return `Gói xốt: ${SAUCES[d.sauce].name}`;
+    return t('menus.factoryModal.saucePrefix', { name: sauceDisplayName(SAUCES[d.sauce]) });
   }
   if (d.kind === 'dessert') {
-    return 'Trái cây IQF ăn ngay';
+    return t('menus.factoryModal.sauceDessert');
   }
   if (d.kind === 'carb') {
-    return 'Tinh bột hữu cơ đóng gói chân không';
+    return t('menus.factoryModal.sauceCarb');
   }
-  return 'Gói xốt Mova Fresh đặc biệt đi kèm';
+  return t('menus.factoryModal.sauceGeneric');
 }
 
 // Giá lẻ từng món không hiện cho khách: hiện hạng món (tiền vẫn do máy chủ tính).
 function deltaLabel(dish) {
-  if (isCurrent(dish.id)) return 'Đang chọn';
+  if (isCurrent(dish.id)) return t('menus.factoryModal.currentPill');
   return tierLabel(dish);
 }
 

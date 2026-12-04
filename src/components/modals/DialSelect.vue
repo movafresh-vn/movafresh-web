@@ -1,15 +1,18 @@
 <template>
-  <select class="pl-input dial" :value="modelValue" :aria-label="label" @change="$emit('update:modelValue', $event.target.value)">
+  <select class="pl-input dial" :value="modelValue" :aria-label="label || t('login.dialLabel')" @change="$emit('update:modelValue', $event.target.value)">
     <option v-for="c in COUNTRIES" :key="c.iso" :value="c.dial">{{ countryLabel(c) }}</option>
   </select>
 </template>
 
 <script setup>
 import { COUNTRIES, countryLabel } from '../../shared/config/countries';
+import { useI18n } from '../../shared/i18n';
+
+const { t } = useI18n();
 
 defineProps({
   modelValue: { type: String, default: '84' },
-  label: { type: String, default: 'Mã vùng điện thoại' }
+  label: { type: String, default: '' }
 });
 defineEmits(['update:modelValue']);
 </script>

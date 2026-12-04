@@ -4,7 +4,7 @@
       ref="canvasRef"
       class="hero-artifact-canvas"
       :class="{ 'is-dragging': isDragging }"
-      aria-label="Mô hình parallax 3D niêu thịt kho, gói xốt Mova Fresh và nguyên liệu tươi — rê chuột hoặc kéo để khám phá"
+      :aria-label="t('home.hero.canvas3dAria')"
     />
   </div>
 </template>
@@ -13,6 +13,9 @@
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { MODEL_SLOTS, resolveModelSlotUrl } from '../../shared/3d/modelRegistry';
 import { cutoutImg, STUDIO_CUTOUTS } from '../../shared/utils/assets';
+import { useI18n } from '../../shared/i18n';
+
+const { t } = useI18n();
 import {
   createStudioRenderer,
   disposeSceneGraph,

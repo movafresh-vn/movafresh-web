@@ -2,62 +2,61 @@
   <div v-if="r" class="done">
     <section class="pl-card hero">
       <span class="tick" aria-hidden="true"><Check :size="30" :stroke-width="2.8" /></span>
-      <h1 class="pl-h1">Mova Fresh đã nhận gói {{ r.cycle_weeks.length }} tuần của bạn</h1>
-      <p class="pl-lead">Xưởng sơ chế Mova Fresh sẽ bắt đầu chuẩn bị theo thực đơn bạn đã chọn.</p>
+      <h1 class="pl-h1">{{ t('plans.done.heroTitle', { weeks: r.cycle_weeks.length }) }}</h1>
+      <p class="pl-lead">{{ t('plans.done.heroLead') }}</p>
     </section>
 
     <section class="pl-card sum">
-      <h2 class="pl-h2">Tóm tắt gói</h2>
+      <h2 class="pl-h2">{{ t('plans.done.summaryTitle') }}</h2>
       <dl>
-        <div><dt>Mã gói</dt><dd>{{ r.subscription_id }}</dd></div>
-        <div v-if="r.planSummary"><dt>Thực đơn</dt><dd class="num">{{ r.planSummary.meals_per_week }} bữa mỗi tuần cho {{ r.planSummary.household_size }} người</dd></div>
-        <div><dt>Gói trị giá</dt><dd class="num">{{ fmt(r.package_value_vnd) }}</dd></div>
-        <div v-if="r.week1_charged" data-testid="week1-charged"><dt>Đã trừ tuần 1 từ Fresh Credit</dt><dd class="num">{{ fmt(r.paid_now_vnd) }}</dd></div>
-        <div v-else-if="r.payment_method === 'fresh_credit'" data-testid="week1-pending"><dt>Tuần 1</dt><dd>Chưa trừ: Mova Fresh trừ khi Fresh Credit đủ, trước giờ giao {{ r.auto_debit_cutoff_hours || 72 }} giờ</dd></div>
-        <div v-else><dt>Bạn đã trả hôm nay</dt><dd class="num">{{ fmt(r.paid_now_vnd) }}</dd></div>
-        <div><dt>Cách trả</dt><dd>{{ methodLabel }}</dd></div>
-        <div v-if="r.payment_method === 'bank_transfer_4w'"><dt>Mã đối soát</dt><dd><b class="ref">{{ r.payment_ref }}</b></dd></div>
-        <div v-if="r.payment_method === 'fresh_credit'"><dt>Fresh Credit còn lại</dt><dd class="num">{{ fmt(r.fresh_credit_balance_remaining_vnd) }}</dd></div>
-        <div><dt>Giao lần đầu</dt><dd>{{ fmtDay(r.next_delivery.date) }}, {{ r.next_delivery.slot }}</dd></div>
+        <div><dt>{{ t('plans.done.codeLbl') }}</dt><dd>{{ r.subscription_id }}</dd></div>
+        <div v-if="r.planSummary"><dt>{{ t('plans.done.menuLbl') }}</dt><dd class="num">{{ t('plans.done.menuVal', { meals: r.planSummary.meals_per_week, size: r.planSummary.household_size }) }}</dd></div>
+        <div><dt>{{ t('plans.done.valueLbl') }}</dt><dd class="num">{{ fmt(r.package_value_vnd) }}</dd></div>
+        <div v-if="r.week1_charged" data-testid="week1-charged"><dt>{{ t('plans.done.week1ChargedLbl') }}</dt><dd class="num">{{ fmt(r.paid_now_vnd) }}</dd></div>
+        <div v-else-if="r.payment_method === 'fresh_credit'" data-testid="week1-pending"><dt>{{ t('plans.done.week1PendingLbl') }}</dt><dd>{{ t('plans.done.week1PendingVal', { hours: r.auto_debit_cutoff_hours || 72 }) }}</dd></div>
+        <div v-else><dt>{{ t('plans.done.paidTodayLbl') }}</dt><dd class="num">{{ fmt(r.paid_now_vnd) }}</dd></div>
+        <div><dt>{{ t('plans.done.methodLbl') }}</dt><dd>{{ methodLabel }}</dd></div>
+        <div v-if="r.payment_method === 'bank_transfer_4w'"><dt>{{ t('plans.done.refCodeLbl') }}</dt><dd><b class="ref">{{ r.payment_ref }}</b></dd></div>
+        <div v-if="r.payment_method === 'fresh_credit'"><dt>{{ t('plans.done.remainingCreditLbl') }}</dt><dd class="num">{{ fmt(r.fresh_credit_balance_remaining_vnd) }}</dd></div>
+        <div><dt>{{ t('plans.done.firstDeliveryLbl') }}</dt><dd>{{ fmtDay(r.next_delivery.date) }}, {{ r.next_delivery.slot }}</dd></div>
       </dl>
       <div v-if="r.payment_method === 'bank_transfer_4w'" class="bank-qr-box">
         <div class="bank-qr-img">
           <VietQrSvg :amount="r.paid_now_vnd" :transfer-content="r.payment_ref" />
         </div>
         <div class="bank-qr-info">
-          <p class="bank-qr-title">Thông tin chuyển khoản VietQR</p>
-          <p><span>Ngân hàng:</span> <b>{{ bank.bankName }}</b></p>
-          <p><span>Số tài khoản:</span> <b class="num">{{ bank.accountNo }}</b></p>
-          <p><span>Chủ tài khoản:</span> <b>{{ bank.accountName }}</b></p>
-          <p><span>Số tiền:</span> <b class="num">{{ fmt(r.paid_now_vnd) }}</b></p>
-          <p><span>Nội dung CK:</span> <b class="ref">{{ r.payment_ref }}</b></p>
+          <p class="bank-qr-title">{{ t('plans.done.bankTitle') }}</p>
+          <p><span>{{ t('plans.done.bankNameLbl') }}</span> <b>{{ bank.bankName }}</b></p>
+          <p><span>{{ t('plans.done.bankAccLbl') }}</span> <b class="num">{{ bank.accountNo }}</b></p>
+          <p><span>{{ t('plans.done.bankOwnerLbl') }}</span> <b>{{ bank.accountName }}</b></p>
+          <p><span>{{ t('plans.done.bankAmountLbl') }}</span> <b class="num">{{ fmt(r.paid_now_vnd) }}</b></p>
+          <p><span>{{ t('plans.done.bankContentLbl') }}</span> <b class="ref">{{ r.payment_ref }}</b></p>
         </div>
       </div>
       <div class="deadline">
-        <small>Hạn đổi món tuần 1</small>
+        <small>{{ t('plans.done.deadlineLabel') }}</small>
         <b class="num">{{ fmtDeadline(new Date(r.next_delivery.dish_change_deadline)) }}</b>
-        <span>Sau mốc này nhà máy chốt sổ và bắt đầu sơ chế, thực đơn tuần 1 không đổi được nữa.</span>
+        <span>{{ t('plans.done.deadlineNote') }}</span>
       </div>
       <ul class="weeks">
         <li v-for="w in r.cycle_weeks" :key="w.week_index">
-          <span>Tuần {{ w.week_index + 1 }}: đổi món trước <b>{{ fmtDeadline(new Date(w.cutoff_at)) }}</b></span>
+          <span>{{ t('plans.done.weekSwapBefore', { n: w.week_index + 1 }) }} <b>{{ fmtDeadline(new Date(w.cutoff_at)) }}</b></span>
           <span class="num muted">{{ fmt(w.amount_vnd) }}</span>
         </li>
       </ul>
     </section>
 
     <section class="pl-card invite">
-      <h2 class="pl-h2">Mời bạn bè cùng nấu cơm nhà</h2>
+      <h2 class="pl-h2">{{ t('plans.done.inviteTitle') }}</h2>
       <p class="pl-lead">
-        Bạn bè đăng ký gói đầu tiên, bạn nhận <b class="num">{{ fmt(rewards.referrer) }}</b> Fresh Credit
-        và bạn bè nhận <b class="num">{{ fmt(rewards.referee) }}</b>.
+        {{ t('plans.done.inviteLeadPre') }} <b class="num">{{ fmt(rewards.referrer) }}</b> {{ t('plans.done.inviteLeadMid') }} <b class="num">{{ fmt(rewards.referee) }}</b>.
       </p>
-      <button class="pl-btn" type="button" :disabled="!r.referral_code" @click="invite">{{ copied ? 'Đã sao chép liên kết' : 'Mời bạn bè' }}</button>
+      <button class="pl-btn" type="button" :disabled="!r.referral_code" @click="invite">{{ copied ? t('plans.done.inviteCopied') : t('plans.done.inviteBtn') }}</button>
     </section>
 
     <div class="go">
-      <router-link to="/account" class="pl-btn primary">Xem gói của tôi</router-link>
-      <button class="pl-btn ghost" type="button" @click="$emit('again')">Thiết kế gói khác</button>
+      <router-link to="/account" class="pl-btn primary">{{ t('plans.done.viewPlanBtn') }}</router-link>
+      <button class="pl-btn ghost" type="button" @click="$emit('again')">{{ t('plans.done.againBtn') }}</button>
     </div>
   </div>
 </template>
@@ -69,8 +68,10 @@ import { usePlanFlowStore } from '../../stores/usePlanFlowStore';
 import { BUSINESS } from '../../shared/config/business';
 import { fmt } from '../../shared/utils/formatters';
 import { fmtDay, fmtDeadline } from '../../shared/utils/time';
+import { useI18n } from '../../shared/i18n';
 import VietQrSvg from '../common/VietQrSvg.vue';
 
+const { t } = useI18n();
 defineEmits(['again']);
 const store = usePlanFlowStore();
 const r = computed(() => store.result);
@@ -78,14 +79,13 @@ const bank = BUSINESS.finance.bank;
 const rewards = BUSINESS.incentives.rewards;
 const copied = ref(false);
 
-const METHODS = { fresh_credit: 'Gói Suất ăn trả trước (Fresh Credit)', bank_transfer_4w: 'Chuyển khoản một lần cho cả gói', card: 'Liên kết thẻ/ví đối tác, tự trừ từng tuần' };
-const methodLabel = computed(() => METHODS[r.value.payment_method] || '');
+const methodLabel = computed(() => t(`plans.done.methods.${r.value.payment_method}`, { fallback: '' }));
 
 async function invite() {
   const code = r.value.referral_code;
   if (!code) return;
   const url = `${location.origin}/plans?${new URLSearchParams({ ref: code })}`;
-  const text = 'Mình đang dùng Mova Fresh: nguyên liệu sơ chế sẵn, nấu cơm nhà 15 phút. Đăng ký qua link này nhé:';
+  const text = t('plans.done.shareText');
   try {
     if (navigator.share) {
       await navigator.share({ title: 'Mova Fresh', text, url });

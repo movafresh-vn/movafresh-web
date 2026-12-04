@@ -7,8 +7,8 @@ const ZONE_ALIASES = [
     zoneName: 'Thủ Đức',
     district: 'Thủ Đức',
     patterns: [
-      /(?:^|[^a-z0-9])(?:quan|q\.?)\s*2(?![0-9])/i,
-      /(?:^|[^a-z0-9])(?:quan|q\.?)\s*9(?![0-9])/i,
+      /(?:^|[^a-z0-9])(?:quan|district|q\.?|d\.?)\s*2(?![0-9])/i,
+      /(?:^|[^a-z0-9])(?:quan|district|q\.?|d\.?)\s*9(?![0-9])/i,
       /(?:^|[^a-z0-9])thao\s*dien(?=$|[^a-z0-9])/i,
       /(?:^|[^a-z0-9])an\s*phu(?!\s*dong)(?=$|[^a-z0-9])/i,
       /(?:^|[^a-z0-9])thu\s*thiem(?=$|[^a-z0-9])/i,
@@ -22,6 +22,52 @@ const ZONE_ALIASES = [
     ]
   }
 ];
+
+const ENGLISH_DISTRICT_TOKENS = [
+  { district: 'Quận 1', pattern: /(?:^|[^a-z0-9])(?:district|dist\.?|d\.?)\s*1(?![0-9])/i },
+  { district: 'Quận 3', pattern: /(?:^|[^a-z0-9])(?:district|dist\.?|d\.?)\s*3(?![0-9])/i },
+  { district: 'Quận 7', pattern: /(?:^|[^a-z0-9])(?:district|dist\.?|d\.?)\s*7(?![0-9])/i },
+  { district: 'Quận 10', pattern: /(?:^|[^a-z0-9])(?:district|dist\.?|d\.?)\s*10(?![0-9])/i },
+  { district: 'Quận 12', pattern: /(?:^|[^a-z0-9])(?:district|dist\.?|d\.?)\s*12(?![0-9])/i }
+];
+
+export function stripDistrictDiacritics(str) {
+  return stripDiacritics(str);
+}
+
+/** Tìm vùng giao khớp từ địa chỉ tiếng Việt hoặc tiếng Anh (có hỗ trợ tên không dấu và District/D). */
+export function findZoneForText(text, list = []) {
+  const rawLower = String(text || '').toLowerCase();
+  const direct = list.find((z) => (z.districts || []).some((d) => rawLower.includes(d.toLowerCase())));
+  if (direct) return direct;
+
+  const normalized = stripDiacritics(text);
+  if (!normalized) return null;
+
+  const accentless = list.find((z) =>
+    (z.districts || []).some((d) => {
+      const nd = stripDiacritics(d);
+      return nd && normalized.includes(nd);
+    })
+  );
+  if (accentless) return accentless;
+
+  for (const en of ENGLISH_DISTRICT_TOKENS) {
+    if (en.pattern.test(normalized)) {
+      const target = stripDiacritics(en.district);
+      const hit = list.find((z) => (z.districts || []).some((d) => stripDiacritics(d) === target));
+      if (hit) return hit;
+    }
+  }
+
+  const alias = resolveZoneAlias(text);
+  if (alias) {
+    return list.find((z) => z.zone_id === alias.zoneId || z.id === alias.zoneId)
+      || list.find((z) => (z.districts || []).some((d) => d.toLowerCase() === alias.district.toLowerCase()))
+      || null;
+  }
+  return null;
+}
 
 function stripDiacritics(str) {
   return String(str || '')

@@ -2,6 +2,7 @@
 // để giao diện đổi ít nhất. Mọi hàm ở đây là hàm thuần: nhận dữ liệu backend, trả dữ liệu cho giao diện, không gọi mạng.
 import { BUSINESS } from '../../config/business';
 import { DISHES, SAUCES } from '../../data/catalog';
+import { t } from '../../i18n';
 import { fmtDay, fmtDeadline } from '../../utils/time';
 
 /** Backend đánh số tuần từ 1; giao diện (từ bản giả lập) đánh số từ 0 và hiện "Tuần {index + 1}". */
@@ -11,8 +12,11 @@ export const toApiIndex = (n) => Number(n) + 1;
 const DISH_ORDER = ['protein', 'soup', 'veg', 'carb', 'dessert'];
 const SWAPPABLE = ['protein', 'veg', 'soup', 'carb'];
 
-/** Nhãn khung giờ theo mã (cấu hình khung giờ nằm ở BUSINESS, dùng chung mọi khu). */
+/** Nhãn khung giờ theo mã (theo ngôn ngữ đang chọn). */
 export function slotLabelOf(slotId) {
+  if (!slotId) return '';
+  const localized = t(`domain.slots.${slotId}`);
+  if (localized) return localized;
   for (const z of BUSINESS.zones) {
     const s = z.slots.find((x) => x.id === slotId);
     if (s) return s.label;
@@ -112,6 +116,7 @@ export function adaptWeeks(r) {
           kind: k.kind,
           dish_id: k.dish_id,
           name: k.name,
+          ...(k.name_en ? { name_en: k.name_en } : {}),
           ...(Number.isFinite(Number(s)) && Number(s) > 0 ? { servings: Number(s) } : {}),
           sauce_code: DISHES[k.dish_id] ? DISHES[k.dish_id].sauce : null,
           sauce_name: sauceNameOf(k.dish_id)
@@ -170,18 +175,23 @@ export function adaptWeeks(r) {
   return { subscription: sub, weeks, renewal: r.renewal || null, now: r.now };
 }
 
-const LATE_LABEL = {
-  pending_review: { label: 'Mova Fresh đang xem xét khoản thanh toán đến sau giờ chốt sổ', tone: 'wait' },
-  accepted: { label: 'Mova Fresh đã nhận đơn vào lô giao', tone: 'good' },
-  rolled_over: { label: 'Đơn đã dời sang ngày giao kế tiếp, số tiền được giữ nguyên', tone: 'info' },
-  credited: { label: 'Mova Fresh đã hoàn khoản thanh toán vào Fresh Credit', tone: 'info' }
+const LATE_TONE = {
+  pending_review: 'wait',
+  accepted: 'good',
+  rolled_over: 'info',
+  credited: 'info'
 };
 
 /** Trạng thái thanh toán đến sau giờ chốt sổ (nếu có) → nhãn cho thẻ tuần. */
 export function adaptLatePayment(lp) {
   if (!lp) return null;
-  const known = LATE_LABEL[lp.status] || LATE_LABEL[lp.decision] || { label: 'Mova Fresh đang xử lý khoản thanh toán của bạn', tone: 'wait' };
-  return { status: lp.status, decision: lp.decision || null, label: known.label, tone: known.tone };
+  const key = LATE_TONE[lp.status] ? lp.status : LATE_TONE[lp.decision] ? lp.decision : null;
+  return {
+    status: lp.status,
+    decision: lp.decision || null,
+    label: key ? t(`domain.latePayment.${key}`) : t('domain.latePayment.fallback'),
+    tone: key ? LATE_TONE[key] : 'wait'
+  };
 }
 
 /** GET …/options → api.customer.mealOptions */
@@ -193,6 +203,7 @@ export function adaptMealOptions(r) {
     options: r.options.map((o) => ({
       dish_id: o.dish_id,
       name: o.name,
+      ...(o.name_en ? { name_en: o.name_en } : {}),
       sauce_name: sauceNameOf(o.dish_id),
       prep_time_minutes: DISHES[o.dish_id] ? DISHES[o.dish_id].prepMinutes : null,
       price_delta_vnd: o.price_delta_vnd,
@@ -203,7 +214,14 @@ export function adaptMealOptions(r) {
 
 /** POST /subscription/meal-change (dry_run hoặc thật) → api.customer.previewMealChange / changeMeal */
 export function adaptMealChange(r) {
-  const named = (d) => ({ kind: r.kind, dish_id: d.dish_id, name: d.name, sauce_code: DISHES[d.dish_id] ? DISHES[d.dish_id].sauce : null, sauce_name: sauceNameOf(d.dish_id) });
+  const named = (d) => ({
+    kind: r.kind,
+    dish_id: d.dish_id,
+    name: d.name,
+    ...(d.name_en ? { name_en: d.name_en } : {}),
+    sauce_code: DISHES[d.dish_id] ? DISHES[d.dish_id].sauce : null,
+    sauce_name: sauceNameOf(d.dish_id)
+  });
   const out = {
     week_index: toViewIndex(r.week_index),
     meal_index: r.meal_index,
@@ -310,34 +328,11 @@ export function adaptRenewalOffer(r) {
   };
 }
 
-const HISTORY_LABEL = {
-  pack_purchase: 'Mua Gói Suất ăn trả trước',
-  pack_discount: 'Chiết khấu khi mua gói',
-  week_charge: 'Mova Fresh trừ tiền tuần giao',
-  week_hold: 'Tạm giữ cho tuần giao',
-  week_hold_capture: 'Chốt trừ khi khóa lô',
-  week_hold_release: 'Giải tỏa tạm giữ tuần giao',
-  extra_meal_charge: 'Thêm bữa / tăng suất trước giờ chốt',
-  week_charge_reversal: 'Hoàn lại tuần đã trừ',
-  week_refund_diff: 'Hoàn chênh lệch khi đổi món',
-  cancel_refund: 'Hoàn tiền ăn khi dừng gói',
-  discount_clawback: 'Thu hồi ưu đãi khi dừng gói',
-  reward: 'Thưởng từ Mova Fresh',
-  promo_revoke: 'Khuyến mãi bị thu hồi khi dừng gói',
-  short_pick_refund: 'Mova Fresh hoàn do thiếu hàng ở nhà máy',
-  late_payment_credit: 'Khoản thanh toán đến sau giờ chốt sổ được ghi vào Fresh Credit',
-  undelivered_refund: 'Hoàn suất không giao được',
-  compensation: 'Mova Fresh bù khi có thay đổi món',
-  admin_adjustment: 'Mova Fresh điều chỉnh có lý do',
-  topup: 'Nạp Fresh Credit',
-  topup_bonus: 'Thưởng nạp'
-};
-
 /** Mỗi bút toán là một dòng; số dư trước và sau thuộc ngăn của bút đó. */
 export function adaptHistory(ledger = []) {
   return ledger.map((l, index) => ({
     id: l.id ?? `${l.created_at}|${index}`, kind: l.entry_type,
-    label: HISTORY_LABEL[l.entry_type] || l.entry_type, amount_vnd: l.amount_vnd,
+    label: t(`domain.ledger.${l.entry_type}`, { fallback: l.entry_type }), amount_vnd: l.amount_vnd,
     real_vnd: l.compartment === 'real' ? l.amount_vnd : 0,
     promo_vnd: l.compartment === 'promo' ? l.amount_vnd : 0,
     compartment: l.compartment,
@@ -412,6 +407,7 @@ export function adaptPendingRatings(list = []) {
     dishes: w.dishes.map((d) => ({
       dish_id: d.dish_id,
       name: d.name,
+      ...(d.name_en ? { name_en: d.name_en } : {}),
       kind: d.kind,
       sauce_code: DISHES[d.dish_id] ? DISHES[d.dish_id].sauce : null,
       sauce_name: sauceNameOf(d.dish_id),

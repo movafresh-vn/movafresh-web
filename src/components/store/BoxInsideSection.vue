@@ -25,10 +25,10 @@
                 :aria-pressed="effectiveOpen ? 'true' : 'false'"
                 @click="toggleBoxOpen"
               >
-                {{ effectiveOpen ? 'Thu gọn nắp hộp' : 'Mở & Tách lớp 3D' }}
+                {{ effectiveOpen ? t('home.box.closeBtn') : t('home.box.openBtn') }}
               </button>
 
-              <span class="drag-whisper">Kéo trên thùng để xoay 360°</span>
+              <span class="drag-whisper">{{ t('home.box.dragWhisper') }}</span>
             </div>
           </div>
 
@@ -37,15 +37,15 @@
 
         <!-- Cột Phải: 4 tầng bên trong hộp — tương tác 2 chiều -->
         <div class="box-narrative">
-          <p class="box-index">04 · MỞ HỘP GIAO BUỔI SÁNG</p>
+          <p class="box-index">{{ t('home.box.eyebrow') }}</p>
           <h2 id="box-heading" class="box-title font-display">
-            Xếp lớp gọn gàng — 30 giây cất vào tủ lạnh.
+            {{ t('home.box.title') }}
           </h2>
           <p class="box-lead">
-            Thùng bảo ôn 3 lớp kèm đá gel -18°C giữ mát ổn định suốt hành trình sáng sớm. Trên mỗi khay tại nhà máy đã dán sẵn tem màu phân loại giúp cất gọn đúng chỗ chỉ trong nháy mắt.
+            {{ t('home.box.lead') }}
           </p>
 
-          <ul class="box-layers-list" aria-label="Bốn tầng đóng gói bên trong thùng Mova Fresh">
+          <ul class="box-layers-list" :aria-label="t('home.box.layersAria')">
             <li
               v-for="(item, idx) in boxLayers"
               :key="item.id"
@@ -79,36 +79,23 @@ import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 
 import { Leaf, Snowflake, Sparkles, UtensilsCrossed } from 'lucide-vue-next';
 import { canUseWebGL } from '../../shared/3d/sceneCore.js';
 import { useObserveChapterTheme } from '../../composables/useHomeChapterTheme';
+import { useI18n } from '../../shared/i18n';
 import MovaBox3D from './MovaBox3D.vue';
 
+const { t } = useI18n();
 const MovaBoxWebGL = defineAsyncComponent(() => import('./MovaBoxWebGL.vue'));
 
-const boxLayers = [
-  {
-    id: 'protein',
-    icon: UtensilsCrossed,
-    title: 'Đạm tươi cắt miếng chuẩn cỡ',
-    desc: 'Hút chân không từng bữa theo khẩu phần nhà bạn — mở túi là vào chảo.',
-  },
-  {
-    id: 'produce',
-    icon: Leaf,
-    title: 'Rau củ sạch & trái cây theo mùa',
-    desc: 'Rau rửa sạch bỏ cuống; trái cây gọn tay như chuối chín cây hoặc vải thiều cấp đông sâu.',
-  },
-  {
-    id: 'sauce',
-    icon: Sparkles,
-    title: 'Gói xốt Mova Fresh chuẩn vị',
-    desc: 'Pha chuẩn gram theo công thức đầu bếp; không đóng gói gia vị bếp cơ bản dư thừa.',
-  },
-  {
-    id: 'gel',
-    icon: Snowflake,
-    title: 'Thùng bảo ôn 3 lớp & đá gel',
-    desc: 'Giữ lạnh ổn định 0–4°C xuyên suốt hành trình giao và nhiều giờ sau khi bàn giao tận cửa.',
-  },
-];
+const LAYER_ICONS = {
+  protein: UtensilsCrossed,
+  produce: Leaf,
+  sauce: Sparkles,
+  gel: Snowflake
+};
+
+const boxLayers = computed(() => {
+  const list = t('home.box.layers');
+  return Array.isArray(list) ? list.map((item) => ({ ...item, icon: LAYER_ICONS[item.id] || UtensilsCrossed })) : [];
+});
 
 const sectionRef = ref(null);
 useObserveChapterTheme(sectionRef, 'cream', 'box');

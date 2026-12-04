@@ -45,8 +45,8 @@ describe('W10-01: không còn mock server hay dữ liệu giả', () => {
     }
   });
 
-  it('W10-01: web không giữ kho dữ liệu cục bộ: localStorage chỉ cho bản nháp phễu /plans và hàng đợi offline của xưởng', () => {
-    const allowed = new Set(['ops/queue.js', 'shared/api/planDraft.js', 'shared/domain/offlineQueue.js', 'stores/usePlanFlowStore.js']);
+  it('W10-01: web không giữ kho dữ liệu cục bộ: localStorage chỉ cho bản nháp phễu /plans, ngôn ngữ i18n và hàng đợi offline của xưởng', () => {
+    const allowed = new Set(['ops/queue.js', 'shared/api/planDraft.js', 'shared/domain/offlineQueue.js', 'shared/i18n/index.js', 'stores/usePlanFlowStore.js']);
     for (const p of code) {
       if (/localStorage|indexedDB/.test(text(p))) expect(allowed.has(rel(p)), `${rel(p)} dùng localStorage`).toBe(true);
     }

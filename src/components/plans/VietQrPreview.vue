@@ -4,17 +4,17 @@
       <span class="vietqr-brand">VietQR</span>
       <span class="vietqr-badge">NAPAS 24/7</span>
     </div>
-    <div class="vietqr-frame" aria-label="Mã QR chuyển khoản xem trước">
+    <div class="vietqr-frame" :aria-label="t('plans.vietqr.frameAria')">
       <div class="vietqr-svg">
         <VietQrSvg
           :amount="amount"
           :transfer-content="transferContent"
-          aria-label="Mã QR chuyển khoản VietQR Mova Fresh"
+          :aria-label="t('plans.vietqr.svgAria')"
         />
       </div>
     </div>
     <p class="vietqr-cap">
-      Mã QR xem trước<span v-if="amount"> · {{ fmt(amount) }}</span> — mã giao dịch kèm số đơn chính thức sẽ kích hoạt sau khi bạn bấm xác nhận.
+      {{ t('plans.vietqr.captionPre') }}<span v-if="amount"> · {{ fmt(amount) }}</span> {{ t('plans.vietqr.captionPost') }}
     </p>
   </div>
 </template>
@@ -22,6 +22,9 @@
 <script setup>
 import { fmt } from '../../shared/utils/formatters';
 import VietQrSvg from '../common/VietQrSvg.vue';
+import { useI18n } from '../../shared/i18n';
+
+const { t } = useI18n();
 
 defineProps({
   amount: { type: Number, default: 0 },

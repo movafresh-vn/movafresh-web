@@ -18,9 +18,9 @@
     <div class="wrap flood-wrap">
       <!-- Đầu chương ngắn gọn -->
       <header class="flood-head">
-        <p class="flood-eyebrow">02 · MÂM NGŨ VỊ MOVA FRESH</p>
+        <p class="flood-eyebrow">{{ t('home.philosophy.eyebrow') }}</p>
         <h2 id="philosophy-heading" class="flood-title font-display">
-          Năm sắc, năm vị — cân bằng từng bữa cơm tối
+          {{ t('home.philosophy.title') }}
         </h2>
       </header>
 
@@ -88,7 +88,7 @@
           class="flood-tablist"
           :class="{ 'has-floating-pill': pillStyle.ready }"
           role="tablist"
-          aria-label="Năm thành phần trên mâm cơm Việt"
+          :aria-label="t('home.philosophy.tablistAria')"
         >
           <span
             v-if="pillStyle.ready"
@@ -128,6 +128,9 @@ import { canUseWebGL } from '../../shared/3d/sceneCore.js';
 import { isZaloMiniApp } from '../../services/zaloMiniApp';
 import { FIGMA_WARM_HEX } from '../../shared/3d/warmMaterials';
 import { setHomeChapterTheme, useObserveChapterTheme } from '../../composables/useHomeChapterTheme';
+import { useI18n } from '../../shared/i18n';
+
+const { t, dishName } = useI18n();
 
 const FiveFlavorFlood3D = defineAsyncComponent(() => import('./FiveFlavorFlood3D.vue'));
 
@@ -191,95 +194,85 @@ const trayVessels = [
   { id: 'dessert', image: cutoutImg('dish-vai-thieu.webp'), rimHex: 0xF25A29 },
 ];
 
-const trayParts = [
+const trayParts = computed(() => [
   {
     id: 'protein',
     num: '01',
-    shortLabel: 'Đạm',
-    tabTitle: 'Đậm đà · Đạm',
-    backdropWord: 'ĐẬM ĐÀ',
+    shortLabel: t('home.philosophy.parts.protein.shortLabel'),
+    tabTitle: t('home.philosophy.parts.protein.tabTitle'),
     theme: 'carrot',
     bgHex: FIGMA_WARM_HEX.carrot,
     swatchHex: FIGMA_WARM_HEX.carrot,
-    roleTitle: 'Điểm neo vị giác cho cả bàn ăn',
-    roleCopy:
-      'Thịt cá cắt miếng chuẩn độ chín, mở nắp chảo là dậy mùi thơm ngay. Đủ 26g–34g đạm sạch mà không cần nêm nếm gia vị bếp cơ bản.',
+    roleTitle: t('home.philosophy.parts.protein.roleTitle'),
+    roleCopy: t('home.philosophy.parts.protein.roleCopy'),
     featuredDish: DISHES['D-PRT-001'],
-    dishTitle: 'Ba rọi heo thảo mộc kho củ sen',
-    originLabel: 'Thịt sạch nông trại tuyển chọn',
+    dishTitle: t('home.philosophy.parts.protein.dishTitle'),
+    originLabel: t('home.philosophy.parts.protein.originLabel'),
     sauceLine: `${SAUCES['XOT-01'].name} (${SAUCES['XOT-01'].grams}g)`,
   },
   {
     id: 'veg',
     num: '02',
-    shortLabel: 'Rau',
-    tabTitle: 'Thanh mát · Rau',
-    backdropWord: 'THANH MÁT',
+    shortLabel: t('home.philosophy.parts.veg.shortLabel'),
+    tabTitle: t('home.philosophy.parts.veg.tabTitle'),
     theme: 'green',
     bgHex: FIGMA_WARM_HEX.green,
     swatchHex: FIGMA_WARM_HEX.green,
-    roleTitle: 'Nhịp thở xanh cân bằng vị béo',
-    roleCopy:
-      'Rau củ tươi ngon nhặt sạch tận cuống từ xưởng sơ chế. Chiều về trút thẳng vào chảo nóng đảo 5 phút là giữ nguyên độ giòn ngọt.',
+    roleTitle: t('home.philosophy.parts.veg.roleTitle'),
+    roleCopy: t('home.philosophy.parts.veg.roleCopy'),
     featuredDish: DISHES['D-VEG-001'],
-    dishTitle: 'Bông cải xanh baby xốt dầu hào nấm',
-    originLabel: 'Rau củ tươi trong ngày',
+    dishTitle: t('home.philosophy.parts.veg.dishTitle'),
+    originLabel: t('home.philosophy.parts.veg.originLabel'),
     sauceLine: `${SAUCES['XOT-04'].name} (${SAUCES['XOT-04'].grams}g)`,
   },
   {
     id: 'soup',
     num: '03',
-    shortLabel: 'Canh',
-    tabTitle: 'Dịu ấm · Canh',
-    backdropWord: 'DỊU ẤM',
+    shortLabel: t('home.philosophy.parts.soup.shortLabel'),
+    tabTitle: t('home.philosophy.parts.soup.tabTitle'),
     theme: 'orange',
     bgHex: FIGMA_WARM_HEX.orange,
     swatchHex: FIGMA_WARM_HEX.orange,
-    roleTitle: 'Bát canh nóng làm mềm bữa tối',
-    roleCopy:
-      'Sườn non và bí đỏ được cắt đều độ chín, thanh nước chỉ trong 10 phút đứng bếp. Dịu ấm cho cả người lớn tuổi lẫn trẻ nhỏ.',
+    roleTitle: t('home.philosophy.parts.soup.roleTitle'),
+    roleCopy: t('home.philosophy.parts.soup.roleCopy'),
     featuredDish: DISHES['D-SUP-001'],
-    dishTitle: 'Canh sườn non hầm bí đỏ',
-    originLabel: 'Thịt heo thảo mộc tuyển chọn',
-    sauceLine: 'Sườn non & bí đỏ sơ chế chuẩn bữa — giữ trọn vị ngọt tự nhiên',
+    dishTitle: t('home.philosophy.parts.soup.dishTitle'),
+    originLabel: t('home.philosophy.parts.soup.originLabel'),
+    sauceLine: t('home.philosophy.parts.soup.sauceLine'),
   },
   {
     id: 'carb',
     num: '04',
-    shortLabel: 'Tinh bột',
-    tabTitle: 'Chắc dạ · Tinh bột',
-    backdropWord: 'CHẮC DẠ',
+    shortLabel: t('home.philosophy.parts.carb.shortLabel'),
+    tabTitle: t('home.philosophy.parts.carb.tabTitle'),
     theme: 'brown',
     bgHex: FIGMA_WARM_HEX.brown,
     swatchHex: FIGMA_WARM_HEX.brown,
-    roleTitle: 'Nền ấm dẻo thơm theo từng món mặn',
-    roleCopy:
-      'Từ hạt gạo ST25 Sóc Trăng thơm lá dứa đến bún gạo dẻo hay khoai lang mật. Tinh bột luôn ăn ý nhịp nhàng cùng món đạm chính.',
+    roleTitle: t('home.philosophy.parts.carb.roleTitle'),
+    roleCopy: t('home.philosophy.parts.carb.roleCopy'),
     featuredDish: DISHES['D-CRB-001'],
-    dishTitle: DISHES['D-CRB-001'].name,
-    originLabel: 'Gạo thơm ST25 tuyển chọn',
-    sauceLine: 'Định lượng túi chân không vừa vặn khẩu phần từng bữa',
+    dishTitle: dishName(DISHES['D-CRB-001']),
+    originLabel: t('home.philosophy.parts.carb.originLabel'),
+    sauceLine: t('home.philosophy.parts.carb.sauceLine'),
   },
   {
     id: 'dessert',
     num: '05',
-    shortLabel: 'Tráng miệng',
-    tabTitle: 'Ngọt hậu · Tráng miệng',
-    backdropWord: 'NGỌT HẬU',
+    shortLabel: t('home.philosophy.parts.dessert.shortLabel'),
+    tabTitle: t('home.philosophy.parts.dessert.tabTitle'),
     theme: 'cream',
     bgHex: FIGMA_WARM_HEX.cream,
     swatchHex: FIGMA_WARM_HEX.cream,
-    roleTitle: 'Dư vị trái cây sạch khép lại mâm cơm',
-    roleCopy:
-      'Chuối chín cây tuyển chọn và vải thiều cấp đông nhanh -40°C tách hạt sẵn, quay lò vi sóng 1 phút tươi đến 90%. Gọn tay, không cần gọt vỏ.',
+    roleTitle: t('home.philosophy.parts.dessert.roleTitle'),
+    roleCopy: t('home.philosophy.parts.dessert.roleCopy'),
     featuredDish: DISHES['D-DST-003'],
-    dishTitle: DISHES['D-DST-003'].name,
-    originLabel: 'Trái cây tươi tuyển chọn',
-    sauceLine: 'Trái cây ăn liền bảo quản tiện lợi, vị ngọt tự nhiên',
+    dishTitle: dishName(DISHES['D-DST-003']),
+    originLabel: t('home.philosophy.parts.dessert.originLabel'),
+    sauceLine: t('home.philosophy.parts.dessert.sauceLine'),
   },
-];
+]);
 
-const activePart = computed(() => trayParts[activeIndex.value] || trayParts[0]);
+const activePart = computed(() => trayParts.value[activeIndex.value] || trayParts.value[0]);
 const activeVessel = computed(() => trayVessels[activeIndex.value] || trayVessels[0]);
 
 const floodBaseStyle = computed(() => ({

@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory, createWebHashHistory, createMemoryHistory } from 'vue-router';
 import { isZaloMiniApp } from '../services/zaloMiniApp';
+import { setRouteTitleKey } from '../shared/i18n';
 import HomeView from '../views/HomeView.vue';
 
 const DashboardView = () => import('../views/DashboardView.vue');
@@ -102,6 +103,24 @@ const router = createRouter({
     }
     return { top: 0, behavior: 'smooth' };
   }
+});
+
+const ROUTE_TITLE_MAP = {
+  home: 'home',
+  menus: 'menus',
+  plans: 'plans',
+  terms: 'terms',
+  'refund-policy': 'refund',
+  privacy: 'privacy',
+  faq: 'faq',
+  account: 'account',
+  'zalo-callback': 'zaloCallback',
+  trace: 'trace'
+};
+
+router.afterEach((to) => {
+  const key = ROUTE_TITLE_MAP[String(to?.name || '')] || 'home';
+  setRouteTitleKey(key);
 });
 
 export default router;

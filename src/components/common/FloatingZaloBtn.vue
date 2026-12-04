@@ -5,14 +5,14 @@
     class="float-help"
     :class="{ 'is-warm-home': isHomeRoute }"
     @click="openZaloHelp"
-    aria-label="Chat Zalo hỗ trợ"
-    title="Chat Zalo hỗ trợ"
+    :aria-label="t('zaloFloat.aria')"
+    :title="t('zaloFloat.aria')"
   >
     <MessageCircle v-if="isHomeRoute" :size="18" :stroke-width="1.9" aria-hidden="true" />
     <svg v-else viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
       <path d="M12 2C6.48 2 2 6.03 2 11c0 2.75 1.38 5.21 3.55 6.86L4.5 22l4.46-1.78C9.92 20.47 10.94 20.6 12 20.6c5.52 0 10-4.03 10-9.6S17.52 2 12 2zm1 13H7.5v-1.8l3.78-4.6H7.8V7h5.2v1.8l-3.78 4.6H13V15zm4.5 0h-2V7h2v8z"/>
     </svg>
-    <span class="float-help-label">Chat Zalo</span>
+    <span class="float-help-label">{{ t('zaloFloat.label') }}</span>
   </button>
 </template>
 
@@ -22,9 +22,11 @@ import { useRoute } from 'vue-router';
 import { MessageCircle } from 'lucide-vue-next';
 import { useMovaStore } from '../../stores/useMovaStore';
 import { isZaloMiniApp } from '../../services/zaloMiniApp';
+import { useI18n } from '../../shared/i18n';
 
 const store = useMovaStore();
 const route = useRoute();
+const { t } = useI18n();
 const inMiniApp = isZaloMiniApp();
 const isHomeRoute = computed(() => route?.path === '/');
 
@@ -36,7 +38,7 @@ const isCheckoutStep = computed(() => {
 });
 
 const openZaloHelp = () => {
-  store.toast('Đang kết nối Zalo OA Chăm sóc Khách hàng Mova Fresh (Hotline: 1900 8899)...');
+  store.toast(t('zaloFloat.toast'));
 };
 </script>
 

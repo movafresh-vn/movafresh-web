@@ -8,33 +8,33 @@
             <ChefHat :size="24" :stroke-width="1.8" />
           </span>
           <div class="nl-texts">
-            <h3 class="nl-title">Sổ tay công thức tuần từ Đầu bếp Mova Fresh</h3>
+            <h3 class="nl-title">{{ t('footer.newsletterTitle') }}</h3>
             <p class="nl-desc">
-              Mỗi sáng thứ Năm, nhận một ghi chú nhỏ về cách phối món, sơ chế rau củ tươi sạch và mẹo nấu mâm cơm 15 phút.
+              {{ t('footer.newsletterDesc') }}
             </p>
           </div>
         </div>
 
         <form class="newsletter-form" @submit.prevent="submitNewsletter">
-          <label class="sr" for="footer-nl-email">Email nhận công thức nấu ăn</label>
+          <label class="sr" for="footer-nl-email">{{ t('footer.newsletterLabel') }}</label>
           <input
             id="footer-nl-email"
             v-model="emailInput"
             type="email"
             class="nl-input"
-            placeholder="Nhập email của bạn..."
+            :placeholder="t('footer.newsletterPlaceholder')"
             required
             :disabled="subscribed"
           />
           <button type="submit" class="nl-btn" :disabled="subscribed">
             <Check v-if="subscribed" :size="16" aria-hidden="true" />
-            <span>{{ subscribed ? 'Đã đăng ký' : 'Nhận sổ tay' }}</span>
+            <span>{{ subscribed ? t('footer.newsletterDone') : t('footer.newsletterBtn') }}</span>
           </button>
         </form>
       </div>
       <div v-if="subscribed" class="wrap nl-success-msg">
         <Check :size="16" aria-hidden="true" />
-        <span>Cảm ơn bạn! Đầu bếp Mova Fresh đã ghi nhận email <b>{{ emailInput }}</b> cho sổ tay công thức thứ Năm.</span>
+        <span>{{ t('footer.newsletterThanksPrefix') }} <b>{{ emailInput }}</b> {{ t('footer.newsletterThanksSuffix') }}</span>
       </div>
     </div>
 
@@ -43,92 +43,92 @@
       <div class="footer-grid" :class="{ 'four-cols': isCommerceRoute }">
         <!-- Cột 1: MOVA FRESH -->
         <div class="f-col col-brand">
-          <router-link to="/" class="f-logo" aria-label="MOVA FRESH">
+          <router-link to="/" class="f-logo" :aria-label="t('brand.name')">
             <BrandLogo :variant="isHomeRoute ? 'onBlack' : 'onWhite'" :width="104" />
-            <span class="f-city-tag">TP.HCM</span>
+            <span class="f-city-tag">{{ t('brand.cityTag') }}</span>
           </router-link>
-          <p class="f-tagline">{{ BRAND_TAGLINE }}</p>
+          <p class="f-tagline">{{ t('brand.tagline') }}</p>
           <p class="f-brand-desc">
-            Nguyên liệu tươi ngon tuyển chọn và hải sản Vũng Tàu sơ chế sạch 100%, giữ lạnh 0–4°C xuyên suốt tới gian bếp TP.HCM — nấu gọn 1 chảo trong 15 phút.
+            {{ t('footer.brandDesc') }}
           </p>
-          <nav class="f-links" aria-label="Liên kết chính">
-            <router-link to="/">Trang chủ</router-link>
-            <router-link to="/menus">Thực đơn tuần</router-link>
-            <router-link to="/plans">Thiết kế khẩu phần</router-link>
-            <router-link to="/account">Tài khoản</router-link>
+          <nav class="f-links" :aria-label="t('footer.mainLinksAria')">
+            <router-link to="/">{{ t('nav.home') }}</router-link>
+            <router-link to="/menus">{{ t('nav.menus') }}</router-link>
+            <router-link to="/plans">{{ t('footer.designPortions') }}</router-link>
+            <router-link to="/account">{{ t('nav.account') }}</router-link>
           </nav>
         </div>
 
         <!-- Cột 2: Hỗ trợ & Pháp lý (luôn giữ nguyên 4 tuyến pháp lý bắt buộc) -->
         <div class="f-col">
-          <h4 class="f-col-title">Hỗ trợ &amp; Pháp lý</h4>
-          <nav class="f-links" aria-label="Chính sách và pháp lý">
-            <router-link to="/faq">Trung tâm Hỏi đáp (FAQs)</router-link>
-            <router-link to="/terms">Điều khoản dịch vụ</router-link>
-            <router-link to="/refund-policy">Chính sách hoàn &amp; dừng gói</router-link>
-            <router-link to="/privacy">Chính sách bảo mật</router-link>
-            <router-link to="/q/demo">Tra cứu nguồn gốc lô hàng</router-link>
+          <h4 class="f-col-title">{{ t('footer.supportTitle') }}</h4>
+          <nav class="f-links" :aria-label="t('footer.policyLinksAria')">
+            <router-link to="/faq">{{ t('footer.faqLink') }}</router-link>
+            <router-link to="/terms">{{ t('footer.termsLink') }}</router-link>
+            <router-link to="/refund-policy">{{ t('footer.refundLink') }}</router-link>
+            <router-link to="/privacy">{{ t('footer.privacyLink') }}</router-link>
+            <router-link to="/q/demo">{{ t('footer.traceLink') }}</router-link>
           </nav>
         </div>
 
         <!-- Cột 3 (chỉ hiện tại các trang đặt gói / tài khoản): Phương thức thanh toán -->
         <div v-if="isCommerceRoute" class="f-col col-payment">
-          <h4 class="f-col-title">Thanh toán trả trước</h4>
+          <h4 class="f-col-title">{{ t('footer.paymentTitle') }}</h4>
           <p class="f-pay-desc">
-            Thanh toán không dùng tiền mặt (Zero COD), hóa đơn điện tử xuất theo từng chuyến giao, tuân thủ NĐ 52/2024/NĐ-CP.
+            {{ t('footer.paymentDesc') }}
           </p>
 
-          <div class="payment-badges-grid" aria-label="Các phương thức thanh toán hỗ trợ">
-            <div class="pay-badge" title="Chuyển khoản VietQR động">
+          <div class="payment-badges-grid" :aria-label="t('footer.paymentBadgesAria')">
+            <div class="pay-badge" :title="t('footer.payVietqrTitle')">
               <span class="pay-txt vietqr">Viet<b>QR</b></span>
             </div>
-            <div class="pay-badge" title="Ví đối tác MoMo">
+            <div class="pay-badge" :title="t('footer.payMomoTitle')">
               <span class="pay-txt momo">mo<b>mo</b></span>
             </div>
-            <div class="pay-badge" title="Ví đối tác ZaloPay">
+            <div class="pay-badge" :title="t('footer.payZaloTitle')">
               <span class="pay-txt zalopay">Zalo<b>Pay</b></span>
             </div>
-            <div class="pay-badge" title="Cổng thanh toán VNPAY-QR">
+            <div class="pay-badge" :title="t('footer.payVnpayTitle')">
               <span class="pay-txt vnpay">VN<b>PAY</b></span>
             </div>
-            <div class="pay-badge" title="Thẻ quốc tế Visa">
+            <div class="pay-badge" :title="t('footer.payVisaTitle')">
               <span class="pay-txt visa">VISA</span>
             </div>
-            <div class="pay-badge" title="Thẻ quốc tế Mastercard">
+            <div class="pay-badge" :title="t('footer.payMcTitle')">
               <span class="pay-txt mc">mastercard</span>
             </div>
           </div>
 
           <p class="f-sec-note">
             <Lock :size="14" aria-hidden="true" class="f-sec-ico" />
-            <span>Bảo mật SSL/TLS 256-bit · Dừng gói một chạm bất kỳ lúc nào.</span>
+            <span>{{ t('footer.secNote') }}</span>
           </p>
         </div>
 
         <!-- Cột Cuối: Xưởng bếp & Liên hệ -->
         <div class="f-col col-contact">
-          <h4 class="f-col-title">Xưởng bếp &amp; Liên hệ</h4>
+          <h4 class="f-col-title">{{ t('footer.contactTitle') }}</h4>
           <div class="f-contact-items">
             <div class="contact-item">
               <span class="c-ico" aria-hidden="true"><Store :size="16" /></span>
               <div>
-                <b>{{ isHomeRoute ? 'Xưởng sơ chế chuẩn sạch' : 'Xưởng sơ chế Mova Fresh' }}</b>
-                <span>{{ isHomeRoute ? 'Làm sạch ba nước &amp; hút chân không chuẩn bữa' : 'Xã Hòa Thắng, TP. Buôn Ma Thuột, Đắk Lắk' }}</span>
+                <b>{{ isHomeRoute ? t('footer.prepCleanTitle') : t('footer.factoryTitle') }}</b>
+                <span>{{ isHomeRoute ? t('footer.prepCleanDesc') : t('footer.factoryAddr') }}</span>
               </div>
             </div>
 
             <div class="contact-item">
               <span class="c-ico" aria-hidden="true"><Snowflake :size="16" /></span>
               <div>
-                <b>Kho lạnh phân phối TP.HCM</b>
-                <span>Phường Tân Phong, Quận 7, TP. Hồ Chí Minh</span>
+                <b>{{ t('footer.hubTitle') }}</b>
+                <span>{{ t('footer.hubAddr') }}</span>
               </div>
             </div>
 
             <div class="contact-item">
               <span class="c-ico" aria-hidden="true"><Phone :size="16" /></span>
               <div>
-                <b>Hỗ trợ bếp (06:00 – 21:00)</b>
+                <b>{{ t('footer.hotlineTitle') }}</b>
                 <a href="tel:19008899" class="hotline-link num" @click="openHotline">1900 8899</a>
               </div>
             </div>
@@ -136,8 +136,8 @@
             <div class="contact-item">
               <span class="c-ico" aria-hidden="true"><MessageCircle :size="16" /></span>
               <div>
-                <b>Zalo Official Account</b>
-                <span>MOVA FRESH Official</span>
+                <b>{{ t('footer.zaloTitle') }}</b>
+                <span>{{ t('brand.officialAccount') }}</span>
               </div>
             </div>
           </div>
@@ -150,20 +150,20 @@
       <div class="wrap footer-bottom-inner">
         <p class="copyright-line">
           <template v-if="isCommerceRoute">
-            © 2026 Mova Fresh Việt Nam. Tuân thủ NĐ 52/2024/NĐ-CP &amp; Thông tư 99/2025/TT-BTC.
+            {{ t('footer.copyrightCommerce') }}
           </template>
           <template v-else>
-            © 2026 Mova Fresh Việt Nam. Bữa cơm gia đình chuẩn vị từ nguyên liệu tuyển chọn.
+            {{ t('footer.copyrightStory') }}
           </template>
         </p>
         <div class="bottom-quick-links">
-          <router-link to="/terms">Điều khoản</router-link>
+          <router-link to="/terms">{{ t('footer.termsShort') }}</router-link>
           <span aria-hidden="true">·</span>
-          <router-link to="/privacy">Bảo mật</router-link>
+          <router-link to="/privacy">{{ t('footer.privacyShort') }}</router-link>
           <span aria-hidden="true">·</span>
-          <router-link to="/refund-policy">Hoàn &amp; dừng gói</router-link>
+          <router-link to="/refund-policy">{{ t('footer.refundShort') }}</router-link>
           <span aria-hidden="true">·</span>
-          <router-link to="/faq">Hỏi đáp</router-link>
+          <router-link to="/faq">{{ t('footer.faqShort') }}</router-link>
         </div>
       </div>
     </div>
@@ -178,6 +178,9 @@ import BrandLogo from './BrandLogo.vue';
 import { BRAND_TAGLINE } from '../../shared/config/brandLogo';
 import { isZaloMiniApp, openExternalUrl } from '../../services/zaloMiniApp';
 import { useObserveChapterTheme } from '../../composables/useHomeChapterTheme';
+import { useI18n } from '../../shared/i18n';
+
+const { t } = useI18n();
 
 const route = useRoute();
 const inMiniApp = isZaloMiniApp();

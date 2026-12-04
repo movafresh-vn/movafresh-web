@@ -1,65 +1,65 @@
 <template>
   <section v-if="loading && !sum" class="pl-card bal" aria-busy="true" aria-live="polite">
-    <p class="pl-note">Đang tải số dư và lịch sử Fresh Credit…</p>
+    <p class="pl-note">{{ t('account.creditTab.loading') }}</p>
   </section>
 
   <section v-else-if="error && !sum" class="pl-card bal" role="alert">
     <p class="pl-error">{{ error }}</p>
-    <button type="button" class="pl-btn outline sm" @click="load()">Thử tải lại</button>
+    <button type="button" class="pl-btn outline sm" @click="load()">{{ t('account.creditTab.retryBtn') }}</button>
   </section>
 
   <div v-else-if="sum" class="credit">
     <section class="pl-card bal">
-      <h2 class="pl-h2">Fresh Credit</h2>
+      <h2 class="pl-h2">{{ t('account.creditTab.title') }}</h2>
       <p class="total num">{{ fmt(sum.balance.total_vnd) }}</p>
       <div class="split">
         <div class="part">
-          <small>Tiền ăn</small>
+          <small>{{ t('account.creditTab.realTitle') }}</small>
           <b class="num">{{ fmt(sum.balance.real_vnd) }}</b>
-          <span v-if="sum.balance.held_real_vnd > 0" class="num">Đang tạm giữ cho tuần giao: {{ fmt(sum.balance.held_real_vnd) }}</span>
-          <span>Số dư dùng để đổi bữa ăn tại Mova Fresh (không rút tiền mặt).</span>
+          <span v-if="sum.balance.held_real_vnd > 0" class="num">{{ t('account.creditTab.heldNote', { amount: fmt(sum.balance.held_real_vnd) }) }}</span>
+          <span>{{ t('account.creditTab.realDesc') }}</span>
         </div>
         <div class="part promo">
-          <small>Khuyến mãi</small>
+          <small>{{ t('account.creditTab.promoTitle') }}</small>
           <b class="num">{{ fmt(sum.balance.promo_vnd) }}</b>
-          <span v-if="sum.balance.held_promo_vnd > 0" class="num">Đang tạm giữ cho tuần giao: {{ fmt(sum.balance.held_promo_vnd) }}</span>
-          <span>Ưu đãi gói trả trước, thưởng mời bạn. Không chuyển thành tiền ăn.</span>
+          <span v-if="sum.balance.held_promo_vnd > 0" class="num">{{ t('account.creditTab.heldNote', { amount: fmt(sum.balance.held_promo_vnd) }) }}</span>
+          <span>{{ t('account.creditTab.promoDesc') }}</span>
         </div>
       </div>
       <p
         v-if="sum.reconciliation?.manual_reconciliation_required && (sum.reconciliation.unallocated_real_vnd || 0) > 0"
         class="pl-panel warn recon-warn"
       >
-        <span>Có số dư lịch sử chưa đủ bằng chứng nguồn thanh toán ({{ fmt(sum.reconciliation.unallocated_real_vnd) }}): trạng thái <b>Cần đối soát thủ công</b>.</span>
+        <span>{{ t('account.creditTab.reconWarnPre', { amount: fmt(sum.reconciliation.unallocated_real_vnd) }) }} <b>{{ t('account.creditTab.reconTag') }}</b>.</span>
       </p>
-      <p v-if="sum.spend_order" class="pl-note">Khi trừ tiền tuần giao, Mova Fresh dùng {{ spendOrderText }}. Phần chênh lệch khi đổi món có quy tắc riêng.</p>
-      <p v-else class="pl-note">Không tải được thứ tự trừ tiền tuần giao từ máy chủ.</p>
-      <button class="pl-btn primary" type="button" @click="store.openModal('topup')">Mua Gói Suất ăn trả trước</button>
+      <p v-if="sum.spend_order" class="pl-note">{{ t('account.creditTab.spendOrderNote', { order: spendOrderText }) }}</p>
+      <p v-else class="pl-note">{{ t('account.creditTab.spendOrderUnavailable') }}</p>
+      <button class="pl-btn primary" type="button" @click="store.openModal('topup')">{{ t('account.creditTab.buyPackBtn') }}</button>
     </section>
 
     <section v-if="sum.alert" class="pl-panel warn" role="alert">
-      <b>Chưa đủ cho tuần {{ sum.alert.week_index + 1 }}</b>
-      <p class="num">Tuần này cần {{ fmt(sum.alert.amount_vnd) }}, còn thiếu {{ fmt(sum.alert.shortfall_vnd) }}. Mova Fresh trừ tiền lúc <b>{{ sum.alert.charge_label }}</b>.</p>
+      <b>{{ t('account.creditTab.alertTitle', { week: sum.alert.week_index + 1 }) }}</b>
+      <p class="num">{{ t('account.creditTab.alertBody', { need: fmt(sum.alert.amount_vnd), shortfall: fmt(sum.alert.shortfall_vnd) }) }} <b>{{ sum.alert.charge_label }}</b>.</p>
       <button v-if="sum.alert.suggested_topup" class="pl-btn orange sm" type="button" @click="store.openModal('topup')">
-        Thanh toán bổ sung {{ fmt(sum.alert.suggested_topup.pay_vnd) }}
+        {{ t('account.creditTab.alertTopupBtn', { amount: fmt(sum.alert.suggested_topup.pay_vnd) }) }}
       </button>
     </section>
-    <p v-if="sum.alert_unavailable" class="pl-error" role="alert">Không tải được cảnh báo số dư cho tuần giao. Vui lòng thử lại.</p>
+    <p v-if="sum.alert_unavailable" class="pl-error" role="alert">{{ t('account.creditTab.alertUnavailable') }}</p>
 
     <section v-if="weekFlows.length" class="pl-card flows">
-      <h2 class="pl-h2">Dòng tiền theo từng đơn tuần</h2>
+      <h2 class="pl-h2">{{ t('account.creditTab.flowsTitle') }}</h2>
       <ul>
         <li v-for="w in weekFlows" :key="w.week_id">
           <div>
-            <b>Tuần {{ w.week_index }}<template v-if="w.order_code"> · {{ w.order_code }}</template></b>
-            <small>Ngày giao: {{ w.delivery_date ? fmtDay(w.delivery_date) : '' }} · Trạng thái giữ tiền: {{ holdLabel(w.hold_state) }}</small>
+            <b>{{ t('account.creditTab.flowWeek', { n: w.week_index }) }}<template v-if="w.order_code"> · {{ w.order_code }}</template></b>
+            <small>{{ t('account.creditTab.flowDeliveryMeta', { date: w.delivery_date ? fmtDay(w.delivery_date) : '', state: holdLabel(w.hold_state) }) }}</small>
             <small class="num">
-              <template v-if="w.held_real_vnd || w.held_promo_vnd">Đang tạm giữ: Tiền ăn {{ fmt(w.held_real_vnd) }}, KM {{ fmt(w.held_promo_vnd) }} · </template>
-              <template v-if="w.captured_real_vnd || w.captured_promo_vnd">Đã chốt trừ: Tiền ăn {{ fmt(w.captured_real_vnd) }}, KM {{ fmt(w.captured_promo_vnd) }} · </template>
-              <template v-if="w.refunded_real_vnd || w.refunded_promo_vnd">Đã hoàn: Tiền ăn {{ fmt(w.refunded_real_vnd) }}, KM {{ fmt(w.refunded_promo_vnd) }} · </template>
-              <template v-if="w.external_paid_vnd">Thanh toán trực tiếp: {{ fmt(w.external_paid_vnd) }}</template>
+              <template v-if="w.held_real_vnd || w.held_promo_vnd">{{ t('account.creditTab.flowHeld', { real: fmt(w.held_real_vnd), promo: fmt(w.held_promo_vnd) }) }} · </template>
+              <template v-if="w.captured_real_vnd || w.captured_promo_vnd">{{ t('account.creditTab.flowCaptured', { real: fmt(w.captured_real_vnd), promo: fmt(w.captured_promo_vnd) }) }} · </template>
+              <template v-if="w.refunded_real_vnd || w.refunded_promo_vnd">{{ t('account.creditTab.flowRefunded', { real: fmt(w.refunded_real_vnd), promo: fmt(w.refunded_promo_vnd) }) }} · </template>
+              <template v-if="w.external_paid_vnd">{{ t('account.creditTab.flowExternal', { amount: fmt(w.external_paid_vnd) }) }}</template>
             </small>
-            <small v-if="w.manual_reconciliation_required" class="warn-tag">Cần đối soát thủ công</small>
+            <small v-if="w.manual_reconciliation_required" class="warn-tag">{{ t('account.creditTab.reconTag') }}</small>
           </div>
           <span class="amt num">{{ fmt(w.payable_vnd) }}</span>
         </li>
@@ -67,28 +67,28 @@
     </section>
 
     <section class="pl-card hist">
-      <h2 class="pl-h2">Lịch sử</h2>
+      <h2 class="pl-h2">{{ t('account.creditTab.historyTitle') }}</h2>
       <form class="search" @submit.prevent="search">
-        <label for="credit-order">Tìm chính xác theo mã đơn</label>
+        <label for="credit-order">{{ t('account.creditTab.searchLabel') }}</label>
         <input id="credit-order" v-model.trim="orderInput" class="pl-input" maxlength="80" />
-        <button class="pl-btn sm" type="submit" :disabled="loading">Tìm</button>
-        <button v-if="orderCode" class="pl-btn sm" type="button" :disabled="loading" @click="clearSearch">Xem tất cả</button>
+        <button class="pl-btn sm" type="submit" :disabled="loading">{{ t('account.creditTab.searchBtn') }}</button>
+        <button v-if="orderCode" class="pl-btn sm" type="button" :disabled="loading" @click="clearSearch">{{ t('account.creditTab.viewAllBtn') }}</button>
       </form>
-      <p v-if="!sum.history.length" class="pl-note">Chưa có giao dịch nào.</p>
+      <p v-if="!sum.history.length" class="pl-note">{{ t('account.creditTab.noHistory') }}</p>
       <ul v-else>
         <li v-for="h in sum.history" :key="h.id">
           <div>
             <b>{{ h.label }}</b>
             <small class="num">{{ fmtDeadline(new Date(h.at)) }}</small>
-            <small class="num">{{ h.compartment === 'real' ? 'Tiền ăn' : 'Khuyến mãi' }}: {{ fmt(h.before_vnd) }} → {{ fmt(h.after_vnd) }}</small>
-            <small v-if="h.order_code">Mã đơn: {{ h.order_code }}</small>
-            <small v-else-if="h.ref_id">Tham chiếu: {{ h.ref_id }}</small>
-            <small v-if="h.manual_reconciliation_required" class="warn-tag">Cần đối soát thủ công</small>
+            <small class="num">{{ h.compartment === 'real' ? t('account.creditTab.compReal') : t('account.creditTab.compPromo') }}: {{ fmt(h.before_vnd) }} → {{ fmt(h.after_vnd) }}</small>
+            <small v-if="h.order_code">{{ t('account.creditTab.orderCodeMeta', { code: h.order_code }) }}</small>
+            <small v-else-if="h.ref_id">{{ t('account.creditTab.refMeta', { id: h.ref_id }) }}</small>
+            <small v-if="h.manual_reconciliation_required" class="warn-tag">{{ t('account.creditTab.reconTag') }}</small>
           </div>
           <span class="amt num" :class="{ minus: h.amount_vnd < 0 }">{{ signed(h.amount_vnd) }}</span>
         </li>
       </ul>
-      <button v-if="sum.next_cursor" class="pl-btn sm" type="button" :disabled="loading" @click="loadMore">Xem thêm</button>
+      <button v-if="sum.next_cursor" class="pl-btn sm" type="button" :disabled="loading" @click="loadMore">{{ t('account.creditTab.loadMoreBtn') }}</button>
     </section>
   </div>
   <p v-if="error" class="pl-error" role="alert">{{ error }}</p>
@@ -97,10 +97,12 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { api } from '../../shared/api';
+import { useI18n } from '../../shared/i18n';
 import { fmt } from '../../shared/utils/formatters';
 import { fmtDay, fmtDeadline } from '../../shared/utils/time';
 import { useMovaStore } from '../../stores/useMovaStore';
 
+const { t } = useI18n();
 const store = useMovaStore();
 const sum = ref(null);
 const weekFlows = ref([]);
@@ -109,9 +111,11 @@ const loading = ref(false);
 const orderInput = ref('');
 const orderCode = ref('');
 let sequence = 0;
-const spendOrderText = computed(() => sum.value.spend_order.map((b) => b === 'real' ? 'tiền ăn' : 'khuyến mãi').join(' trước, rồi '));
-const HOLD_LABELS = { none: 'Chưa giữ tiền', held: 'Đang tạm giữ (Hold)', captured: 'Đã chốt trừ (Capture)', released: 'Đã giải tỏa (Release)' };
-const holdLabel = (s) => HOLD_LABELS[s] || s;
+const spendOrderText = computed(() => sum.value.spend_order.map((b) => (b === 'real' ? t('account.creditTab.spendReal') : t('account.creditTab.spendPromo'))).join(t('account.creditTab.spendJoin')));
+const holdLabel = (s) => {
+  const map = t('account.creditTab.holdLabels') || {};
+  return map[s] || s;
+};
 
 const signed = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${fmt(Math.abs(v))}`;
 
@@ -133,7 +137,7 @@ async function load(cursor = null) {
       if (seq === sequence && wf.status === 'success') weekFlows.value = wf.data.weeks || [];
     }
   } catch {
-    if (seq === sequence) error.value = 'Không tải được lịch sử Fresh Credit. Vui lòng kiểm tra kết nối và thử lại.';
+    if (seq === sequence) error.value = t('account.creditTab.loadErr');
   } finally {
     if (seq === sequence) loading.value = false;
   }

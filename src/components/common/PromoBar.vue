@@ -3,20 +3,20 @@
     <div class="wrap promo-inner">
       <div class="promo-copy">
         <span class="promo-full">
-          Đăng ký gói {{ weeks }} tuần, nhận thẻ quà tặng đến <b class="num">{{ fmt(giftMax) }}</b>, chia theo từng tuần.
+          {{ t('promo.fullPrefix', { weeks }) }} <b class="num">{{ fmt(giftMax) }}</b>{{ t('promo.fullSuffix') }}
         </span>
         <span class="promo-short">
-          Gói {{ weeks }} tuần tặng đến <b class="num">{{ giftShort }}</b>
+          {{ t('promo.shortPrefix', { weeks }) }} <b class="num">{{ giftShort }}</b>
         </span>
         <router-link to="/plans" class="go">
-          <span class="go-full">Thiết kế thực đơn →</span>
-          <span class="go-short">Thiết kế →</span>
+          <span class="go-full">{{ t('promo.ctaFull') }}</span>
+          <span class="go-short">{{ t('promo.ctaShort') }}</span>
         </router-link>
       </div>
       <button
         type="button"
         class="promo-close"
-        aria-label="Đóng thanh ưu đãi"
+        :aria-label="t('promo.closeAria')"
         data-testid="promo-close"
         @click="closePromo"
       >
@@ -32,6 +32,9 @@ import { X } from 'lucide-vue-next';
 import { BUSINESS } from '../../shared/config/business';
 import { fmt } from '../../shared/utils/formatters';
 import { isZaloMiniApp } from '../../services/zaloMiniApp';
+import { useI18n } from '../../shared/i18n';
+
+const { t } = useI18n();
 
 const STORAGE_KEY = 'mova_promo_dismissed';
 const inMiniApp = isZaloMiniApp();

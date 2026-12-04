@@ -1,10 +1,10 @@
 <template>
   <!-- Cảnh báo trùng chu kỳ D + 28 + nút chuyển nhanh -->
   <section v-if="cycleConflictDate" class="pl-card pl-panel warn cycle-conflict" role="alert" data-testid="cycle-conflict-banner">
-    <b>Bạn đã có gói giao trong chu kỳ này.</b>
-    <p class="pl-note">Vui lòng chọn ngày bắt đầu từ <b>{{ formatDdMmYyyy(cycleConflictDate) }}</b> ({{ fmtDay(cycleConflictDate) }}) trở đi.</p>
+    <b>{{ t('plans.checkout.payBar.conflictTitle') }}</b>
+    <p class="pl-note">{{ t('plans.checkout.payBar.conflictBodyPre') }} <b>{{ formatDdMmYyyy(cycleConflictDate) }}</b> ({{ fmtDay(cycleConflictDate) }}) {{ t('plans.checkout.payBar.conflictBodyPost') }}</p>
     <button type="button" class="pl-btn primary sm-btn" :disabled="loadingDates" data-testid="jump-next-cycle" @click="emit('jump-next-cycle')">
-      Chuyển sang ngày khả dụng gần nhất ({{ formatDdMm(cycleConflictDate) }})
+      {{ t('plans.checkout.payBar.jumpBtn', { date: formatDdMm(cycleConflictDate) }) }}
     </button>
   </section>
 
@@ -12,24 +12,24 @@
   <section class="pay-bar">
     <div v-if="preview" class="pay-breakdown" data-testid="pay-breakdown">
       <div v-if="otherDiscountVnd > 0" class="pay-line green">
-        <span>Ưu đãi của gói (thẻ quà tặng, khung giờ xanh):</span>
+        <span>{{ t('plans.checkout.payBar.otherDiscountLbl') }}</span>
         <b class="num">-{{ fmt(otherDiscountVnd) }}</b>
       </div>
       <div v-if="referralDiscountVnd > 0" class="pay-line green">
-        <span>Ưu đãi người quen giới thiệu ({{ activeRefCode }}):</span>
+        <span>{{ t('plans.checkout.payBar.referralDiscountLbl', { code: activeRefCode }) }}</span>
         <b class="num">-{{ fmt(referralDiscountVnd) }}</b>
       </div>
       <div v-if="checkout.lockMenu" class="pay-line green" data-testid="lock-menu-line">
-        <span>Đã chốt món theo ưu đãi chiến dịch (đổi món bị khóa ở các tuần đã chốt)</span>
+        <span>{{ t('plans.checkout.payBar.lockMenuLine') }}</span>
       </div>
       <div class="pay-sum">
-        <small v-if="payInfo.kind === 'activate'">Tuần 1 trừ từ Fresh Credit hôm nay <span class="rate-note">(~{{ fmt(servingPayToday) }}/suất • {{ fmt(mealPayToday) }}/bữa)</span></small>
-        <small v-else-if="payInfo.kind === 'buy_pack'">Hôm nay bạn mua gói để đủ tiền tuần 1</small>
-        <small v-else>Hôm nay bạn trả <span class="rate-note">(~{{ fmt(servingPayToday) }}/suất • {{ fmt(mealPayToday) }}/bữa)</span></small>
+        <small v-if="payInfo.kind === 'activate'">{{ t('plans.checkout.payBar.fcTodayLabel') }} <span class="rate-note">{{ t('plans.checkout.payBar.rateInline', { serving: fmt(servingPayToday), meal: fmt(mealPayToday) }) }}</span></small>
+        <small v-else-if="payInfo.kind === 'buy_pack'">{{ t('plans.checkout.payBar.buyPackTodayLabel') }}</small>
+        <small v-else>{{ t('plans.checkout.payBar.payTodayLabel') }} <span class="rate-note">{{ t('plans.checkout.payBar.rateInline', { serving: fmt(servingPayToday), meal: fmt(mealPayToday) }) }}</span></small>
         <b class="num">{{ fmt(payToday) }}</b>
       </div>
     </div>
-    <p v-if="problems.length" class="pl-note need">Còn thiếu: {{ problems.join(', ') }}.</p>
+    <p v-if="problems.length" class="pl-note need">{{ t('plans.checkout.payBar.missingPrefix', { items: problems.join(', ') }) }}</p>
     <p v-if="message" class="pl-error" role="alert">{{ message }}</p>
     <button class="pl-btn orange" type="button" :disabled="problems.length > 0 || busy || loadingDates" @click="emit('pay', payInfo.kind)">{{ payLabel }}</button>
   </section>
@@ -38,9 +38,12 @@
 <script setup>
 import { computed } from 'vue';
 import { payTodayInfo } from '../../../shared/api/adapters/checkout';
+import { useI18n } from '../../../shared/i18n';
 import { fmt } from '../../../shared/utils/formatters';
 import { fmtDay } from '../../../shared/utils/time';
 import { computeMealRates, formatDdMmYyyy } from './checkoutLogic';
+
+const { t } = useI18n();
 
 const props = defineProps({
   checkout: { type: Object, required: true },

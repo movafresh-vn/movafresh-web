@@ -16,12 +16,12 @@ export const DEFAULT_CARB = 'D-CRB-001'; // cơm gạo ST25: tinh bột mặc đ
 export const LOW_CARB_CARB = 'D-CRB-003'; // khoai lang thay cơm cho người cần ít tinh bột
 
 const blockedSet = (restrictions) => new Set(restrictions.map((r) => BLOCKING_TAG[r]).filter(Boolean));
-const AVOID_PREFIX_RE = /^(?:không\s+ăn|không\s+dùng|không|ko|kiêng|dị\s+ứng(?:\s+với)?|bị\s+dị\s+ứng|tránh|ít)\s+/iu;
+const AVOID_PREFIX_RE = /^(?:không\s+ăn|không\s+dùng|không|ko|kiêng|dị\s+ứng(?:\s+với)?|bị\s+dị\s+ứng|tránh|ít|no|avoid|allergic\s+to|allergy\s+to|without|don'?t\s+eat|less)\s+/iu;
 
 export function parseCustomAvoidKeywords(avoidNote = '') {
   return String(avoidNote || '')
     .normalize('NFC')
-    .split(/[,;\n/]|(?<![\p{L}])và(?![\p{L}])/giu)
+    .split(/[,;\n/]|(?<![\p{L}])(?:và|and)(?![\p{L}])/giu)
     .map((s) => s.replace(AVOID_PREFIX_RE, '').trim().toLowerCase())
     .filter((k) => k.length >= 2);
 }

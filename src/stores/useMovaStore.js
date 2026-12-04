@@ -16,6 +16,7 @@ import {
 } from '../services/supabase';
 import { getMiniAppAccessToken, getMiniAppPhoneToken } from '../services/zaloMiniApp';
 import { localizeAuthError } from '../shared/domain/authError';
+import { t } from '../shared/i18n';
 
 // Store của phần tài khoản (/account) và các thành phần dùng chung toàn app (toast, modal, ngăn thông báo).
 // Danh tính khách là phiên Supabase (đăng nhập bằng mã OTP gửi về số điện thoại). Mọi dữ liệu tài khoản đến từ backend thật qua
@@ -148,27 +149,27 @@ export const useMovaStore = defineStore('mova', {
     /** Gửi mã OTP về số điện thoại / email. Trả '' nếu gửi được, nếu không trả lời nhắc cho khách. */
     async requestOtp(contact, opts) {
       const id = otpIdentity(contact, opts);
-      if (!id) return 'Nhập số điện thoại (ví dụ 0908 123 456, hoặc +81 90 1234 5678 với số nước ngoài) hoặc email hợp lệ.';
+      if (!id) return t('common.otpContactInvalid');
       try {
         await requestOtp(id);
         return '';
       } catch (e) {
-        return localizeAuthError(e, 'Không gửi được mã OTP.');
+        return localizeAuthError(e, t('common.otpSendFail'));
       }
     },
 
     /** Xác thực mã OTP, vào tài khoản và tải dữ liệu. Trả '' nếu thành công. */
     async verifyOtp(contact, code, opts) {
       const id = otpIdentity(contact, opts);
-      if (!id) return 'Nhập số điện thoại hoặc email hợp lệ.';
+      if (!id) return t('common.otpInvalidContact');
       try {
         const user = await verifyOtp(id, String(code || '').trim());
         this.setAuthUser(user);
       } catch (e) {
-        return localizeAuthError(e, 'Mã OTP không đúng.');
+        return localizeAuthError(e, t('common.otpWrongCode'));
       }
       await this.refresh();
-      this.toast(this.userName ? `Đã vào tài khoản ${this.userName}` : 'Đăng nhập Mova Fresh thành công.');
+      this.toast(this.userName ? t('common.enteredAccount', { name: this.userName }) : t('common.loginSuccess'));
       this.closeModal();
       return '';
     },
@@ -176,26 +177,26 @@ export const useMovaStore = defineStore('mova', {
     /** Gửi mã OTP để liên kết SĐT vào chính tài khoản Google/Zalo đang đăng nhập (không làm mất phiên OAuth). */
     async requestPhoneLink(phone, opts) {
       const id = otpIdentity(phone, opts);
-      if (!id || id.includes('@')) return 'Nhập số điện thoại hợp lệ (ví dụ 0908 123 456).';
+      if (!id || id.includes('@')) return t('common.phoneLinkInvalid');
       try {
         const state = await requestPhoneLinkOtp(id);
         this.pendingPhoneLink = { phone: id, ...state };
         return '';
       } catch (e) {
-        return localizeAuthError(e, 'Không gửi được mã OTP xác thực số điện thoại.');
+        return localizeAuthError(e, t('common.phoneLinkSendFail'));
       }
     },
 
     /** Xác thực OTP gắn SĐT, đồng bộ user_profiles.phone và hợp nhất số dư Fresh Credit nếu SĐT đã từng có tài khoản cũ. */
     async verifyPhoneLink(phone, code, opts) {
       const id = otpIdentity(phone, opts);
-      if (!id || id.includes('@')) return 'Nhập số điện thoại hợp lệ.';
+      if (!id || id.includes('@')) return t('common.phoneLinkShortInvalid');
       const pending = this.pendingPhoneLink || { phone: id, mode: 'phone_change', savedSession: null };
       let verified;
       try {
         verified = await verifyPhoneLinkOtp(id, String(code || '').trim(), pending);
       } catch (e) {
-        return localizeAuthError(e, 'Mã OTP không đúng.');
+        return localizeAuthError(e, t('common.otpWrongCode'));
       }
       if (verified.user) this.setAuthUser(verified.user);
 
@@ -206,10 +207,10 @@ export const useMovaStore = defineStore('mova', {
       try {
         res = await api.customer.mergePhoneAccount(mergeBody);
       } catch (e) {
-        return localizeAuthError(e, 'Không kết nối được máy chủ Mova Fresh để đồng bộ số điện thoại.');
+        return localizeAuthError(e, t('common.phoneSyncConnectFail'));
       }
       if (res.status === 'error') {
-        return res.error.message || 'Không đồng bộ được số điện thoại vào tài khoản.';
+        return res.error.message || t('common.phoneSyncFail');
       }
       this.pendingPhoneLink = null;
       const refreshedUser = await refreshAuthSession();
@@ -218,11 +219,11 @@ export const useMovaStore = defineStore('mova', {
 
       const transferred = Number(res.data?.transferred_real_vnd || 0) + Number(res.data?.transferred_promo_vnd || 0);
       if (res.data?.merged && transferred > 0) {
-        this.toast(`Đã liên kết SĐT và gộp ${fmt(transferred)} Fresh Credit từ tài khoản cũ.`);
+        this.toast(t('common.phoneMergedBalance', { amount: fmt(transferred) }));
       } else if (res.data?.merged) {
-        this.toast('Đã liên kết SĐT và đồng bộ lịch sử từ tài khoản cũ.');
+        this.toast(t('common.phoneMergedHistory'));
       } else {
-        this.toast('Đã liên kết và xác thực số điện thoại thành công.');
+        this.toast(t('common.phoneVerified'));
       }
       return '';
     },
@@ -242,7 +243,7 @@ export const useMovaStore = defineStore('mova', {
           ...(phoneToken ? { phone_token: phoneToken } : {})
         });
         if (res.status === 'error') {
-          return { ok: false, message: res.error?.message || 'Chưa đăng nhập được bằng Zalo Mini App.' };
+          return { ok: false, message: res.error?.message || t('login.zmpErr') };
         }
         const user = await verifyMagicLinkToken(res.data.token_hash);
         this.setAuthUser(user);
@@ -250,17 +251,17 @@ export const useMovaStore = defineStore('mova', {
 
         const transferred = Number(res.data?.transferred_real_vnd || 0) + Number(res.data?.transferred_promo_vnd || 0);
         if (res.data?.merged && transferred > 0) {
-          this.toast(`Đã liên kết SĐT và gộp ${fmt(transferred)} Fresh Credit từ tài khoản cũ.`);
+          this.toast(t('common.phoneMergedBalance', { amount: fmt(transferred) }));
         } else if (res.data?.merged) {
-          this.toast('Đã liên kết SĐT và đồng bộ lịch sử từ tài khoản cũ.');
+          this.toast(t('common.phoneMergedHistory'));
         } else if (phoneToken) {
-          this.toast('Đã xác thực số điện thoại và đồng bộ tài khoản Zalo.');
+          this.toast(t('common.zaloPhoneSynced'));
         } else {
-          this.toast(this.userName ? `Đã vào tài khoản ${this.userName}` : 'Đăng nhập Zalo thành công.');
+          this.toast(this.userName ? t('common.enteredAccount', { name: this.userName }) : t('common.zaloLoginSuccess'));
         }
         return { ok: true, data: res.data };
       } catch (e) {
-        return { ok: false, message: localizeAuthError(e, 'Chưa đăng nhập được bằng Zalo Mini App.') };
+        return { ok: false, message: localizeAuthError(e, t('login.zmpErr')) };
       }
     },
 
@@ -271,7 +272,7 @@ export const useMovaStore = defineStore('mova', {
         const phoneToken = await getMiniAppPhoneToken();
         return await this.loginWithZaloMiniApp({ accessToken, phoneToken });
       } catch (e) {
-        return { ok: false, message: localizeAuthError(e, 'Chưa xác thực được số điện thoại từ Zalo.') };
+        return { ok: false, message: localizeAuthError(e, t('common.zmpPhoneError')) };
       }
     },
 
@@ -285,7 +286,7 @@ export const useMovaStore = defineStore('mova', {
       api.customer.reset();
       this.setAuthUser(null);
       this.loaded = true;
-      if (!silent) this.toast('Đã đăng xuất');
+      if (!silent) this.toast(t('common.signedOutShort'));
     },
 
     async markAllNotifsRead() {

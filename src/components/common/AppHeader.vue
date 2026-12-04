@@ -8,52 +8,54 @@
     :data-zmp="inMiniApp ? 'true' : undefined"
   >
     <div class="wrap hdr-wrap">
-      <!-- Logo + Nhãn TP.HCM -->
-      <router-link to="/" class="logo" aria-label="Mova Fresh, về đầu trang">
-        <BrandLogo :variant="logoVariantName" :width="inMiniApp ? 68 : 96" />
-        <span v-if="!inMiniApp" class="city-tag">TP.HCM</span>
+      <!-- Logo + Nhãn khu vực -->
+      <router-link to="/" class="logo" :aria-label="t('nav.logoAria')">
+        <BrandLogo :variant="logoVariantName" :width="inMiniApp ? 62 : 96" />
+        <span v-if="!inMiniApp" class="city-tag">{{ t('brand.cityTag') }}</span>
       </router-link>
 
       <!-- Điều hướng biên tập tối giản (Desktop Web) -->
-      <nav v-if="!inMiniApp" class="nav-views" aria-label="Điều hướng chính">
+      <nav v-if="!inMiniApp" class="nav-views" :aria-label="t('nav.mainAria')">
         <router-link
           to="/"
           class="nav-link"
           :class="{ active: route.path === '/' }"
         >
-          Trang chủ
+          {{ t('nav.home') }}
         </router-link>
         <router-link
           to="/menus"
           class="nav-link"
           :class="{ active: route.path === '/menus' }"
         >
-          Thực đơn tuần
+          {{ t('nav.menus') }}
         </router-link>
         <router-link
           to="/plans"
           class="nav-link"
           :class="{ active: route.path === '/plans' }"
         >
-          Thiết kế thực đơn
+          {{ t('nav.plans') }}
         </router-link>
         <router-link
           to="/account"
           class="nav-link"
           :class="{ active: route.path === '/account' }"
         >
-          <span>Tài khoản</span>
-          <span v-if="store.alertCount" class="badge-dot" title="Cần bạn xem"></span>
+          <span>{{ t('nav.account') }}</span>
+          <span v-if="store.alertCount" class="badge-dot" :title="t('nav.alertDotTitle')"></span>
         </router-link>
       </nav>
 
-      <!-- Cụm phải: Thông báo + Tài khoản + CTA -->
+      <!-- Cụm phải: Ngôn ngữ + Thông báo + Tài khoản + CTA -->
       <div class="hdr-r">
+        <LangSwitcher :compact="inMiniApp" />
+
         <button
           type="button"
           class="icon-btn"
           @click="store.notifDrawerOpen = true"
-          aria-label="Thông báo thời gian thực"
+          :aria-label="t('nav.notifAria')"
         >
           <Bell :size="18" :stroke-width="1.9" aria-hidden="true" />
           <span v-if="store.unreadNotifsCount > 0" class="badge-num num">
@@ -64,7 +66,7 @@
         <button
           type="button"
           class="icon-btn acct-icon"
-          aria-label="Tài khoản của tôi"
+          :aria-label="t('nav.accountAria')"
           @click="openAccount"
         >
           <User :size="18" :stroke-width="1.9" aria-hidden="true" />
@@ -76,7 +78,7 @@
           class="login-hdr-btn"
           @click="store.openModal('login')"
         >
-          Đăng nhập
+          {{ t('nav.login') }}
         </button>
 
         <button
@@ -84,15 +86,15 @@
           type="button"
           class="user-btn"
           @click="store.openModal('login')"
-          :aria-label="isHomeRoute ? 'Tài khoản của tôi' : 'Thông tin tài khoản và Fresh Credit'"
+          :aria-label="isHomeRoute ? t('nav.accountAria') : t('nav.accountCreditAria')"
         >
           <span class="avatar">{{ userAvatar }}</span>
           <span class="uname-line">{{ userLineText }}</span>
         </button>
 
         <router-link :to="isHomeRoute ? '/menus' : '/plans'" class="cartbtn">
-          <span class="long">{{ isHomeRoute ? 'Khám phá thực đơn' : 'Thiết kế thực đơn' }}</span>
-          <span class="short">{{ inMiniApp ? 'Thực đơn tuần' : isHomeRoute ? 'Thực đơn' : 'Bắt đầu' }}</span>
+          <span class="long">{{ isHomeRoute ? t('nav.exploreMenus') : t('nav.plans') }}</span>
+          <span class="short">{{ inMiniApp ? t('nav.shortMenu') : isHomeRoute ? t('nav.shortMenu') : t('nav.shortStart') }}</span>
         </router-link>
       </div>
     </div>
@@ -114,7 +116,11 @@ import { Bell, User } from 'lucide-vue-next';
 import { useMovaStore } from '../../stores/useMovaStore';
 import { isZaloMiniApp } from '../../services/zaloMiniApp';
 import { useHomeChapterTheme } from '../../composables/useHomeChapterTheme';
+import { useI18n } from '../../shared/i18n';
 import BrandLogo from './BrandLogo.vue';
+import LangSwitcher from './LangSwitcher.vue';
+
+const { t } = useI18n();
 
 const store = useMovaStore();
 const route = useRoute();
@@ -191,7 +197,7 @@ const userAvatar = computed(() => {
 const userLineText = computed(() => {
   if (!store.isLoggedIn) return displayName.value;
   const given = store.userName.trim().split(/\s+/).pop();
-  if (isHomeRoute.value) return given || 'Tài khoản';
+  if (isHomeRoute.value) return given || t('nav.account');
   return `${given} • ${Math.round(store.balance.total_vnd / 1000)}k`;
 });
 </script>
@@ -482,15 +488,15 @@ const userLineText = computed(() => {
 }
 
 .hdr.zmp-hdr .logo .brand-logo {
-  width: 60px;
+  width: 54px;
 }
 
 .hdr.zmp-hdr .hdr-r {
-  gap: 4px;
+  gap: 3px;
 }
 
 .hdr.zmp-hdr .icon-btn {
-  width: 40px;
+  width: 34px;
   height: 44px;
 }
 
@@ -505,8 +511,8 @@ const userLineText = computed(() => {
 
 .hdr.zmp-hdr .cartbtn {
   min-height: 44px;
-  padding: 0 11px;
-  font-size: 12.5px;
+  padding: 0 9px;
+  font-size: 12px;
   letter-spacing: -0.01em;
 }
 

@@ -1,13 +1,13 @@
 <template>
   <div class="trace">
     <div class="wrap narrow">
-      <section v-if="!loaded" class="pl-card" role="status"><p class="pl-lead">Đang tải thông tin nguồn gốc…</p></section>
+      <section v-if="!loaded" class="pl-card" role="status"><p class="pl-lead">{{ t('legal.qrTrace.loading') }}</p></section>
 
       <section v-else-if="!lot" class="pl-card">
-        <h1 class="pl-h1">{{ isBrowseMode ? 'Tra cứu nguồn gốc lô hàng Mova Fresh' : 'Không tìm thấy mã QR này' }}</h1>
+        <h1 class="pl-h1">{{ isBrowseMode ? t('legal.qrTrace.browseTitle') : t('legal.qrTrace.notFoundTitle') }}</h1>
         <p class="pl-lead">
-          <template v-if="isBrowseMode">Chọn một lô nguyên liệu mẫu bên dưới để xem nhật ký thu hoạch, kiểm định và chuỗi xe lạnh về kho TP.HCM:</template>
-          <template v-else>Mã <b class="code">{{ code }}</b> chưa có trong hệ thống. Bạn kiểm tra lại nhãn trên hộp hoặc thử một mã mẫu:</template>
+          <template v-if="isBrowseMode">{{ t('legal.qrTrace.browseLead') }}</template>
+          <template v-else>{{ t('legal.qrTrace.notFoundLeadPre') }} <b class="code">{{ code }}</b> {{ t('legal.qrTrace.notFoundLeadPost') }}</template>
         </p>
         <ul class="samples">
           <li v-for="s in samples" :key="s.qr_code"><router-link :to="`/q/${s.qr_code}`">{{ s.product_name }}<small>{{ s.qr_code }}</small></router-link></li>
@@ -16,19 +16,19 @@
 
       <template v-else>
         <header class="pl-card top">
-          <p class="kicker">Truy xuất nguồn gốc</p>
+          <p class="kicker">{{ t('legal.qrTrace.kicker') }}</p>
           <h1 class="pl-h1">{{ lot.product_name }}</h1>
-          <p class="pl-note">Mã lô <b class="code">{{ lot.qr_code }}</b></p>
-          <p v-if="lot.sample" class="pl-panel sample">Dữ liệu truy xuất minh họa cho lô nguyên liệu mẫu. Trên đơn thật, trang hiện nhật ký trực tiếp do xưởng sơ chế Mova Fresh ghi lúc sơ chế.</p>
+          <p class="pl-note">{{ t('legal.qrTrace.lotCodeLabel') }} <b class="code">{{ lot.qr_code }}</b></p>
+          <p v-if="lot.sample" class="pl-panel sample">{{ t('legal.qrTrace.sampleNote') }}</p>
         </header>
 
         <!-- 1. Công thức nấu 15 phút -->
         <section class="pl-card sec" aria-labelledby="sec-recipe">
-          <h2 id="sec-recipe" class="pl-h2">Nấu trong 15 phút</h2>
-          <p v-if="!lot.recipes.length" class="pl-note">Nguyên liệu này dùng cho nhiều món. Công thức nằm trong thực đơn tuần của bạn.</p>
+          <h2 id="sec-recipe" class="pl-h2">{{ t('legal.qrTrace.cook15Title') }}</h2>
+          <p v-if="!lot.recipes.length" class="pl-note">{{ t('legal.qrTrace.multiDishNote') }}</p>
           <article v-for="r in lot.recipes" :key="r.dish_id" class="recipe">
-            <h3>{{ r.name }} <span class="pl-pill">{{ r.minutes }} phút</span></h3>
-            <p v-if="r.sauce_name" class="pl-note">Dùng gói {{ r.sauce_name }} trong hộp. Gia vị bếp cơ bản (muối, đường, dầu ăn) bạn có sẵn ở nhà.</p>
+            <h3>{{ dishName(r) }} <span class="pl-pill">{{ t('legal.qrTrace.minutesPill', { minutes: r.minutes }) }}</span></h3>
+            <p v-if="r.sauce_name" class="pl-note">{{ t('legal.qrTrace.sauceNote', { sauce: r.sauce_name }) }}</p>
             <ol>
               <li v-for="(s, i) in r.steps" :key="i">{{ s }}</li>
             </ol>
@@ -37,42 +37,42 @@
 
         <!-- 2. Nguồn gốc lô -->
         <section class="pl-card sec" aria-labelledby="sec-origin">
-          <h2 id="sec-origin" class="pl-h2">Nguồn gốc lô</h2>
+          <h2 id="sec-origin" class="pl-h2">{{ t('legal.qrTrace.originTitle') }}</h2>
           <dl class="facts">
-            <div><dt>Hợp tác xã / trang trại</dt><dd>{{ lot.farm.name }}</dd></div>
-            <div><dt>Khu vực</dt><dd>{{ lot.farm.location }}</dd></div>
-            <div><dt>{{ harvestLabel }}</dt><dd class="num">{{ lot.harvest_or_slaughter_at ? fmtDate(new Date(lot.harvest_or_slaughter_at)) : 'Chưa ghi' }}</dd></div>
-            <div><dt>Ngày sơ chế</dt><dd class="num">{{ lot.processed_at ? fmtDate(new Date(lot.processed_at)) : 'Chưa ghi' }}</dd></div>
-            <div><dt>Xác nhận chéo từ nông hộ lân cận</dt><dd class="num">{{ lot.peer_validations_count }} lượt<small v-if="lot.last_peer_check">Gần nhất {{ fmtDeadline(new Date(lot.last_peer_check)) }}</small></dd></div>
-            <div v-if="lot.inspector.verified"><dt>Cán bộ Mova Fresh kiểm tra</dt><dd>Đã kiểm<small>Test tồn dư kháng sinh: {{ testText }}</small></dd></div>
-            <div v-if="lot.trust_score != null"><dt>Điểm tin cậy</dt><dd class="num">{{ lot.trust_score }} trên 100</dd></div>
+            <div><dt>{{ t('legal.qrTrace.coopLabel') }}</dt><dd>{{ lot.farm.name }}</dd></div>
+            <div><dt>{{ t('legal.qrTrace.locationLabel') }}</dt><dd>{{ lot.farm.location }}</dd></div>
+            <div><dt>{{ harvestLabel }}</dt><dd class="num">{{ lot.harvest_or_slaughter_at ? fmtDate(new Date(lot.harvest_or_slaughter_at)) : t('legal.qrTrace.notRecorded') }}</dd></div>
+            <div><dt>{{ t('legal.qrTrace.processedAtLabel') }}</dt><dd class="num">{{ lot.processed_at ? fmtDate(new Date(lot.processed_at)) : t('legal.qrTrace.notRecorded') }}</dd></div>
+            <div><dt>{{ t('legal.qrTrace.peerValidationsLabel') }}</dt><dd class="num">{{ t('legal.qrTrace.peerCountUnit', { count: lot.peer_validations_count }) }}<small v-if="lot.last_peer_check">{{ t('legal.qrTrace.nearestTime', { time: fmtDeadline(new Date(lot.last_peer_check)) }) }}</small></dd></div>
+            <div v-if="lot.inspector.verified"><dt>{{ t('legal.qrTrace.inspectorLabel') }}</dt><dd>{{ t('legal.qrTrace.inspectedVal') }}<small>{{ t('legal.qrTrace.antibioticTest', { result: testText }) }}</small></dd></div>
+            <div v-if="lot.trust_score != null"><dt>{{ t('legal.qrTrace.trustScoreLabel') }}</dt><dd class="num">{{ t('legal.qrTrace.trustScoreVal', { score: lot.trust_score }) }}</dd></div>
           </dl>
-          <p class="pl-note">Các hộ nông dân ở ô đất, chuồng trại lân cận xác nhận chéo nhật ký canh tác, tương tự cách người dùng Waze xác nhận tình trạng đường.</p>
+          <p class="pl-note">{{ t('legal.qrTrace.peerExplainNote') }}</p>
 
-          <h3>Nhật ký nhiệt</h3>
+          <h3>{{ t('legal.qrTrace.tempLogTitle') }}</h3>
           <template v-if="lot.temperature.readings.length">
             <p class="temp" :class="{ ok: lot.temperature.within_limit, bad: lot.temperature.within_limit === false }">
-              <b class="num">{{ lot.temperature.min }}°C đến {{ lot.temperature.max }}°C</b>
+              <b class="num">{{ lot.temperature.min }}°C {{ t('legal.qrTrace.tempRangeMid') }} {{ lot.temperature.max }}°C</b>
               <span v-if="lot.temperature.limit">
-                {{ lot.temperature.within_limit ? ` nằm trong ngưỡng ${lot.temperature.limit.min}°C đến ${lot.temperature.limit.max}°C` : ` vượt ngưỡng ${lot.temperature.limit.min}°C đến ${lot.temperature.limit.max}°C` }}
+                {{ ' ' + (lot.temperature.within_limit ? t('legal.qrTrace.withinLimitNote', { min: lot.temperature.limit.min, max: lot.temperature.limit.max }) : t('legal.qrTrace.overLimitNote', { min: lot.temperature.limit.min, max: lot.temperature.limit.max })) }}
               </span>
             </p>
             <ul class="readings">
               <li v-for="r in lot.temperature.readings" :key="r.at"><span>{{ r.point }}<small>{{ fmtDeadline(new Date(r.at)) }}</small></span><b class="num">{{ r.celsius }}°C</b></li>
             </ul>
           </template>
-          <p v-else class="pl-note">{{ lot.temperature.log || 'Nguyên liệu này không cần chuỗi lạnh.' }}</p>
+          <p v-else class="pl-note">{{ lot.temperature.log || t('legal.qrTrace.noColdChainNote') }}</p>
         </section>
 
         <!-- 3. Chia sẻ nhận thưởng -->
         <section class="pl-card sec share" aria-labelledby="sec-share">
-          <h2 id="sec-share" class="pl-h2">Chia sẻ nhận thưởng</h2>
-          <p class="pl-lead">Gửi trang này cho bạn bè và nhận <b class="num">{{ fmt(reward) }}</b> Fresh Credit.</p>
-          <button class="pl-btn primary" type="button" :disabled="busy" @click="share">Chia sẻ trang này</button>
+          <h2 id="sec-share" class="pl-h2">{{ t('legal.qrTrace.shareTitle') }}</h2>
+          <p class="pl-lead">{{ t('legal.qrTrace.shareLeadPre') }} <b class="num">{{ fmt(reward) }}</b> {{ t('legal.qrTrace.shareLeadPost') }}</p>
+          <button class="pl-btn primary" type="button" :disabled="busy" @click="share">{{ t('legal.qrTrace.shareBtn') }}</button>
           <p v-if="message" class="pl-note msg" role="status">{{ message }}</p>
           <p v-if="!store.isLoggedIn" class="pl-note">
-            Bạn chưa đăng nhập nên chưa nhận được thưởng.
-            <button class="link" type="button" @click="store.openModal('login')">Đăng nhập để nhận thưởng</button>
+            {{ t('legal.qrTrace.notLoggedInNote') }}
+            <button class="link" type="button" @click="store.openModal('login')">{{ t('legal.qrTrace.loginRewardBtn') }}</button>
           </p>
         </section>
       </template>
@@ -85,10 +85,12 @@ import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { api } from '../shared/api';
 import { BUSINESS } from '../shared/config/business';
+import { useI18n } from '../shared/i18n';
 import { fmt } from '../shared/utils/formatters';
 import { fmtDate, fmtDeadline } from '../shared/utils/time';
 import { useMovaStore } from '../stores/useMovaStore';
 
+const { t, locale, dishName } = useI18n();
 const route = useRoute();
 const store = useMovaStore();
 const reward = BUSINESS.incentives.rewards.share;
@@ -100,8 +102,12 @@ const busy = ref(false);
 
 const code = computed(() => String(route.params.code || ''));
 const isBrowseMode = computed(() => !code.value || code.value === 'demo');
-const harvestLabel = computed(() => (lot.value && lot.value.kind === 'rice' ? 'Ngày thu hoạch' : 'Ngày giết mổ'));
-const testText = computed(() => (lot.value.inspector.antibiotic_test === 'NEGATIVE' ? 'âm tính (đạt)' : lot.value.inspector.antibiotic_test || 'chưa có'));
+const harvestLabel = computed(() => (lot.value && lot.value.kind === 'rice' ? t('legal.qrTrace.harvestRiceLabel') : t('legal.qrTrace.harvestOtherLabel')));
+const testText = computed(() => (lot.value.inspector.antibiotic_test === 'NEGATIVE' ? t('legal.qrTrace.antibioticNeg') : lot.value.inspector.antibiotic_test || t('legal.qrTrace.antibioticMissing')));
+
+function syncTitle() {
+  document.title = lot.value ? `${lot.value.product_name} | Mova Fresh` : t('legal.qrTrace.docTitleBase');
+}
 
 async function load() {
   loaded.value = false;
@@ -110,7 +116,7 @@ async function load() {
     samples.value = await api.customer.sampleLotCodes();
     message.value = '';
     loaded.value = true;
-    document.title = 'Truy xuất nguồn gốc | Mova Fresh';
+    syncTitle();
     return;
   }
   const res = await api.customer.traceLot(code.value);
@@ -118,31 +124,32 @@ async function load() {
   samples.value = lot.value ? [] : await api.customer.sampleLotCodes();
   message.value = '';
   loaded.value = true;
-  document.title = lot.value ? `${lot.value.product_name} | Mova Fresh` : 'Truy xuất nguồn gốc | Mova Fresh';
+  syncTitle();
 }
 load();
 watch(code, load);
+watch(locale, syncTitle);
 
 async function share() {
   busy.value = true;
   message.value = '';
   const url = location.href;
-  const text = `Mình vừa quét QR trên hộp Mova Fresh: ${lot.value.product_name} từ ${lot.value.farm.location}. Xem nguồn gốc và công thức 15 phút:`;
+  const text = t('legal.qrTrace.sharePromptText', { product: lot.value.product_name, location: lot.value.farm.location });
   try {
     if (navigator.share) await navigator.share({ title: lot.value.product_name, text, url });
     else await navigator.clipboard.writeText(`${text} ${url}`);
   } catch (e) {
-    if (!e || e.name !== 'AbortError') message.value = `Trình duyệt không cho sao chép tự động. Bạn hãy chép liên kết này: ${url}`;
+    if (!e || e.name !== 'AbortError') message.value = t('legal.qrTrace.copyManual', { url });
     busy.value = false;
     return;
   }
   if (!store.isLoggedIn) {
-    message.value = 'Đã chia sẻ. Đăng nhập để Mova Fresh cộng thưởng vào Fresh Credit.';
+    message.value = t('legal.qrTrace.sharedGuestMsg');
   } else {
     const res = await api.customer.claimShare({ kind: 'qr', ref: lot.value.qr_code });
-    if (res.status === 'error') message.value = `Đã chia sẻ. ${res.error.message}.`;
+    if (res.status === 'error') message.value = t('legal.qrTrace.sharedErrMsg', { msg: res.error.message });
     else {
-      message.value = `Đã chia sẻ. Mova Fresh cộng ${fmt(res.data.reward_vnd)} vào Fresh Credit (khuyến mãi).`;
+      message.value = t('legal.qrTrace.sharedRewardMsg', { amount: fmt(res.data.reward_vnd) });
       await store.refresh();
     }
   }

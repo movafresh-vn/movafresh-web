@@ -7,15 +7,15 @@
     <div ref="topBarRef" class="hero-top-bar">
       <p class="hero-eyebrow">
         <span class="eyebrow-dot" aria-hidden="true"></span>
-        <span>01 · TỪ NÔNG TRẠI SẠCH → GIAN BẾP NHÀ BẠN</span>
+        <span>{{ t('home.hero.eyebrow') }}</span>
       </p>
     </div>
 
     <!-- Sân khấu toàn màn hình: Chữ khổng lồ phía sau lớp vật thể 3D tương tác -->
     <div class="hero-stage-field">
       <h1 id="hero-heading" ref="headingRef" class="hero-backdrop-display font-display" :style="displayParallaxStyle">
-        <span class="display-line"><span class="display-line-inner">MÂM CƠM 15 PHÚT</span></span>
-        <span class="display-line display-sub"><span class="display-line-inner">CHUẨN VỊ CƠM NHÀ</span></span>
+        <span class="display-line"><span class="display-line-inner">{{ t('home.hero.titleLine1') }}</span></span>
+        <span class="display-line display-sub"><span class="display-line-inner">{{ t('home.hero.titleLine2') }}</span></span>
       </h1>
 
       <div class="hero-object-layer">
@@ -31,7 +31,7 @@
           <div class="medallion-ring">
             <img
               :src="heroImage"
-              alt="Mâm cơm gia đình Việt 5 món gồm ba rọi kho tàu, canh bí đỏ hầm, rau củ luộc theo mùa, gỏi trộn đậu phộng và cơm gạo thơm ST25"
+              :alt="t('home.hero.medallionAlt')"
               width="720"
               height="720"
               class="medallion-img"
@@ -40,7 +40,7 @@
               decoding="async"
             />
           </div>
-          <span class="medallion-stamp">GÓI XỐT MOVA FRESH · SƠ CHẾ SẠCH 100%</span>
+          <span class="medallion-stamp">{{ t('home.hero.medallionStamp') }}</span>
         </div>
       </div>
     </div>
@@ -48,17 +48,17 @@
     <!-- Chân màn hình Hero tinh gọn -->
     <div ref="dockRef" class="wrap hero-dock">
       <p class="hero-story-line">
-        Nguyên liệu tuyển chọn sơ chế sạch 100%, kèm gói xốt Mova Fresh cân sẵn từng gram — chiều về chỉ một chiếc chảo là đủ dọn trọn mâm cơm nóng.
+        {{ t('home.hero.storyLine') }}
       </p>
 
       <div class="hero-dock-actions">
         <router-link ref="heroCtaRef" to="/menus" class="hero-cta-carrot">
-          <span>Khám phá thực đơn tuần</span>
+          <span>{{ t('home.hero.cta') }}</span>
           <ArrowRight :size="18" :stroke-width="2.2" aria-hidden="true" />
         </router-link>
 
         <a href="#triet-ly-mam-com" class="hero-whisper-cue">
-          <span>{{ enable3D && !webglFallback ? 'Kéo để xoay 3D · Cuộn để khám phá vị nhà' : 'Cuộn để khám phá vị nhà' }}</span>
+          <span>{{ enable3D && !webglFallback ? t('home.hero.whisper3d') : t('home.hero.whisperStatic') }}</span>
           <ArrowDown :size="15" :stroke-width="2" aria-hidden="true" />
         </a>
       </div>
@@ -74,6 +74,9 @@ import { canUseWebGL } from '../../shared/3d/sceneCore.js';
 import { isZaloMiniApp } from '../../services/zaloMiniApp';
 import { useMagneticHover } from '../../composables/useMagneticHover';
 import { useObserveChapterTheme } from '../../composables/useHomeChapterTheme';
+import { useI18n } from '../../shared/i18n';
+
+const { t } = useI18n();
 
 const HeroArtifact3D = defineAsyncComponent(() => import('./HeroArtifact3D.vue'));
 
@@ -243,9 +246,9 @@ onBeforeUnmount(() => {
   text-align: center;
   margin: 0;
   padding-top: clamp(4px, 1.4svh, 14px);
-  font-size: clamp(38px, 7.2vw, 108px);
+  font-size: clamp(34px, 7vw, 106px);
   font-weight: 700;
-  line-height: 0.96;
+  line-height: 1.02;
   letter-spacing: -0.025em;
   color: var(--warm-ink, #18201B);
   user-select: none;
@@ -253,12 +256,17 @@ onBeforeUnmount(() => {
   max-width: 100%;
 }
 
+:global(html[lang="en"]) .hero-backdrop-display {
+  font-size: clamp(27px, 6.1vw, 92px);
+  line-height: 1.04;
+}
+
 .display-line {
   display: block;
   overflow: hidden;
-  padding-top: 0.18em;
-  margin-top: -0.18em;
-  padding-bottom: 0.06em;
+  padding-top: 0.2em;
+  margin-top: -0.2em;
+  padding-bottom: 0.08em;
 }
 
 .display-line-inner {

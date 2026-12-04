@@ -2,7 +2,7 @@
   <article class="meal" :class="{ west: meal.western }">
     <header class="meal-h">
       <div>
-        <b class="meal-t">Bữa {{ meal.meal_index }} <span class="muted">· {{ meal.day_label }}</span></b>
+        <b class="meal-t">{{ t('plans.mealCard.mealTitle', { index: meal.meal_index }) }} <span class="muted">· {{ meal.day_label }}</span></b>
         <span v-if="showThemePill && meal.theme" class="pl-pill" :class="{ orange: meal.western }">{{ meal.theme }}</span>
       </div>
       <span v-if="showPrice" class="meal-price num">{{ fmt(meal.price_vnd) }}</span>
@@ -13,7 +13,7 @@
         <div class="part-row">
           <span class="kind">{{ p.label }}</span>
           <span class="dish">
-            {{ p.dish.name }}
+            {{ dishName(p.dish) }}
             <small v-if="p.note" class="muted">{{ p.note }}</small>
           </span>
           <div v-if="showDetail || (editable && p.swappable)" class="action-btns">
@@ -21,21 +21,21 @@
               v-if="showDetail"
               type="button"
               class="detail-btn"
-              title="Xem định lượng, quy cách & công thức"
+              :title="t('plans.mealCard.detailTitle')"
               @click="openDishDetail(p.dish.dish_id)"
-            >Chi tiết</button>
+            >{{ t('plans.mealCard.detailBtn') }}</button>
             <button
               v-if="editable && p.swappable"
               type="button"
               class="swap-btn"
               :aria-expanded="open === p.kind"
               @click="toggle(p.kind)"
-            >{{ open === p.kind ? 'Đóng' : 'Đổi' }}</button>
+            >{{ open === p.kind ? t('plans.mealCard.closeSwap') : t('plans.mealCard.swapBtn') }}</button>
           </div>
         </div>
 
         <!-- Khung đổi món nâng cao -->
-        <div v-if="open === p.kind" class="swap-panel" :aria-label="'Đổi món: ' + p.label">
+        <div v-if="open === p.kind" class="swap-panel" :aria-label="t('plans.mealCard.swapPanelAria', { label: p.label })">
           <div class="swap-header">
             <div class="search-box">
               <Search :size="15" class="search-ico" aria-hidden="true" />
@@ -43,7 +43,7 @@
                 v-model="searchQuery"
                 type="text"
                 class="search-input"
-                placeholder="Tìm món hoặc nguyên liệu (bò, gà, cá, tôm, heo...)"
+                :placeholder="t('plans.mealCard.searchPlaceholder')"
               />
             </div>
             <button
@@ -52,13 +52,13 @@
               @click="openFactoryModal(p.kind, p.dish?.dish_id)"
             >
               <Store :size="15" aria-hidden="true" />
-              <span>Mở toàn bộ thực đơn nhà máy</span>
+              <span>{{ t('plans.mealCard.openCatalogBtn') }}</span>
             </button>
           </div>
 
           <!-- Gợi ý đổi chéo nguyên liệu chính -->
           <div v-if="!searchQuery && crossIngredientOptions.length" class="cross-suggestions">
-            <span class="sugg-label">Gợi ý đổi nguyên liệu chính khác:</span>
+            <span class="sugg-label">{{ t('plans.mealCard.crossSuggLabel') }}</span>
             <div class="sugg-grid">
               <button
                 v-for="o in crossIngredientOptions"
@@ -67,7 +67,7 @@
                 class="sugg-item"
                 @click="choose(p.kind, o.dish_id)"
               >
-                <b class="sugg-name">{{ o.name }}</b>
+                <b class="sugg-name">{{ dishName(o) }}</b>
                 <span class="sugg-delta tier" data-testid="dish-tier">{{ tierText(o.dish_id) }}</span>
               </button>
             </div>
@@ -77,11 +77,11 @@
             <li v-for="o in displayedOptions" :key="o.dish_id">
               <button type="button" class="opt" :class="{ cur: o.current }" :disabled="o.current" @click="choose(p.kind, o.dish_id)">
                 <div class="opt-left">
-                  <span class="opt-name">{{ o.name }}</span>
-                  <small v-if="o.sauce_name" class="muted">Xốt: {{ o.sauce_name }}</small>
+                  <span class="opt-name">{{ dishName(o) }}</span>
+                  <small v-if="o.sauce_name" class="muted">{{ t('plans.mealCard.saucePrefix', { name: o.sauce_name }) }}</small>
                 </div>
                 <span class="delta tier" data-testid="dish-tier">
-                  {{ o.current ? 'Đang chọn' : tierText(o.dish_id) }}
+                  {{ o.current ? t('plans.mealCard.currentDish') : tierText(o.dish_id) }}
                 </span>
               </button>
             </li>
@@ -91,7 +91,7 @@
     </ul>
 
     <footer v-if="meal.highlight_sauce" class="sauce">
-      Gói xốt Mova Fresh đặc biệt: <b>{{ meal.highlight_sauce.name }}</b>
+      {{ t('plans.mealCard.highlightSauceLabel') }} <b>{{ meal.highlight_sauce.name }}</b>
     </footer>
 
     <!-- Modal Chi tiết món dùng chung -->
@@ -126,6 +126,9 @@ import { tierLabelById } from '../../shared/domain/mealTier';
 import { recipeFor } from '../../shared/data/recipes';
 import FactoryMenuModal from '../modals/FactoryMenuModal.vue';
 import DishDetailModal from '../modals/DishDetailModal.vue';
+import { useI18n } from '../../shared/i18n';
+
+const { t, dishName } = useI18n();
 
 const props = defineProps({
   meal: { type: Object, required: true },
@@ -164,18 +167,18 @@ const effectiveHouseholdSize = computed(() => props.householdSize || 2);
 const parts = computed(() => {
   const s = props.meal.meal_structure;
   const list = [];
-  if (s.protein_dish) list.push({ kind: 'protein', label: 'Đạm', dish: s.protein_dish, swappable: true });
-  if (s.veggie_dish) list.push({ kind: 'veg', label: 'Rau', dish: s.veggie_dish, swappable: true });
-  if (s.soup_dish) list.push({ kind: 'soup', label: 'Canh', dish: s.soup_dish, swappable: true });
+  if (s.protein_dish) list.push({ kind: 'protein', label: t('plans.mealCard.kinds.protein'), dish: s.protein_dish, swappable: true });
+  if (s.veggie_dish) list.push({ kind: 'veg', label: t('plans.mealCard.kinds.veg'), dish: s.veggie_dish, swappable: true });
+  if (s.soup_dish) list.push({ kind: 'soup', label: t('plans.mealCard.kinds.soup'), dish: s.soup_dish, swappable: true });
   if (s.carb_dish) {
     const rice = s.carb_dish.dish_id === RICE;
     list.push({
-      kind: 'carb', label: 'Tinh bột', dish: s.carb_dish,
+      kind: 'carb', label: t('plans.mealCard.kinds.carb'), dish: s.carb_dish,
       swappable: props.meal.carb_choices && props.meal.carb_choices.length > 1,
-      note: rice ? '· gạo tính theo tuần' : ''
+      note: rice ? t('plans.mealCard.riceWeeklyNote') : ''
     });
   }
-  if (s.dessert) list.push({ kind: 'dessert', label: 'Trái cây', dish: s.dessert, swappable: false, note: '· tính theo tuần' });
+  if (s.dessert) list.push({ kind: 'dessert', label: t('plans.mealCard.kinds.dessert'), dish: s.dessert, swappable: false, note: t('plans.mealCard.fruitWeeklyNote') });
   return list;
 });
 
@@ -256,11 +259,8 @@ function openDishDetail(dishId) {
 const dishSteps = computed(() => {
   if (!detailDish.value) return [];
   const r = recipeFor(detailDish.value.id);
-  return r?.steps || [
-    'Sơ chế và để ráo nguyên liệu đã cắt sẵn.',
-    'Làm nóng chảo, cho nguyên liệu và xốt định lượng vào nấu trong 10-12 phút.',
-    'Dọn ra đĩa và thưởng thức nóng hổi cùng gia đình.'
-  ];
+  const fb = t('plans.mealCard.fallbackSteps');
+  return r?.steps || (Array.isArray(fb) ? fb : []);
 });
 
 function formatBomGrams(gramsPerPerson) {
@@ -273,14 +273,7 @@ function getSkuName(skuId) {
 }
 
 function kindLabel(kind) {
-  switch (kind) {
-    case 'protein': return 'Đạm tươi sống';
-    case 'veg': return 'Rau hữu cơ';
-    case 'soup': return 'Canh ngọt nước';
-    case 'carb': return 'Tinh bột lành mạnh';
-    case 'dessert': return 'Trái cây tráng miệng';
-    default: return 'Món ngon nhà Mova Fresh';
-  }
+  return t(`plans.mealCard.kindLabels.${kind}`, { fallback: t('plans.mealCard.kindLabels.fallback') });
 }
 </script>
 

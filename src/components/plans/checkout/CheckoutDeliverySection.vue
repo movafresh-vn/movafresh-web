@@ -1,15 +1,15 @@
 <template>
   <!-- 1. Giao hàng -->
   <section class="pl-card sec">
-    <h2 class="pl-h2">1. Ngày và giờ giao</h2>
+    <h2 class="pl-h2">{{ t('plans.checkout.delivery.title') }}</h2>
     <div class="pl-chips freq-chips">
       <span class="pl-chip freq-chip on">
-        <span class="freq-title">1 lần mỗi tuần</span>
-        <span class="pl-pill recommend-pill">Tối ưu phí thùng &amp; ship 39.000đ/hộp</span>
+        <span class="freq-title">{{ t('plans.checkout.delivery.freqOnce') }}</span>
+        <span class="pl-pill recommend-pill">{{ t('plans.checkout.delivery.freqPill') }}</span>
       </span>
     </div>
 
-    <label class="pl-label" for="first-date">Ngày bắt đầu sớm nhất (không bắt buộc)</label>
+    <label class="pl-label" for="first-date">{{ t('plans.checkout.delivery.firstDateLabel') }}</label>
     <div class="date-field-wrap" :class="{ 'is-date-active': isDateMode }">
       <input
         id="first-date"
@@ -18,7 +18,7 @@
         class="pl-input date-input"
         :type="isDateMode ? 'date' : 'text'"
         :readonly="!isDateMode"
-        placeholder="Chọn ngày (Mova Fresh tự chọn sớm nhất)"
+        :placeholder="t('plans.checkout.delivery.firstDatePlaceholder')"
         :min="minSelectableDate || undefined"
         :disabled="loadingDates"
         @focus="activateDatePicker"
@@ -36,19 +36,19 @@
     </div>
     <div v-else-if="earliestFeasible" class="earliest-banner" data-testid="earliest-available" role="status">
       <CalendarCheck :size="16" aria-hidden="true" class="earliest-ico" />
-      <span><b>Sớm nhất khả dụng:</b> {{ fmtDay(earliestFeasible.delivery_date) }} · {{ earliestFeasible.slot.label }}</span>
+      <span><b>{{ t('plans.checkout.delivery.earliestLabel') }}</b> {{ fmtDay(earliestFeasible.delivery_date) }} · {{ earliestFeasible.slot.label }}</span>
     </div>
     <p v-if="dateSnapNotice" class="pl-note need" role="status">{{ dateSnapNotice }}</p>
-    <p class="pl-note">Mova Fresh tự động bỏ qua ngày đã chốt sổ và tìm lịch phù hợp từ ngày bạn chọn<template v-if="availDatesMeta.min_lead_hours"> (đặt trước tối thiểu {{ availDatesMeta.min_lead_hours }} giờ)</template>.</p>
+    <p class="pl-note">{{ t('plans.checkout.delivery.autoSkipNote') }}<template v-if="availDatesMeta.min_lead_hours"> {{ t('plans.checkout.delivery.leadHoursNote', { hours: availDatesMeta.min_lead_hours }) }}</template>.</p>
 
     <!-- 2-tầng chọn nhanh ngày & khung giờ giao khả dụng (tinh gọn) -->
     <div v-if="selectableAvailDates.length" class="avail-board" data-testid="available-dates">
       <div class="avail-tier-head">
-        <p class="pl-label avail-board-title">Chọn nhanh ngày giao đầu tiên</p>
-        <span class="avail-hint-tag">Chỉ hiện ngày còn suất</span>
+        <p class="pl-label avail-board-title">{{ t('plans.checkout.delivery.quickPickTitle') }}</p>
+        <span class="avail-hint-tag">{{ t('plans.checkout.delivery.onlyAvailableHint') }}</span>
       </div>
       <!-- Tầng 1: Thanh chọn ngày ngang gọn -->
-      <div class="date-pills-grid" role="radiogroup" aria-label="Chọn nhanh ngày giao khả dụng">
+      <div class="date-pills-grid" role="radiogroup" :aria-label="t('plans.checkout.delivery.quickPickAria')">
         <button
           v-for="d in selectableAvailDates"
           :key="d.delivery_date"
@@ -66,7 +66,7 @@
           <span class="dp-top">
             <span class="dp-dow">{{ shortDowOf(d.delivery_date) }}</span>
             <span v-if="earliestFeasible?.delivery_date === d.delivery_date" class="dp-earliest-badge">
-              <span class="dp-dot" aria-hidden="true"></span>Sớm nhất
+              <span class="dp-dot" aria-hidden="true"></span>{{ t('plans.checkout.delivery.earliestBadge') }}
             </span>
           </span>
           <b class="dp-date num avail-day-label">{{ fmtDateOnly(d.delivery_date) }}</b>
@@ -75,8 +75,8 @@
 
       <!-- Tầng 2: Hàng 3 khung giờ của ngày đang chọn -->
       <div v-if="activeQuickDay" class="slots-tier">
-        <p class="pl-label slots-tier-label">Khung giờ ngày <b class="num">{{ fmtDay(activeQuickDay.delivery_date) }}</b></p>
-        <div class="avail-slots" role="radiogroup" aria-label="Khung giờ giao">
+        <p class="pl-label slots-tier-label">{{ t('plans.checkout.delivery.slotsForDate') }} <b class="num">{{ fmtDay(activeQuickDay.delivery_date) }}</b></p>
+        <div class="avail-slots" role="radiogroup" :aria-label="t('plans.checkout.delivery.slotsAria')">
           <button
             v-for="s in activeQuickDay.slots"
             :key="activeQuickDay.delivery_date + ':' + s.slot_id"
@@ -99,12 +99,12 @@
               <span class="slot-time-label">{{ s.label }}</span>
             </span>
             <span class="slot-row-bottom">
-              <span v-if="s.slot_id === 'early_morning_06_08'" class="slot-green-tag">Khung giờ xanh</span>
+              <span v-if="s.slot_id === 'early_morning_06_08'" class="slot-green-tag">{{ t('plans.checkout.delivery.greenHourTag') }}</span>
               <span
                 class="slot-right-pill num"
                 :class="isSlotSelectable(activeQuickDay, s, earliestCycleDate, occupiedIntervals) ? 'is-open' : 'is-off'"
               >
-                <template v-if="isSlotSelectable(activeQuickDay, s, earliestCycleDate, occupiedIntervals)">Còn {{ s.remaining }} suất</template>
+                <template v-if="isSlotSelectable(activeQuickDay, s, earliestCycleDate, occupiedIntervals)">{{ t('plans.checkout.delivery.remainingSlots', { count: s.remaining }) }}</template>
                 <template v-else>{{ reasonLabel(s.reason) }}</template>
               </span>
             </span>
@@ -117,15 +117,15 @@
       <div v-if="selectableAvailDates.length" class="schedule-sync-bar" data-testid="schedule-sync-summary">
         <CalendarCheck :size="15" aria-hidden="true" class="sync-ico" />
         <span>
-          Lịch cố định: <b>{{ selectedDayLabel }} hằng tuần</b>
+          {{ t('plans.checkout.delivery.syncSummaryPre') }} <b>{{ t('plans.checkout.delivery.syncWeekly', { day: selectedDayLabel }) }}</b>
           <template v-if="selectedSlotObj"> · {{ selectedSlotObj.label }}</template>
-          · Báo giờ giao chính xác trước {{ options.lead_time_notice_hours }} giờ
+          · {{ t('plans.checkout.delivery.syncNotifyHours', { hours: options.lead_time_notice_hours }) }}
         </span>
       </div>
 
       <template v-else>
-        <p class="pl-label">Ngày giao cố định hằng tuần</p>
-        <div class="pl-chips col" role="radiogroup" aria-label="Ngày giao">
+        <p class="pl-label">{{ t('plans.checkout.delivery.fixedDaysLabel') }}</p>
+        <div class="pl-chips col" role="radiogroup" :aria-label="t('plans.checkout.delivery.deliveryDaysAria')">
           <button
             v-for="(o, i) in options.options"
             :key="o.preferred_days.join()"
@@ -136,13 +136,13 @@
             :class="{ on: c.optionIndex === i }"
             @click="emit('pick-option', i)"
           >
-            <b>{{ o.day_labels.join(' và ') }}</b>
-            <small>Giao đầu tiên {{ o.first_delivery_label }}</small>
+            <b>{{ o.day_labels.join(t('plans.checkout.delivery.andJoin')) }}</b>
+            <small>{{ t('plans.checkout.delivery.firstDeliveryDate', { label: o.first_delivery_label }) }}</small>
           </button>
         </div>
 
-        <p class="pl-label">Khung giờ (chỉ hiện khung còn chỗ)</p>
-        <div class="pl-chips col" role="radiogroup" aria-label="Khung giờ giao">
+        <p class="pl-label">{{ t('plans.checkout.delivery.slotsAvailLabel') }}</p>
+        <div class="pl-chips col" role="radiogroup" :aria-label="t('plans.checkout.delivery.slotsAria')">
           <button
             v-for="s in slots"
             :key="s.slot_id"
@@ -154,30 +154,30 @@
             @click="emit('pick-slot', s.slot_id)"
           >
             <span class="slot-text">{{ s.label }}</span>
-            <span v-if="s.slot_id === 'early_morning_06_08'" class="slot-badge">Freeship / Ưu đãi khung giờ xanh -15.000đ</span>
+            <span v-if="s.slot_id === 'early_morning_06_08'" class="slot-badge">{{ t('plans.checkout.delivery.greenSlotPromo') }}</span>
           </button>
         </div>
-        <p class="pl-note">Mova Fresh báo khung giờ giao chính xác cho bạn trước {{ options.lead_time_notice_hours }} giờ.</p>
+        <p class="pl-note">{{ t('plans.checkout.delivery.exactNoticeNote', { hours: options.lead_time_notice_hours }) }}</p>
       </template>
 
       <p v-if="hasFullDate" class="pl-error" role="alert" data-testid="capacity-full">
-        Có ngày giao đã hết chỗ. Bạn chọn khung giờ hoặc ngày giao khác để tiếp tục.
+        {{ t('plans.checkout.delivery.capacityFull') }}
       </p>
 
-      <!-- Hướng dẫn giao hàng lạnh: BẮT BUỘC chọn, mặc định "để ở lễ tân + shipper chụp ảnh" -->
+      <!-- Hướng dẫn giao hàng lạnh: BẮT BUỘC chọn, mặc định để ở lễ tân + shipper chụp ảnh -->
       <fieldset class="delivery-instruct-wrap" data-testid="instruction">
-        <legend class="pl-label">Hướng dẫn khi giao hàng lạnh <span class="req">(bắt buộc)</span></legend>
-        <label v-for="m in INSTRUCTION_MODES" :key="m.mode" class="instr" :class="{ on: c.instruction.mode === m.mode }">
+        <legend class="pl-label">{{ t('plans.checkout.delivery.instructionLegend') }} <span class="req">{{ t('plans.checkout.delivery.requiredTag') }}</span></legend>
+        <label v-for="m in instructionModes" :key="m.mode" class="instr" :class="{ on: c.instruction.mode === m.mode }">
           <input type="radio" name="coInstruction" :value="m.mode" :checked="c.instruction.mode === m.mode" @change="setInstruction(m)" />
           <span>{{ m.label }}</span>
         </label>
-        <p v-if="c.instruction.photo_required" class="pl-note">Hàng lạnh để lại nơi nhận thì shipper luôn chụp ảnh làm bằng chứng và gửi vào tuần giao của bạn.</p>
+        <p v-if="c.instruction.photo_required" class="pl-note">{{ t('plans.checkout.delivery.photoProofNote') }}</p>
         <input
           v-model="c.instruction.note"
           type="text"
           class="pl-input"
           maxlength="200"
-          placeholder="Ghi chú thêm cho shipper (không bắt buộc), ví dụ: gửi bảo vệ tòa B"
+          :placeholder="t('plans.checkout.delivery.notePlaceholder')"
           @input="emit('save')"
         />
       </fieldset>
@@ -185,12 +185,12 @@
       <!-- Dòng nhắc lịch giao cố định -->
       <p class="fixed-delivery-reminder">
         <CalendarCheck :size="17" aria-hidden="true" class="inline-icon-top" />
-        <span><b>Lịch giao cố định:</b> Các tuần tiếp theo sẽ tự động giao vào đúng <b>{{ selectedDayLabel }}</b> hàng tuần — bạn có thể đổi ngày hoặc tạm dừng bất kỳ lúc nào trước <b>08:00 sáng ngày D-2</b>.</span>
+        <span><b>{{ t('plans.checkout.delivery.fixedReminderPre') }}</b> {{ t('plans.checkout.delivery.fixedReminderBody', { day: selectedDayLabel }) }} <b>{{ t('plans.checkout.delivery.fixedReminderCutoff') }}</b>.</span>
       </p>
     </template>
     <div v-else-if="options" class="pl-panel warn" role="alert">
-      <b>Khu của bạn hiện đã kín chỗ giao.</b>
-      <p>Bạn có thể để lại thông tin ở màn đầu để Mova Fresh báo khi có chỗ.</p>
+      <b>{{ t('plans.checkout.delivery.zoneFullTitle') }}</b>
+      <p>{{ t('plans.checkout.delivery.zoneFullDesc') }}</p>
     </div>
   </section>
 </template>
@@ -198,10 +198,14 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue';
 import { Calendar, CalendarCheck, Check } from 'lucide-vue-next';
-import { INSTRUCTION_MODES } from '../../../shared/api/adapters/checkout';
+import { localizedInstructionModes } from '../../../shared/api/adapters/checkout';
 import { isSlotSelectable, reasonLabel } from '../../../shared/domain/deliveryDates';
+import { useI18n } from '../../../shared/i18n';
 import { fmtDay } from '../../../shared/utils/time';
 import { formatDdMmYyyy } from './checkoutLogic';
+
+const { t, formatShortWeekday } = useI18n();
+const instructionModes = computed(() => localizedInstructionModes());
 
 const props = defineProps({
   checkout: { type: Object, required: true },
@@ -217,7 +221,7 @@ const props = defineProps({
   activeQuickDay: { type: Object, default: null },
   earliestCycleDate: { type: String, default: null },
   occupiedIntervals: { type: Array, default: () => [] },
-  selectedDayLabel: { type: String, default: 'ngày đã chọn' },
+  selectedDayLabel: { type: String, default: '' },
   selectedSlotObj: { type: Object, default: null },
   slots: { type: Array, default: () => [] },
   hasFullDate: { type: Boolean, default: false }
@@ -262,10 +266,9 @@ function setInstruction(m) {
   emit('save');
 }
 
-const shortDowOf = (iso) => {
-  const parts = fmtDay(iso).split(' ');
-  return parts.slice(0, -1).join(' ');
-};
+const selectedDayLabel = computed(() => props.selectedDayLabel || t('plans.checkout.delivery.defaultDayLabel'));
+
+const shortDowOf = (iso) => formatShortWeekday(iso);
 const fmtDateOnly = (iso) => formatDdMmYyyy(iso);
 </script>
 

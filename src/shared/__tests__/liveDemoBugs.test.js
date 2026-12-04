@@ -384,8 +384,10 @@ describe('Hotfix Demo 21h30: Nhận diện Quận 2 / Quận 9 -> Thủ Đức (
     expect(sheet).toContain('gap: 8px;');
 
     const creditTab = readFileSync(resolve(process.cwd(), 'src/components/dashboard/CreditTab.vue'), 'utf8');
+    const accountVi = readFileSync(resolve(process.cwd(), 'src/shared/i18n/locales/vi/account.js'), 'utf8');
     expect(creditTab).toContain('(sum.reconciliation.unallocated_real_vnd || 0) > 0');
-    expect(creditTab).toContain('<span>Có số dư lịch sử chưa đủ bằng chứng nguồn thanh toán');
+    expect(creditTab).toContain("<span>{{ t('account.creditTab.reconWarnPre'");
+    expect(accountVi).toContain('Có số dư lịch sử chưa đủ bằng chứng nguồn thanh toán');
   });
 
   it('WeekCard.vue hiển thị "Tạm giữ · Chốt trừ lúc" khi paid/held có mốc charge_at ở tương lai và "Đã trừ tiền lúc" khi ở quá khứ', async () => {

@@ -1,4 +1,5 @@
 // Danh mục tùy chọn hồ sơ khách hàng dùng chung giữa khảo sát (/plans) và tab Hồ sơ (/account).
+import { t } from '../i18n';
 
 // Đồng bộ 1-1 với dữ liệu món trong src/shared/data/catalog.js và SURVEY_AVOID_MAP ở backend.
 // Chỉ hiển thị các dị nguyên / kiêng cữ thực sự có món trong hệ thống để Zero-Tolerance lọc 100% và không gây lỗi khảo sát.
@@ -56,6 +57,33 @@ export const CUISINE_STYLES = [
   { id: 'asian', name: 'Đồ Á hiện đại', icon: '🥢', desc: 'Món Hàn, Trung, Đài phong vị đậm đà' },
   { id: 'western', name: 'Đồ Tây thượng hạng', icon: '🍝', desc: 'Steak bò, áp chảo, mì Ý xốt kem nấm' }
 ];
+
+export const localizedAllergens = () => ALLERGENS.map((a) => ({
+  ...a,
+  label: t(`plans.about.q4.items.no_${a.code}`) || a.label
+}));
+
+export const localizedAvoids = () => AVOIDS.map((a) => ({
+  ...a,
+  label: t(`plans.about.q4.items.no_${a.code}`) || a.label
+}));
+
+export const localizedProfileHealthNeeds = () => PROFILE_HEALTH_NEEDS.map((n) => ({
+  ...n,
+  label: t(`plans.about.q5.needs.${n.id}`) || n.label
+}));
+
+export const localizedProteinSources = () => PROTEIN_SOURCES.map((p) => ({
+  ...p,
+  name: t(`plans.about.q3.proteins.${p.id}.name`) || p.name,
+  desc: t(`plans.about.q3.proteins.${p.id}.desc`) || p.desc
+}));
+
+export const localizedCuisineStyles = () => CUISINE_STYLES.map((c) => ({
+  ...c,
+  name: t(`plans.about.q3.cuisines.${c.id}.name`) || c.name,
+  desc: t(`plans.about.q3.cuisines.${c.id}.desc`) || c.desc
+}));
 
 const AVOID_FROM_CODE = {
   seafood: 'no_seafood',

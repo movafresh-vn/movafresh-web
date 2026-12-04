@@ -3,7 +3,7 @@
     <canvas
       ref="canvasRef"
       class="box-webgl-canvas"
-      aria-label="Mô hình 3D thùng bảo ôn Mova Fresh — kéo để xoay"
+      :aria-label="t('home.box.box3d.webglAria')"
     ></canvas>
   </div>
 </template>
@@ -11,6 +11,9 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { MODEL_SLOTS, resolveModelSlotUrl } from '../../shared/3d/modelRegistry.js';
+import { useI18n } from '../../shared/i18n';
+
+const { t } = useI18n();
 import {
   canUseWebGL,
   createGrainTexture,
@@ -245,36 +248,36 @@ function buildProductGradeMovaBox(THREE, RoundedBoxGeometry, maxAniso) {
 
   const shellTex = createGrainTexture(THREE, { base: '#543F18', grain: '#6B5021', size: 256, lines: 120 });
   const { map: foilMap, bumpMap: foilBump } = createQuiltedFoilMaps(THREE);
-  const frontLogoTex = createMovaBrandTexture(THREE, maxAniso);
-  const lidLogoTex = createMovaBrandTexture(THREE, maxAniso, { subtitle: 'CHUỖI LẠNH KHÉP KÍN 0–4°C' });
+  const frontLogoTex = createMovaBrandTexture(THREE, maxAniso, { subtitle: t('home.box.box3d.frontStamp') });
+  const lidLogoTex = createMovaBrandTexture(THREE, maxAniso, { subtitle: t('home.box.box3d.webglLidSub') });
 
   const proteinLabelTex = createPackLabelTexture(THREE, maxAniso, {
-    title: 'ĐẠM TƯƠI SƠ CHẾ',
-    sub: 'HÚT CHÂN KHÔNG 1 BỮA',
+    title: t('home.box.box3d.webglProteinTitle'),
+    sub: t('home.box.box3d.webglProteinSub'),
     bg: '#F25A29',
     fg: '#18201B',
     subColor: '#18201B',
     accent: '#F9F7EC',
   });
   const vegLabelTex = createPackLabelTexture(THREE, maxAniso, {
-    title: 'RAU CỦ & TRÁI CÂY',
-    sub: 'RỬA SẠCH SỤC OZONE',
+    title: t('home.box.box3d.webglVegTitle'),
+    sub: t('home.box.box3d.webglVegSub'),
     bg: '#0B9C63',
     fg: '#18201B',
     subColor: '#18201B',
     accent: '#F9F7EC',
   });
   const sauceLabelTex = createPackLabelTexture(THREE, maxAniso, {
-    title: 'MOVA FRESH · XỐT CHUẨN VỊ',
-    sub: 'CÔ ĐẶC CHUẨN GRAM',
+    title: t('home.box.box3d.webglSauceTag'),
+    sub: t('home.box.box3d.webglSauceSub'),
     bg: '#F89122',
     fg: '#18201B',
     subColor: '#543F18',
     accent: '#18201B',
   });
   const gelLabelTex = createPackLabelTexture(THREE, maxAniso, {
-    title: 'ĐÁ GEL GIỮ LẠNH -18°C',
-    sub: 'BẢO ÔN 6–8 GIỜ',
+    title: t('home.box.box3d.webglGelTitle'),
+    sub: t('home.box.box3d.webglGelSub'),
     bg: '#18201B',
     fg: '#F9F7EC',
     subColor: '#F89122',

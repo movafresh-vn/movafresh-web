@@ -1,37 +1,37 @@
 <template>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="topup-title" @click.self="store.closeModal">
     <div class="mbox box">
-      <button class="mclose" type="button" @click="store.closeModal" aria-label="Đóng"><X :size="18" aria-hidden="true" /></button>
-      <h2 id="topup-title" class="pl-h2">Mua Gói Suất ăn trả trước</h2>
+      <button class="mclose" type="button" @click="store.closeModal" :aria-label="t('topup.closeAria')"><X :size="18" aria-hidden="true" /></button>
+      <h2 id="topup-title" class="pl-h2">{{ t('topup.title') }}</h2>
 
-      <p v-if="loading" class="pl-note" role="status">Đang tải các gói…</p>
-      <p v-else-if="!sum" class="pl-error" role="alert">{{ error || 'Không tải được danh sách gói. Bạn thử lại sau nhé.' }}</p>
+      <p v-if="loading" class="pl-note" role="status">{{ t('topup.loading') }}</p>
+      <p v-else-if="!sum" class="pl-error" role="alert">{{ error || t('topup.loadError') }}</p>
 
       <template v-else-if="!showPaymentMethods">
-        <p v-if="sum.alert_unavailable" class="pl-error" role="alert">Không tải được cảnh báo số dư cho tuần giao. Vui lòng thử lại.</p>
+        <p v-if="sum.alert_unavailable" class="pl-error" role="alert">{{ t('topup.alertUnavailable') }}</p>
         <p v-if="alert" class="pl-panel warn" role="status">
-          Tuần {{ alert.week_index + 1 }} cần <b class="num">{{ fmt(alert.amount_vnd) }}</b>, bạn đang có <b class="num">{{ fmt(alert.balance_vnd) }}</b>.
-          Bổ sung trước <b>{{ alert.charge_label }}</b> để Mova Fresh trừ được điểm bữa ăn.
+          {{ t('topup.needPrefix', { week: alert.week_index + 1 }) }} <b class="num">{{ fmt(alert.amount_vnd) }}</b>{{ t('topup.currentPrefix') }} <b class="num">{{ fmt(alert.balance_vnd) }}</b>.
+          {{ t('topup.needSuffix') }} <b>{{ alert.charge_label }}</b> {{ t('topup.needTail') }}
         </p>
-        <p v-else class="pl-note">Số dư hiện tại <b class="num">{{ fmt(store.balance.total_vnd) }}</b>. Chọn Gói Suất ăn trả trước cố định để nhận ưu đãi chiết khấu khoảng {{ Math.round(sum.bonus_pct * 100) }}% điểm tặng thêm.</p>
+        <p v-else class="pl-note">{{ t('topup.balanceNote', { balance: fmt(store.balance.total_vnd), pct: Math.round(sum.bonus_pct * 100) }) }}</p>
 
-        <div class="pl-chips col opts" role="radiogroup" aria-label="Gói suất ăn trả trước">
+        <div class="pl-chips col opts" role="radiogroup" :aria-label="t('topup.groupAria')">
           <button v-if="alert && alert.suggested_topup" type="button" class="pl-chip big" :class="{ on: choice === 'need' }" role="radio" :aria-checked="choice === 'need'" @click="choice = 'need'">
-            <b class="num">Bổ sung vừa đủ: {{ fmt(alert.suggested_topup.pay_vnd) }}</b>
-            <small class="num">Nhận {{ fmt(alert.suggested_topup.credit_received_vnd) }} (gồm ưu đãi {{ fmt(alert.suggested_topup.bonus_vnd) }})</small>
+            <b class="num">{{ t('topup.enoughTitle', { amount: fmt(alert.suggested_topup.pay_vnd) }) }}</b>
+            <small class="num">{{ t('topup.enoughSub', { received: fmt(alert.suggested_topup.credit_received_vnd), bonus: fmt(alert.suggested_topup.bonus_vnd) }) }}</small>
           </button>
           <button v-for="p in sum.packs" :key="p.pack_id" type="button" class="pl-chip big" :class="{ on: choice === p.pack_id }" role="radio" :aria-checked="choice === p.pack_id" @click="choice = p.pack_id">
-            <b class="num">{{ p.label }}: {{ fmt(p.pay_vnd) }}</b>
-            <small class="num">Nhận {{ fmt(p.credit_received_vnd) }} (gồm ưu đãi chiết khấu {{ fmt(p.bonus_vnd) }})</small>
+            <b class="num">{{ localizedField(p, 'label') }}: {{ fmt(p.pay_vnd) }}</b>
+            <small class="num">{{ t('topup.packSub', { received: fmt(p.credit_received_vnd), bonus: fmt(p.bonus_vnd) }) }}</small>
           </button>
         </div>
         <p v-if="error" class="pl-error" role="alert">{{ error }}</p>
-        <button class="pl-btn primary" type="button" :disabled="!choice" @click="showPaymentMethods = true">Xem phương thức thanh toán</button>
+        <button class="pl-btn primary" type="button" :disabled="!choice" @click="showPaymentMethods = true">{{ t('topup.seeMethods') }}</button>
       </template>
 
       <template v-else>
-        <p class="pl-error" role="status">Thanh toán Gói Suất ăn trả trước chưa sẵn sàng. Vui lòng liên hệ MOVA Fresh để được hỗ trợ; bạn chưa cần chuyển tiền.</p>
-        <button class="pl-btn ghost" type="button" @click="showPaymentMethods = false">Chọn gói khác</button>
+        <p class="pl-error" role="status">{{ t('topup.notReady') }}</p>
+        <button class="pl-btn ghost" type="button" @click="showPaymentMethods = false">{{ t('topup.chooseOther') }}</button>
       </template>
     </div>
   </div>
@@ -43,7 +43,9 @@ import { X } from 'lucide-vue-next';
 import { api } from '../../shared/api';
 import { fmt } from '../../shared/utils/formatters';
 import { useMovaStore } from '../../stores/useMovaStore';
+import { useI18n } from '../../shared/i18n';
 
+const { t, localizedField } = useI18n();
 const store = useMovaStore();
 const sum = ref(null);
 const loading = ref(true);

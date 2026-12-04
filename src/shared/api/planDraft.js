@@ -4,6 +4,7 @@
 // Bản nháp CHỈ dùng để hiển thị thực đơn và chọn món; số tiền phải trả luôn lấy từ POST /subscription/preview.
 import { BUSINESS } from '../config/business';
 import { DISHES, SAUCES } from '../data/catalog';
+import { dishName, formatShortWeekday, t } from '../i18n';
 import { rng, hash } from '../utils/formatters';
 import {
   allowedDishes, carbOptionsFor, DEFAULT_CARB, generateMeals, mealNutrition, mealPriceVnd, mealsPriceVnd, applySwaps, swapOptionsFor, westernCountFor
@@ -118,24 +119,25 @@ export function createPlanDrafts({ cfg = BUSINESS, storage = localDraftStorage()
     if (!id) return undefined;
     const d = DISHES[id];
     const grams = d.portion_specs && d.portion_specs.net_weight_grams ? Math.round(d.portion_specs.net_weight_grams * size) : Math.round(d.bom.reduce((s, b) => s + b.gramsPerPerson, 0) * size);
-    return { dish_id: id, name: d.name, portion_grams: grams, sauce_code: d.sauce, prep_time_minutes: d.prepMinutes, sauce_name: d.sauce && SAUCES[d.sauce] ? SAUCES[d.sauce].name : null };
+    return { dish_id: id, name: dishName(d), ...(d.name_en ? { name_en: d.name_en } : {}), portion_grams: grams, sauce_code: d.sauce, prep_time_minutes: d.prepMinutes, sauce_name: d.sauce && SAUCES[d.sauce] ? SAUCES[d.sauce].name : null };
   }
 
   function formatOutMeals(mealsList, size) {
     return mealsList.map((m, i) => {
       const n = mealNutrition(m, size);
       const protein = DISHES[m.dishes.protein];
+      const dow = (i + 1) % 7;
       return {
         meal_index: m.index,
-        day_label: m.western ? 'Cuối tuần' : DAYS[i % 7],
-        theme: size === 1 ? 'Suất ăn nấu 1 chảo' : m.western ? 'Bữa Tây' : 'Mâm cơm Việt 5 phần',
+        day_label: m.western ? t('domain.weekendLabel') : (formatShortWeekday(dow) || DAYS[i % 7]),
+        theme: size === 1 ? t('domain.themeOnePan') : m.western ? t('domain.themeWestern') : t('domain.themeVietTray'),
         western: Boolean(m.western),
         meal_structure: {
           protein_dish: dishOut(m.dishes.protein, size), soup_dish: dishOut(m.dishes.soup, size), veggie_dish: dishOut(m.dishes.veg, size),
           carb_dish: dishOut(m.dishes.carb, size), dessert: dishOut(m.dishes.dessert, size)
         },
         highlight_sauce: protein.sauce && SAUCES[protein.sauce] ? { code: protein.sauce, name: SAUCES[protein.sauce].name } : null,
-        carb_choices: carbOptionsFor(m).map((id) => ({ dish_id: id, name: DISHES[id].name })),
+        carb_choices: carbOptionsFor(m).map((id) => ({ dish_id: id, name: dishName(DISHES[id]), ...(DISHES[id].name_en ? { name_en: DISHES[id].name_en } : {}) })),
         nutrition_summary: { calories_total: n.kcal, protein_g: n.protein, carbs_g: n.carb, fat_g: n.fat },
         price_vnd: mealPriceVnd(m, size)
       };

@@ -4,18 +4,18 @@
       <PlanProgress :step="step" :reach="reach" @go="goStep" />
 
       <div v-if="(resolvingEntry || quickBusy) && step === 1 && !wantsSurveyEdit" class="pl-card resolving-card" role="status" data-testid="plans-loading-profile">
-        <b>Đầu bếp Mova Fresh đang kiểm tra hồ sơ và chuẩn bị thực đơn cho bạn...</b>
+        <b>{{ t('plans.entry.loadingProfile') }}</b>
       </div>
 
       <template v-else>
         <section v-if="step === 1 && hasSavedProfile" class="pl-card returning-banner" data-testid="returning-onboarding-skip">
           <div>
-            <b>Bạn đã hoàn thành khảo sát ban đầu</b>
-            <p class="pl-note">Không cần làm lại khảo sát. Đầu bếp Mova Fresh có thể đề xuất ngay thực đơn tuần mới dựa trên hồ sơ khẩu vị, dị ứng và lịch sử đặt món của bạn.</p>
+            <b>{{ t('plans.entry.savedTitle') }}</b>
+            <p class="pl-note">{{ t('plans.entry.savedDesc') }}</p>
             <p v-if="quickError" class="pl-error" role="alert">{{ quickError }}</p>
           </div>
           <button type="button" class="pl-btn primary" :disabled="quickBusy" @click="useSavedProfile">
-            {{ quickBusy ? 'Đầu bếp Mova Fresh đang chuẩn bị...' : 'Dùng hồ sơ đã lưu & xem thực đơn' }}
+            {{ quickBusy ? t('plans.entry.savedBusyBtn') : t('plans.entry.savedUseBtn') }}
           </button>
         </section>
 
@@ -40,6 +40,9 @@ import { hasCompletedCustomerProfile } from '../shared/domain/profilePreferences
 import { resolvePlansEntry, wantsPlansSurveyEdit } from '../shared/domain/plansEntry';
 import { useMovaStore } from '../stores/useMovaStore';
 import { usePlanFlowStore } from '../stores/usePlanFlowStore';
+import { useI18n } from '../shared/i18n';
+
+const { t } = useI18n();
 
 const mova = useMovaStore();
 const store = usePlanFlowStore();
@@ -62,17 +65,17 @@ async function useSavedProfile() {
     store.applyProfileFromAccount(cust);
     const status = await store.submitProfile();
     if (status === 'out_of_zone') {
-      quickError.value = 'Khu vực trong hồ sơ hiện chưa nằm trong vùng giao. Vui lòng cập nhật lại địa bàn.';
+      quickError.value = t('plans.entry.outOfZoneErr');
       return false;
     }
     if (status !== 'ok') {
-      quickError.value = store.error || 'Không thể tải đề xuất từ Đầu bếp Mova Fresh lúc này. Vui lòng thử lại.';
+      quickError.value = store.error || t('plans.entry.loadChefErr');
       return false;
     }
     await router.replace({ path: '/plans', query: { step: '2' } });
     return true;
   } catch {
-    quickError.value = 'Dịch vụ Đầu bếp Mova Fresh hiện không khả dụng. Vui lòng thử lại sau.';
+    quickError.value = t('plans.entry.chefUnavailableErr');
     return false;
   } finally {
     quickBusy.value = false;

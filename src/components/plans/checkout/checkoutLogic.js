@@ -1,6 +1,7 @@
 import { ref } from 'vue';
 import { BUSINESS } from '../../../shared/config/business';
 import { normalizeContact, splitPhone } from '../../../shared/domain/leads';
+import { t } from '../../../shared/i18n';
 import { fmt } from '../../../shared/utils/formatters';
 
 export function formatDdMmYyyy(iso) {
@@ -30,18 +31,18 @@ export function computeCheckoutProblems({
     resolvedPhone = n && n.type === 'phone' ? n.value : null;
   }
   const list = [];
-  if (cycleConflictDate) list.push(`ngày bắt đầu từ ${formatDdMmYyyy(cycleConflictDate)} trở đi`);
-  if (!checkout.slotId) list.push('ngày và khung giờ giao');
-  if (hasFullDate) list.push('ngày giao còn chỗ');
-  if (checkout.name.trim().length < 2) list.push('tên người nhận');
+  if (cycleConflictDate) list.push(t('plans.checkout.payBar.problems.cycleDate', { date: formatDdMmYyyy(cycleConflictDate) }));
+  if (!checkout.slotId) list.push(t('plans.checkout.payBar.problems.slot'));
+  if (hasFullDate) list.push(t('plans.checkout.payBar.problems.openDate'));
+  if (checkout.name.trim().length < 2) list.push(t('plans.checkout.payBar.problems.name'));
   if (!resolvedPhone) {
-    list.push('số điện thoại người nhận hợp lệ');
+    list.push(t('plans.checkout.payBar.problems.phone'));
   } else if (!checkout.phoneVerified) {
-    list.push('xác thực OTP số điện thoại');
+    list.push(t('plans.checkout.payBar.problems.phoneOtp'));
   }
-  if (checkout.street.trim().length < 4) list.push('địa chỉ');
-  if (checkout.method === 'card' && cardLinkNeeded) list.push('liên kết thẻ/ví đối tác');
-  if (!checkout.agree) list.push('đồng ý với điều khoản dịch vụ');
+  if (checkout.street.trim().length < 4) list.push(t('plans.checkout.payBar.problems.street'));
+  if (checkout.method === 'card' && cardLinkNeeded) list.push(t('plans.checkout.payBar.problems.linkCard'));
+  if (!checkout.agree) list.push(t('plans.checkout.payBar.problems.agreeTerms'));
   return list;
 }
 
@@ -55,18 +56,18 @@ export function useCheckoutVoucher({ store, fmtVnd = fmt }) {
     voucherMsg.value = '';
     const code = voucherInput.value.trim().toUpperCase();
     if (!code) {
-      voucherMsg.value = 'Vui lòng nhập mã ưu đãi';
+      voucherMsg.value = t('plans.checkout.voucher.emptyErr');
       return;
     }
     if (code === BUSINESS.incentives.giftCardCode) {
-      appliedVoucher.value = { code, name: 'Thẻ quà tặng MOVA Fresh (trải đều 4 tuần)' };
+      appliedVoucher.value = { code, name: t('plans.checkout.voucher.giftName') };
       c.voucherCode = code;
-      voucherMsg.value = 'Đã kích hoạt thẻ quà tặng 4 tuần!';
+      voucherMsg.value = t('plans.checkout.voucher.giftSuccess');
       store.persist();
       return;
     }
     if (!code.startsWith('MOVA-')) {
-      voucherMsg.value = 'Mã ưu đãi không hợp lệ hoặc đã hết hạn';
+      voucherMsg.value = t('plans.checkout.voucher.invalidErr');
       return;
     }
     // Mã giới thiệu do máy chủ kiểm tra (mã sai, tự giới thiệu, khách không còn là khách mới) khi tính lại giá.
@@ -82,10 +83,10 @@ export function useCheckoutVoucher({ store, fmtVnd = fmt }) {
       await store.loadPreview();
       return;
     }
-    appliedVoucher.value = { code, name: `Ưu đãi người quen giới thiệu (${code})` };
+    appliedVoucher.value = { code, name: t('plans.checkout.voucher.refName', { code }) };
     voucherMsg.value = store.preview && store.preview.referral
-      ? `Đã áp dụng mã giới thiệu ${code}: giảm ${fmtVnd(store.preview.referral.referee_bonus_vnd)} vào đơn đầu`
-      : `Đã ghi nhận mã giới thiệu ${code}`;
+      ? t('plans.checkout.voucher.refApplied', { code, amount: fmtVnd(store.preview.referral.referee_bonus_vnd) })
+      : t('plans.checkout.voucher.refSaved', { code });
     store.persist();
   }
 
@@ -114,7 +115,7 @@ export async function executeCheckoutBuyPack(store) {
   if (o.ok) {
     return {
       packOrder: o.order,
-      message: 'Chuyển khoản mua gói bên dưới để đủ tiền tuần 1. Khi tiền về, bạn quay lại bấm "Kích hoạt gói".',
+      message: t('plans.checkout.payBar.buyPackMsg'),
       phoneNotVerified: false
     };
   }
@@ -140,19 +141,19 @@ export async function executeCheckoutPay({ store, payKind, onDone, autoPick, ref
     if (autoPick) autoPick();
     if (refresh) await refresh();
     message = r.kind === 'CYCLE_FULL'
-      ? 'Năng lực giao của một ngày trong gói vừa hết. Mời chọn ngày hoặc khung giờ khác.'
-      : 'Khung giờ bạn chọn vừa kín chỗ. Mời chọn khung giờ khác.';
+      ? t('plans.checkout.payBar.cycleFullMsg')
+      : t('plans.checkout.payBar.slotFullMsg');
   } else if (r.kind === 'INSUFFICIENT_CREDIT') {
     // Fresh Credit chưa đủ: tạo lệnh mua Gói Suất ăn trả trước để khách chuyển khoản.
     const o = await store.orderSelectedPack();
     if (o.ok) {
       packOrder = o.order;
-      message = 'Fresh Credit chưa đủ cho tuần đầu. Hãy chuyển khoản mua gói bên dưới, khi tiền về bạn bấm kích hoạt lại.';
+      message = t('plans.checkout.payBar.insufficientMsg');
     } else {
       message = o.message;
     }
   } else if (r.kind === 'AUTH_REQUIRED') {
-    message = 'Hãy xác thực số điện thoại trước khi trả tiền.';
+    message = t('plans.checkout.payBar.authRequiredMsg');
   } else if (r.kind === 'PHONE_NOT_VERIFIED') {
     // Tài khoản đăng nhập bằng Google chưa có số điện thoại đã xác thực: chỉ dẫn rõ ở mục 2
     phoneNotVerified = true;

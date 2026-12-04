@@ -3,9 +3,9 @@
     <div class="ai-panel">
       <div class="ai-heading">
         <div>
-          <p class="eyebrow">BẾP TRƯỞNG MOVA FRESH</p>
-          <h2 id="ai-title">Gợi ý thực đơn chuẩn vị cơm nhà</h2>
-          <p class="muted">Dựa trên khẩu vị và nhu cầu gia đình bạn để gợi ý thực đơn 5 món dinh dưỡng, tiện lợi.</p>
+          <p class="eyebrow">{{ t('home.chefPanel.eyebrow') }}</p>
+          <h2 id="ai-title">{{ t('home.chefPanel.title') }}</h2>
+          <p class="muted">{{ t('home.chefPanel.subtitle') }}</p>
         </div>
         <button
           class="btn primary"
@@ -13,44 +13,44 @@
           :disabled="loading || !personalDataConsent || !hasApiConfig"
           @click="runAgents"
         >
-          {{ loading ? 'Đang lên thực đơn…' : mealPlan || props.hasAppliedMenu ? 'Lên lại thực đơn' : 'Nhờ Bếp trưởng gợi ý' }}
+          {{ loading ? t('home.chefPanel.loading') : mealPlan || props.hasAppliedMenu ? t('home.chefPanel.regenerate') : t('home.chefPanel.generate') }}
         </button>
       </div>
 
       <div class="ai-consents">
         <label class="consent-row" :class="{ on: personalDataConsent }">
           <input v-model="personalDataConsent" type="checkbox" @change="savePersonalDataConsent">
-          <span>Tôi đồng ý chia sẻ thông tin khảo sát khẩu vị (không gồm thông tin liên hệ) để Đầu bếp Mova Fresh gợi ý thực đơn.</span>
+          <span>{{ t('home.chefPanel.consentPersonal') }}</span>
         </label>
         <label class="consent-row" :class="{ on: behaviorConsent, disabled: !personalDataConsent }">
           <input v-model="behaviorConsent" type="checkbox" :disabled="!personalDataConsent" @change="saveBehaviorConsent">
-          <span>Tôi đồng ý ghi nhận lượt xem chi tiết và đổi món để Đầu bếp Mova Fresh tối ưu khẩu vị cho các tuần tiếp theo (tùy chọn).</span>
+          <span>{{ t('home.chefPanel.consentBehavior') }}</span>
         </label>
       </div>
       <p v-if="behaviorConsent && !hasSupabaseSession" class="ai-hint">
-        Bếp trưởng Mova Fresh sẵn sàng gợi ý ngay. Đăng nhập để lưu lại sở thích khẩu vị của gia đình bạn cho các lần sau.
+        {{ t('home.chefPanel.guestHint') }}
       </p>
 
       <p v-if="error" class="ai-error" role="alert">{{ error }}</p>
       <div v-if="mealPlan" class="ai-results">
-        <h3 v-if="mealPlan.meals.length">Bếp trưởng Mova Fresh đã chuẩn bị thực đơn {{ mealPlan.meals.length }} bữa</h3>
-        <h3 v-else>Bếp trưởng chưa tìm được món phù hợp từ dữ liệu hiện có</h3>
-        <p>Mova Fresh sẽ tự động áp dụng thực đơn cân đối theo khảo sát nếu chưa đồng bộ đủ số bữa.</p>
+        <h3 v-if="mealPlan.meals.length">{{ t('home.chefPanel.readyTitle', { count: mealPlan.meals.length }) }}</h3>
+        <h3 v-else>{{ t('home.chefPanel.emptyTitle') }}</h3>
+        <p>{{ t('home.chefPanel.fallbackNote') }}</p>
         <p v-if="mealPlan.fallback_notice" class="muted">{{ mealPlan.fallback_notice }}</p>
       </div>
 
       <div v-if="recommendations" class="ai-results">
-        <h3>Gợi ý món ăn chuẩn vị dành riêng cho bạn</h3>
+        <h3>{{ t('home.chefPanel.recsTitle') }}</h3>
         <ul>
           <li v-for="item in recommendations.items" :key="item.dish_id">
-            <strong>{{ item.name }}</strong>
+            <strong>{{ dishName(item) }}</strong>
             <small>{{ item.chef_reason }}</small>
           </li>
         </ul>
       </div>
 
       <p v-if="!hasApiConfig" class="ai-hint">
-        Cần cấu hình VITE_API_BASE_URL để kết nối dịch vụ Bếp trưởng Mova Fresh.
+        {{ t('home.chefPanel.noApiHint') }}
       </p>
     </div>
   </section>
@@ -62,6 +62,9 @@ import { usePlanFlowStore } from '../../stores/usePlanFlowStore';
 import { generateGuestMealPlan, generateMealPlan, getAiConsents, getPersonalizedRecommendations, updateAiConsents, updateAiProfile } from '../../services/aiApi';
 import { getAccessToken, supabase } from '../../services/supabase';
 import { normalizeRestrictionIds } from '../../shared/domain/profilePreferences';
+import { useI18n } from '../../shared/i18n';
+
+const { t, dishName } = useI18n();
 
 const props = defineProps({
   hasAppliedMenu: { type: Boolean, default: false }
@@ -112,7 +115,7 @@ async function syncConsents() {
     token = await getAccessToken();
   } catch (cause) {
     hasSupabaseSession.value = false;
-    error.value = cause instanceof Error ? cause.message : 'Không thể kiểm tra phiên đăng nhập.';
+    error.value = cause instanceof Error ? cause.message : t('home.chefPanel.sessionErr');
     return;
   }
   hasSupabaseSession.value = Boolean(token);
@@ -131,7 +134,7 @@ async function syncConsents() {
       await refreshGu();
     }
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : 'Không thể tải trạng thái đồng ý.';
+    error.value = cause instanceof Error ? cause.message : t('home.chefPanel.consentsLoadErr');
     emitBehaviorConsent();
   }
 }
@@ -167,7 +170,7 @@ async function saveBehaviorConsent() {
     emitBehaviorConsent();
   } catch (cause) {
     behaviorConsent.value = !behaviorConsent.value;
-    error.value = cause instanceof Error ? cause.message : 'Không thể lưu lựa chọn ghi nhận khẩu vị.';
+    error.value = cause instanceof Error ? cause.message : t('home.chefPanel.behaviorSaveErr');
     emitBehaviorConsent();
   }
 }
@@ -191,7 +194,7 @@ async function savePersonalDataConsent() {
   } catch (cause) {
     personalDataConsent.value = true;
     behaviorConsent.value = previousBehaviorConsent;
-    error.value = cause instanceof Error ? cause.message : 'Không thể cập nhật lựa chọn xử lý dữ liệu.';
+    error.value = cause instanceof Error ? cause.message : t('home.chefPanel.dataConsentErr');
     emitBehaviorConsent();
   }
 }
@@ -201,7 +204,7 @@ async function refreshGu() {
   try {
     recommendations.value = await getPersonalizedRecommendations();
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : 'Chưa thể tải gợi ý từ Bếp trưởng.';
+    error.value = cause instanceof Error ? cause.message : t('home.chefPanel.recsLoadErr');
   }
 }
 
@@ -246,7 +249,7 @@ async function runAgents() {
       await refreshGu();
     }
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : 'Không thể kết nối Bếp trưởng Mova Fresh.';
+    error.value = cause instanceof Error ? cause.message : t('home.chefPanel.connectChefErr');
     emit('meal-plan-unavailable');
   } finally {
     loading.value = false;

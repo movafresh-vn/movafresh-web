@@ -4,7 +4,7 @@
       ref="canvasRef"
       class="flood-webgl-canvas"
       :class="{ 'is-dragging': isDragging }"
-      aria-label="Sân khấu 3D món ăn thật tách nền Mova Fresh — kéo nhẹ để khám phá chiều sâu parallax"
+      :aria-label="t('home.philosophy.canvas3dAria')"
     />
   </div>
 </template>
@@ -13,6 +13,9 @@
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { MODEL_SLOTS, resolveModelSlotUrl } from '../../shared/3d/modelRegistry';
 import { cutoutImg, STUDIO_CUTOUTS } from '../../shared/utils/assets';
+import { useI18n } from '../../shared/i18n';
+
+const { t } = useI18n();
 import {
   createStudioRenderer,
   disposeSceneGraph,

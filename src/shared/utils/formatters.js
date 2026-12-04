@@ -1,6 +1,6 @@
-const nf = new Intl.NumberFormat('vi-VN');
+import { formatMoney } from '../i18n';
 
-export const fmt = (n) => nf.format(Math.round(n || 0)) + 'đ';
+export const fmt = (n) => formatMoney(n);
 
 // Tên chuẩn trong .agent/04 (formatVnd); fmt giữ lại để không phải sửa toàn bộ app V1.
 export const formatVnd = fmt;

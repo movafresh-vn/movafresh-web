@@ -3,16 +3,16 @@
     <div class="closing-aura" aria-hidden="true"></div>
     <div class="wrap invite-wrap">
       <div class="invite-inner" data-reveal>
-        <p class="sec-index">06 · BẮT ĐẦU TỪ BỮA CƠM NHÀ BẠN</p>
+        <p class="sec-index">{{ t('home.closing.eyebrow') }}</p>
         <h2 id="closing-heading" class="sec-title font-display">
-          Để Đầu bếp Mova Fresh lên thực đơn vừa vặn với nhịp sống gia đình bạn.
+          {{ t('home.closing.title') }}
         </h2>
         <p class="sec-lead">
-          Chọn số người ăn, khẩu vị quen thuộc và những nguyên liệu muốn tránh — xem trọn mâm cơm từng bữa trước khi bắt đầu.
+          {{ t('home.closing.lead') }}
         </p>
         <div class="invite-actions">
           <router-link ref="inviteCtaRef" to="/plans" class="invite-primary">
-            <span>Thiết kế thực đơn cho nhà bạn</span>
+            <span>{{ t('home.closing.cta') }}</span>
             <ArrowRight :size="18" :stroke-width="2" aria-hidden="true" />
           </router-link>
         </div>
@@ -28,6 +28,9 @@ import { isZaloMiniApp } from '../../services/zaloMiniApp';
 import { useMagneticHover } from '../../composables/useMagneticHover';
 import { useScrollReveal } from '../../composables/useScrollReveal';
 import { useObserveChapterTheme } from '../../composables/useHomeChapterTheme';
+import { useI18n } from '../../shared/i18n';
+
+const { t } = useI18n();
 
 const sectionRef = ref(null);
 const inviteCtaRef = ref(null);

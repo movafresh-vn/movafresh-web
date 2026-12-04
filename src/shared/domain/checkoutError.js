@@ -1,4 +1,6 @@
-// Lỗi nghiệp vụ ở phễu thanh toán → thông báo tiếng Việt và cách phục hồi (không hiện thông báo thô của máy chủ).
+import { locale, t } from '../i18n';
+
+// Lỗi nghiệp vụ ở phễu thanh toán → thông báo thân thiện theo ngôn ngữ và cách phục hồi.
 // Mã lấy từ docs/api-contract.json của backend.
 
 /** Khóa lưu trạng thái phễu /plans (cùng khóa với usePlanFlowStore). */
@@ -6,20 +8,33 @@ export const PLAN_FLOW_KEY = 'mova_plans_flow_v2';
 
 export const PAYMENT_TOKEN_REQUIRED = 'PAYMENT_TOKEN_REQUIRED';
 
-const MESSAGES = {
-  PAYMENT_TOKEN_REQUIRED: 'Bạn chưa liên kết thẻ hoặc ví đối tác. Hãy liên kết thẻ/ví để trừ tiền định kỳ, hoặc chọn cách thanh toán khác bên dưới.',
-  PHONE_NOT_VERIFIED: 'Số điện thoại của bạn chưa được xác thực. Tài khoản đăng nhập bằng Google cần xác thực số điện thoại ở mục 2 (Nơi nhận hàng) bằng mã OTP trước khi thanh toán.',
-  MENU_LOCKED: 'Tuần này đã được chốt món theo ưu đãi nên không đổi món được nữa.',
-  TOPUP_AMOUNT_NOT_ALLOWED: 'Chỉ mua được các Gói Suất ăn trả trước có sẵn, không nạp số tiền tùy ý.'
-};
+const KNOWN_CODES = new Set([
+  'PAYMENT_TOKEN_REQUIRED',
+  'PHONE_NOT_VERIFIED',
+  'MENU_LOCKED',
+  'TOPUP_AMOUNT_NOT_ALLOWED'
+]);
+
+const EXTRA_CONTRACT_CODES = new Set([
+  'CYCLE_FULL',
+  'BATCH_LOCKED',
+  'OUT_OF_ZONE',
+  'DISH_NOT_ELIGIBLE'
+]);
 
 /** Thông báo cho một mã lỗi; mã lạ thì dùng `fallback` (thông báo máy chủ trả). */
 export function checkoutErrorMessage(code, fallback = '') {
-  return MESSAGES[code] || fallback || 'Có lỗi xảy ra, bạn thử lại nhé.';
+  if (code && KNOWN_CODES.has(code)) {
+    return t(`errors.checkout.${code}`);
+  }
+  if (code && EXTRA_CONTRACT_CODES.has(code) && (locale.value === 'en' || !fallback)) {
+    return t(`errors.checkout.${code}`);
+  }
+  return fallback || t('errors.checkout.fallback');
 }
 
 /**
- * Phục hồi khi máy chủ báo PAYMENT_TOKEN_REQUIRED (chọn "Thẻ / Ví" mà chưa liên kết token): đưa lựa chọn về Fresh Credit để
+ * Phục hồi khi máy chủ báo PAYMENT_TOKEN_REQUIRED (chọn "Thẻ / Đối tác" mà chưa liên kết token): đưa lựa chọn về Fresh Credit để
  * danh sách phương thức vẫn hiện và tính được giá. Sửa trực tiếp object `checkout` (state của store) và trả về nó.
  */
 export function recoverFromTokenRequired(checkout) {
@@ -29,7 +44,7 @@ export function recoverFromTokenRequired(checkout) {
 }
 
 /**
- * Xóa lựa chọn phương thức đã lưu trong bộ nhớ phễu (mova_plans_flow_v2) để tải lại trang không kẹt ở "Thẻ / Ví".
+ * Xóa lựa chọn phương thức đã lưu trong bộ nhớ phễu (mova_plans_flow_v2) để tải lại trang không kẹt ở "Thẻ / Đối tác".
  * `storage` được truyền từ store (nơi được phép truy cập kho cục bộ); lỗi chế độ riêng tư bị bỏ qua. Trả true nếu có sửa.
  */
 export function clearPersistedPaymentChoice(storage = null) {

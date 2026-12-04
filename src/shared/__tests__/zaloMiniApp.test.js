@@ -117,12 +117,16 @@ describe('Zalo Mini App SDK helper & cấu hình', () => {
       readRoot('src/components/plans/checkout/CheckoutTermsSection.vue'),
       readRoot('src/components/plans/checkout/useCheckoutOtp.js')
     ].join('\n');
-    expect(checkout).toContain('Dùng số điện thoại để định danh đơn hàng và bảo toàn số dư Fresh Credit của bạn');
+    const plansVi = readRoot('src/shared/i18n/locales/vi/plans.js');
+    expect(checkout).toContain("t('plans.checkout.recipient.zaloConsentNote')");
+    expect(plansVi).toContain('Dùng số điện thoại để định danh đơn hàng và bảo toàn số dư Fresh Credit của bạn');
     expect(checkout).toContain('linkPhoneViaZaloMiniApp');
     expect(checkout).toContain(":target=\"inMiniApp ? undefined : '_blank'\"");
 
     const profile = readRoot('src/components/dashboard/ProfileTab.vue');
-    expect(profile).toContain('Dùng số điện thoại để định danh đơn hàng và bảo toàn số dư Fresh Credit của bạn');
+    const accountVi = readRoot('src/shared/i18n/locales/vi/account.js');
+    expect(profile).toContain("t('account.profileTab.linkPhoneZaloDesc')");
+    expect(accountVi).toContain('Dùng số điện thoại để định danh đơn hàng và bảo toàn số dư Fresh Credit của bạn');
     expect(profile).toContain('linkPhoneViaZaloMiniApp');
   });
 });

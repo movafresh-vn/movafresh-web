@@ -1,13 +1,13 @@
 <template>
   <!-- Voucher / Mã ưu đãi -->
   <section class="pl-card sec voucher-card">
-    <h2 class="pl-h2">Mã ưu đãi / Voucher</h2>
+    <h2 class="pl-h2">{{ t('plans.checkout.voucher.title') }}</h2>
     <div class="voucher-box">
       <input
         :value="voucherInput"
         class="pl-input num voucher-input"
         type="text"
-        placeholder="Nhập mã giới thiệu MOVA-XXXX hoặc THEQUATANG"
+        :placeholder="t('plans.checkout.voucher.placeholder')"
         style="text-transform: uppercase;"
         :disabled="Boolean(appliedVoucher)"
         @input="emit('update:voucherInput', $event.target.value)"
@@ -19,7 +19,7 @@
         type="button"
         @click="emit('apply')"
       >
-        Áp dụng
+        {{ t('plans.checkout.voucher.applyBtn') }}
       </button>
       <button
         v-else
@@ -27,7 +27,7 @@
         type="button"
         @click="emit('remove')"
       >
-        Gỡ bỏ
+        {{ t('plans.checkout.voucher.removeBtn') }}
       </button>
     </div>
     <div v-if="appliedVoucher" class="applied-voucher">
@@ -42,7 +42,10 @@
 
 <script setup>
 import { Check } from 'lucide-vue-next';
+import { useI18n } from '../../../shared/i18n';
 import { fmt } from '../../../shared/utils/formatters';
+
+const { t } = useI18n();
 
 defineProps({
   voucherInput: {

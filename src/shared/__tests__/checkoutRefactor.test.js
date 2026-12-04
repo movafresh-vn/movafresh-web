@@ -123,13 +123,16 @@ describe('StepCheckout Refactor Characterization Tests (PR 1)', () => {
 
     it('CheckoutFaqSection.vue chứa đủ 5 câu hỏi FAQ, mặc định mở faq1 và tự quản toggleFaq', () => {
       const faqSrc = readSrc('components/plans/checkout/CheckoutFaqSection.vue');
+      const plansLocaleVi = readSrc('shared/i18n/locales/vi/plans.js');
+      expect(faqSrc).toContain("t('plans.checkout.faq.items')");
       for (const id of ['faq1', 'faq2', 'faq3', 'faq4', 'faq5']) {
-        expect(faqSrc).toContain(`id: '${id}'`);
+        expect(plansLocaleVi).toContain(`id: '${id}'`);
       }
       expect(faqSrc).toContain("const openFaqId = ref('faq1')");
       expect(faqSrc).toContain('function toggleFaq(id)');
-      expect(faqSrc).toContain('08:00 sáng ngày D-2');
+      expect(plansLocaleVi).toContain('08:00 sáng ngày D-2');
       expect(faqSrc).not.toMatch(/\b8 tiếng\b/);
+      expect(plansLocaleVi).not.toMatch(/\b8 tiếng\b/);
     });
 
     it('CheckoutVoucherCard.vue giữ nguyên class CSS, props & emits contract', () => {
@@ -155,7 +158,7 @@ describe('StepCheckout Refactor Characterization Tests (PR 1)', () => {
       expect(store.checkout.voucherCode).toBe(BUSINESS.incentives.giftCardCode);
       expect(v.appliedVoucher.value).toEqual({
         code: BUSINESS.incentives.giftCardCode,
-        name: 'Thẻ quà tặng MOVA Fresh (trải đều 4 tuần)'
+        name: 'Thẻ quà tặng Mova Fresh (trải đều 4 tuần)'
       });
       expect(v.voucherMsg.value).toBe('Đã kích hoạt thẻ quà tặng 4 tuần!');
     });

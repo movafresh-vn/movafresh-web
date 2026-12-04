@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+
 // Chiến dịch theo mùa: gợi ý món theo nguyên liệu mùa vụ kèm ưu đãi chốt món (lock_menu), add-on đồ Tết, và báo tuần dời vì nghỉ Tết.
 // MẶC ĐỊNH TẮT: mọi thứ ở đây chỉ hiện khi máy chủ báo chiến dịch đang chạy (xem campaignActive) hoặc build bật VITE_CAMPAIGN_ACTIVE=true
 // song song với dòng đang bật trong bảng `campaigns` của backend. Tiền luôn do backend tính: web chỉ gửi cờ lock_menu.
@@ -81,10 +83,14 @@ export function toggleAddon(selected, id) {
   return selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id];
 }
 
-/** Tuần dời vì nghỉ lễ → câu báo cho khách, ví dụ "Tuần 2 giao ngày 11/02 thay vì 05/02 vì nghỉ Tết". */
+/** Tuần dời vì nghỉ lễ → câu báo cho khách, ví dụ "Tuần 2 giao ngày 11/02 thay vì 05/02 vì nghỉ lễ Tết." */
 export function shiftedNotice(week, fmtDate = (d) => d) {
   if (!week || !week.shifted_from) return '';
-  return `Tuần ${week.week_index + 1} giao ngày ${fmtDate(week.delivery_date)} thay vì ${fmtDate(week.shifted_from)} vì nghỉ lễ Tết.`;
+  return t('domain.shiftedNotice', {
+    week: week.week_index + 1,
+    newDate: fmtDate(week.delivery_date),
+    oldDate: fmtDate(week.shifted_from)
+  });
 }
 
 /** Lỗi đổi món vì tuần đã chốt theo ưu đãi. */

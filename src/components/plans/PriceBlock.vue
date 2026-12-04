@@ -1,28 +1,28 @@
 <template>
-  <section class="pb" aria-label="Giá trị gói 4 tuần">
+  <section class="pb" :aria-label="t('plans.priceBlock.aria')">
     <!-- Khối Tổng gói trên cùng -->
     <div class="pb-title-row">
-      <h3 class="pb-label">GÓI {{ quote.weeks }} TUẦN CỦA BẠN</h3>
-      <span class="pb-tag">{{ totalMeals }} bữa • {{ totalServings }} suất</span>
+      <h3 class="pb-label">{{ t('plans.priceBlock.title', { weeks: quote.weeks }) }}</h3>
+      <span class="pb-tag">{{ t('plans.priceBlock.counts', { meals: totalMeals, servings: totalServings }) }}</span>
     </div>
 
     <div class="pb-price-main">
       <p class="pb-value num">{{ fmt(quote.package_value_vnd) }}</p>
-      <p class="pb-sub-line num">~{{ fmt(perServingList) }}/suất • {{ fmt(perMealList) }}/bữa</p>
+      <p class="pb-sub-line num">{{ t('plans.priceBlock.perServingSub', { serving: fmt(perServingList), meal: fmt(perMealList) }) }}</p>
     </div>
 
     <!-- Khối Banner ƯU ĐÃI TUẦN ĐẦU TIÊN -->
     <div class="pb-week1-box">
       <div class="banner-top">
-        <span class="badge-deal">ƯU ĐÃI TUẦN ĐẦU TIÊN</span>
-        <span v-if="week1Discount > 0" class="badge-discount num">Giảm {{ fmt(week1Discount) }}</span>
+        <span class="badge-deal">{{ t('plans.priceBlock.week1Badge') }}</span>
+        <span v-if="week1Discount > 0" class="badge-discount num">{{ t('plans.priceBlock.discountTag', { amount: fmt(week1Discount) }) }}</span>
       </div>
       <div class="banner-price-row">
         <span class="strike num">{{ fmt(quote.weekly[0]?.list_vnd) }}</span>
         <span class="arrow">→</span>
         <b class="highlight num">{{ fmt(quote.week1_pay_vnd) }}</b>
       </div>
-      <p class="banner-sub-rate num">~{{ fmt(week1ServingRate) }}/suất • {{ fmt(week1MealRate) }}/bữa</p>
+      <p class="banner-sub-rate num">{{ t('plans.priceBlock.perServingSub', { serving: fmt(week1ServingRate), meal: fmt(week1MealRate) }) }}</p>
     </div>
 
     <!-- 4 dòng chi tiết Tuần 1 – Tuần 4 (Bố cục 2 tầng sạch sẽ, bấm để xem thực đơn từng tuần) -->
@@ -40,8 +40,8 @@
         <!-- Tầng 1 (Flex space-between): Trái = Tuần 1 (+ tag) | Phải = Gốc gạch ngang + Thực trả đóng khung -->
         <div class="week-tier-1">
           <div class="week-title-wrap">
-            <span class="wk">Tuần {{ w.week_index + 1 }}</span>
-            <span v-if="w.week_index === 0" class="deal-pill">Ưu đãi lớn</span>
+            <span class="wk">{{ t('plans.priceBlock.weekLabel', { n: w.week_index + 1 }) }}</span>
+            <span v-if="w.week_index === 0" class="deal-pill">{{ t('plans.priceBlock.bigDeal') }}</span>
           </div>
           <div class="week-price-wrap num">
             <span v-if="w.gift_vnd" class="strike small">{{ fmt(w.list_vnd) }}</span>
@@ -51,10 +51,10 @@
 
         <!-- Tầng 2 (Flex space-between, chữ nhỏ 12px): Trái = Thẻ quà tặng | Phải = Đơn giá gọn 48.4k/suất • 96.8k/bữa -->
         <div class="week-tier-2">
-          <span v-if="w.gift_vnd" class="gift-tag num">Thẻ quà tặng −{{ fmt(w.gift_vnd) }}</span>
-          <span v-else class="normal-tag">Giá chuẩn</span>
+          <span v-if="w.gift_vnd" class="gift-tag num">{{ t('plans.priceBlock.giftMinus', { amount: fmt(w.gift_vnd) }) }}</span>
+          <span v-else class="normal-tag">{{ t('plans.priceBlock.normalPrice') }}</span>
           <span class="compact-rate num">
-            {{ kFormat(weekServingRate(w.pay_vnd)) }}/suất • {{ kFormat(weekMealRate(w.pay_vnd)) }}/bữa
+            {{ kFormat(weekServingRate(w.pay_vnd)) }}{{ t('common.perServing') }} • {{ kFormat(weekMealRate(w.pay_vnd)) }}{{ t('common.perMeal') }}
           </span>
         </div>
       </li>
@@ -62,20 +62,19 @@
 
     <!-- Giá mỗi bữa ăn trung bình -->
     <div class="pb-meal">
-      <span class="meal-tag">Giá mỗi bữa ăn cả hộ</span>
+      <span class="meal-tag">{{ t('plans.priceBlock.avgTitle') }}</span>
       <p class="meal-calc">
-        Gốc <s class="num">{{ fmt(quote.per_meal_list_vnd) }}</s> → Bạn chỉ trả
+        {{ t('plans.priceBlock.listWord') }} <s class="num">{{ fmt(quote.per_meal_list_vnd) }}</s> {{ t('plans.priceBlock.payOnlyWord') }}
         <b class="num text-green">{{ fmt(quote.per_meal_pay_vnd) }}</b>
-        <span class="serving-rate num"> (~{{ fmt(Math.round(quote.per_meal_pay_vnd / effectiveHouseholdSize)) }}/suất)</span>
+        <span class="serving-rate num"> (~{{ fmt(Math.round(quote.per_meal_pay_vnd / effectiveHouseholdSize)) }}{{ t('common.perServing') }})</span>
       </p>
-      <small class="muted">Đã gồm sơ chế sạch 100%, định lượng chuẩn &amp; gói xốt Mova Fresh đặc biệt</small>
+      <small class="muted">{{ t('plans.priceBlock.inclNote') }}</small>
     </div>
 
     <!-- Gói Suất ăn trả trước Fresh Credit -->
     <p class="pb-fc">
       <Sparkles :size="15" aria-hidden="true" class="pb-fc-ico" />
-      <span>Gói Suất ăn trả trước (Fresh Credit) nhận <b class="num">{{ fmt(quote.fresh_credit.credit_received_vnd) }}</b>,
-      chỉ trả <b class="num">{{ fmt(quote.fresh_credit.pay_vnd) }}</b></span>
+      <span>{{ t('plans.priceBlock.fcLine1') }} <b class="num">{{ fmt(quote.fresh_credit.credit_received_vnd) }}</b>{{ t('plans.priceBlock.fcLine2') }} <b class="num">{{ fmt(quote.fresh_credit.pay_vnd) }}</b></span>
     </p>
   </section>
 </template>
@@ -84,6 +83,9 @@
 import { computed } from 'vue';
 import { Sparkles } from 'lucide-vue-next';
 import { fmt } from '../../shared/utils/formatters';
+import { useI18n } from '../../shared/i18n';
+
+const { t } = useI18n();
 
 const props = defineProps({
   quote: { type: Object, required: true },

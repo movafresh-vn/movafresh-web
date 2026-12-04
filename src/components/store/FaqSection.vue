@@ -2,8 +2,8 @@
   <section ref="sectionRef" class="faq-warm" id="hoi-dap" aria-labelledby="faq-heading">
     <div class="wrap faq-wrap">
       <div class="sec-h">
-        <p class="faq-index">07 · GIẢI ĐÁP BẾP NÚC</p>
-        <h2 id="faq-heading" class="font-display">Câu hỏi thường gặp về nguyên liệu và cách nấu</h2>
+        <p class="faq-index">{{ t('home.faq.eyebrow') }}</p>
+        <h2 id="faq-heading" class="font-display">{{ t('home.faq.title') }}</h2>
       </div>
       <div class="faq-list">
         <article v-for="(f, idx) in faqs" :key="f.q" class="faq-item" :class="{ 'is-open': isFaqOpen(idx) }">
@@ -36,11 +36,13 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { ChevronDown } from 'lucide-vue-next';
 import { BUSINESS } from '../../shared/config/business';
 import { useObserveChapterTheme } from '../../composables/useHomeChapterTheme';
+import { useI18n } from '../../shared/i18n';
 
+const { t } = useI18n();
 const sectionRef = ref(null);
 useObserveChapterTheme(sectionRef, 'cream', 'faq');
 const pad = (n) => String(n).padStart(2, '0');
@@ -52,24 +54,14 @@ const toggleFaq = (idx) => {
   openMap.value = { ...openMap.value, [idx]: !openMap.value[idx] };
 };
 
-const faqs = [
-  {
-    q: 'Rau thịt sơ chế sẵn giao lạnh tận bếp liệu có còn tươi giòn không?',
-    a: `Nguyên liệu được thu hoạch sáng sớm, rửa sạch và hút chân không tại xưởng sơ chế chuẩn sạch trước khi vận chuyển trong chuỗi lạnh 0–4°C xuyên suốt tới kho phân phối TP.HCM lúc ${arrivalHour} sáng. Thủy hải sản tươi được xử lý theo chuỗi lạnh khép kín để giữ độ ngọt tự nhiên.`,
-  },
-  {
-    q: 'Làm sao nấu xong cả mâm cơm 5 món chỉ trong 15 phút bằng 1 chiếc chảo?',
-    a: 'Mọi nguyên liệu đã được lọc bỏ phần thừa và cắt kích thước chín đồng đều, đi kèm gói xốt cô đặc pha chuẩn định lượng. Bạn chỉ cần bật chảo nấu món đạm với gói xốt rồi đảo rau trên cùng chiếc chảo đang ấm, không mất thời gian đi chợ hay băm tỏi ướp gia vị.',
-  },
-  {
-    q: 'Bên trong hộp có kèm mắm, muối, đường, dầu ăn không?',
-    a: 'Không. Gian bếp gia đình nào cũng sẵn các gia vị cơ bản này nên Mova Fresh không đóng gói lẻ gây lãng phí bao bì và dễ rách vỡ khi vận chuyển. Mỗi bữa chỉ gồm đạm, rau củ, tinh bột, trái cây và gói xốt Mova Fresh chuẩn vị.',
-  },
-  {
-    q: 'Nhà có người ăn ít tinh bột, thích đổi món Âu cuối tuần hoặc kiêng một vài nguyên liệu thì sao?',
-    a: 'Khi thiết kế thực đơn cùng Đầu bếp Mova Fresh, bạn có thể đổi cơm trắng gạo ST25 sang bún gạo khô, khoai lang mật hoặc xen kẽ món thăn bò áp chảo xốt vang đỏ kiểu Pháp, ức gà xốt kem nấm kiểu Ý.',
-  },
-];
+const faqs = computed(() => {
+  const raw = t('home.faq.items');
+  if (!Array.isArray(raw)) return [];
+  return raw.map((item) => ({
+    q: item.q,
+    a: String(item.a || '').replace('{hour}', arrivalHour)
+  }));
+});
 </script>
 
 <style scoped>

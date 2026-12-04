@@ -1,20 +1,27 @@
 // Phễu thanh toán: dựng yêu cầu gửi backend từ bản nháp, và đổi phản hồi (xem trước / đăng ký) sang hình dạng màn thanh toán đã dùng.
 // MỌI số tiền hiển thị đều là số máy chủ trả. Ở đây chỉ nhóm, ghép nhãn và chọn gói Suất ăn trả trước trong danh sách gói máy chủ cung cấp.
 import { BUSINESS } from '../../config/business';
+import { formatShortWeekday, t } from '../../i18n';
 import { addDays, dowOfKey, fmtDay } from '../../utils/time';
 import { slotLabelOf } from './account';
 
 export const DOW_BY_NAME = { sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6 };
 export const NAME_BY_DOW = Object.fromEntries(Object.entries(DOW_BY_NAME).map(([k, v]) => [v, k]));
-const WEEKDAY = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
 
 export const DEFAULT_INSTRUCTION = Object.freeze({ mode: 'leave_at_reception', photo_required: true });
 export const INSTRUCTION_MODES = [
   { mode: 'leave_at_reception', label: 'Để ở lễ tân / bảo vệ, shipper chụp ảnh', photo_required: true },
-  { mode: 'leave_at_door', label: 'Để trước cửa căn hộ, shipper chụp ảnh', photo_required: true },
+  { mode: 'leave_at_door', label: 'Giao tại cửa căn hộ, shipper chụp ảnh', photo_required: true },
   { mode: 'call_on_arrival', label: 'Gọi điện khi tới, nhận tận tay', photo_required: false },
   { mode: 'hand_to_customer', label: 'Giao tận tay người nhận', photo_required: false }
 ];
+
+export function localizedInstructionModes() {
+  return INSTRUCTION_MODES.map((m) => ({
+    ...m,
+    label: t(`domain.instructions.${m.mode}`) || m.label
+  }));
+}
 
 /** Hướng dẫn giao hợp lệ gửi backend: để lại hàng thì BẮT BUỘC ảnh (backend cũng từ chối photo_required=false). */
 export function normalizeInstruction(i) {
@@ -48,12 +55,12 @@ export function adaptDeliveryOptions(raw, { perWeek = 1, leadHours = BUSINESS.ti
   }
   const options = sets.filter((s) => s.slots.length).map((s) => ({
     preferred_days: s.names,
-    day_labels: s.dows.map((d) => WEEKDAY[d]),
+    day_labels: s.dows.map((d) => formatShortWeekday(d)),
     first_dates: s.firstDates,
     first_delivery_date: s.first,
     first_delivery_label: fmtDay(s.first),
     first_dish_change_deadline: s.deadline,
-    slots: s.slots.map((x) => ({ slot_id: x.slot_id, label: x.label || slotLabelOf(x.slot_id) || x.slot_id }))
+    slots: s.slots.map((x) => ({ slot_id: x.slot_id, label: slotLabelOf(x.slot_id) || x.label || x.slot_id }))
   }));
   return {
     zone_id: raw.zone_id,
@@ -169,18 +176,18 @@ export function pickPacks(packs, needVnd) {
  * Trả { amount_vnd, label, kind: 'activate' | 'buy_pack' | 'bank' | 'card' }.
  */
 export function payTodayInfo(preview, method, { packPayVnd = 0, fmtVnd = (n) => String(n) } = {}) {
-  if (!preview) return { amount_vnd: 0, label: 'Chọn ngày giao để tiếp tục', kind: 'none' };
+  if (!preview) return { amount_vnd: 0, label: t('domain.payToday.noPreview'), kind: 'none' };
   if (method === 'bank_transfer_4w') {
     const v = preview.bank_transfer_4w.pay_vnd;
-    return { amount_vnd: v, label: `Xác nhận đặt gói & lấy mã thanh toán (${fmtVnd(v)})`, kind: 'bank' };
+    return { amount_vnd: v, label: t('domain.payToday.bank', { amount: fmtVnd(v) }), kind: 'bank' };
   }
   if (method === 'card') {
     const v = preview.card.charge_now_vnd;
-    return { amount_vnd: v, label: `Liên kết thẻ/ví, trả ${fmtVnd(v)} hôm nay`, kind: 'card' };
+    return { amount_vnd: v, label: t('domain.payToday.card', { amount: fmtVnd(v) }), kind: 'card' };
   }
   const f = preview.fresh_credit;
-  if (f.covered) return { amount_vnd: f.week1_payable_vnd, label: 'Kích hoạt gói', kind: 'activate' };
-  return { amount_vnd: packPayVnd, label: packPayVnd > 0 ? `Mua gói ${fmtVnd(packPayVnd)} để đủ tiền tuần 1` : 'Chưa có gói phù hợp', kind: 'buy_pack' };
+  if (f.covered) return { amount_vnd: f.week1_payable_vnd, label: t('domain.payToday.activate'), kind: 'activate' };
+  return { amount_vnd: packPayVnd, label: packPayVnd > 0 ? t('domain.payToday.buyPack', { amount: fmtVnd(packPayVnd) }) : t('domain.payToday.noPack'), kind: 'buy_pack' };
 }
 
 /** Các lần giao → các "tuần" của gói (mỗi tuần 1 hoặc 2 lần giao): tổng tiền, hạn đổi món sớm nhất. */

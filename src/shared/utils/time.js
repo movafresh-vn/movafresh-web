@@ -1,6 +1,8 @@
 // Mọi tính toán ngày giờ nghiệp vụ dùng múi giờ Việt Nam (UTC+7), không phụ thuộc máy chạy.
 // Một "dayKey" là chuỗi 'YYYY-MM-DD' theo giờ Việt Nam.
 
+import { formatDeadline, formatWeekdayDate } from '../i18n';
+
 export const HOUR = 3600 * 1000;
 export const DAY = 24 * HOUR;
 const VN_OFFSET_MS = 7 * HOUR;
@@ -54,16 +56,14 @@ export function dowOfKey(key) {
   return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 }
 
-/** "08:00 Thứ Sáu 27/11/2026" — luôn là ngày giờ cụ thể kèm năm, không dùng "8 tiếng". */
+/** "08:00 Thứ Sáu 27/11/2026" (vi) hoặc "08:00 Fri, 27/11/2026" (en). */
 export function fmtDeadline(date) {
-  const p = vnParts(date);
-  return `${pad(p.h)}:${pad(p.min)} ${DOW_LABELS[p.dow]} ${pad(p.d)}/${pad(p.m)}/${p.y}`;
+  return formatDeadline(date);
 }
 
-/** "Thứ Sáu 27/11/2026" */
+/** "Thứ Sáu 27/11/2026" (vi) hoặc "Fri, 27/11/2026" (en). */
 export function fmtDay(key) {
-  const { y, m, d } = parseDayKey(key);
-  return `${DOW_LABELS[dowOfKey(key)]} ${pad(d)}/${pad(m)}/${y}`;
+  return formatWeekdayDate(key);
 }
 
 /** Dãy `count` ngày (dayKey) liên tiếp từ `fromKey` có thứ nằm trong `dows`. */

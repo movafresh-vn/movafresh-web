@@ -3,16 +3,15 @@
     <div class="wrap">
       <!-- Header Trang Thực Đơn Tuần -->
       <header class="menus-header">
-        <span class="menus-badge">THỰC ĐƠN ĐẦU BẾP TUYỂN CHỌN</span>
-        <h1 class="menus-title">Thực đơn sơ chế tuần này tại Mova Fresh</h1>
+        <span class="menus-badge">{{ t('menus.menusView.badge') }}</span>
+        <h1 class="menus-title">{{ t('menus.menusView.title') }}</h1>
         <p class="menus-lead">
-          100% nguyên liệu tươi ngon tuyển chọn sơ chế sạch, định lượng chuẩn xác từng gram và công thức nấu <b>15 phút — 1 chảo</b>.
-          Khám phá thực đơn luân phiên qua từng tuần cho căn bếp nhà bạn.
+          {{ t('menus.menusView.leadBefore') }} <b>{{ t('menus.menusView.leadBold') }}</b>{{ t('menus.menusView.leadAfter') }}
         </p>
       </header>
 
       <!-- 1. Bộ chọn lịch theo tuần dạng thanh viên thuốc 4 tuần kế tiếp -->
-      <div class="week-pill-selector" role="tablist" aria-label="Chọn tuần thực đơn">
+      <div class="week-pill-selector" role="tablist" :aria-label="t('menus.menusView.weekTabAria')">
         <button
           v-for="w in WEEKS"
           :key="w.id"
@@ -29,7 +28,7 @@
       </div>
 
       <!-- 2. Bộ lọc nhanh theo nhóm món -->
-      <div class="category-filter-bar" role="tablist" aria-label="Lọc nhóm món">
+      <div class="category-filter-bar" role="tablist" :aria-label="t('menus.menusView.catTabAria')">
         <button
           v-for="cat in CATEGORIES"
           :key="cat.key"
@@ -54,9 +53,9 @@
           <p class="w-cur-desc">{{ currentWeekObj.desc }}</p>
         </div>
         <div class="w-intro-right">
-          <span class="w-stat-pill"><Sparkles :size="14" aria-hidden="true" /> 5 món cân đối Á Đông</span>
-          <span class="w-stat-pill"><Leaf :size="14" aria-hidden="true" /> Gói xốt Mova Fresh độc quyền</span>
-          <span class="w-stat-pill"><Snowflake :size="14" aria-hidden="true" /> Xe lạnh 0–4°C tận cửa</span>
+          <span class="w-stat-pill"><Sparkles :size="14" aria-hidden="true" /> {{ t('menus.menusView.statBalance') }}</span>
+          <span class="w-stat-pill"><Leaf :size="14" aria-hidden="true" /> {{ t('menus.menusView.statSauce') }}</span>
+          <span class="w-stat-pill"><Snowflake :size="14" aria-hidden="true" /> {{ t('menus.menusView.statCold') }}</span>
         </div>
       </div>
 
@@ -72,7 +71,7 @@
           <div class="dish-card-media" :class="['theme-' + dish.kind, { 'is-cutout': dish.kind === 'dessert' }]">
             <img
               :src="dishImageFor(dish)"
-              :alt="dish.name"
+              :alt="dishName(dish)"
               class="dish-img"
               loading="lazy"
               decoding="async"
@@ -88,27 +87,27 @@
                 {{ getCornerBadge(dish) }}
               </span>
               <span class="corner-badge time-badge">
-                <Clock :size="12" aria-hidden="true" /> 15 phút
+                <Clock :size="12" aria-hidden="true" /> {{ t('menus.menusView.timeBadge') }}
               </span>
             </div>
 
             <!-- Dòng xuất xứ gắn đáy ảnh -->
             <div class="terroir-strip">
-              <MapPin :size="12" aria-hidden="true" /> <span>{{ dish.terroir_region || 'Nông trại tuyển chọn' }}</span>
+              <MapPin :size="12" aria-hidden="true" /> <span>{{ localizedField(dish, 'terroir_region') || t('menus.menusView.regionFallback') }}</span>
             </div>
           </div>
 
           <!-- Nội dung thẻ món -->
           <div class="dish-card-content">
-            <h3 class="dish-name-heading">{{ dish.name }}</h3>
+            <h3 class="dish-name-heading">{{ dishName(dish) }}</h3>
 
             <!-- Dòng thẻ phụ: 15 phút • Hợp trẻ nhỏ • 1 chảo gọn nhẹ -->
             <div class="sub-tags-row">
-              <span class="sub-tag">15 phút</span>
+              <span class="sub-tag">{{ t('menus.menusView.timeBadge') }}</span>
               <span class="sub-tag-dot">•</span>
-              <span class="sub-tag">{{ isChildFriendly(dish) ? 'Hợp trẻ nhỏ' : 'Vị đậm đà' }}</span>
+              <span class="sub-tag">{{ isChildFriendly(dish) ? t('menus.menusView.childFriendly') : t('menus.menusView.boldTaste') }}</span>
               <span class="sub-tag-dot">•</span>
-              <span class="sub-tag">1 chảo gọn nhẹ</span>
+              <span class="sub-tag">{{ t('menus.menusView.onePanTag') }}</span>
             </div>
 
             <!-- Gói xốt & Dinh dưỡng nhanh -->
@@ -117,7 +116,7 @@
                 <Sparkles :size="13" aria-hidden="true" class="inline-sauce-ico" /> {{ getSauceSnippet(dish) }}
               </span>
               <span class="nutri-snippet num">
-                {{ dish.nutrition_per_serving?.calories || dish.nutrition?.kcal || 380 }} kcal · {{ dish.nutrition_per_serving?.protein_g || dish.nutrition?.protein || 22 }}g đạm
+                {{ dish.nutrition_per_serving?.calories || dish.nutrition?.kcal || 380 }} kcal · {{ t('menus.menusView.proteinGrams', { g: dish.nutrition_per_serving?.protein_g || dish.nutrition?.protein || 22 }) }}
               </span>
             </div>
 
@@ -130,9 +129,9 @@
               <button
                 type="button"
                 class="view-detail-btn"
-                aria-label="Xem chi tiết món"
+                :aria-label="t('menus.menusView.detailAria')"
               >
-                Chi tiết ›
+                {{ t('menus.menusView.detailBtn') }}
               </button>
             </div>
           </div>
@@ -141,25 +140,27 @@
 
       <!-- Không có kết quả -->
       <div v-if="!displayedDishes.length" class="empty-state">
-        <p>Không có món ăn trong danh mục này.</p>
-        <button class="pl-btn" type="button" @click="activeCategory = 'all'">Xem tất cả món</button>
+        <p>{{ t('menus.menusView.emptyCat') }}</p>
+        <button class="pl-btn" type="button" @click="activeCategory = 'all'">{{ t('menus.menusView.viewAllDishes') }}</button>
       </div>
 
       <!-- Khối giới thiệu quy chuẩn mâm cơm 5 món -->
       <section class="viet-tray-banner">
         <div class="tray-content">
-          <span class="tray-badge">QUY CHUẨN MÂM CƠM Á ĐÔNG</span>
-          <h2>Mâm cơm 5 món cân bằng hoàn hảo trong 15 phút</h2>
+          <span class="tray-badge">{{ t('menus.menusView.trayBadge') }}</span>
+          <h2>{{ t('menus.menusView.trayTitle') }}</h2>
           <p>
-            Mỗi hộp meal-kit từ Mova Fresh cho gia đình đều trọn vẹn 5 cấu phần dinh dưỡng:
-            <b>1 Món Đạm chính</b> + <b>1 Món Rau xanh</b> + <b>1 Món Canh ngọt lành</b> + <b>Gạo hữu cơ ST25 Sóc Trăng</b> + <b>Trái cây tráng miệng cấp đông IQF</b>.
+            {{ t('menus.menusView.trayDescBefore') }}
+            <template v-for="(part, idx) in trayParts" :key="idx">
+              <b>{{ part }}</b><template v-if="idx < trayParts.length - 1"> + </template>
+            </template>.
           </p>
           <div class="tray-icons-row">
-            <div class="tray-col"><span class="tray-ico" aria-hidden="true"><Beef :size="22" /></span><b>Đạm tươi</b><small>Bò, Heo, Gà, Cá</small></div>
-            <div class="tray-col"><span class="tray-ico" aria-hidden="true"><Salad :size="22" /></span><b>Rau sạch</b><small>Bông cải, Cải ngọt</small></div>
-            <div class="tray-col"><span class="tray-ico" aria-hidden="true"><Soup :size="22" /></span><b>Canh ấm</b><small>Bí đỏ sườn, Canh chua</small></div>
-            <div class="tray-col"><span class="tray-ico" aria-hidden="true"><Utensils :size="22" /></span><b>Tinh bột</b><small>Gạo ST25, Mì Ý</small></div>
-            <div class="tray-col"><span class="tray-ico" aria-hidden="true"><Sprout :size="22" /></span><b>Tráng miệng</b><small>Vải thiều IQF, Chuối</small></div>
+            <div class="tray-col"><span class="tray-ico" aria-hidden="true"><Beef :size="22" /></span><b>{{ t('menus.menusView.trayCols.proteinTitle') }}</b><small>{{ t('menus.menusView.trayCols.proteinSub') }}</small></div>
+            <div class="tray-col"><span class="tray-ico" aria-hidden="true"><Salad :size="22" /></span><b>{{ t('menus.menusView.trayCols.vegTitle') }}</b><small>{{ t('menus.menusView.trayCols.vegSub') }}</small></div>
+            <div class="tray-col"><span class="tray-ico" aria-hidden="true"><Soup :size="22" /></span><b>{{ t('menus.menusView.trayCols.soupTitle') }}</b><small>{{ t('menus.menusView.trayCols.soupSub') }}</small></div>
+            <div class="tray-col"><span class="tray-ico" aria-hidden="true"><Utensils :size="22" /></span><b>{{ t('menus.menusView.trayCols.carbTitle') }}</b><small>{{ t('menus.menusView.trayCols.carbSub') }}</small></div>
+            <div class="tray-col"><span class="tray-ico" aria-hidden="true"><Sprout :size="22" /></span><b>{{ t('menus.menusView.trayCols.dessertTitle') }}</b><small>{{ t('menus.menusView.trayCols.dessertSub') }}</small></div>
           </div>
         </div>
       </section>
@@ -168,11 +169,11 @@
       <aside class="sticky-bottom-cta">
         <div class="cta-inner">
           <div class="cta-texts">
-            <b>Thích thực đơn tuần này của Đầu bếp Mova Fresh?</b>
-            <span>Làm khảo sát 1 phút để cá nhân hóa khẩu vị &amp; nhận ưu đãi đến {{ fmt(giftMax) }}</span>
+            <b>{{ t('menus.menusView.ctaTitle') }}</b>
+            <span>{{ t('menus.menusView.ctaSub', { gift: fmt(giftMax) }) }}</span>
           </div>
           <router-link to="/plans" class="pl-btn orange cta-btn">
-            Thiết kế thực đơn riêng cho nhà bạn
+            {{ t('menus.menusView.ctaBtn') }}
           </router-link>
         </div>
       </aside>
@@ -202,24 +203,29 @@ import { BUSINESS } from '../shared/config/business';
 import { fmt } from '../shared/utils/formatters';
 import { tierLabel } from '../shared/domain/mealTier';
 import { dishImageFor } from '../shared/utils/assets';
+import { useI18n } from '../shared/i18n';
 
 const route = useRoute();
+const { t, dishName, localizedField, sauceDisplayName } = useI18n();
 
-const WEEKS = [
-  { id: 1, label: 'Tuần này', theme: 'Cơm nhà đậm đà', title: 'Tuần 1: Mâm cơm gia đình tròn vị truyền thống', desc: 'Đậm đà hương vị cơm nhà với Ba rọi thảo mộc kho củ sen, Thăn bò lúc lắc tiêu đen và canh sườn non bí đỏ thơm ngọt.' },
-  { id: 2, label: 'Tuần 2', theme: 'Thanh mát & Đậm đà', title: 'Tuần 2: Rau xanh chuẩn sạch & Canh chua Nam Bộ', desc: 'Gà thả vườn nướng sả mật ong, Sườn non rim mắm tỏi thơm lừng kết hợp canh chua thanh nhiệt.' },
-  { id: 3, label: 'Tuần 3', theme: 'Biển xanh & Thảo mộc', title: 'Tuần 3: Hải sản Vũng Tàu & Nông sản tuyển chọn', desc: 'Cá bớp cắt khoanh kho tộ béo ngậy, Bò áp chảo xốt vang đỏ kiểu Âu và bông cải xanh baby giòn ngọt.' },
-  { id: 4, label: 'Tuần 4', theme: 'Fusion Đổi gió cuối tuần', title: 'Tuần 4: Đột phá vị giác Mâm cơm hiện đại', desc: 'Tôm sú rim cay nhẹ, Ba rọi xốt kho tàu củ sen bùi béo và mì Ý xốt kem nấm bơ tỏi cho ngày thảnh thơi.' }
-];
+const WEEKS = computed(() => {
+  const list = t('menus.menusView.weeks');
+  return Array.isArray(list) ? list : [];
+});
 
-const CATEGORIES = [
-  { key: 'all', label: 'Tất cả món', iconComp: UtensilsCrossed },
-  { key: 'protein_viet', label: 'Đạm Việt', iconComp: Beef },
-  { key: 'protein_western', label: 'Đạm Âu', iconComp: ChefHat },
-  { key: 'veg_soup', label: 'Rau & Canh', iconComp: Salad },
-  { key: 'carb', label: 'Tinh bột', iconComp: Utensils },
-  { key: 'dessert', label: 'Tráng miệng IQF', iconComp: Sprout }
-];
+const trayParts = computed(() => {
+  const list = t('menus.menusView.trayParts');
+  return Array.isArray(list) ? list : [];
+});
+
+const CATEGORIES = computed(() => [
+  { key: 'all', label: t('menus.menusView.categories.all'), iconComp: UtensilsCrossed },
+  { key: 'protein_viet', label: t('menus.menusView.categories.protein_viet'), iconComp: Beef },
+  { key: 'protein_western', label: t('menus.menusView.categories.protein_western'), iconComp: ChefHat },
+  { key: 'veg_soup', label: t('menus.menusView.categories.veg_soup'), iconComp: Salad },
+  { key: 'carb', label: t('menus.menusView.categories.carb'), iconComp: Utensils },
+  { key: 'dessert', label: t('menus.menusView.categories.dessert'), iconComp: Sprout }
+]);
 
 const selectedWeek = ref(1);
 const activeCategory = ref('all');
@@ -228,7 +234,7 @@ const selectedDishDetail = ref(null);
 const giftMax = BUSINESS.incentives.giftCardWeeklyVnd.reduce((a, b) => a + b, 0);
 
 const currentWeekObj = computed(() => {
-  return WEEKS.find((w) => w.id === selectedWeek.value) || WEEKS[0];
+  return WEEKS.value.find((w) => w.id === selectedWeek.value) || WEEKS.value[0] || {};
 });
 
 const allDishesList = computed(() => Object.values(DISHES));
@@ -270,10 +276,10 @@ function getDishIcon(dish) {
 }
 
 function getCornerBadge(dish) {
-  if (dish.id === 'D-PRT-001' || dish.id === 'D-PRT-002') return 'Đầu bếp tuyển chọn';
-  if (dish.id.startsWith('D-WST-')) return 'Phong vị Âu';
-  if (dish.kind === 'dessert') return 'Vải thiều IQF';
-  return 'Sơ chế chuẩn sạch';
+  if (dish.id === 'D-PRT-001' || dish.id === 'D-PRT-002') return t('menus.menusView.cornerChef');
+  if (dish.id.startsWith('D-WST-')) return t('menus.menusView.cornerWestern');
+  if (dish.kind === 'dessert') return t('menus.menusView.cornerIqF');
+  return t('menus.menusView.cornerClean');
 }
 
 function isChildFriendly(dish) {
@@ -282,11 +288,11 @@ function isChildFriendly(dish) {
 
 function getSauceSnippet(dish) {
   if (dish.sauce && SAUCES[dish.sauce]) {
-    return SAUCES[dish.sauce].name;
+    return sauceDisplayName(SAUCES[dish.sauce]);
   }
-  if (dish.kind === 'dessert') return 'IQF ngọt thanh tự nhiên';
-  if (dish.kind === 'carb') return 'Gạo ST25 Sóc Trăng';
-  return 'Gói xốt đặc biệt đi kèm';
+  if (dish.kind === 'dessert') return t('menus.menusView.sauceIqF');
+  if (dish.kind === 'carb') return t('menus.menusView.sauceSt25');
+  return t('menus.menusView.sauceSpecial');
 }
 
 function openDishDetail(dish) {

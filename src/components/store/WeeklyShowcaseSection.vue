@@ -2,13 +2,13 @@
   <section ref="sectionRef" class="showcase-warm" id="mam-com-mau" aria-labelledby="showcase-heading">
     <div class="wrap">
       <header class="sec-head" data-reveal>
-        <p class="sec-index">05 · HAI MÂM CƠM ĐẶC TRƯNG TUẦN NÀY</p>
+        <p class="sec-index">{{ t('home.showcase.eyebrow') }}</p>
         <div class="head-split">
           <h2 id="showcase-heading" class="sec-title font-display">
-            Từ niêu thịt kho quê đến gà thả vườn mật ong rừng
+            {{ t('home.showcase.title') }}
           </h2>
           <p class="sec-lead">
-            Bấm vào từng bức ảnh để xem chi tiết định lượng từng gram, nguồn nguyên liệu và 3 bước nấu gọn trong 15 phút.
+            {{ t('home.showcase.lead') }}
           </p>
         </div>
       </header>
@@ -38,8 +38,8 @@
             <span class="tile-glare" aria-hidden="true"></span>
           </div>
           <div class="tile-meta">
-            <span class="tile-origin num">Sơ chế sẵn · {{ item.minutes }} phút</span>
-            <h3 class="tile-title font-display">{{ item.dish.name }}</h3>
+            <span class="tile-origin num">{{ t('home.showcase.prepStamp', { minutes: item.minutes }) }}</span>
+            <h3 class="tile-title font-display">{{ dishName(item.dish) }}</h3>
             <p class="tile-note">{{ item.summary }}</p>
           </div>
         </button>
@@ -47,7 +47,7 @@
 
       <div class="showcase-more">
         <router-link to="/menus" class="more-link">
-          <span>Khám phá trọn bộ thực đơn Việt &amp; Âu tuần này</span>
+          <span>{{ t('home.showcase.moreCta') }}</span>
           <ArrowRight :size="17" :stroke-width="2" aria-hidden="true" />
         </router-link>
       </div>
@@ -63,7 +63,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { ArrowRight } from 'lucide-vue-next';
 import DishDetailModal from '../modals/DishDetailModal.vue';
 import { DISHES } from '../../shared/data/catalog';
@@ -72,6 +72,9 @@ import { figmaImg } from '../../shared/utils/assets';
 import { isZaloMiniApp } from '../../services/zaloMiniApp';
 import { useScrollReveal } from '../../composables/useScrollReveal';
 import { useObserveChapterTheme } from '../../composables/useHomeChapterTheme';
+import { useI18n } from '../../shared/i18n';
+
+const { t, dishName } = useI18n();
 
 const sectionRef = ref(null);
 useScrollReveal(sectionRef);
@@ -89,38 +92,36 @@ onMounted(() => {
 
 const getMinutes = (id) => recipeFor(id)?.minutes || DISHES[id]?.prepMinutes || 15;
 
-const showcaseDishes = [
+const showcaseDishes = computed(() => [
   {
     dish: {
       ...DISHES['D-PRT-001'],
       name: 'Ba rọi heo thảo mộc kho củ sen',
-      terroir_region: 'Nông trại tuyển chọn',
-      terroir_story:
-        'Heo được nuôi bằng cám thảo mộc tự nhiên cho thớ thịt săn chắc, tỷ lệ nạc mỡ cân bằng và không tanh. Kết hợp cùng củ sen tươi giòn ngọt và xốt kho tàu truyền thống, mang lại mâm cơm đậm đà chuẩn vị cơm nhà.',
+      terroir_region: t('home.showcase.dish1Region'),
+      terroir_story: t('home.showcase.dish1Story'),
     },
     minutes: getMinutes('D-PRT-001'),
     image: figmaImg('meal-mam-com-viet.webp'),
-    alt: 'Mâm cơm Việt với ba rọi heo thảo mộc kho củ sen, canh rau củ và gạo thơm ST25',
-    summary: 'Đậm đà Xốt Kho Tàu Củ Sen, dịu vị khi ghép cùng cải ngọt hữu cơ xào tỏi và gạo thơm ST25.',
+    alt: t('home.showcase.dish1Alt'),
+    summary: t('home.showcase.dish1Summary'),
   },
   {
     dish: {
       ...DISHES['D-PRT-003'],
       name: 'Gà thả vườn nướng sả mật ong rừng',
-      terroir_region: 'Sơ chế chuẩn sạch',
-      terroir_story:
-        'Gà thả vườn vận động tự nhiên giúp thớ thịt săn chắc và giữ vị ngọt dịu. Mật ong hoa rừng nguyên chất quyện cùng sả gừng tươi tạo nên hương thơm vàng óng chuẩn cơm gia đình.',
+      terroir_region: t('home.showcase.dish2Region'),
+      terroir_story: t('home.showcase.dish2Story'),
       portion_specs: {
         ...DISHES['D-PRT-003'].portion_specs,
-        size_detail: 'Ức và đùi gà thả vườn lọc xương thái con thoi 2.5x5cm, sơ chế sạch da và ướp lạnh nhanh',
+        size_detail: t('home.showcase.dish2Spec'),
       },
     },
     minutes: getMinutes('D-PRT-003'),
     image: figmaImg('meal-ga-nuong-mat-ong.webp'),
-    alt: 'Đĩa gà thả vườn nướng sả mật ong rừng dùng kèm cải chip nướng và gừng tươi',
-    summary: 'Da vàng óng mật ong rừng, thơm sả gừng; ăn hợp cả cơm gạo ST25 lẫn khoai lang mật nướng.',
+    alt: t('home.showcase.dish2Alt'),
+    summary: t('home.showcase.dish2Summary'),
   },
-];
+]);
 
 function onTileMove(e, idx) {
   if (!allowTilt.value) return;

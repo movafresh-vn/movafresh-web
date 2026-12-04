@@ -197,9 +197,12 @@ describe('Figma DFL24 Design Tokens, Contrast & Storytelling Home', () => {
       expect(src).not.toMatch(/Đắk Lạt|đắk lạt|đắk lắk|đà lạt|nam bộ|tây nguyên|vũng tàu|chư sê|buôn đôn|cư m'gar/);
     }
 
-    // Chú thích ảnh Hero khớp đúng ảnh thật
+    // Chú thích ảnh Hero khớp đúng ảnh thật (qua hệ thống i18n)
     const heroSrc = readRoot('src/components/store/HeroSection.vue');
-    expect(heroSrc).toContain('rau củ luộc theo mùa, gỏi trộn đậu phộng');
+    const homeViSrc = readRoot('src/shared/i18n/locales/vi/home.js');
+    const commonViSrc = readRoot('src/shared/i18n/locales/vi/common.js');
+    expect(heroSrc).toContain("t('home.hero.medallionAlt')");
+    expect(homeViSrc).toContain('rau củ luộc theo mùa, gỏi trộn đậu phộng');
 
     // DishDetailModal giữ chữ tối sắc nét khi mở từ trang chủ nền tối
     const modalSrc = readRoot('src/components/modals/DishDetailModal.vue');
@@ -216,7 +219,8 @@ describe('Figma DFL24 Design Tokens, Contrast & Storytelling Home', () => {
 
     // Chương 7 FAQ bỏ dấu '&'
     const faqSrc = readRoot('src/components/store/FaqSection.vue');
-    expect(faqSrc).toContain('nguyên liệu và cách nấu');
+    expect(faqSrc).toContain("t('home.faq.title')");
+    expect(homeViSrc).toContain('nguyên liệu và cách nấu');
 
     // Bộ ảnh tách nền studio cutouts tồn tại đủ 16 file WebP <= 150 KB (extras <= 120 KB) & Chương 2 khớp catalog.js
     const allCutouts = Object.values(STUDIO_CUTOUTS);
@@ -245,16 +249,19 @@ describe('Figma DFL24 Design Tokens, Contrast & Storytelling Home', () => {
     expect(flood3dSrc).toContain('STUDIO_CUTOUTS.mint');
 
     const floodSrc = readRoot('src/components/store/MealPhilosophySection.vue');
-    expect(floodSrc).toContain('Sườn non & bí đỏ sơ chế chuẩn bữa');
+    expect(floodSrc).toContain("t('home.philosophy.parts.soup.sauceLine')");
+    expect(homeViSrc).toContain('Sườn non & bí đỏ sơ chế chuẩn bữa');
     expect(floodSrc).not.toContain('Xốt Canh hầm Đắk Lắk');
     expect(floodSrc).not.toContain('Xốt Canh Chua Nam Bộ');
     expect(floodSrc).not.toContain('flood-backdrop-word');
 
     // ZMP ẩn chất bán gói
     const bnavSrc = readRoot('src/components/common/ZmpBottomNav.vue');
-    expect(bnavSrc).toContain('Thiết kế bữa');
+    expect(bnavSrc).toContain("t('nav.plansZmp')");
+    expect(commonViSrc).toContain('Thiết kế bữa');
     expect(bnavSrc).not.toContain('Thiết kế gói');
-    expect(headerSrc).toContain('Thực đơn tuần');
+    expect(headerSrc).toContain("t('nav.menus')");
+    expect(commonViSrc).toContain('Thực đơn tuần');
     expect(headerSrc).not.toContain('Đặt gói');
   });
 
@@ -305,19 +312,27 @@ describe('Figma DFL24 Design Tokens, Contrast & Storytelling Home', () => {
 
     // Kiểm tra đúng copywriting chuỗi lạnh & Mova Fresh trên từng điểm chạm chính
     const heroSrc = readRoot('src/components/store/HeroSection.vue');
-    expect(heroSrc).toContain('TỪ NÔNG TRẠI SẠCH → GIAN BẾP NHÀ BẠN');
-    expect(heroSrc).toContain('CHUẨN VỊ CƠM NHÀ');
+    const homeViSrc = readRoot('src/shared/i18n/locales/vi/home.js');
+    expect(heroSrc).toContain("t('home.hero.eyebrow')");
+    expect(heroSrc).toContain("t('home.hero.titleLine1')");
+    expect(heroSrc).toContain("t('home.hero.titleLine2')");
+    expect(homeViSrc).toContain('TỪ NÔNG TRẠI SẠCH → GIAN BẾP NHÀ BẠN');
+    expect(homeViSrc).toContain('CHUẨN VỊ CƠM NHÀ');
     expect(heroSrc).toContain('display-line-inner');
     expect(heroSrc).toContain('useMagneticHover');
 
     const storySrc = readRoot('src/components/store/HighlandStorySection.vue');
-    expect(storySrc).toContain('03 · CHUỖI LẠNH KHÉP KÍN 0–4°C');
-    expect(storySrc).toContain('BẾP TRƯỞNG MOVA FRESH');
+    expect(storySrc).toContain("t('home.story.eyebrow')");
+    expect(storySrc).toContain("t('home.story.chefQuoteLabel')");
+    expect(homeViSrc).toContain('03 · CHUỖI LẠNH KHÉP KÍN 0–4°C');
+    expect(homeViSrc).toContain('BẾP TRƯỞNG MOVA FRESH');
     expect(storySrc).not.toContain('Bếp trưởng MOVA</p>');
 
     const boxWebGlSrc = readRoot('src/components/store/MovaBoxWebGL.vue');
-    expect(boxWebGlSrc).toContain('CHUỖI LẠNH TẬN BẾP · 0–4°C');
-    expect(boxWebGlSrc).toContain('MOVA FRESH · XỐT CHUẨN VỊ');
+    expect(boxWebGlSrc).toContain("t('home.box.box3d.frontStamp')");
+    expect(boxWebGlSrc).toContain("t('home.box.box3d.webglSauceTag')");
+    expect(homeViSrc).toContain('CHUỖI LẠNH TẬN BẾP · 0–4°C');
+    expect(homeViSrc).toContain('MOVA FRESH · XỐT CHUẨN VỊ');
 
     const headerSrc = readRoot('src/components/common/AppHeader.vue');
     expect(headerSrc).toContain('home-scroll-progress');

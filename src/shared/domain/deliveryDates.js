@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+
 /**
  * @file deliveryDates.js
  * Pure domain helpers cho việc chọn ngày giao khả dụng sớm nhất và đồng bộ
@@ -14,7 +16,10 @@ export const DATE_REASON_LABELS = {
 };
 
 export function reasonLabel(reason) {
-  return DATE_REASON_LABELS[reason] || 'Không khả dụng';
+  if (reason && DATE_REASON_LABELS[reason]) {
+    return t(`domain.dateReasons.${reason}`);
+  }
+  return t('domain.dateReasons.fallback');
 }
 
 function addDaysIso(isoDate, days) {
@@ -139,31 +144,31 @@ export function resolveDateCardState(
   let statusTag = '';
   let statusKind = 'open';
   if (isCycleBlocked) {
-    statusTag = 'Đã có gói trong chu kỳ';
+    statusTag = t('domain.dateReasons.cycleBlockedTag');
     statusKind = 'blocked';
   } else if (day?.is_holiday) {
-    statusTag = 'Ngày lễ';
+    statusTag = t('domain.dateReasons.holiday');
     statusKind = 'holiday';
   } else if (day?.batch_locked) {
-    statusTag = 'Lô đã chốt';
+    statusTag = t('domain.dateReasons.batch_locked');
     statusKind = 'closed';
   } else if (!openSlots.length) {
     const reasons = slots.map((s) => s.reason).filter(Boolean);
     if (reasons.includes('cycle_overlap')) {
-      statusTag = 'Trùng chu kỳ';
+      statusTag = t('domain.dateReasons.overlapTag');
       statusKind = 'blocked';
     } else if (reasons.includes('slot_full') && !reasons.includes('cutoff_passed')) {
-      statusTag = 'Hết chỗ';
+      statusTag = t('domain.dateReasons.slot_full');
       statusKind = 'closed';
     } else if (reasons.includes('lead_time_not_met')) {
-      statusTag = 'Chưa đủ giờ đặt trước';
+      statusTag = t('domain.dateReasons.lead_time_not_met');
       statusKind = 'closed';
     } else {
-      statusTag = 'Đã chốt sổ';
+      statusTag = t('domain.dateReasons.cutoffTag');
       statusKind = 'closed';
     }
   } else if (earliestFeasibleDate && day.delivery_date === earliestFeasibleDate) {
-    statusTag = 'Sớm nhất';
+    statusTag = t('domain.dateReasons.earliestTag');
     statusKind = 'earliest';
   }
 

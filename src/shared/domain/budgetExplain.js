@@ -1,4 +1,5 @@
 import { BUSINESS } from '../config/business';
+import { t } from '../i18n';
 import { fmt } from '../utils/formatters';
 import { quotePackage } from './planQuote';
 
@@ -17,12 +18,24 @@ export function budgetExplain(weeklyVnd, { mealsPerWeek = BUSINESS.plan.mealsPer
     mealsPerWeek,
     packageValueVnd: q.packageValueVnd,
     perMealVnd: q.perMealListVnd,
-    text: `Mức ${fmt(weekly)}/tuần tương ứng khoảng ${fmt(q.packageValueVnd)} cho gói ${weeks} tuần (~${fmt(q.perMealListVnd)}/bữa, ${mealsPerWeek} bữa mỗi tuần). Đây là ước tính; số tiền thực tế do hệ thống tính khi bạn xem thực đơn.`
+    text: t('domain.budget.explain', {
+      weekly: fmt(weekly),
+      total: fmt(q.packageValueVnd),
+      weeks,
+      perMeal: fmt(q.perMealListVnd),
+      meals: mealsPerWeek
+    })
   };
 }
 
 /** Nhãn một lựa chọn ngân sách: "Đến 1.000.000đ/tuần (gói 4 tuần ≈ 4.000.000đ)". */
 export function budgetChoiceLabel(weeklyVnd, opts = {}) {
   const e = budgetExplain(weeklyVnd, opts);
-  return e ? `Đến ${fmt(e.weeklyVnd)}/tuần (gói ${e.weeks} tuần ≈ ${fmt(e.packageValueVnd)})` : '';
+  return e
+    ? t('domain.budget.choice', {
+        weekly: fmt(e.weeklyVnd),
+        weeks: e.weeks,
+        total: fmt(e.packageValueVnd)
+      })
+    : '';
 }

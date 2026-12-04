@@ -10,6 +10,7 @@ import {
   resolveMinDeliveryDate
 } from '../../../shared/domain/deliveryDates';
 import { normalizeContact } from '../../../shared/domain/leads';
+import { t } from '../../../shared/i18n';
 import { fmtDay } from '../../../shared/utils/time';
 
 export function useCheckoutDates({
@@ -41,7 +42,7 @@ export function useCheckoutDates({
 
   const selectedDayLabel = computed(() => {
     const opt = options.value && options.value.options[c.optionIndex];
-    return opt ? opt.day_labels.join(' và ') : 'ngày đã chọn';
+    return opt ? opt.day_labels.join(t('plans.checkout.delivery.andJoin')) : t('plans.checkout.delivery.defaultDayLabel');
   });
 
   const slots = computed(() => (options.value && options.value.options[c.optionIndex] ? options.value.options[c.optionIndex].slots : []));
@@ -225,10 +226,10 @@ export function useCheckoutDates({
 
           const blockingIv = effectiveOccupied.find((iv) => hasCycleOverlap([iv], prevStartDate, 4));
           const [by, bm] = String(blockingIv?.start || '').split('-');
-          const periodText = by && bm ? `trong tháng ${bm}/${by}` : 'đang hoạt động';
+          const periodText = by && bm ? t('plans.checkout.dates.activeCyclePeriod', { m: bm, y: by }) : t('plans.checkout.dates.activePeriodFallback');
           const ddmmyyyy = c.startDate ? c.startDate.split('-').reverse().join('/') : '';
-          dateReconcileNotice.value = `Tài khoản của bạn đã có gói ${periodText} — Mova Fresh đã tự động chuyển lịch sang ngày sớm nhất khả dụng (${ddmmyyyy}).`;
-          account.toast(`Đã tự động chuyển lịch giao sang ${ddmmyyyy}`);
+          dateReconcileNotice.value = t('plans.checkout.dates.reconciledNotice', { period: periodText, date: ddmmyyyy });
+          account.toast(t('plans.checkout.dates.reconciledToast', { date: ddmmyyyy }));
         } else {
           await syncInitialEarliestDate(Boolean(c.startDate));
         }
@@ -256,7 +257,7 @@ export function useCheckoutDates({
     const prevSlot = c.slotId;
     if (c.startDate && minSelectableDate.value && c.startDate < minSelectableDate.value) {
       c.startDate = minSelectableDate.value;
-      dateSnapNotice.value = `Ngày này chưa khả dụng cho chu kỳ mới; Mova Fresh đã giữ ngày sớm nhất khả dụng (${fmtDay(minSelectableDate.value)}).`;
+      dateSnapNotice.value = t('plans.checkout.dates.snappedNotice', { date: fmtDay(minSelectableDate.value) });
     }
     loadingDates.value = true;
     const prevZoneId = options.value?.zone_id || '';

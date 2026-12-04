@@ -1,4 +1,5 @@
 import { BUSINESS } from '../config/business';
+import { t } from '../i18n';
 import { allowedDishes, mealsPriceVnd, LOW_CARB_CARB } from './mealPlan';
 
 /**
@@ -32,7 +33,11 @@ export const UPSELLS = {
 
 /** Các câu hỏi hợp với hồ sơ, câu hợp nhất đứng trước. Câu không còn ý nghĩa (đã có bữa Tây) thì bỏ. */
 export function questionsFor(profile) {
-  const all = UPSELL_IDS.map((id) => UPSELLS[id]);
+  const all = UPSELL_IDS.map((id) => ({
+    ...UPSELLS[id],
+    question: t(`plans.upsells.${id}.question`, { fallback: UPSELLS[id].question }),
+    note: t(`plans.upsells.${id}.note`, { fallback: UPSELLS[id].note })
+  }));
   const usable = all.filter((q) => q.id !== 'western_meal' || profile.cuisine !== 'viet_western');
   const relevant = usable.filter((q) => q.relevantFor(profile));
   const rest = usable.filter((q) => !q.relevantFor(profile));

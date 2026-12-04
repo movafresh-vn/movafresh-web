@@ -7,6 +7,7 @@ import { normalizeContact } from '../shared/domain/leads';
 import { resolveZoneAlias } from '../shared/domain/delivery';
 import { normalizeRestrictionIds, surveyAnswersFromProfile } from '../shared/domain/profilePreferences';
 import { checkoutErrorMessage, PAYMENT_TOKEN_REQUIRED, PLAN_FLOW_KEY } from '../shared/domain/checkoutError';
+import { t } from '../shared/i18n';
 
 // Trạng thái phễu /plans. Lưu vào localStorage để khách tải lại trang hoặc bấm quay lại không mất dữ liệu.
 // Thực đơn nháp nằm ở trình duyệt (api.customer giữ), còn GIÁ, ƯU ĐÃI, SỨC CHỨA và lịch trừ tiền luôn do máy chủ trả (xem trước / đăng ký).
@@ -84,7 +85,7 @@ function load() {
   return freshState();
 }
 
-const messageOf = (e) => (e && e.code === 'NETWORK_ERROR' ? 'Không kết nối được máy chủ Mova Fresh. Bạn kiểm tra mạng rồi thử lại nhé.' : (e && e.message) || 'Có lỗi xảy ra, bạn thử lại nhé.');
+const messageOf = (e) => (e && e.code === 'NETWORK_ERROR' ? t('plans.storeErrors.network') : (e && e.message) || t('plans.storeErrors.fallback'));
 
 export const usePlanFlowStore = defineStore('planFlow', {
   state: () => ({
@@ -526,7 +527,7 @@ export const usePlanFlowStore = defineStore('planFlow', {
     async submitOrder() {
       const c = this.checkout;
       const schedule = this.scheduleRequest();
-      if (!schedule) return { ok: false, kind: 'NO_SCHEDULE', message: 'Hãy chọn ngày và khung giờ giao' };
+      if (!schedule) return { ok: false, kind: 'NO_SCHEDULE', message: t('plans.storeErrors.noSchedule') };
       const req = withGiftCard({
         profile_id: this.profileId,
         plan_id: this.planId,
@@ -650,7 +651,7 @@ export const usePlanFlowStore = defineStore('planFlow', {
     /** Fresh Credit chưa đủ: tạo lệnh mua gói để khách chuyển khoản, tiền về mới kích hoạt được gói. */
     async orderSelectedPack() {
       const id = this.selectedPackId();
-      if (!id) return { ok: false, message: 'Chưa có gói phù hợp để mua' };
+      if (!id) return { ok: false, message: t('plans.storeErrors.noPack') };
       try {
         const res = await api.customer.topUpCredit({ pack_id: id });
         if (res.status === 'error') return { ok: false, message: res.error.message };

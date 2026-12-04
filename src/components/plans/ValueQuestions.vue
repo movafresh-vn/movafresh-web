@@ -1,6 +1,6 @@
 <template>
-  <section class="vq" aria-label="Gợi ý cho nhà bạn">
-    <h3 class="vq-h">Gợi ý riêng cho nhà bạn</h3>
+  <section class="vq" :aria-label="t('plans.upsells.sectionAria')">
+    <h3 class="vq-h">{{ t('plans.upsells.title') }}</h3>
 
     <ul v-if="answered.length" class="done">
       <li v-for="q in answered" :key="q.id">
@@ -10,10 +10,10 @@
         </span>
         <span class="txt">
           {{ q.question }}
-          <b>{{ q.answer ? 'Có' : 'Không' }}</b>
+          <b>{{ q.answer ? t('plans.upsells.yes') : t('plans.upsells.no') }}</b>
           <small v-if="q.answer" class="num"> · {{ deltaText(q) }}</small>
         </span>
-        <button type="button" class="redo" @click="$emit('answer', q.id, null)">Đổi ý</button>
+        <button type="button" class="redo" @click="$emit('answer', q.id, null)">{{ t('plans.upsells.redo') }}</button>
       </li>
     </ul>
 
@@ -22,11 +22,11 @@
       <p class="ask-note">{{ current.note }}</p>
       <p class="ask-delta num">{{ deltaText(current) }}</p>
       <div class="ask-btns">
-        <button type="button" class="pl-btn primary sm" @click="$emit('answer', current.id, true)">Có, thêm vào</button>
-        <button type="button" class="pl-btn sm" @click="$emit('answer', current.id, false)">Không cần</button>
+        <button type="button" class="pl-btn primary sm" @click="$emit('answer', current.id, true)">{{ t('plans.upsells.acceptBtn') }}</button>
+        <button type="button" class="pl-btn sm" @click="$emit('answer', current.id, false)">{{ t('plans.upsells.declineBtn') }}</button>
       </div>
     </div>
-    <p v-else class="all-done">Thực đơn đã hợp với nhà bạn. Bạn vẫn đổi được từng món ở bên dưới.</p>
+    <p v-else class="all-done">{{ t('plans.upsells.allDone') }}</p>
   </section>
 </template>
 
@@ -34,20 +34,30 @@
 import { computed } from 'vue';
 import { Check, Minus } from 'lucide-vue-next';
 import { fmt } from '../../shared/utils/formatters';
+import { useI18n } from '../../shared/i18n';
 
+const { t } = useI18n();
 const props = defineProps({ questions: { type: Array, required: true } });
 defineEmits(['answer']);
 
-const answered = computed(() => props.questions.filter((q) => q.answer !== null));
+const localizedQuestions = computed(() =>
+  props.questions.map((q) => ({
+    ...q,
+    question: t(`plans.upsells.${q.id}.question`, { fallback: q.question }),
+    note: t(`plans.upsells.${q.id}.note`, { fallback: q.note })
+  }))
+);
+
+const answered = computed(() => localizedQuestions.value.filter((q) => q.answer !== null));
 // Hiện lần lượt: mỗi lần một câu chưa trả lời
-const current = computed(() => props.questions.find((q) => q.answer === null) || null);
+const current = computed(() => localizedQuestions.value.find((q) => q.answer === null) || null);
 
 function deltaText(q) {
   const v = q.delta_per_meal_vnd;
   const sign = v < 0 ? '−' : '+';
-  if (q.id === 'western_meal') return `${sign}${fmt(Math.abs(q.delta_week_vnd))} cho 1 bữa Tây`;
-  if (!v) return 'Giá gần như không đổi';
-  return `${sign}${fmt(Math.abs(v))} mỗi bữa`;
+  if (q.id === 'western_meal') return t('plans.upsells.westernDelta', { sign, amount: fmt(Math.abs(q.delta_week_vnd)) });
+  if (!v) return t('plans.upsells.evenDelta');
+  return t('plans.upsells.mealDelta', { sign, amount: fmt(Math.abs(v)) });
 }
 </script>
 

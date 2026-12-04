@@ -1,5 +1,6 @@
 import { computed, getCurrentInstance, nextTick, onUnmounted, ref } from 'vue';
 import { normalizeContact, splitPhone } from '../../../shared/domain/leads';
+import { t } from '../../../shared/i18n';
 
 export function useCheckoutOtp({
   checkout,
@@ -105,7 +106,7 @@ export function useCheckoutOtp({
         ? await account.requestPhoneLink(cleanPhone)
         : await account.requestOtp(cleanPhone);
     } catch (e) {
-      err = e instanceof Error ? e.message : 'Không kết nối được máy chủ Mova Fresh. Bạn thử lại nhé.';
+      err = e instanceof Error ? e.message : t('plans.checkout.otp.connectErr');
     } finally {
       if (reqSeq === otpReqSeq) otpBusy.value = false;
     }
@@ -129,7 +130,7 @@ export function useCheckoutOtp({
     phoneErr.value = '';
     const cleanPhone = phoneValue.value;
     if (!cleanPhone) {
-      phoneErr.value = 'Vui lòng nhập số điện thoại hợp lệ (chọn đúng mã vùng, hoặc gõ đủ dạng +81 90 5678 9012) trước khi xác thực OTP';
+      phoneErr.value = t('plans.checkout.otp.invalidPhoneBeforeOtp');
       return false;
     }
     return dispatchOtpRequest(cleanPhone);
@@ -139,7 +140,7 @@ export function useCheckoutOtp({
     if (otpBusy.value || otpResendLeft.value > 0) return false;
     const cleanPhone = phoneValue.value;
     if (!cleanPhone) {
-      otpError.value = 'Số điện thoại không hợp lệ.';
+      otpError.value = t('plans.checkout.otp.invalidPhone');
       return false;
     }
     return dispatchOtpRequest(cleanPhone);
@@ -157,7 +158,7 @@ export function useCheckoutOtp({
         ? await account.verifyPhoneLink(targetPhone, otpInput.value)
         : await account.verifyOtp(targetPhone, otpInput.value);
     } catch (e) {
-      err = e instanceof Error ? e.message : 'Không kết nối được máy chủ Mova Fresh. Bạn thử lại nhé.';
+      err = e instanceof Error ? e.message : t('plans.checkout.otp.connectErr');
     } finally {
       otpBusy.value = false;
     }
@@ -199,7 +200,7 @@ export function useCheckoutOtp({
     try {
       const res = await account.loginWithZaloMiniApp();
       if (!res.ok) {
-        message.value = res.message || 'Chưa đăng nhập được bằng Zalo.';
+        message.value = res.message || t('plans.checkout.otp.zaloLoginFail');
         return false;
       }
       syncCustomerFieldsFromAccount();
@@ -223,7 +224,7 @@ export function useCheckoutOtp({
     try {
       const res = await account.linkPhoneViaZaloMiniApp();
       if (!res.ok) {
-        phoneErr.value = res.message || 'Chưa liên kết được số điện thoại Zalo.';
+        phoneErr.value = res.message || t('plans.checkout.otp.zaloLinkFail');
         return false;
       }
       const rawPhone = res.data?.user?.phone_local || res.data?.user?.phone || account.account?.customer?.phone || '';

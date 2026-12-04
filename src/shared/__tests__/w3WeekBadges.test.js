@@ -47,38 +47,46 @@ describe('W3-02: thẻ tuần hiện ảnh giao hàng và trạng thái thanh to
 
   it('W3-02: thẻ tuần có vùng hiển thị trạng thái và ảnh giao hàng', () => {
     const tpl = read('components/dashboard/WeekCard.vue');
+    const accountVi = read('shared/i18n/locales/vi/account.js');
     expect(tpl).toMatch(/data-testid="late-payment"/);
     expect(tpl).toMatch(/data-testid="delivery-proof"/);
     expect(tpl).toMatch(/week\.late_payment\.label/);
     expect(tpl).toMatch(/b\.photo_url/);
-    expect(tpl).toMatch(/Thanh toán đến sau giờ chốt sổ/);
+    expect(tpl).toMatch(/account\.weekCard\.latePaymentTitle/);
+    expect(accountVi).toMatch(/Thanh toán đến sau giờ chốt sổ/);
   });
 
   it('W3-02: tuần chưa chốt sổ cho thêm bữa mới (add_meals) bên cạnh tăng suất', () => {
     const tpl = read('components/dashboard/WeekCard.vue');
+    const accountVi = read('shared/i18n/locales/vi/account.js');
     // Form thêm bữa/tăng suất chỉ mở khi máy chủ báo tuần còn sửa được.
     expect(tpl).toMatch(/v-if="week\.editable && showExtra"/);
-    expect(tpl).toMatch(/Thêm bữa mới/);
+    expect(tpl).toMatch(/account\.weekCard\.addModeBtn/);
+    expect(accountVi).toMatch(/Thêm bữa mới/);
     expect(tpl).toMatch(/add_meals: \[\{ dishes \}\]/);
     expect(tpl).toMatch(/api\.customer\.addWeekMeals/);
     // Món đạm bắt buộc, số suất 1–10, lỗi khóa sổ có thông báo riêng.
-    expect(tpl).toMatch(/Hãy chọn ít nhất món đạm cho bữa mới/);
+    expect(tpl).toMatch(/account\.weekCard\.errors\.missingProtein/);
+    expect(accountVi).toMatch(/Hãy chọn ít nhất món đạm cho bữa mới/);
     expect(tpl).toMatch(/BATCH_LOCKED/);
     expect(tpl).toMatch(/CUTOFF_PASSED/);
   });
 
   it('W3-02: thêm bữa mới gợi ý món của Đầu bếp từ đường mới theo tuần, lỗi thì ẩn lặng', async () => {
     const tpl = read('components/dashboard/WeekCard.vue');
+    const accountVi = read('shared/i18n/locales/vi/account.js');
     const apiSrc = read('shared/api/customerApi.js');
     const routesSrc = read('shared/api/routes.js');
     // Khối gợi ý chỉ ở form "Thêm bữa mới", gọi đường mới theo tuần.
     expect(tpl).toMatch(/data-testid="chef-suggestions"/);
-    expect(tpl).toMatch(/Đầu bếp gợi ý cho bữa này/);
+    expect(tpl).toMatch(/account\.weekCard\.chefPicksTitle/);
+    expect(accountVi).toMatch(/Đầu bếp gợi ý cho bữa này/);
     expect(tpl).toMatch(/v-for="s in chefSuggestions"/);
     expect(tpl).toMatch(/s\.chef_reason/);
     expect(tpl).toMatch(/pickSuggestion\(s\)/);
     expect(tpl).toMatch(/addPick\[s\.kind\] = s\.dish_id/);
-    expect(tpl).toMatch(/Bạn vẫn chọn món khác bên dưới nếu muốn/);
+    expect(tpl).toMatch(/account\.weekCard\.chefPicksSub/);
+    expect(accountVi).toMatch(/Bạn vẫn chọn món khác bên dưới nếu muốn/);
     expect(tpl).toMatch(/api\.customer\.getExtraMealSuggestions\(\{ week_index: props\.week\.week_index/);
     // Không dùng đường gợi ý chung cũ.
     expect(tpl).not.toMatch(/recommendations\/personalized/);

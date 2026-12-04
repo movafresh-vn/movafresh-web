@@ -5,6 +5,7 @@ import router from './router';
 import { useMovaStore } from './stores/useMovaStore';
 import { supabase } from './services/supabase';
 import { api } from './shared/api';
+import { t } from './shared/i18n';
 import './assets/styles/tokens.css';
 import './assets/styles/main.css';
 import './assets/styles/plans.css';
@@ -23,11 +24,11 @@ if (supabase) {
   });
   void supabase.auth.getSession().then(({ data, error }) => {
     if (error) {
-      store.toast('Không thể tải trạng thái đăng nhập Mova Fresh.');
+      store.toast(t('common.sessionLoadError'));
       return;
     }
     store.setAuthUser(data.session?.user ?? null);
-  }).catch(() => store.toast('Không thể tải trạng thái đăng nhập Mova Fresh.'));
+  }).catch(() => store.toast(t('common.sessionLoadError')));
 }
 
 // Danh mục món và giá từ máy chủ (trang vẫn chạy với danh mục có sẵn nếu chưa tải được)

@@ -1,27 +1,27 @@
 <template>
   <div>
-    <aside class="drawer" :class="{ open: store.notifDrawerOpen }" aria-label="Thông báo" :aria-hidden="!store.notifDrawerOpen">
+    <aside class="drawer" :class="{ open: store.notifDrawerOpen }" :aria-label="t('notif.aria')" :aria-hidden="!store.notifDrawerOpen">
       <div class="drawer-hdr">
-        <h3>Thông báo từ Mova Fresh</h3>
-        <button class="sheet-x" type="button" @click="store.notifDrawerOpen = false" aria-label="Đóng thông báo"><X :size="20" aria-hidden="true" /></button>
+        <h3>{{ t('notif.title') }}</h3>
+        <button class="sheet-x" type="button" @click="store.notifDrawerOpen = false" :aria-label="t('notif.closeAria')"><X :size="20" aria-hidden="true" /></button>
       </div>
       <div class="drawer-body">
         <div v-if="!store.hasMovaSession" class="empty">
-          <p>Đăng nhập để xem thông báo về tuần giao, số tiền sắp trừ và trạng thái đơn.</p>
-          <button class="pl-btn primary sm" type="button" @click="login">Đăng nhập</button>
+          <p>{{ t('notif.loginPrompt') }}</p>
+          <button class="pl-btn primary sm" type="button" @click="login">{{ t('nav.login') }}</button>
         </div>
-        <p v-else-if="!items.length" class="empty">Chưa có thông báo nào.</p>
+        <p v-else-if="!items.length" class="empty">{{ t('notif.empty') }}</p>
         <article v-for="n in items" :key="n.id" class="notif-item" :class="[n.tone, { unread: !n.read }]">
           <span class="kind">{{ n.label }}</span>
           <b>{{ n.title }}</b>
           <p>{{ n.body }}</p>
-          <img v-if="n.photo" class="photo" :src="n.photo" alt="Ảnh giao hàng" loading="lazy" />
+          <img v-if="n.photo" class="photo" :src="n.photo" :alt="t('notif.photoAlt')" loading="lazy" />
           <button v-if="n.action" class="pl-btn sm act" type="button" @click="run(n.action)">{{ n.action.label }}</button>
           <small>{{ n.time }}</small>
         </article>
       </div>
       <div v-if="store.isLoggedIn" class="drawer-ftr">
-        <button class="pl-btn sm" type="button" @click="store.markAllNotifsRead">Đánh dấu tất cả đã đọc</button>
+        <button class="pl-btn sm" type="button" @click="store.markAllNotifsRead">{{ t('notif.markAllRead') }}</button>
       </div>
     </aside>
     <div class="scrim" :class="{ open: store.notifDrawerOpen }" @click="store.notifDrawerOpen = false"></div>
@@ -34,34 +34,36 @@ import { useRouter } from 'vue-router';
 import { X } from 'lucide-vue-next';
 import { useMovaStore } from '../../stores/useMovaStore';
 import { fmtDeadline } from '../../shared/utils/time';
+import { useI18n } from '../../shared/i18n';
 
 const store = useMovaStore();
 const router = useRouter();
+const { t } = useI18n();
 
 // Loại thông báo → nhãn và màu. Trạng thái giao đến từ app vận hành (api.ops.setOrderStatus).
 function describe(n) {
   const st = n.meta && n.meta.status;
   switch (n.type) {
-    case 'charge_upcoming': return { label: 'Sắp trừ tiền', tone: 'money', action: { label: 'Xem tuần này', go: '/account' } };
-    case 'low_credit': return { label: 'Cần bổ sung gói', tone: 'warn', action: { label: 'Mua thêm Gói Fresh Credit', topup: true } };
-    case 'payment_failed': return { label: 'Chưa trừ được tiền', tone: 'warn', action: { label: 'Mua thêm Gói Fresh Credit', topup: true } };
-    case 'delivery_reminder': return { label: 'Sắp giao', tone: 'info' };
+    case 'charge_upcoming': return { label: t('notif.types.chargeUpcoming'), tone: 'money', action: { label: t('notif.types.viewThisWeek'), go: '/account' } };
+    case 'low_credit': return { label: t('notif.types.lowCredit'), tone: 'warn', action: { label: t('notif.types.buyPack'), topup: true } };
+    case 'payment_failed': return { label: t('notif.types.paymentFailed'), tone: 'warn', action: { label: t('notif.types.buyPack'), topup: true } };
+    case 'delivery_reminder': return { label: t('notif.types.deliveryReminder'), tone: 'info' };
     case 'delivery_status':
-      if (st === 'shipped') return { label: 'Đang giao', tone: 'info' };
-      if (st === 'delivered') return { label: 'Đã giao', tone: 'good', action: { label: 'Đánh giá món vừa giao', go: '/account#danh-gia' } };
-      if (st === 'redelivery') return { label: 'Giao lại', tone: 'warn' };
-      if (st === 'failed') return { label: 'Chưa giao được', tone: 'warn' };
-      if (st === 'held') return { label: 'Đang giữ lạnh', tone: 'warn' };
-      if (st === 'compensated') return { label: 'Bù Fresh Credit', tone: 'good', action: { label: 'Xem Fresh Credit', go: '/account' } };
-      return { label: 'Giao hàng', tone: 'info' };
-    case 'substitution': return { label: 'Đổi món do thiếu hàng', tone: 'warn', action: { label: 'Xem các tuần', go: '/account' } };
+      if (st === 'shipped') return { label: t('notif.types.shipped'), tone: 'info' };
+      if (st === 'delivered') return { label: t('notif.types.delivered'), tone: 'good', action: { label: t('notif.types.rateDishes'), go: '/account#danh-gia' } };
+      if (st === 'redelivery') return { label: t('notif.types.redelivery'), tone: 'warn' };
+      if (st === 'failed') return { label: t('notif.types.failed'), tone: 'warn' };
+      if (st === 'held') return { label: t('notif.types.held'), tone: 'warn' };
+      if (st === 'compensated') return { label: t('notif.types.compensated'), tone: 'good', action: { label: t('notif.types.viewCredit'), go: '/account' } };
+      return { label: t('notif.types.delivery'), tone: 'info' };
+    case 'substitution': return { label: t('notif.types.substitution'), tone: 'warn', action: { label: t('notif.types.viewWeeks'), go: '/account' } };
     case 'week_postponed':
-    case 'week_skipped': return { label: 'Tạm hoãn', tone: 'info', action: { label: 'Xem lịch', go: '/account' } };
-    case 'plan_cancelled': return { label: 'Dừng gói', tone: 'info' };
-    case 'plan_renewed': return { label: 'Gia hạn', tone: 'good' };
-    case 'reward': return { label: 'Thưởng', tone: 'good' };
-    case 'recall': return { label: n.meta && n.meta.kind === 'compensation' ? 'Bù Fresh Credit' : 'Thu hồi nguyên liệu', tone: 'warn', action: { label: 'Xem Fresh Credit', go: '/account' } };
-    default: return { label: 'Thông báo', tone: 'info' };
+    case 'week_skipped': return { label: t('notif.types.postponed'), tone: 'info', action: { label: t('notif.types.viewSchedule'), go: '/account' } };
+    case 'plan_cancelled': return { label: t('notif.types.cancelled'), tone: 'info' };
+    case 'plan_renewed': return { label: t('notif.types.renewed'), tone: 'good' };
+    case 'reward': return { label: t('notif.types.reward'), tone: 'good' };
+    case 'recall': return { label: n.meta && n.meta.kind === 'compensation' ? t('notif.types.compensated') : t('notif.types.recall'), tone: 'warn', action: { label: t('notif.types.viewCredit'), go: '/account' } };
+    default: return { label: t('notif.types.default'), tone: 'info' };
   }
 }
 
