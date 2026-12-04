@@ -1,7 +1,7 @@
 <template>
   <div
     class="lang-switcher"
-    :class="{ compact }"
+    :class="{ compact, 'warm-home': warmHome }"
     role="group"
     :aria-label="t('lang.switcherLabel')"
     data-testid="lang-switcher"
@@ -36,7 +36,8 @@
 import { useI18n } from '../../shared/i18n';
 
 defineProps({
-  compact: { type: Boolean, default: false }
+  compact: { type: Boolean, default: false },
+  warmHome: { type: Boolean, default: false }
 });
 
 const { locale, setLocale, t } = useI18n();
@@ -97,36 +98,35 @@ const { locale, setLocale, t } = useI18n();
 }
 
 /* Warm Home Header contrast parity */
-:global(.hdr.is-warm-home) .lang-switcher {
+.lang-switcher.warm-home {
   background: rgba(249, 247, 236, 0.88);
   border-color: rgba(24, 32, 27, 0.22);
 }
 
-:global(.hdr.is-warm-home) .lang-btn {
+.lang-switcher.warm-home .lang-btn {
   color: var(--warm-brown, #543F18);
 }
 
-:global(.hdr.is-warm-home) .lang-btn.active {
+.lang-switcher.warm-home .lang-btn.active {
   background: var(--warm-ink, #18201B);
   color: var(--warm-cream, #F9F7EC);
 }
 
 /* Compact mode (Mobile Web / Zalo Mini App header) */
-.lang-switcher.compact,
-:global(.hdr.zmp-hdr) .lang-switcher {
+.lang-switcher.compact {
   min-height: 44px;
   padding: 2px 3px;
   gap: 1px;
 }
 
-:global(.hdr.zmp-hdr) .lang-btn {
+.lang-switcher.compact .lang-btn {
   min-height: 34px;
   min-width: 24px;
   padding: 0 6px;
   font-size: 11px;
 }
 
-:global(.hdr.zmp-hdr) .lang-sep {
+.lang-switcher.compact .lang-sep {
   font-size: 10px;
 }
 

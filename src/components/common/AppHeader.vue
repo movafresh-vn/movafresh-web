@@ -49,7 +49,7 @@
 
       <!-- Cụm phải: Ngôn ngữ + Thông báo + Tài khoản + CTA -->
       <div class="hdr-r">
-        <LangSwitcher :compact="inMiniApp" />
+        <LangSwitcher :compact="inMiniApp" :warm-home="isHomeRoute" />
 
         <button
           type="button"
@@ -434,9 +434,19 @@ const userLineText = computed(() => {
   display: none;
 }
 
-@media (max-width: 1020px) {
+@media (max-width: 1120px) {
+  .hdr-wrap {
+    gap: 10px;
+  }
   .nav-link {
     padding: 0 8px;
+  }
+  .nav-link.active::after {
+    left: 8px;
+    right: 8px;
+  }
+  .cartbtn {
+    padding: 0 14px;
   }
   .cartbtn .long {
     display: none;

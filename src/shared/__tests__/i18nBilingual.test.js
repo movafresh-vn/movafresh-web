@@ -1,3 +1,6 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { compileStyle, parse } from 'vue/compiler-sfc';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { createSSRApp, defineComponent, h } from 'vue';
@@ -336,5 +339,59 @@ describe('i18n Bilingual (VI / EN) Verification', () => {
     const weekBack = await renderComp(WeekCard, { week: sampleWeek });
     expect(weekBack).toContain('Tuần 1');
     expect(weekBack).toContain('2 suất');
+  });
+
+  it('Never leaks font-size onto html[lang="en"], :root, body, or :lang(en) in Vue scoped styles or built CSS', () => {
+    const ROOT = process.cwd();
+    const walk = (dir) => {
+      const files = [];
+      for (const ent of readdirSync(dir, { withFileTypes: true })) {
+        const full = resolve(dir, ent.name);
+        if (ent.isDirectory()) {
+          if (ent.name !== '__tests__') files.push(...walk(full));
+        } else if (ent.name.endsWith('.vue') || ent.name.endsWith('.css')) {
+          files.push(full);
+        }
+      }
+      return files;
+    };
+
+    const srcFiles = walk(resolve(ROOT, 'src'));
+    for (const file of srcFiles) {
+      const raw = readFileSync(file, 'utf8');
+      expect(raw, `${file} must not use :lang(en) or :global(html[lang="en"])`).not.toMatch(/:global\(\s*html\[lang|:lang\(\s*['"]?en['"]?\s*\)/i);
+      expect(raw, `${file} must not set font-size directly on html/body/:root by lang`).not.toMatch(/(?:html|body|:root)\[lang[^\]]*\]\s*\{[^}]*font-size\s*:/is);
+
+      if (file.endsWith('.vue')) {
+        const { descriptor } = parse(raw);
+        for (const styleBlock of descriptor.styles) {
+          if (!styleBlock.scoped) continue;
+          const compiled = compileStyle({
+            source: styleBlock.content,
+            filename: file,
+            id: 'data-v-testcheck',
+            scoped: true
+          });
+          expect(compiled.errors).toEqual([]);
+          expect(compiled.code, `${file} compiled scoped CSS must not style bare html[lang=en] or .hdr.zmp-hdr font-size`).not.toMatch(
+            /(?:^|\}|\s)(?:html|body|:root)\[lang[^\]]*\]\s*\{[^}]*font-size\s*:/is
+          );
+          expect(compiled.code, `${file} compiled scoped CSS must not drop child selector on :global(.hdr...)`).not.toMatch(
+            /\.hdr\.zmp-hdr\s*\{[^}]*font-size\s*:\s*11px/is
+          );
+        }
+      }
+    }
+
+    const distCssDir = resolve(ROOT, 'dist/assets');
+    if (existsSync(distCssDir)) {
+      for (const name of readdirSync(distCssDir).filter((f) => f.endsWith('.css'))) {
+        const css = readFileSync(resolve(distCssDir, name), 'utf8');
+        expect(css, `Built ${name} must not set font-size on html[lang=en] or :lang(en)`).not.toMatch(
+          /(?:^|\})(?:html|body|:root)?\[lang=['"]?en['"]?\]\s*\{[^}]*font-size\s*:/i
+        );
+        expect(css, `Built ${name} must not match bare :lang(en)`).not.toMatch(/:lang\(\s*['"]?en['"]?\s*\)\s*\{[^}]*font-size\s*:/i);
+      }
+    }
   });
 });

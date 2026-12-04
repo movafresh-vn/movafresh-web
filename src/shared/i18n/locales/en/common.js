@@ -2,7 +2,7 @@ export default {
   brand: {
     name: 'Mova Fresh',
     tagline: 'Authentic family meals, prepped fresh, delivered chilled to your kitchen',
-    cityTag: 'Ho Chi Minh City',
+    cityTag: 'HCMC',
     officialAccount: 'Mova Fresh Official'
   },
   meta: {
@@ -32,7 +32,7 @@ export default {
     logoAria: 'Mova Fresh, back to home',
     home: 'Home',
     menus: 'Weekly Menu',
-    plans: 'Build Your Plan',
+    plans: 'Build Plan',
     plansZmp: 'Build Meals',
     menusZmp: 'Menu',
     account: 'Account',
@@ -40,8 +40,8 @@ export default {
     notifAria: 'Real-time notifications',
     accountAria: 'My Account',
     accountCreditAria: 'Account & Fresh Credit info',
-    login: 'Sign in',
-    exploreMenus: 'Explore menu',
+    login: 'Sign In',
+    exploreMenus: 'Explore Menu',
     shortMenu: 'Menu',
     shortStart: 'Start',
     newBadgeAria: 'New notifications'

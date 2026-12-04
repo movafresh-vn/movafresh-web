@@ -13,7 +13,13 @@
 
     <!-- Sân khấu toàn màn hình: Chữ khổng lồ phía sau lớp vật thể 3D tương tác -->
     <div class="hero-stage-field">
-      <h1 id="hero-heading" ref="headingRef" class="hero-backdrop-display font-display" :style="displayParallaxStyle">
+      <h1
+        id="hero-heading"
+        ref="headingRef"
+        class="hero-backdrop-display font-display"
+        :class="{ 'is-en-locale': locale === 'en' }"
+        :style="displayParallaxStyle"
+      >
         <span class="display-line"><span class="display-line-inner">{{ t('home.hero.titleLine1') }}</span></span>
         <span class="display-line display-sub"><span class="display-line-inner">{{ t('home.hero.titleLine2') }}</span></span>
       </h1>
@@ -76,7 +82,7 @@ import { useMagneticHover } from '../../composables/useMagneticHover';
 import { useObserveChapterTheme } from '../../composables/useHomeChapterTheme';
 import { useI18n } from '../../shared/i18n';
 
-const { t } = useI18n();
+const { locale, t } = useI18n();
 
 const HeroArtifact3D = defineAsyncComponent(() => import('./HeroArtifact3D.vue'));
 
@@ -256,7 +262,7 @@ onBeforeUnmount(() => {
   max-width: 100%;
 }
 
-:global(html[lang="en"]) .hero-backdrop-display {
+.hero-backdrop-display.is-en-locale {
   font-size: clamp(27px, 6.1vw, 92px);
   line-height: 1.04;
 }
@@ -473,6 +479,9 @@ onBeforeUnmount(() => {
     font-size: clamp(32px, 8.6vw, 44px);
     align-self: start;
     padding-top: 6px;
+  }
+  .hero-backdrop-display.is-en-locale {
+    font-size: clamp(24px, 7.2vw, 38px);
   }
   .hero-stage-field {
     min-height: 324px;
