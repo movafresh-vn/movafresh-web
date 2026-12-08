@@ -17,9 +17,14 @@ const props = defineProps({
 
 const qr = computed(() => {
   try {
-    return encodeQr(props.value);
+    return encodeQr(props.value, 'M');
   } catch {
-    return null;
+    try {
+      // Chuỗi VietQR EMVCo từ PayOS có thể dài >213 byte: hạ mức sửa lỗi sang L (tối đa 271 byte) để không mất mã QR.
+      return encodeQr(props.value, 'L');
+    } catch {
+      return null;
+    }
   }
 });
 const box = computed(() => (qr.value ? qr.value.size + props.quiet * 2 : 0));

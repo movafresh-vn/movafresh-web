@@ -66,7 +66,14 @@
             <template v-if="fc.covered">{{ t('plans.checkout.payment.fcLegalCovered', { hours: chargeHours }) }}</template>
             <template v-else>{{ t('plans.checkout.payment.fcLegalShort', { hours: chargeHours }) }}</template>
           </p>
-          <div v-if="packOrder" class="pl-panel warn" role="status" data-testid="pack-order">
+          <PayOsQrPanel
+            v-if="packIntent"
+            :intent="packIntent"
+            @paid="emit('pack-paid', $event)"
+            @cancelled="emit('pack-cancelled')"
+            @regenerate="emit('pack-regenerate')"
+          />
+          <div v-else-if="packOrder" class="pl-panel warn" role="status" data-testid="pack-order">
             <b>{{ t('plans.checkout.payment.packOrderTitle') }}</b>
             <p>{{ t('plans.checkout.payment.packOrderBodyPre') }} <b class="num">{{ fmt(packOrder.pay_vnd) }}</b> {{ t('plans.checkout.payment.packOrderBodyMid') }} <b class="ref">{{ packOrder.transfer_content }}</b>{{ t('plans.checkout.payment.packOrderBodyPost', { amount: fmt(packOrder.credit_received_vnd) }) }}</p>
           </div>
@@ -79,18 +86,29 @@
           <span class="radio" :class="{ on: c.method === 'bank_transfer_4w' }"></span>
           <span class="m-title">{{ t('plans.checkout.payment.bankTitle') }}<span v-if="preview">&nbsp;{{ t('plans.checkout.payment.bankWeeks', { weeks: preview.cycle_weeks.length }) }}</span></span>
         </button>
+        <div v-if="checkoutIntent && c.method === 'bank_transfer_4w'" class="m-body">
+          <PayOsQrPanel
+            :intent="checkoutIntent"
+            :verifying-return="verifyingReturn"
+            @paid="emit('checkout-paid', $event)"
+            @cancelled="emit('checkout-cancelled')"
+            @regenerate="emit('checkout-regenerate')"
+          />
+        </div>
         <div v-if="preview && c.method === 'bank_transfer_4w'" class="m-body bank">
-          <div class="bank-info">
-            <p class="bank-amount-row">{{ t('plans.checkout.payment.bankNeedAmount') }} <b class="num big">{{ fmt(preview.bank_transfer_4w.pay_vnd) }}</b></p>
-            <div class="bank-sample-card">
-              <div><span>{{ t('plans.checkout.payment.bankNameLbl') }}</span><b>{{ bank.bankName }}</b></div>
-              <div><span>{{ t('plans.checkout.payment.bankAccLbl') }}</span><b class="num">{{ bank.accountNo }}</b></div>
-              <div><span>{{ t('plans.checkout.payment.bankOwnerLbl') }}</span><b>{{ bank.accountName }}</b></div>
-              <div><span>{{ t('plans.checkout.payment.bankContentLbl') }}</span><b class="ref">{{ bankPreviewContent }}</b></div>
+          <template v-if="!checkoutIntent">
+            <div class="bank-info">
+              <p class="bank-amount-row">{{ t('plans.checkout.payment.bankNeedAmount') }} <b class="num big">{{ fmt(preview.bank_transfer_4w.pay_vnd) }}</b></p>
+              <div class="bank-sample-card">
+                <div><span>{{ t('plans.checkout.payment.bankNameLbl') }}</span><b>{{ bank.bankName }}</b></div>
+                <div><span>{{ t('plans.checkout.payment.bankAccLbl') }}</span><b class="num">{{ bank.accountNo }}</b></div>
+                <div><span>{{ t('plans.checkout.payment.bankOwnerLbl') }}</span><b>{{ bank.accountName }}</b></div>
+                <div><span>{{ t('plans.checkout.payment.bankContentLbl') }}</span><b class="ref">{{ bankPreviewContent }}</b></div>
+              </div>
+              <p class="pl-note">{{ t('plans.checkout.payment.bankContentNote') }}</p>
             </div>
-            <p class="pl-note">{{ t('plans.checkout.payment.bankContentNote') }}</p>
-          </div>
-          <VietQrPreview :amount="preview.bank_transfer_4w.pay_vnd" :transfer-content="bankPreviewContent" />
+            <VietQrPreview :amount="preview.bank_transfer_4w.pay_vnd" :transfer-content="bankPreviewContent" />
+          </template>
         </div>
       </div>
 
@@ -141,6 +159,7 @@
 <script setup>
 import { computed } from 'vue';
 import { Check, ShieldCheck } from 'lucide-vue-next';
+import PayOsQrPanel from '../../common/PayOsQrPanel.vue';
 import VietQrPreview from '../VietQrPreview.vue';
 import { BUSINESS } from '../../../shared/config/business';
 import { checkoutErrorMessage } from '../../../shared/domain/checkoutError';
@@ -162,11 +181,25 @@ const props = defineProps({
   phoneValue: { type: String, default: null },
   topupCode: { type: String, default: '' },
   packOrder: { type: Object, default: null },
+  packIntent: { type: Object, default: null },
+  checkoutIntent: { type: Object, default: null },
+  verifyingReturn: { type: Boolean, default: false },
   mealsCount: { type: Number, default: 5 },
   householdSize: { type: Number, default: 2 }
 });
 
-const emit = defineEmits(['set-method', 'set-pack', 'open-link-card', 'login-zalo']);
+const emit = defineEmits([
+  'set-method',
+  'set-pack',
+  'open-link-card',
+  'login-zalo',
+  'pack-paid',
+  'pack-cancelled',
+  'pack-regenerate',
+  'checkout-paid',
+  'checkout-cancelled',
+  'checkout-regenerate'
+]);
 
 const c = props.checkout;
 const chargeHours = BUSINESS.timings.chargeBeforeDeliveryHours;

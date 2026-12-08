@@ -481,6 +481,38 @@ export function createCustomerApi(deps = {}) {
       return envelope(() => call('claimShare', { body: { kind: ['photo', 'qr'].includes(req.kind) ? req.kind : 'menu', ref: String(req.ref || '').trim(), ...(req.photo_name ? { photo_name: req.photo_name } : {}) } }));
     },
 
+    // ---------- Thanh toán VietQR / PayOS (Payment Intents) ----------
+    createPaymentIntent(req = {}) {
+      return envelope(() =>
+        call('createPaymentIntent', {
+          body: {
+            purpose: req.purpose,
+            ...(req.subscription_id ? { subscription_id: req.subscription_id } : {}),
+            ...(req.weekly_order_id ? { weekly_order_id: req.weekly_order_id } : {}),
+            ...(req.pack_id ? { pack_id: req.pack_id } : {}),
+            ...(req.return_path ? { return_path: req.return_path } : {}),
+            ...(req.cancel_path ? { cancel_path: req.cancel_path } : {})
+          }
+        })
+      );
+    },
+    getPaymentIntent(id, { sync = false } = {}) {
+      return envelope(() =>
+        call('getPaymentIntent', {
+          params: { id },
+          ...(sync ? { query: { sync: '1' } } : {})
+        })
+      );
+    },
+    cancelPaymentIntent(id, { reason = '' } = {}) {
+      return envelope(() =>
+        call('cancelPaymentIntent', {
+          params: { id },
+          body: reason ? { reason } : {}
+        })
+      );
+    },
+
     // ---------- Truy xuất QR (công khai) ----------
     traceLot(code) {
       const key = String(code || '').trim().toUpperCase();

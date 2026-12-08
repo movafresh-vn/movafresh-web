@@ -451,7 +451,21 @@ export function createOpsApi({ http = sharedHttp, fetchImpl } = {}) {
 
       settings: () => call('finSettings'),
       /** Chỉ nhận openingCashVnd và accountMap; thời điểm xuất hóa đơn luôn là "khi giao hàng" (khác bản giả lập). */
-      saveSettings: (_ctx, input = {}) => call('finSaveSettings', { body: compact({ openingCashVnd: input.openingCashVnd, accountMap: input.accountMap, issueOn: input.issueOn, lowCreditThresholdVnd: input.lowCreditThresholdVnd }) })
+      saveSettings: (_ctx, input = {}) => call('finSaveSettings', { body: compact({ openingCashVnd: input.openingCashVnd, accountMap: input.accountMap, issueOn: input.issueOn, lowCreditThresholdVnd: input.lowCreditThresholdVnd }) }),
+
+      // Lõi Fintech, Treasury 50/30/20, Đối soát PayOS, Smoke Test 2.000đ & Hàng đợi HĐĐT
+      fintechTreasury: () => call('finFintechTreasury'),
+      fintechIntents: (_ctx, { status = null, limit = 50 } = {}) => call('finFintechIntents', { query: compact({ status, limit }) }),
+      fintechReconcile: () => call('finFintechReconcile', { body: {} }),
+      fintechResolveSuspense: (_ctx, { intentId, resolution, note }) =>
+        call('finFintechResolveSuspense', { params: { intentId }, body: { resolution, note } }),
+      fintechConfirmWebhook: (_ctx, { webhookUrl }) =>
+        call('finFintechConfirmWebhook', { body: { webhook_url: webhookUrl } }),
+      fintechSmokeTest: (_ctx, { amountVnd = 2000 } = {}) =>
+        call('finFintechSmokeTest', { body: { amount_vnd: amountVnd } }),
+      fintechEinvoices: (_ctx, { status = null, limit = 50 } = {}) => call('finFintechEinvoices', { query: compact({ status, limit }) }),
+      fintechEnqueueEinvoices: () => call('finFintechEnqueueEinvoices', { body: {} }),
+      fintechIssueEinvoices: () => call('finFintechIssueEinvoices', { body: {} })
     },
 
     monitoring: {

@@ -14,16 +14,20 @@ export const wantsPlansSurveyEdit = (query = {}) =>
 export async function resolvePlansEntry({ routeQuery = {}, mova, store, useSavedProfile }) {
   const editRequested = wantsPlansSurveyEdit(routeQuery);
   const reqStep = routeQuery.step != null ? String(routeQuery.step) : '';
+  const isPayosReturn = routeQuery.payos === 'return' || routeQuery.payos === 'cancel';
 
-  if (store.result && reqStep !== '4' && !editRequested) {
+  if (store.result && reqStep !== '4' && !editRequested && !isPayosReturn) {
     store.reset();
   }
   if (store.planId) {
     const ok = await store.reloadPlan();
-    if (!ok && !store.result) store.reset();
+    if (!ok && !store.result && !isPayosReturn) store.reset();
   }
   if (!mova.loaded) {
     await mova.refresh();
+  }
+  if (isPayosReturn && reqStep === '3') {
+    return { step: 3, action: 'stay' };
   }
 
   const hasProfile = Boolean(mova.isLoggedIn && hasCompletedCustomerProfile(mova.account));

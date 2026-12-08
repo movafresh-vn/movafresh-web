@@ -4,6 +4,7 @@ import menus from './vi/menus';
 import plans from './vi/plans';
 import account from './vi/account';
 import legal from './vi/legal';
+import payment from './vi/payment';
 
 export default {
   ...common,
@@ -11,5 +12,6 @@ export default {
   menus,
   plans,
   account,
-  legal
+  legal,
+  payment
 };
