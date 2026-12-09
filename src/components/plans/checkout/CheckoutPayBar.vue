@@ -22,11 +22,21 @@
       <div v-if="checkout.lockMenu" class="pay-line green" data-testid="lock-menu-line">
         <span>{{ t('plans.checkout.payBar.lockMenuLine') }}</span>
       </div>
+      <!-- Phí giao hàng theo địa chỉ (phương án logistics HCM): dự kiến theo vùng cự ly -->
+      <div v-if="deliveryFee.known" class="pay-line" data-testid="delivery-fee-line">
+        <span>{{ t('plans.checkout.payBar.deliveryFeeLbl', { zone: deliveryFee.zone.id, fee: fmt(deliveryFee.feePerWeekVnd) }) }}</span>
+        <b class="num">+{{ fmt(deliveryFee.totalFeeVnd) }}</b>
+      </div>
+      <div v-else class="pay-line" data-testid="delivery-fee-line">
+        <span>{{ t('plans.checkout.payBar.deliveryFeeUnknownLbl') }}</span>
+        <b class="num">{{ t('plans.checkout.payBar.deliveryFeeUnknown') }}</b>
+      </div>
+      <p class="pl-note fee-note">{{ t('plans.checkout.payBar.deliveryFeeNote') }}</p>
       <div class="pay-sum">
         <small v-if="payInfo.kind === 'activate'">{{ t('plans.checkout.payBar.fcTodayLabel') }} <span class="rate-note">{{ t('plans.checkout.payBar.rateInline', { serving: fmt(servingPayToday), meal: fmt(mealPayToday) }) }}</span></small>
         <small v-else-if="payInfo.kind === 'buy_pack'">{{ t('plans.checkout.payBar.buyPackTodayLabel') }}</small>
         <small v-else>{{ t('plans.checkout.payBar.payTodayLabel') }} <span class="rate-note">{{ t('plans.checkout.payBar.rateInline', { serving: fmt(servingPayToday), meal: fmt(mealPayToday) }) }}</span></small>
-        <b class="num">{{ fmt(payToday) }}</b>
+        <b class="num">{{ fmt(totalWithFee) }}</b>
       </div>
     </div>
     <p v-if="problems.length" class="pl-note need">{{ t('plans.checkout.payBar.missingPrefix', { items: problems.join(', ') }) }}</p>
@@ -41,7 +51,7 @@ import { payTodayInfo } from '../../../shared/api/adapters/checkout';
 import { useI18n } from '../../../shared/i18n';
 import { fmt } from '../../../shared/utils/formatters';
 import { fmtDay } from '../../../shared/utils/time';
-import { computeMealRates, formatDdMmYyyy } from './checkoutLogic';
+import { computeDeliveryFee, computeMealRates, formatDdMmYyyy } from './checkoutLogic';
 
 const { t } = useI18n();
 
@@ -75,6 +85,19 @@ const payInfo = computed(() =>
 const payToday = computed(() => payInfo.value.amount_vnd);
 const payLabel = computed(() => payInfo.value.label);
 
+// Phí giao hàng dự kiến theo địa chỉ giao của khách (vùng phí cự ly, phương án
+// logistics HCM). Cộng vào tổng hiển thị: phí/tuần × số tuần khoản trả hôm nay
+// bao phủ. Chưa xác định được vùng thì không cộng gì (hiển thị "chưa xác định").
+const deliveryFee = computed(() =>
+  computeDeliveryFee({
+    street: props.checkout.street,
+    ward: props.checkout.ward,
+    district: props.checkout.district,
+    payKind: payInfo.value.kind
+  })
+);
+const totalWithFee = computed(() => payToday.value + (deliveryFee.value.known ? deliveryFee.value.totalFeeVnd : 0));
+
 const mealRates = computed(() =>
   computeMealRates(payInfo.value, {
     mealsCount: props.mealsCount,
@@ -94,6 +117,7 @@ const formatDdMm = (iso) => (iso ? iso.split('-').slice(1).reverse().join('/') :
 .pay-breakdown { display: grid; gap: 4px; }
 .pay-line { display: flex; justify-content: space-between; font-size: 14px; }
 .pay-line.green { color: var(--green-d); font-weight: 600; }
+.fee-note { font-size: 12.5px; margin: 0; }
 .pay-sum { display: flex; justify-content: space-between; align-items: baseline; }
 .pay-sum small { font-size: 15px; color: var(--muted); }
 .pay-sum b { font-size: 24px; }

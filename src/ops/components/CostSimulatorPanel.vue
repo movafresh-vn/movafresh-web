@@ -6,6 +6,13 @@
         {{ result.inputs.priceStatus === 'confirmed' ? 'Đơn giá: Đã chốt' : 'Đơn giá: Giá tham khảo' }}
       </span>
     </div>
+    <div class="alert-warn" style="margin: 12px 0;" data-testid="sim-unconfirmed-note">
+      <strong>Chưa chốt — cần hỏi chủ kho:</strong> đơn giá kho mặc định tính theo ngày
+      (Hub Thủ Đức Bắc 1.800.000đ/ngày + An Phú/Cát Lái 1.400.000đ/ngày = 3.200.000đ/ngày) chưa được xác nhận —
+      phương án gốc tính thuê kho theo tháng (theo m³/pallet), chưa rõ chủ kho tính theo ngày hay theo m³.
+      Mô phỏng tính theo 0,4 kg/suất — trọng lượng giao hàng thực tế là 0,6 kg/suất (12 kg/đơn tuần).
+      Trọng lượng mặc định 3,5 kg/đơn cũng là số cũ — thực tế ~10,7 kg nguyên liệu/đơn tuần.
+    </div>
     <p v-if="error" class="ops-error" role="alert">{{ error }}</p>
 
     <div v-if="result && econ" class="sim-kpi-grid" data-testid="sim-kpis">

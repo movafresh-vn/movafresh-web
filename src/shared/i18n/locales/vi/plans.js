@@ -552,6 +552,10 @@ export default {
       fcTodayLabel: 'Tuần 1 trừ từ Fresh Credit hôm nay',
       buyPackTodayLabel: 'Hôm nay bạn mua gói để đủ tiền tuần 1',
       payTodayLabel: 'Hôm nay bạn trả',
+      deliveryFeeLbl: 'Phí giao hàng (dự kiến, Vùng {zone} · {fee}/tuần):',
+      deliveryFeeUnknownLbl: 'Phí giao hàng:',
+      deliveryFeeUnknown: 'chưa xác định — liên hệ',
+      deliveryFeeNote: 'Phí giao tính theo cự ly đường thực tế từ điểm chia đơn tới địa chỉ của bạn; giá tham khảo theo bảng giá niêm yết của app, chốt sau khi test-book.',
       rateInline: '(~{serving}/suất • {meal}/bữa)',
       missingPrefix: 'Còn thiếu: {items}.',
       problems: {
