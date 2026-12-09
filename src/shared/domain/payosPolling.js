@@ -37,6 +37,7 @@ export function createIntentPoller({ fetchIntent, onUpdate, onPaid, onError, int
   let timer = null;
   let active = false;
   let inFlight = false;
+  let failures = 0;
 
   async function pollOnce({ sync = false } = {}) {
     if (inFlight) return null;
@@ -57,6 +58,12 @@ export function createIntentPoller({ fetchIntent, onUpdate, onPaid, onError, int
       }
       return intent;
     } catch (e) {
+      failures += 1;
+      if (failures >= 5) {
+        stop();
+        if (onError) onError('Không kiểm tra được trạng thái thanh toán sau nhiều lần thử. Vui lòng bấm "Kiểm tra ngay".');
+        return null;
+      }
       if (onError) onError(e?.message || 'Lỗi kết nối khi kiểm tra thanh toán.');
       return null;
     } finally {

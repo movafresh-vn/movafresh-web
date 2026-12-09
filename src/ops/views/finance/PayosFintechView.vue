@@ -21,8 +21,8 @@
       <div v-if="treasury?.float_allocation?.liquidity_alert" class="ops-alert ops-alert-err" role="alert" data-testid="liquidity-alert">
         <b>Cảnh báo thanh khoản dưới ngưỡng an toàn!</b>
         <span>
-          Tiền mặt 1121 ({{ fmt(treasury.bank_cash_vnd) }}) đang thấp hơn dự phòng 50% Float ({{ fmt(treasury.float_allocation.liquidity_reserve_vnd) }})
-          hoặc chi phí COGS + Logistics dự kiến 14 ngày tới ({{ fmt(treasury.float_allocation.projected_cogs_and_logistics_14d_vnd ?? treasury.float_allocation.projected_cogs_14d_vnd) }}).
+          Tiền mặt 1121 ({{ fmt(treasury.bank_cash_vnd) }}) đang thấp hơn dự phòng 50% Float ({{ fmt(treasury.float_allocation?.liquidity_reserve_vnd ?? 0) }})
+          hoặc chi phí COGS + Logistics dự kiến 14 ngày tới ({{ fmt(treasury.float_allocation?.projected_cogs_and_logistics_14d_vnd ?? treasury.float_allocation?.projected_cogs_14d_vnd ?? 0) }}).
         </span>
       </div>
 
@@ -56,23 +56,23 @@
           </span>
         </div>
         <div class="float-bar" aria-label="Tỷ lệ phân bổ Float">
-          <div class="seg seg-50" :style="{ width: treasury.float_allocation.policy.liquidity_reserve_pct + '%' }">
+          <div class="seg seg-50" :style="{ width: (treasury.float_allocation?.policy?.liquidity_reserve_pct ?? 0) + '%' }">
             50% Thanh khoản
           </div>
-          <div class="seg seg-30" :style="{ width: treasury.float_allocation.policy.growth_wc_pct + '%' }">
+          <div class="seg seg-30" :style="{ width: (treasury.float_allocation?.policy?.growth_wc_pct ?? 0) + '%' }">
             30% Vốn lưu động
           </div>
-          <div class="seg seg-20" :style="{ width: treasury.float_allocation.policy.short_term_deposit_pct + '%' }">
+          <div class="seg seg-20" :style="{ width: (treasury.float_allocation?.policy?.short_term_deposit_pct ?? 0) + '%' }">
             20% Kỳ hạn ngắn
           </div>
         </div>
         <div class="float-nums num">
-          <span>Dự phòng thanh khoản (50%): <b>{{ fmt(treasury.float_allocation.liquidity_reserve_vnd) }}</b></span>
-          <span>Vốn lưu động tăng trưởng (30%): <b>{{ fmt(treasury.float_allocation.growth_wc_vnd) }}</b></span>
-          <span>Gửi kỳ hạn ngắn (20%): <b>{{ fmt(treasury.float_allocation.short_term_deposit_vnd) }}</b></span>
-          <span>COGS 14 ngày: <b>{{ fmt(treasury.float_allocation.projected_cogs_14d_vnd) }}</b></span>
-          <span>Logistics 14 ngày: <b>{{ fmt(treasury.float_allocation.projected_logistics_14d_vnd || 0) }}</b></span>
-          <span>Tổng COGS + Logistics 14 ngày: <b>{{ fmt(treasury.float_allocation.projected_cogs_and_logistics_14d_vnd ?? treasury.float_allocation.projected_cogs_14d_vnd) }}</b></span>
+          <span>Dự phòng thanh khoản (50%): <b>{{ fmt(treasury.float_allocation?.liquidity_reserve_vnd ?? 0) }}</b></span>
+          <span>Vốn lưu động tăng trưởng (30%): <b>{{ fmt(treasury.float_allocation?.growth_wc_vnd ?? 0) }}</b></span>
+          <span>Gửi kỳ hạn ngắn (20%): <b>{{ fmt(treasury.float_allocation?.short_term_deposit_vnd ?? 0) }}</b></span>
+          <span>COGS 14 ngày: <b>{{ fmt(treasury.float_allocation?.projected_cogs_14d_vnd ?? 0) }}</b></span>
+          <span>Logistics 14 ngày: <b>{{ fmt(treasury.float_allocation?.projected_logistics_14d_vnd || 0) }}</b></span>
+          <span>Tổng COGS + Logistics 14 ngày: <b>{{ fmt(treasury.float_allocation?.projected_cogs_and_logistics_14d_vnd ?? treasury.float_allocation?.projected_cogs_14d_vnd ?? 0) }}</b></span>
         </div>
       </div>
     </section>
@@ -328,7 +328,7 @@ const journals = ref([]);
 const einvoices = ref([]);
 const statusFilter = ref('');
 const smokeIntent = ref(null);
-const webhookUrlInput = ref('https://movafresh-backend.onrender.com/api/v2/webhooks/payos');
+const webhookUrlInput = ref('');
 const resolveNote = ref('');
 
 const loading = ref(false);
@@ -412,7 +412,7 @@ async function createSmokeTest() {
     notice.value = `Đã tạo mã QR PayOS thật ${fmt(created.expected_amount_vnd)} (OrderCode ${created.provider_order_code}).`;
     if (smokePollTimer) clearInterval(smokePollTimer);
     smokePollTimer = setInterval(() => {
-      void reloadAll();
+      void loadIntents();
     }, 3000);
   } catch (e) {
     err.value = financeError(e);
@@ -520,7 +520,7 @@ onUnmounted(() => {
 .seg { display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; }
 .seg-50 { background: #1f7a4c; }
 .seg-30 { background: #2c6e91; }
-.seg-20 { background: #c57b27; }
+.seg-20 { background: #8a5410; }
 .float-nums { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; }
 .smoke-grid { display: grid; grid-template-columns: 180px 1fr; gap: 16px; align-items: start; margin-top: 10px; }
 .smoke-qr { width: 180px; height: 180px; padding: 8px; background: var(--white); border: 1px solid var(--line); border-radius: 12px; }

@@ -54,16 +54,23 @@ export function createHttp(opts = {}) {
     if (token) headers.Authorization = `Bearer ${token}`;
     if (o.body !== undefined && !(o.body instanceof FormData)) headers['Content-Type'] = 'application/json';
     if (WRITE.has(m)) headers['Idempotency-Key'] = o.key || keyOf();
+    // Timeout 15s cho GET (vd: polling trạng thái intent) — tránh request treo mãi.
+    const isGet = m === 'GET';
+    const ctrl = isGet ? new AbortController() : null;
+    const abortTimer = isGet ? setTimeout(() => ctrl.abort(), 15000) : null;
     let res;
     try {
       res = await f(`${baseUrl}/api/v2${path}${buildQuery(o.query)}`, {
         method: m,
         headers,
+        ...(ctrl ? { signal: ctrl.signal } : {}),
         ...(o.body !== undefined ? { body: o.body instanceof FormData ? o.body : JSON.stringify(o.body) } : {})
       });
     } catch (e) {
+      if (abortTimer !== null) clearTimeout(abortTimer);
       throw new HttpError('Không kết nối được máy chủ Mova Fresh', { code: 'NETWORK_ERROR', status: 0, details: { cause: String(e?.message || e) } });
     }
+    if (abortTimer !== null) clearTimeout(abortTimer);
     if (res.status === 204) return null;
     if (res.ok && o.as === 'download') return { text: await res.text(), headers: res.headers };
     if (res.ok && (o.as === 'text' || o.as === 'blob')) return o.as === 'text' ? res.text() : res.blob();

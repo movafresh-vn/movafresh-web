@@ -12,7 +12,7 @@
     <!-- Hết hạn / Đã hủy -->
     <div v-else-if="current.status === 'expired' || current.status === 'cancelled'" class="pl-panel warn" role="status">
       <p>{{ current.status === 'expired' ? t('payment.expiredNotice') : t('payment.cancelledNotice') }}</p>
-      <button class="pl-btn primary" type="button" data-testid="payos-regenerate" @click="$emit('regenerate')">
+      <button class="pl-btn primary" type="button" data-testid="payos-regenerate" :disabled="regenerating" @click="onRegenerate">
         {{ t('payment.regenerateQr') }}
       </button>
     </div>
@@ -20,6 +20,9 @@
     <!-- Lệch số tiền (3388 Suspense) -->
     <div v-else-if="current.status === 'mismatch'" class="pl-panel warn" role="alert">
       <p>{{ t('payment.mismatchNotice') }}</p>
+      <p v-if="current.received_amount_vnd == null">{{ t('payment.bankDelayedNotice') }}</p>
+      <p v-else-if="current.received_amount_vnd < current.expected_amount_vnd">{{ t('payment.underpaidNotice', { received: fmt(current.received_amount_vnd), expected: fmt(current.expected_amount_vnd), missing: fmt(current.expected_amount_vnd - current.received_amount_vnd) }) }}</p>
+      <p v-else-if="current.received_amount_vnd > current.expected_amount_vnd">{{ t('payment.overpaidNotice', { received: fmt(current.received_amount_vnd), expected: fmt(current.expected_amount_vnd), excess: fmt(current.received_amount_vnd - current.expected_amount_vnd) }) }}</p>
     </div>
 
     <!-- Đang chờ thanh toán -->
@@ -36,7 +39,7 @@
             <span class="payos-lbl">{{ t('payment.amountLabel') }}</span>
             <div class="payos-val-row">
               <b class="num payos-amt">{{ fmt(current.expected_amount_vnd) }}</b>
-              <button type="button" class="copy-btn" @click="copyField('amount', String(current.expected_amount_vnd))">
+              <button type="button" class="copy-btn" :aria-label="t('payment.copyAmount')" @click="copyField('amount', String(current.expected_amount_vnd))">
                 {{ copiedKey === 'amount' ? t('payment.copied') : t('payment.copy') }}
               </button>
             </div>
@@ -46,7 +49,7 @@
             <span class="payos-lbl">{{ t('payment.accountNumberLabel') }}</span>
             <div class="payos-val-row">
               <b class="num">{{ current.account_number }}</b>
-              <button type="button" class="copy-btn" @click="copyField('acc', current.account_number)">
+              <button type="button" class="copy-btn" :aria-label="t('payment.copyAccountNumber')" @click="copyField('acc', current.account_number)">
                 {{ copiedKey === 'acc' ? t('payment.copied') : t('payment.copy') }}
               </button>
             </div>
@@ -61,13 +64,13 @@
             <span class="payos-lbl">{{ t('payment.transferContentLabel') }}</span>
             <div class="payos-val-row">
               <b class="ref">{{ current.transfer_description }}</b>
-              <button type="button" class="copy-btn" @click="copyField('desc', current.transfer_description)">
+              <button type="button" class="copy-btn" :aria-label="t('payment.copyTransferContent')" @click="copyField('desc', current.transfer_description)">
                 {{ copiedKey === 'desc' ? t('payment.copied') : t('payment.copy') }}
               </button>
             </div>
           </div>
 
-          <div class="payos-timer num">
+          <div class="payos-timer num" aria-live="polite">
             {{ t('payment.countdownLabel') }}: <b>{{ countdownText }}</b>
           </div>
         </div>
@@ -148,6 +151,14 @@ const cancelling = ref(false);
 const pollError = ref('');
 const remainingSec = ref(0);
 
+// Map lỗi mạng thô của backend sang chuỗi thân thiện; lỗi khác giữ nguyên văn.
+const NETWORK_MESSAGE = 'Không kết nối được máy chủ Mova Fresh';
+function mapPollError(msg) {
+  if (!msg) return '';
+  if (msg === NETWORK_MESSAGE || String(msg).includes('NETWORK_ERROR')) return t('payment.networkRetryNotice');
+  return msg;
+}
+
 const countdownText = computed(() => {
   const sec = Math.max(0, remainingSec.value);
   const m = String(Math.floor(sec / 60)).padStart(2, '0');
@@ -157,9 +168,22 @@ const countdownText = computed(() => {
 
 let poller = null;
 let countdownTimer = null;
+const regenerating = ref(false);
+let regenerateTimer = null;
+
+function onRegenerate() {
+  if (regenerating.value) return;
+  regenerating.value = true;
+  emit('regenerate');
+  // Phòng nút kẹt disabled nếu parent không trả intent mới (vd: lỗi mạng):
+  // tự mở lại sau 15s; watcher bên dưới mở sớm hơn khi intent mới về.
+  if (regenerateTimer !== null) clearTimeout(regenerateTimer);
+  regenerateTimer = setTimeout(() => { regenerating.value = false; regenerateTimer = null; }, 15000);
+}
 
 function updateCountdown() {
-  const expMs = new Date(current.value.expires_at).getTime();
+  const expMs = new Date(current.value.expires_at || 0).getTime();
+  if (!Number.isFinite(expMs)) { remainingSec.value = 0; return; }
   const diff = Math.max(0, Math.floor((expMs - Date.now()) / 1000));
   remainingSec.value = diff;
   if (diff <= 0 && current.value.status === 'pending') {
@@ -181,7 +205,7 @@ function setupPoller() {
       emit('paid', next);
     },
     onError(msg) {
-      pollError.value = msg;
+      pollError.value = mapPollError(msg);
     }
   });
   poller.start();
@@ -200,7 +224,7 @@ async function checkNow() {
         emit('updated', r.data);
         if (r.data.status === 'paid') emit('paid', r.data);
       } else {
-        pollError.value = r.error.message;
+        pollError.value = mapPollError(r.error.message);
       }
     }
   } finally {
@@ -218,7 +242,7 @@ async function cancelSession() {
       poller?.stop();
       emit('cancelled', r.data);
     } else {
-      pollError.value = r.error.message;
+      pollError.value = mapPollError(r.error.message);
     }
   } finally {
     cancelling.value = false;
@@ -244,6 +268,8 @@ watch(
   (next) => {
     if (next && next.id !== current.value?.id) {
       current.value = { ...next };
+      regenerating.value = false;
+      if (regenerateTimer !== null) { clearTimeout(regenerateTimer); regenerateTimer = null; }
       updateCountdown();
       setupPoller();
     }
@@ -262,6 +288,7 @@ onMounted(() => {
 onUnmounted(() => {
   poller?.stop();
   if (countdownTimer !== null) clearInterval(countdownTimer);
+  if (regenerateTimer !== null) clearTimeout(regenerateTimer);
 });
 </script>
 
@@ -276,7 +303,7 @@ onUnmounted(() => {
 .payos-val-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .payos-amt { font-size: 20px; color: var(--green-d); }
 .ref { background: var(--butter); padding: 2px 8px; border-radius: 8px; letter-spacing: .03em; }
-.copy-btn { border: 1px solid var(--line); background: var(--white); border-radius: 8px; padding: 3px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.copy-btn { border: 1px solid var(--line); background: var(--white); border-radius: 8px; min-height: 44px; min-width: 44px; padding: 10px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
 .payos-timer { font-size: 13px; color: var(--orange-ink); margin-top: 2px; }
 .payos-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .payos-link { text-decoration: none; text-align: center; }

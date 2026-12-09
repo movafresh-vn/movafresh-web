@@ -492,7 +492,8 @@ export function createCustomerApi(deps = {}) {
             ...(req.pack_id ? { pack_id: req.pack_id } : {}),
             ...(req.return_path ? { return_path: req.return_path } : {}),
             ...(req.cancel_path ? { cancel_path: req.cancel_path } : {})
-          }
+          },
+          ...(req.idempotency_key ? { key: req.idempotency_key } : {})
         })
       );
     },

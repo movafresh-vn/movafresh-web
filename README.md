@@ -107,7 +107,7 @@ movafresh-web/
 Thứ tự bắt buộc:
 
 ```bash
-# 1. Backend: Supabase local (Postgres, Auth, Storage), cổng API 55441, DB 55442
+# 1. Backend: Supabase local (Postgres, Auth, Storage), cổng API 57441, DB 57442
 cd ../movafresh-platform/backend
 npm install
 npm run stack:up
@@ -138,7 +138,7 @@ Dừng stack: `npm run stack:down` (trong `movafresh-platform/backend`, dữ li�
 | Biến | Ý nghĩa |
 |---|---|
 | `VITE_API_BASE_URL` | Địa chỉ backend, local `http://localhost:8787` (web gọi `${VITE_API_BASE_URL}/api/v2/...`) |
-| `VITE_SUPABASE_URL` | Supabase Auth, local `http://127.0.0.1:55441` |
+| `VITE_SUPABASE_URL` | Supabase Auth, local `http://127.0.0.1:57441` |
 | `VITE_SUPABASE_ANON_KEY` | Khóa anon của Supabase (công khai); KHÔNG bao giờ đặt service-role hay khóa Gemini ở đây |
 | `VITE_DEV_TOOLS` | `true` mới hiện "Bảng demo" ở app vận hành; mặc định `false`; chỉ bật ở máy local |
 

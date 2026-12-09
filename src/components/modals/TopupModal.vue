@@ -38,7 +38,7 @@
           :intent="intent"
           @paid="onPaid"
           @cancelled="intent = null"
-          @regenerate="prepare"
+          @regenerate="regenerateIntent"
         />
         <button v-if="intent.status !== 'paid'" class="pl-btn ghost" type="button" @click="intent = null">{{ t('topup.chooseOther') }}</button>
       </template>
@@ -47,7 +47,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { X } from 'lucide-vue-next';
 import { api } from '../../shared/api';
 import { fmt } from '../../shared/utils/formatters';
@@ -64,6 +64,12 @@ const intent = ref(null);
 const busy = ref(false);
 const error = ref('');
 const alert = computed(() => (sum.value ? sum.value.alert : null));
+// Khóa idempotency ổn định cho mỗi lần mở modal / mỗi pack: nhấn đúp hoặc thử lại
+// mạng dùng lại cùng key nên backend không tạo trùng intent. Đổi pack thì key mới.
+const intentKey = ref('');
+watch(choice, () => {
+  intentKey.value = '';
+});
 
 onMounted(async () => {
   const r = await api.customer.creditSummary();
@@ -77,6 +83,7 @@ onMounted(async () => {
 });
 
 async function prepare() {
+  if (busy.value) return;
   error.value = '';
   const packId = choice.value === 'need' ? alert.value?.suggested_topup?.pack_id : choice.value;
   if (!packId) return;
@@ -85,7 +92,8 @@ async function prepare() {
     purpose: 'prepaid_topup',
     pack_id: packId,
     return_path: '/account?tab=credit',
-    cancel_path: '/account?tab=credit'
+    cancel_path: '/account?tab=credit',
+    idempotency_key: intentKey.value || (intentKey.value = `topup-${packId}-${Date.now().toString(36)}`)
   });
   busy.value = false;
   if (res.status === 'error') {
@@ -93,6 +101,13 @@ async function prepare() {
     return;
   }
   intent.value = res.data;
+}
+
+// Tạo lại mã sau khi hết hạn/hủy: key mới để backend tạo intent mới thay vì
+// trả lại intent cũ đã hết hạn (dedupe theo key).
+function regenerateIntent() {
+  intentKey.value = '';
+  void prepare();
 }
 
 async function onPaid() {

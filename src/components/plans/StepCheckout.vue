@@ -231,6 +231,7 @@ async function onCardUnlinked() {
 const payos = useCheckoutPayos({ store, account, preview, message, refresh, onDone: () => emit('done') });
 
 async function pay(payKind) {
+  if (busy.value) return;
   message.value = ''; packOrder.value = null; payos.packIntent.value = null; phoneNotVerified.value = false; busy.value = true;
   if (payKind === 'buy_pack' && (await payos.createPackIntent())) { busy.value = false; return; }
   const isBank = c.method === 'bank_transfer_4w' && payKind !== 'buy_pack';
