@@ -28,14 +28,53 @@ export function computeMealRates(payInfo, { mealsCount = 5, householdSize = 2 } 
  * - totalFeeVnd = phí/tuần × số tuần mà khoản trả hôm nay bao phủ (1 tuần với
  *   thẻ/kích hoạt Fresh Credit, 4 tuần với gói chuyển khoản/mua gói) — cùng
  *   quy ước số tuần như computeMealRates.
- * Đây là phí DỰ KIẾN hiển thị cho khách; số tiền thu thực tế do máy chủ quyết
- * định (backend chưa có trường phí giao trong /subscription/preview).
+ * Đây là ƯỚC TÍNH client-side, chỉ dùng làm fallback tạm thời khi preview chưa
+ * có trường phí giao (backend cũ, chưa deploy phí giao 2.3.1+) — xem
+ * deliveryFeeForCheckout. Khi preview đã có số máy chủ thì KHÔNG dùng hàm này
+ * để hiển thị hay tính tiền.
  */
 export function computeDeliveryFee({ street = '', ward = '', district = '', payKind = 'none' } = {}) {
   const zone = findFeeZoneForAddress({ street, ward, district });
   if (!zone) return { known: false, zone: null, feePerWeekVnd: null, totalFeeVnd: 0, weeks: 0 };
   const weeks = ['card', 'activate'].includes(payKind) ? 1 : 4;
   return { known: true, zone, feePerWeekVnd: zone.feeVnd, totalFeeVnd: zone.feeVnd * weeks, weeks };
+}
+
+/**
+ * Phí giao hàng ở checkout — ƯU TIÊN SỐ MÁY CHỦ (preview 2.3.1+).
+ * - preview có trường phí (has_server_delivery_fee): lấy phí/tuần + vùng từ máy
+ *   chủ, KHÔNG tự tra bảng client nữa. totalFeeVnd = phí phải trả hôm nay theo
+ *   máy chủ (delivery_fee_due_today_vnd: 1 tuần với Fresh Credit/thẻ, cả chu kỳ
+ *   với chuyển khoản) — số này ĐÃ nằm trong payToday (payAll / week1_payable_vnd /
+ *   charge_now_vnd) nên CheckoutPayBar không cộng thêm, TRỪ trường hợp mua gói
+ *   trả trước (buy_pack): giá gói không gồm phí nên phí hiện cộng thêm trên tổng
+ *   hiển thị như trước. known=false khi máy chủ trả null (chưa xác định được
+ *   vùng): hiển thị "chưa xác định — liên hệ", không cộng phí.
+ * - preview chưa có trường phí (backend cũ, chưa deploy): fallback sang ước tính
+ *   client-side computeDeliveryFee, ghi rõ source='estimate'. Fallback này chỉ
+ *   tồn tại tới khi backend mới chạy live — xóa sau khi deploy.
+ * Trả về { source: 'server' | 'estimate', known, zone, feePerWeekVnd, totalFeeVnd, weeks, includedInPayToday }.
+ */
+export function deliveryFeeForCheckout({ preview = null, street = '', ward = '', district = '', payKind = 'none' } = {}) {
+  if (preview && preview.has_server_delivery_fee) {
+    const feePerWeek = Number.isFinite(preview.delivery_fee_per_week_vnd) ? preview.delivery_fee_per_week_vnd : null;
+    const zoneId = Number.isFinite(preview.delivery_fee_zone) ? preview.delivery_fee_zone : null;
+    const known = feePerWeek !== null && zoneId !== null;
+    const weeks = ['card', 'activate'].includes(payKind) ? 1 : 4;
+    const dueToday = Number.isFinite(preview.delivery_fee_due_today_vnd) ? preview.delivery_fee_due_today_vnd : null;
+    const totalFeeVnd = known ? (dueToday !== null ? dueToday : feePerWeek * weeks) : 0;
+    return {
+      source: 'server',
+      known,
+      zone: known ? { id: zoneId } : null,
+      feePerWeekVnd: known ? feePerWeek : null,
+      totalFeeVnd,
+      weeks,
+      includedInPayToday: payKind !== 'buy_pack'
+    };
+  }
+  const est = computeDeliveryFee({ street, ward, district, payKind });
+  return { ...est, source: 'estimate', includedInPayToday: false };
 }
 
 export function computeCheckoutProblems({

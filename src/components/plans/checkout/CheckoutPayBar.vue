@@ -22,9 +22,10 @@
       <div v-if="checkout.lockMenu" class="pay-line green" data-testid="lock-menu-line">
         <span>{{ t('plans.checkout.payBar.lockMenuLine') }}</span>
       </div>
-      <!-- Phí giao hàng theo địa chỉ (phương án logistics HCM): dự kiến theo vùng cự ly -->
+      <!-- Phí giao hàng: số máy chủ khi preview đã có trường phí (backend mới);
+           ước tính client-side khi backend cũ chưa trả trường phí (fallback tạm thời) -->
       <div v-if="deliveryFee.known" class="pay-line" data-testid="delivery-fee-line">
-        <span>{{ t('plans.checkout.payBar.deliveryFeeLbl', { zone: deliveryFee.zone.id, fee: fmt(deliveryFee.feePerWeekVnd) }) }}</span>
+        <span>{{ deliveryFeeLabel }}</span>
         <b class="num">+{{ fmt(deliveryFee.totalFeeVnd) }}</b>
       </div>
       <div v-else class="pay-line" data-testid="delivery-fee-line">
@@ -51,7 +52,7 @@ import { payTodayInfo } from '../../../shared/api/adapters/checkout';
 import { useI18n } from '../../../shared/i18n';
 import { fmt } from '../../../shared/utils/formatters';
 import { fmtDay } from '../../../shared/utils/time';
-import { computeDeliveryFee, computeMealRates, formatDdMmYyyy } from './checkoutLogic';
+import { computeMealRates, deliveryFeeForCheckout, formatDdMmYyyy } from './checkoutLogic';
 
 const { t } = useI18n();
 
@@ -85,18 +86,26 @@ const payInfo = computed(() =>
 const payToday = computed(() => payInfo.value.amount_vnd);
 const payLabel = computed(() => payInfo.value.label);
 
-// Phí giao hàng dự kiến theo địa chỉ giao của khách (vùng phí cự ly, phương án
-// logistics HCM). Cộng vào tổng hiển thị: phí/tuần × số tuần khoản trả hôm nay
-// bao phủ. Chưa xác định được vùng thì không cộng gì (hiển thị "chưa xác định").
+// Phí giao hàng ở checkout — ƯU TIÊN SỐ MÁY CHỦ (preview 2.3.1+). Khi máy chủ
+// đã tính phí thì phí ĐÃ nằm trong tổng trả hôm nay (payAll / week1_payable_vnd /
+// charge_now_vnd) nên không cộng thêm — trừ trường hợp mua gói trả trước
+// (buy_pack), giá gói không gồm phí. Khi backend cũ chưa trả trường phí thì
+// dùng ước tính client-side và cộng thêm như trước (fallback tạm thời).
 const deliveryFee = computed(() =>
-  computeDeliveryFee({
+  deliveryFeeForCheckout({
+    preview: props.preview,
     street: props.checkout.street,
     ward: props.checkout.ward,
     district: props.checkout.district,
     payKind: payInfo.value.kind
   })
 );
-const totalWithFee = computed(() => payToday.value + (deliveryFee.value.known ? deliveryFee.value.totalFeeVnd : 0));
+const deliveryFeeLabel = computed(() =>
+  deliveryFee.value.source === 'server'
+    ? t('plans.checkout.payBar.deliveryFeeServerLbl', { zone: deliveryFee.value.zone.id, fee: fmt(deliveryFee.value.feePerWeekVnd) })
+    : t('plans.checkout.payBar.deliveryFeeLbl', { zone: deliveryFee.value.zone.id, fee: fmt(deliveryFee.value.feePerWeekVnd) })
+);
+const totalWithFee = computed(() => payToday.value + (deliveryFee.value.known && !deliveryFee.value.includedInPayToday ? deliveryFee.value.totalFeeVnd : 0));
 
 const mealRates = computed(() =>
   computeMealRates(payInfo.value, {

@@ -210,7 +210,13 @@ export function groupCycleWeeks(rows) {
  */
 export function adaptPreview(raw, ctx) {
   const perWeek = ctx.perWeek || 1;
-  const payAll = raw.total_order_amount_vnd - raw.total_discount_vnd;
+  // Phí giao hàng do máy chủ tính (preview 2.3.1+): chỉ cộng vào số chuyển khoản
+  // khi máy chủ thật sự trả trường phí. Backend cũ chưa có trường này thì
+  // total_delivery_fee_vnd là undefined → giữ nguyên số tiền món-only như trước
+  // (và checkout hiển thị ước tính client-side tạm thời — xem deliveryFeeForCheckout).
+  const hasServerFee = raw && 'delivery_fee_per_week_vnd' in raw;
+  const totalDeliveryFee = hasServerFee && Number.isFinite(raw.total_delivery_fee_vnd) ? raw.total_delivery_fee_vnd : 0;
+  const payAll = raw.total_order_amount_vnd - raw.total_discount_vnd + totalDeliveryFee;
   const rows = raw.weeks.map((w, i) => ({
     week_index: Math.floor(i / perWeek),
     box_index: i % perWeek,
@@ -237,6 +243,15 @@ export function adaptPreview(raw, ctx) {
     package_value_vnd: raw.total_order_amount_vnd,
     gift_total_vnd: raw.total_discount_vnd,
     pay_all_vnd: payAll,
+    // Phí giao hàng theo vùng cự ly do máy chủ tính từ địa chỉ giao (preview 2.3.1+).
+    // null = chưa xác định được vùng (không đoán, không 0đ); has_server_delivery_fee=false
+    // khi backend cũ chưa trả trường phí — checkout khi đó dùng ước tính client-side tạm thời.
+    delivery_fee_per_week_vnd: hasServerFee ? (raw.delivery_fee_per_week_vnd ?? null) : null,
+    delivery_fee_zone: hasServerFee ? (raw.delivery_fee_zone ?? null) : null,
+    delivery_fee_note: hasServerFee ? (raw.delivery_fee_note ?? null) : null,
+    total_delivery_fee_vnd: hasServerFee ? (raw.total_delivery_fee_vnd ?? null) : null,
+    delivery_fee_due_today_vnd: hasServerFee ? (raw.delivery_fee_due_today_vnd ?? null) : null,
+    has_server_delivery_fee: hasServerFee,
     week1_payable_vnd: week1Payable,
     referral: raw.referral || null,
     // Tuần dời vì nghỉ lễ (ví dụ Tết): ngày khách chọn ban đầu, null nếu không dời.

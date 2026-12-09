@@ -553,6 +553,7 @@ export default {
       buyPackTodayLabel: 'Pack purchase today to cover Week 1',
       payTodayLabel: 'Due today',
       deliveryFeeLbl: 'Delivery fee (estimated, Zone {zone} · {fee}/week):',
+      deliveryFeeServerLbl: 'Delivery fee (Zone {zone} · {fee}/week):',
       deliveryFeeUnknownLbl: 'Delivery fee:',
       deliveryFeeUnknown: 'not determined — contact us',
       deliveryFeeNote: 'Delivery fee is based on actual road distance from the dispatch point to your address; reference price from the apps’ published rates, final after test-booking.',

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { adaptPreview } from '../api/adapters/checkout';
 import {
   BANNED_CHANNELS,
   FEE_ZONES,
@@ -13,7 +14,7 @@ import {
   tierSharePct,
   tierTotalVnd
 } from '../data/logistics';
-import { computeDeliveryFee } from '../../components/plans/checkout/checkoutLogic';
+import { computeDeliveryFee, deliveryFeeForCheckout } from '../../components/plans/checkout/checkoutLogic';
 
 describe('vùng phí giao hàng theo địa chỉ (phương án HCM)', () => {
   it.each([
@@ -127,7 +128,7 @@ describe('toán nấc logistics theo khách/chuyến (phương án HCM)', () => 
   });
 });
 
-describe('phí giao ở checkout (computeDeliveryFee)', () => {
+describe('phí giao ở checkout — ước tính fallback khi backend cũ chưa trả trường phí (computeDeliveryFee)', () => {
   it('địa chỉ xác định được vùng: phí/tuần × số tuần khoản trả hôm nay bao phủ', () => {
     expect(
       computeDeliveryFee({ district: 'Bình Thạnh', payKind: 'card' })
@@ -148,5 +149,134 @@ describe('phí giao ở checkout (computeDeliveryFee)', () => {
       totalFeeVnd: 0
     });
     expect(computeDeliveryFee({ payKind: 'card' })).toMatchObject({ known: false, totalFeeVnd: 0 });
+  });
+});
+
+describe('phí giao ở checkout — ƯU TIÊN SỐ MÁY CHỦ (deliveryFeeForCheckout)', () => {
+  const serverPreview = (over = {}) => ({
+    has_server_delivery_fee: true,
+    delivery_fee_per_week_vnd: 35000,
+    delivery_fee_zone: 3,
+    delivery_fee_note: 'Giá tham khảo theo bảng giá niêm yết của app, chốt sau khi test-book',
+    total_delivery_fee_vnd: 140000,
+    delivery_fee_due_today_vnd: 35000,
+    ...over
+  });
+
+  it('preview có trường phí: lấy phí/tuần + vùng từ máy chủ, phí đã nằm trong payToday', () => {
+    expect(deliveryFeeForCheckout({ preview: serverPreview(), payKind: 'card' })).toMatchObject({
+      source: 'server',
+      known: true,
+      zone: { id: 3 },
+      feePerWeekVnd: 35000,
+      totalFeeVnd: 35000,
+      includedInPayToday: true
+    });
+    expect(
+      deliveryFeeForCheckout({ preview: serverPreview({ delivery_fee_due_today_vnd: 140000 }), payKind: 'bank' })
+    ).toMatchObject({ source: 'server', known: true, totalFeeVnd: 140000, includedInPayToday: true });
+  });
+
+  it('mua gói trả trước (buy_pack): giá gói không gồm phí nên phí hiện cộng thêm, theo due_today 1 tuần', () => {
+    expect(deliveryFeeForCheckout({ preview: serverPreview(), payKind: 'buy_pack' })).toMatchObject({
+      source: 'server',
+      known: true,
+      totalFeeVnd: 35000,
+      includedInPayToday: false
+    });
+  });
+
+  it('máy chủ trả phí null (chưa xác định được vùng): known=false, không cộng phí', () => {
+    expect(
+      deliveryFeeForCheckout({
+        preview: serverPreview({
+          delivery_fee_per_week_vnd: null,
+          delivery_fee_zone: null,
+          total_delivery_fee_vnd: null,
+          delivery_fee_due_today_vnd: null
+        }),
+        payKind: 'card'
+      })
+    ).toMatchObject({ source: 'server', known: false, zone: null, feePerWeekVnd: null, totalFeeVnd: 0 });
+  });
+
+  it('backend cũ chưa trả trường phí: fallback sang ước tính client-side, không lẫn số server', () => {
+    expect(
+      deliveryFeeForCheckout({ preview: {}, district: 'Bình Thạnh', payKind: 'card' })
+    ).toMatchObject({
+      source: 'estimate',
+      known: true,
+      feePerWeekVnd: 25000,
+      totalFeeVnd: 25000,
+      includedInPayToday: false
+    });
+    expect(
+      deliveryFeeForCheckout({ preview: null, district: 'Phú Nhuận', payKind: 'card' })
+    ).toMatchObject({ source: 'estimate', known: false, totalFeeVnd: 0 });
+  });
+});
+
+describe('adaptPreview: số chuyển khoản (payAll) gồm phí giao của máy chủ', () => {
+  const rawWithServerFee = (over = {}) => ({
+    duration_weeks: 4,
+    total_order_amount_vnd: 5000000,
+    total_discount_vnd: 900000,
+    referral: null,
+    week1_payable_vnd: 1060000,
+    delivery_fee_per_week_vnd: 35000,
+    delivery_fee_zone: 3,
+    delivery_fee_note: 'Giá tham khảo theo bảng giá niêm yết của app, chốt sau khi test-book',
+    total_delivery_fee_vnd: 140000,
+    delivery_fee_due_today_vnd: 140000,
+    weeks: [1, 2, 3, 4].map((i) => ({
+      week_index: i,
+      delivery_date: '2026-11-24',
+      charge_at: 'a',
+      cutoff_at: 'c',
+      amount_vnd: 1250000,
+      discount_vnd: 225000,
+      delivery_fee_vnd: 35000,
+      pay_vnd: 1060000
+    })),
+    slot_full: false,
+    full_dates: [],
+    ...over
+  });
+  const ctx = { perWeek: 1, packs: [], balanceVnd: 0 };
+
+  it('có trường phí: payAll = tiền món − giảm giá + TỔNG phí (không còn tính món-only)', () => {
+    const v = adaptPreview(rawWithServerFee(), ctx);
+    expect(v.pay_all_vnd).toBe(4240000); // 5.000.000 − 900.000 + 140.000 (cũ món-only sẽ ra 4.100.000)
+    expect(v.bank_transfer_4w.pay_vnd).toBe(4240000);
+    expect(v.delivery_fee_per_week_vnd).toBe(35000);
+    expect(v.delivery_fee_zone).toBe(3);
+    expect(v.total_delivery_fee_vnd).toBe(140000);
+    expect(v.has_server_delivery_fee).toBe(true);
+    // Tuần 1 (thẻ / Fresh Credit) đã gồm phí qua pay_vnd của máy chủ
+    expect(v.card.charge_now_vnd).toBe(1060000);
+    expect(v.fresh_credit.week1_payable_vnd).toBe(1060000);
+  });
+
+  it('máy chủ trả phí null: payAll chỉ tiền món, cờ server vẫn bật (không fallback ước tính ở adapter)', () => {
+    const v = adaptPreview(
+      rawWithServerFee({
+        delivery_fee_per_week_vnd: null,
+        delivery_fee_zone: null,
+        total_delivery_fee_vnd: null,
+        delivery_fee_due_today_vnd: null
+      }),
+      ctx
+    );
+    expect(v.pay_all_vnd).toBe(4100000);
+    expect(v.has_server_delivery_fee).toBe(true);
+    expect(v.delivery_fee_per_week_vnd).toBeNull();
+  });
+
+  it('backend cũ không có trường phí: payAll giữ nguyên món-only, cờ server tắt', () => {
+    const { delivery_fee_per_week_vnd: _a, delivery_fee_zone: _b, delivery_fee_note: _c, total_delivery_fee_vnd: _d, delivery_fee_due_today_vnd: _e, ...oldRaw } = rawWithServerFee();
+    const v = adaptPreview(oldRaw, ctx);
+    expect(v.pay_all_vnd).toBe(4100000);
+    expect(v.has_server_delivery_fee).toBe(false);
+    expect(v.delivery_fee_per_week_vnd).toBeNull();
   });
 });
