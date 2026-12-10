@@ -1,9 +1,6 @@
 // Phương án logistics tối ưu tuyến Đắk Lắk → TP.HCM (MOVA Fresh).
-// Nguồn duy nhất (single source of truth) cho cả web khách (phí giao hàng ở
-// checkout) và Ops (bảng phương án). Mọi con số lấy từ phương án đã chốt
-// 04/12/2026; không tự đặt giá. Số tiền chưa có báo giá thì ghi rõ
-// "chưa có báo giá — hỏi khi gọi", không bao giờ ghi 0đ.
-import { stripDistrictDiacritics } from '../domain/delivery';
+// Số liệu tham khảo cho phương án vận hành, không phải báo giá hay phí thu
+// từ khách. Các giả định cần được xác nhận bằng báo giá và chuyến chạy thử.
 
 /** Đơn chuẩn: 4 người × 5 bữa = 20 suất/tuần. Giá gói không đổi ở đây. */
 export const STANDARD_ORDER = {
@@ -37,49 +34,10 @@ export const FEE_ZONES = [
 export const FEE_REFERENCE_NOTE =
   'Giá tham khảo theo bảng giá niêm yết của app, chốt sau khi test-book';
 
-// Từ khóa phường/khu vực (xét trước quận): tên phường cụ thể thắng tên quận
-// chung — ví dụ Thảo Điền thuộc TP. Thủ Đức nhưng tính Vùng 3, không phải Vùng 1.
-const WARD_FEE_ZONES = [
-  { zoneId: 3, keywords: ['thao dien'] },
-  { zoneId: 4, keywords: ['phu my hung'] }
-];
-
-// Quận → vùng phí theo ví dụ minh họa của phương án. Quận không có trong
-// bảng này thì KHÔNG đoán vùng — trả về null để hiển thị "chưa xác định".
-// Regex quận có số dùng (?![0-9]) để "Quận 1" không khớp nhầm "Quận 12".
-const DISTRICT_FEE_ZONES = [
-  { zoneId: 1, patterns: [/thu\s*duc/] },
-  { zoneId: 2, patterns: [/binh\s*thanh/, /go\s*vap/, /(?:^|[^a-z0-9])quan\s*12(?![0-9])/] },
-  { zoneId: 3, patterns: [/(?:^|[^a-z0-9])quan\s*1(?![0-9])/, /tan\s*phu/, /tan\s*binh/] },
-  { zoneId: 4, patterns: [/(?:^|[^a-z0-9])quan\s*7(?![0-9])/, /binh\s*tan/] }
-];
-
-/**
- * Tìm vùng phí giao từ địa chỉ (phường + số nhà/đường + quận). Dùng chung
- * bộ chuẩn hóa không dấu của domain/delivery.js (đã có từ 322903ee) nên
- * không viết lại logic tách quận. Trả về vùng phí hoặc null khi không
- * xác định được (không đoán, không trả 0đ).
- */
-export function findFeeZoneForAddress({ street = '', ward = '', district = '' } = {}) {
-  const text = stripDistrictDiacritics([ward, street, district].filter(Boolean).join(' '));
-  if (!text) return null;
-  for (const entry of WARD_FEE_ZONES) {
-    if (entry.keywords.some((k) => text.includes(k))) {
-      return FEE_ZONES.find((z) => z.id === entry.zoneId) || null;
-    }
-  }
-  for (const entry of DISTRICT_FEE_ZONES) {
-    if (entry.patterns.some((re) => re.test(text))) {
-      return FEE_ZONES.find((z) => z.id === entry.zoneId) || null;
-    }
-  }
-  return null;
-}
-
-/** Phí giao/đơn tuần theo địa chỉ, hoặc null khi chưa xác định được vùng. */
-export function deliveryFeeForAddress(address) {
-  const zone = findFeeZoneForAddress(address);
-  return zone ? zone.feeVnd : null;
+/** Tra cứu tham khảo theo cự ly đường đã đo, không suy đoán từ địa chỉ. */
+export function feeZoneForRoadDistance(km) {
+  if (typeof km !== 'number' || !Number.isFinite(km) || km < 0) return null;
+  return FEE_ZONES.find((zone) => km <= zone.maxKm) || null;
 }
 
 /** Nhân sự chia đơn tại điểm giao nhận: 450.000đ/ngày giao hàng. */
@@ -132,7 +90,7 @@ export const TIERS = [
   {
     id: 'C',
     name: 'C — Khuyến nghị',
-    customersPerTripLabel: '40–80 khách/chuyến',
+    customersPerTripLabel: '41–80 khách/chuyến',
     customersPerTripMin: 41,
     customersPerTripMax: 80,
     repCustomersPerTrip: 67,
@@ -181,7 +139,7 @@ export const tierSharePct = (tier) =>
 /** Nấc theo số khách/chuyến thực tế; null khi chưa nhập. */
 export function tierForCustomersPerTrip(n) {
   const v = Number(n);
-  if (!Number.isFinite(v) || v <= 0) return null;
+  if (!Number.isInteger(v) || v <= 0) return null;
   return TIERS.find((t) => v >= t.customersPerTripMin && v <= t.customersPerTripMax) || null;
 }
 
@@ -242,7 +200,7 @@ export const DELIVERY_WINDOWS = {
       { label: 'Sáng', time: '06h30–08h30', note: 'Hộ đi làm — tủ lạnh nhà khách tiếp quản từ ~07h00' },
       { label: 'Ngày', time: '09h00–16h00', note: 'Lấy hàng theo đợt ~09h00, ~11h00, ~14h00; mỗi tuyến xong trong 1–2 giờ sau khi lấy hàng' }
     ],
-    note: 'Hàng nằm trong phòng lạnh 0–4°C cả ngày nên khung tối không còn rủi ro về nhiệt — chỉ còn vấn đề nhân sự trực tới tối.'
+    note: 'Khung tối phụ thuộc hub thực sự duy trì 0–4°C, thời gian giao và kiểm soát nhiệt độ chặng cuối; cần xác minh bằng logger và chuyến chạy thử.'
   }
 };
 

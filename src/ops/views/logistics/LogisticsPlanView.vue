@@ -2,9 +2,9 @@
   <section>
     <h1>Phương án Logistics HCM (Đắk Lắk → TP.HCM)</h1>
     <p class="ops-muted proc-note">
-      Phương án đã chốt 04/12/2026. Đơn chuẩn <b>798.000đ/tuần</b> (20 suất · 4 người × 5 bữa) · tuần đầu khuyến mãi 711.000đ ·
+      Phương án tham khảo ngày 04/12/2026; giá và vận hành cần xác nhận. Đơn mẫu <b>798.000đ/tuần</b> (20 suất · 4 người × 5 bữa) · tuần đầu khuyến mãi 711.000đ ·
       trọng lượng giao hàng 12kg/đơn (0,6kg/suất) · đóng gói 19.500đ/đơn (1 bộ thùng + gel, cần kiểm chứng trong chuyến chạy thử).
-      Mọi con số dưới đây lấy từ <code>src/shared/data/logistics.js</code> — cùng nguồn dữ liệu với phí giao ở checkout của khách.
+      Các số liệu dưới đây chỉ dùng lập kế hoạch; phí giao thanh toán do backend tính theo địa chỉ.
     </p>
 
     <!-- Tra cứu nhanh -->
@@ -12,22 +12,24 @@
       <h2 class="plan-h2">Tra cứu nhanh</h2>
       <div class="field-grid">
         <div>
-          <label for="lp-address">Phí giao theo địa chỉ khách (dán địa chỉ đầy đủ)</label>
+          <label for="lp-distance">Cự ly đường đã đo từ điểm chia đơn (km)</label>
           <input
-            id="lp-address"
-            v-model="addressText"
+            id="lp-distance"
+            v-model.number="roadDistance"
             class="ops-input"
-            type="text"
-            placeholder="VD: 123 Nguyễn Văn Linh, Phường Thảo Điền, Thủ Đức"
-            data-testid="lp-address"
+            type="number"
+            min="0"
+            step="any"
+            placeholder="VD: 3,5"
+            data-testid="lp-distance"
           />
           <p v-if="feeZone" class="ops-ok" role="status" data-testid="lp-fee-result">
-            Vùng {{ feeZone.id }} — {{ fmt(feeZone.feeVnd) }}/đơn tuần ({{ feeZone.examples }}).
+            Vùng {{ feeZone.id }} — mức tham khảo {{ fmt(feeZone.feeVnd) }}/đơn tuần; chưa phải báo giá.
           </p>
-          <p v-else-if="addressText.trim()" class="ops-error" role="status" data-testid="lp-fee-result">
-            Chưa xác định được vùng phí cho địa chỉ này — liên hệ khách để chốt cự ly, không đoán vùng.
+          <p v-else-if="roadDistance !== '' && roadDistance !== null" class="ops-error" role="status" data-testid="lp-fee-result">
+            Cự ly phải là số không âm và hữu hạn.
           </p>
-          <p v-else class="ops-muted">Phí tính theo cự ly đường thực tế từ điểm chia đơn; bảng dưới chỉ là ví dụ theo quận/phường.</p>
+          <p v-else class="ops-muted">Nhập cự ly đường thực tế đã đo từ chành Q.12 (A/B) hoặc hub Thủ Đức (C/D); không suy từ quận/phường.</p>
         </div>
         <div>
           <label for="lp-customers">Nấc theo số khách/chuyến</label>
@@ -43,7 +45,7 @@
           />
           <p v-if="tier" class="ops-ok" role="status" data-testid="lp-tier-result">
             Nấc {{ tier.id }} — {{ tier.customersPerTripLabel }} · {{ tier.tripsPerWeek }} chuyến/tuần ·
-            logistics <b>{{ fmt(tierTotalVnd(tier)) }}/đơn</b> ({{ tierSharePct(tier) }}% giá đơn) ·
+            logistics minh họa tại {{ tier.repCustomersPerTrip }} khách/chuyến <b>{{ fmt(tierTotalVnd(tier)) }}/đơn</b> ({{ tierSharePct(tier) }}% giá đơn) ·
             đóng góp {{ fmt(tierContributionVnd(tier)) }}/đơn.
           </p>
           <p v-else class="ops-muted">Nhập số khách mỗi chuyến để xem nấc và chi phí/đơn.</p>
@@ -80,6 +82,7 @@
         </table>
       </div>
       <p class="ops-muted">
+        Tạm xếp 40 khách/chuyến vào B và 41 vào C; cần thống nhất lại ranh giới với phương án trước khi áp dụng.
         * 0đ ở nấc A/B chỉ là tiền thuê kho (mượn kho chành cross-dock trong ngày); nhân sự chia đơn tính riêng ở cột bên cạnh.
         Đóng góp = biên gộp ví dụ {{ fmt(STANDARD_ORDER.grossMarginVnd) }}/đơn (28% × 798.000đ) − tổng logistics.
         Điểm hòa vốn thuê hub: <b>{{ HUB_BREAKEVEN.ordersPerWeekMin }}–{{ HUB_BREAKEVEN.ordersPerWeekMax }} đơn/tuần</b>
@@ -95,9 +98,9 @@
         <table class="ops-table" data-testid="lp-fee-table">
           <thead><tr><th>Vùng</th><th>Cự ly đường</th><th class="r">Phí/đơn tuần</th><th>Ví dụ khu vực (minh họa)</th></tr></thead>
           <tbody>
-            <tr v-for="z in FEE_ZONES" :key="z.id">
+            <tr v-for="(z, index) in FEE_ZONES" :key="z.id">
               <td><strong>Vùng {{ z.id }}</strong></td>
-              <td>{{ z.maxKm === Infinity ? '> 12km' : `≤ ${z.maxKm}km` }}</td>
+              <td>{{ index === 0 ? '≤ 3km' : z.maxKm === Infinity ? '> 12km' : `> ${FEE_ZONES[index - 1].maxKm}–${z.maxKm}km` }}</td>
               <td class="r"><b>{{ fmt(z.feeVnd) }}</b></td>
               <td>{{ z.examples }}</td>
             </tr>
@@ -220,7 +223,7 @@ import {
   MASTER_TIMELINE,
   STANDARD_ORDER,
   TIERS,
-  findFeeZoneForAddress,
+  feeZoneForRoadDistance,
   tierContributionVnd,
   tierForCustomersPerTrip,
   tierHandlerVnd,
@@ -228,12 +231,10 @@ import {
   tierTotalVnd
 } from '../../../shared/data/logistics';
 
-const addressText = ref('');
+const roadDistance = ref(null);
 const customersPerTrip = ref(null);
 
-const feeZone = computed(() =>
-  addressText.value.trim() ? findFeeZoneForAddress({ street: addressText.value }) : null
-);
+const feeZone = computed(() => feeZoneForRoadDistance(roadDistance.value));
 const tier = computed(() =>
   customersPerTrip.value ? tierForCustomersPerTrip(customersPerTrip.value) : null
 );

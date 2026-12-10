@@ -94,6 +94,7 @@ export const usePlanFlowStore = defineStore('planFlow', {
     plan: null,
     options: null,
     preview: null,
+    previewRequestId: 0,
     capacity: null, // [{ date, remaining, effective_remaining, cycle_remaining }] của khung giờ đang chọn
     busy: false,
     error: '',
@@ -147,7 +148,7 @@ export const usePlanFlowStore = defineStore('planFlow', {
 
     reset() {
       const refCode = this.refCode; // mã mời giữ lại khi khách làm lại từ đầu
-      Object.assign(this, freshState(), { refCode, plan: null, options: null, preview: null, capacity: null, busy: false, error: '', errorCode: '', errorDetails: null, cardLinkNeeded: false, express: { offer: null, hold: null, busy: false, error: '' } });
+      Object.assign(this, freshState(), { refCode, plan: null, options: null, preview: null, previewRequestId: this.previewRequestId + 1, capacity: null, busy: false, error: '', errorCode: '', errorDetails: null, cardLinkNeeded: false, express: { offer: null, hold: null, busy: false, error: '' } });
       api.customer.reset();
       this.persist();
     },
@@ -444,8 +445,15 @@ export const usePlanFlowStore = defineStore('planFlow', {
       return this.refCode || (c.voucherCode && c.voucherCode.startsWith('MOVA-') ? c.voucherCode : '');
     },
 
+    invalidatePreview() {
+      this.previewRequestId += 1;
+      this.preview = null;
+    },
+
     /** Xem trước giá thật từ máy chủ. Cần đã xác thực SĐT (đăng nhập): chưa thì `needsAuth` và không có giá. */
     async loadPreview(retried = false) {
+      this.invalidatePreview();
+      const requestId = this.previewRequestId;
       const schedule = this.scheduleRequest();
       if (!schedule) {
         this.preview = null;
@@ -461,10 +469,12 @@ export const usePlanFlowStore = defineStore('planFlow', {
         });
         const ref = this.activeRef();
         if (ref) req.referral_code = ref;
+        if (this.checkout.lockMenu) req.lock_menu = true;
         if (this.express.hold) req.express = { hold_id: this.express.hold.hold_id, day: this.express.hold.day };
         const res = await api.customer.previewSubscription(req);
+        if (requestId !== this.previewRequestId) return;
         if (res.status === 'error') {
-          if (res.error.code === PAYMENT_TOKEN_REQUIRED && !retried) return this.recoverTokenRequired();
+          if (res.error.code === PAYMENT_TOKEN_REQUIRED && !retried) return this.recoverTokenRequired(requestId);
           this.fail(res);
           this.preview = null;
           return;
@@ -477,6 +487,7 @@ export const usePlanFlowStore = defineStore('planFlow', {
           this.cardLinkNeeded = Boolean(res.data.requires_payment_token);
         }
       } catch (e) {
+        if (requestId !== this.previewRequestId) return;
         this.error = messageOf(e);
         this.errorCode = 'NETWORK_ERROR';
         this.preview = null;
@@ -487,7 +498,7 @@ export const usePlanFlowStore = defineStore('planFlow', {
      * PAYMENT_TOKEN_REQUIRED: chọn "Thẻ / Ví" khi chưa liên kết. Giữ nguyên tab đang chọn ở 'card' (không văng về Fresh Credit),
      * bật `cardLinkNeeded` để hiển thị danh sách đối tác và nút liên kết ngay tại chỗ, đồng thời giữ số liệu xem trước để UI không trống.
      */
-    async recoverTokenRequired() {
+    async recoverTokenRequired(requestId) {
       this.cardLinkNeeded = true;
       this.persist();
       const schedule = this.scheduleRequest();
@@ -505,8 +516,10 @@ export const usePlanFlowStore = defineStore('planFlow', {
         });
         const ref = this.activeRef();
         if (ref) req.referral_code = ref;
+        if (this.checkout.lockMenu) req.lock_menu = true;
         if (this.express.hold) req.express = { hold_id: this.express.hold.hold_id, day: this.express.hold.day };
         const fallback = await api.customer.previewSubscription(req);
+        if (requestId !== this.previewRequestId) return;
         if (fallback.status === 'success') {
           this.preview = fallback.data;
           this.error = '';
@@ -517,6 +530,7 @@ export const usePlanFlowStore = defineStore('planFlow', {
           this.fail(fallback);
         }
       } catch (e) {
+        if (requestId !== this.previewRequestId) return;
         this.preview = null;
         this.error = messageOf(e);
         this.errorCode = 'NETWORK_ERROR';
@@ -528,6 +542,7 @@ export const usePlanFlowStore = defineStore('planFlow', {
       const c = this.checkout;
       const schedule = this.scheduleRequest();
       if (!schedule) return { ok: false, kind: 'NO_SCHEDULE', message: t('plans.storeErrors.noSchedule') };
+      if (!this.preview?.quote_hash) return { ok: false, kind: 'QUOTE_REQUIRED', message: t('plans.checkout.payBar.quoteRequired') };
       const req = withGiftCard({
         profile_id: this.profileId,
         plan_id: this.planId,
@@ -536,7 +551,9 @@ export const usePlanFlowStore = defineStore('planFlow', {
         auto_debit_enabled: c.method !== 'bank_transfer_4w',
         phone_verified: Boolean(c.phoneVerified),
         newsletter_optin: Boolean(c.newsletterOptin),
-        schedule
+        schedule,
+        expected_quote_hash: this.preview.quote_hash,
+        confirm_week1_charge: c.method === 'fresh_credit' && this.preview.fresh_credit.covered
       });
       // Đủ credit cho tuần 1 thì KHÔNG gửi topup_pay_vnd (selectedPackId trả null); thiếu thì gửi giá đúng gói đã chọn.
       if (c.method === 'fresh_credit' && this.selectedPackId()) req.topup_pay_vnd = this.selectedTopupPay();

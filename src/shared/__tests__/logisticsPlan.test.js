@@ -1,75 +1,33 @@
 import { describe, expect, it } from 'vitest';
+import { createSSRApp, h } from 'vue';
+import { renderToString } from 'vue/server-renderer';
+import CheckoutPayBar from '../../components/plans/checkout/CheckoutPayBar.vue';
+import { setLocale } from '../i18n';
 import {
   BANNED_CHANNELS,
-  FEE_ZONES,
   HARD_RULES,
   STANDARD_ORDER,
   TIERS,
-  deliveryFeeForAddress,
-  findFeeZoneForAddress,
+  feeZoneForRoadDistance,
   tierContributionVnd,
   tierForCustomersPerTrip,
   tierHandlerVnd,
   tierSharePct,
   tierTotalVnd
 } from '../data/logistics';
-import { computeDeliveryFee } from '../../components/plans/checkout/checkoutLogic';
-
-describe('vùng phí giao hàng theo địa chỉ (phương án HCM)', () => {
+describe('tra cứu phí tham khảo theo cự ly đường đã đo', () => {
   it.each([
-    ['Thủ Đức', 1, 15000],
-    ['TP. Thủ Đức', 1, 15000],
-    ['Bình Thạnh', 2, 25000],
-    ['Gò Vấp', 2, 25000],
-    ['Quận 12', 2, 25000],
-    ['Quận 1', 3, 35000],
-    ['Tân Phú', 3, 35000],
-    ['Tân Bình', 3, 35000],
-    ['Quận 7', 4, 50000],
-    ['Bình Tân', 4, 50000]
-  ])('quận %s → Vùng %s, phí %sđ', (district, zoneId, fee) => {
-    const zone = findFeeZoneForAddress({ district });
-    expect(zone?.id).toBe(zoneId);
-    expect(zone?.feeVnd).toBe(fee);
-    expect(deliveryFeeForAddress({ district })).toBe(fee);
+    [0, 1, 15000], [3, 1, 15000], [3.001, 2, 25000],
+    [7, 2, 25000], [7.001, 3, 35000],
+    [12, 3, 35000], [12.001, 4, 50000]
+  ])('%s km → vùng %s', (km, id, feeVnd) => {
+    expect(feeZoneForRoadDistance(km)).toMatchObject({ id, feeVnd });
   });
 
-  it('Quận 12 không khớp nhầm thành Quận 1', () => {
-    expect(findFeeZoneForAddress({ district: 'Quận 12' })?.id).toBe(2);
-    expect(findFeeZoneForAddress({ street: '123 Nguyễn Văn Quá, Quận 12' })?.id).toBe(2);
-  });
-
-  it('từ khóa phường thắng tên quận: Thảo Điền (Thủ Đức) → Vùng 3, Phú Mỹ Hưng → Vùng 4', () => {
-    expect(findFeeZoneForAddress({ ward: 'Thảo Điền', district: 'Thủ Đức' })?.id).toBe(3);
-    expect(findFeeZoneForAddress({ street: 'Phường Thảo Điền, Q2' })?.id).toBe(3);
-    expect(findFeeZoneForAddress({ street: 'Phú Mỹ Hưng, Quận 7' })?.id).toBe(4);
-    expect(findFeeZoneForAddress({ street: '123 Nguyễn Văn Linh, Phú Mỹ Hưng' })?.id).toBe(4);
-  });
-
-  it('địa chỉ không dấu vẫn nhận diện được', () => {
-    expect(findFeeZoneForAddress({ district: 'Thu Duc' })?.id).toBe(1);
-    expect(findFeeZoneForAddress({ district: 'Binh Thanh' })?.id).toBe(2);
-    expect(findFeeZoneForAddress({ district: 'Quan 1' })?.id).toBe(3);
-    expect(findFeeZoneForAddress({ district: 'Quan 12' })?.id).toBe(2);
-    expect(findFeeZoneForAddress({ street: 'thao dien' })?.id).toBe(3);
-  });
-
-  it('quận ngoài bảng ví dụ thì không đoán vùng — trả null', () => {
-    for (const district of ['Phú Nhuận', 'Quận 3', 'Quận 10', 'Nhà Bè', 'Dĩ An', 'Biên Hòa']) {
-      expect(findFeeZoneForAddress({ district }), district).toBeNull();
-      expect(deliveryFeeForAddress({ district }), district).toBeNull();
+  it('không suy đoán cự ly thiếu hoặc không hợp lệ', () => {
+    for (const distance of [null, undefined, '', '3', -1, NaN, Infinity]) {
+      expect(feeZoneForRoadDistance(distance)).toBeNull();
     }
-    expect(findFeeZoneForAddress({})).toBeNull();
-    expect(findFeeZoneForAddress({ street: '' })).toBeNull();
-  });
-
-  it('bảng 4 vùng phí đúng cự ly và mức phí', () => {
-    expect(FEE_ZONES.map((z) => [z.id, z.maxKm, z.feeVnd])).toEqual([
-      [1, 3, 15000],
-      [2, 7, 25000],
-      [3, 12, 35000],
-      [4, Infinity, 50000]
-    ]);
   });
 });
 
@@ -112,6 +70,7 @@ describe('toán nấc logistics theo khách/chuyến (phương án HCM)', () => 
     expect(tierForCustomersPerTrip(81)?.id).toBe('D');
     expect(tierForCustomersPerTrip(120)?.id).toBe('D');
     expect(tierForCustomersPerTrip(0)).toBeNull();
+    expect(tierForCustomersPerTrip(40.5)).toBeNull();
     expect(tierForCustomersPerTrip(null)).toBeNull();
     expect(TIERS.find((t) => t.recommended)?.id).toBe('C');
   });
@@ -127,26 +86,51 @@ describe('toán nấc logistics theo khách/chuyến (phương án HCM)', () => 
   });
 });
 
-describe('phí giao ở checkout (computeDeliveryFee)', () => {
-  it('địa chỉ xác định được vùng: phí/tuần × số tuần khoản trả hôm nay bao phủ', () => {
-    expect(
-      computeDeliveryFee({ district: 'Bình Thạnh', payKind: 'card' })
-    ).toMatchObject({ known: true, feePerWeekVnd: 25000, totalFeeVnd: 25000, weeks: 1 });
-    expect(
-      computeDeliveryFee({ district: 'Bình Thạnh', payKind: 'bank' })
-    ).toMatchObject({ known: true, feePerWeekVnd: 25000, totalFeeVnd: 100000, weeks: 4 });
-    expect(
-      computeDeliveryFee({ street: 'Thảo Điền', payKind: 'activate' })
-    ).toMatchObject({ known: true, feePerWeekVnd: 35000, totalFeeVnd: 35000, weeks: 1 });
+describe('checkout không tự cộng phí giao chưa được máy chủ tính', () => {
+  it.each([
+    ['bank_transfer_4w', false, 3600000, '3.600.000đ'],
+    ['card', false, 900000, '900.000đ'],
+    ['fresh_credit', true, 900000, '900.000đ'],
+    ['fresh_credit', false, 1500000, '1.500.000đ']
+  ])('%s hiển thị đúng số tiền máy chủ', async (method, covered, packPayVnd, amount) => {
+    setLocale('vi');
+    const preview = {
+      gift_total_vnd: 0,
+      bank_transfer_4w: { pay_vnd: 3600000 },
+      card: { charge_now_vnd: 900000 },
+      fresh_credit: { covered, week1_payable_vnd: 900000 }
+    };
+    for (const district of ['Bình Thạnh', 'Phú Nhuận', '']) {
+      const app = createSSRApp({ render: () => h(CheckoutPayBar, {
+        checkout: { method, district, ward: 'Thảo Điền', street: '123 đường A' },
+        preview,
+        packPayVnd
+      }) });
+      const html = await renderToString(app);
+      expect(html.split('class="pay-sum"')[1]).toContain(`>${amount}</b>`);
+      expect(html).toContain('chưa xác định — liên hệ');
+      expect(html).toContain('Chưa thu phí giao hàng trong số tiền hiển thị');
+      expect(html).not.toContain('Vùng 3');
+    }
   });
 
-  it('địa chỉ chưa xác định được vùng: known=false, không cộng phí', () => {
-    expect(computeDeliveryFee({ district: 'Phú Nhuận', payKind: 'card' })).toMatchObject({
-      known: false,
-      zone: null,
-      feePerWeekVnd: null,
-      totalFeeVnd: 0
-    });
-    expect(computeDeliveryFee({ payKind: 'card' })).toMatchObject({ known: false, totalFeeVnd: 0 });
+  it('hiển thị phí ước lượng của máy chủ thay vì tự suy từ địa chỉ', async () => {
+    setLocale('vi');
+    const preview = { gift_total_vnd: 0, delivery_fee_per_week_vnd: 35000, delivery_fee_zone: 3, bank_transfer_4w: { pay_vnd: 3740000 }, card: { charge_now_vnd: 935000 }, fresh_credit: { covered: true, week1_payable_vnd: 935000 } };
+    const app = createSSRApp({ render: () => h(CheckoutPayBar, { checkout: { method: 'bank_transfer_4w', district: 'Phú Nhuận' }, preview }) });
+    const html = await renderToString(app);
+    expect(html).toContain('35.000đ / lần giao');
+    expect(html).toContain('ước lượng theo địa chỉ');
+    expect(html).toContain('3.740.000đ');
+  });
+
+  it('hiển thị rõ mức phí tạm khi máy chủ chưa xác định được vùng', async () => {
+    setLocale('vi');
+    const preview = { gift_total_vnd: 0, delivery_fee_per_week_vnd: 50000, delivery_fee_zone: null, fresh_credit: { covered: true, week1_payable_vnd: 221000 } };
+    const app = createSSRApp({ render: () => h(CheckoutPayBar, { checkout: { method: 'fresh_credit' }, preview }) });
+    const html = await renderToString(app);
+    expect(html).toContain('50.000đ / lần giao');
+    expect(html).toContain('chưa phải phí chính thức');
+    expect(html).toContain('221.000đ');
   });
 });

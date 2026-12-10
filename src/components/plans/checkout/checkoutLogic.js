@@ -1,12 +1,22 @@
-import { ref } from 'vue';
+import { onBeforeUnmount, ref, watch } from 'vue';
 import { BUSINESS } from '../../../shared/config/business';
-import { findFeeZoneForAddress } from '../../../shared/data/logistics';
 import { normalizeContact, splitPhone } from '../../../shared/domain/leads';
 import { t } from '../../../shared/i18n';
 import { fmt } from '../../../shared/utils/formatters';
 
 export function formatDdMmYyyy(iso) {
   return iso ? iso.split('-').reverse().join('/') : '';
+}
+
+export function useCheckoutAddressPreview(store) {
+  const c = store.checkout;
+  let timer;
+  watch(() => [c.street, c.ward, c.district], () => {
+    store.invalidatePreview();
+    clearTimeout(timer);
+    timer = setTimeout(() => { void store.loadPreview(); }, 350);
+  }, { flush: 'sync' });
+  onBeforeUnmount(() => clearTimeout(timer));
 }
 
 export function computeMealRates(payInfo, { mealsCount = 5, householdSize = 2 } = {}) {
@@ -17,25 +27,6 @@ export function computeMealRates(payInfo, { mealsCount = 5, householdSize = 2 } 
   const mealPayToday = Math.round(payToday / count);
   const servingPayToday = Math.round(mealPayToday / (householdSize || 1));
   return { mealPayToday, servingPayToday };
-}
-
-/**
- * Phí giao hàng theo địa chỉ giao (phường + đường + quận) của khách, tính theo
- * vùng phí cự ly của phương án logistics HCM (src/shared/data/logistics.js).
- * Trả về { known, zone, feePerWeekVnd, totalFeeVnd, weeks }.
- * - known=false khi địa chỉ chưa xác định được vùng: hiển thị
- *   "chưa xác định — liên hệ", không đoán vùng, không cộng 0đ.
- * - totalFeeVnd = phí/tuần × số tuần mà khoản trả hôm nay bao phủ (1 tuần với
- *   thẻ/kích hoạt Fresh Credit, 4 tuần với gói chuyển khoản/mua gói) — cùng
- *   quy ước số tuần như computeMealRates.
- * Đây là phí DỰ KIẾN hiển thị cho khách; số tiền thu thực tế do máy chủ quyết
- * định (backend chưa có trường phí giao trong /subscription/preview).
- */
-export function computeDeliveryFee({ street = '', ward = '', district = '', payKind = 'none' } = {}) {
-  const zone = findFeeZoneForAddress({ street, ward, district });
-  if (!zone) return { known: false, zone: null, feePerWeekVnd: null, totalFeeVnd: 0, weeks: 0 };
-  const weeks = ['card', 'activate'].includes(payKind) ? 1 : 4;
-  return { known: true, zone, feePerWeekVnd: zone.feeVnd, totalFeeVnd: zone.feeVnd * weeks, weeks };
 }
 
 export function computeCheckoutProblems({
@@ -155,7 +146,10 @@ export async function executeCheckoutPay({ store, payKind, onDone, autoPick, ref
   let message = '';
   let packOrder = null;
   let phoneNotVerified = false;
-  if (['SLOT_FULL', 'CYCLE_FULL', 'SLOT_NOT_AVAILABLE', 'DAY_NOT_AVAILABLE'].includes(r.kind)) {
+  if (r.details?.details?.reason === 'PRICE_CHANGED') {
+    if (refresh) await refresh();
+    message = t('plans.checkout.payBar.quoteChanged');
+  } else if (['SLOT_FULL', 'CYCLE_FULL', 'SLOT_NOT_AVAILABLE', 'DAY_NOT_AVAILABLE'].includes(r.kind)) {
     store.checkout.slotId = '';
     await store.loadOptions();
     if (autoPick) autoPick();
@@ -164,14 +158,8 @@ export async function executeCheckoutPay({ store, payKind, onDone, autoPick, ref
       ? t('plans.checkout.payBar.cycleFullMsg')
       : t('plans.checkout.payBar.slotFullMsg');
   } else if (r.kind === 'INSUFFICIENT_CREDIT') {
-    // Fresh Credit chưa đủ: tạo lệnh mua Gói Suất ăn trả trước để khách chuyển khoản.
-    const o = await store.orderSelectedPack();
-    if (o.ok) {
-      packOrder = o.order;
-      message = t('plans.checkout.payBar.insufficientMsg');
-    } else {
-      message = o.message;
-    }
+    if (refresh) await refresh();
+    message = t('plans.checkout.payBar.insufficientMsg');
   } else if (r.kind === 'AUTH_REQUIRED') {
     message = t('plans.checkout.payBar.authRequiredMsg');
   } else if (r.kind === 'PHONE_NOT_VERIFIED') {

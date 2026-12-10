@@ -14,7 +14,7 @@
         <div><dt>{{ t('plans.done.valueLbl') }}</dt><dd class="num">{{ fmt(r.package_value_vnd) }}</dd></div>
         <div v-if="r.week1_charged" data-testid="week1-charged"><dt>{{ t('plans.done.week1ChargedLbl') }}</dt><dd class="num">{{ fmt(r.paid_now_vnd) }}</dd></div>
         <div v-else-if="r.payment_method === 'fresh_credit'" data-testid="week1-pending"><dt>{{ t('plans.done.week1PendingLbl') }}</dt><dd>{{ t('plans.done.week1PendingVal', { hours: r.auto_debit_cutoff_hours || 72 }) }}</dd></div>
-        <div v-else><dt>{{ t('plans.done.paidTodayLbl') }}</dt><dd class="num">{{ fmt(r.paid_now_vnd) }}</dd></div>
+        <div v-else><dt>{{ t(r.payment_method === 'bank_transfer_4w' ? 'plans.done.transferDueLbl' : 'plans.done.paidTodayLbl') }}</dt><dd class="num">{{ fmt(r.paid_now_vnd) }}</dd></div>
         <div><dt>{{ t('plans.done.methodLbl') }}</dt><dd>{{ methodLabel }}</dd></div>
         <div v-if="r.payment_method === 'bank_transfer_4w'"><dt>{{ t('plans.done.refCodeLbl') }}</dt><dd><b class="ref">{{ r.payment_ref }}</b></dd></div>
         <div v-if="r.payment_method === 'fresh_credit'"><dt>{{ t('plans.done.remainingCreditLbl') }}</dt><dd class="num">{{ fmt(r.fresh_credit_balance_remaining_vnd) }}</dd></div>

@@ -77,12 +77,13 @@ describe('W3-03: bộ chuyển đổi phản hồi backend sang hình dạng mà
     const ledger = [
       { id: '1', entry_type: 'pack_purchase', compartment: 'real', amount_vnd: 1_500_000, balance_after_vnd: 1_500_000, created_at: '2026-11-20T01:00:00.000Z' },
       { id: '2', entry_type: 'pack_discount', compartment: 'promo', amount_vnd: 150_000, balance_after_vnd: 150_000, created_at: '2026-11-20T01:00:00.000Z' },
-      { id: '3', entry_type: 'week_charge', compartment: 'real', amount_vnd: -200_000, balance_after_vnd: 1_300_000, created_at: '2026-11-25T01:00:00.000Z', order_code: 'MOVA-001' },
+      { id: '3', entry_type: 'week_charge', compartment: 'real', amount_vnd: -200_000, balance_after_vnd: 1_300_000, created_at: '2026-11-25T01:00:00.000Z', order_code: 'MOVA-001', delivery_fee_charged_vnd: 35000 },
       { id: '4', entry_type: 'week_charge', compartment: 'real', amount_vnd: -50_000, balance_after_vnd: 1_250_000, created_at: '2026-11-25T01:00:00.000Z', order_code: 'MOVA-002' }
     ];
     const h = adaptHistory(ledger);
     expect(h.map((x) => x.id)).toEqual(['3', '4', '1', '2']);
-    expect(h[0]).toMatchObject({ amount_vnd: -200_000, real_vnd: -200_000, promo_vnd: 0, before_vnd: 1_500_000, after_vnd: 1_300_000, order_code: 'MOVA-001' });
+    expect(h[0]).toMatchObject({ amount_vnd: -200_000, real_vnd: -200_000, promo_vnd: 0, before_vnd: 1_500_000, after_vnd: 1_300_000, order_code: 'MOVA-001', delivery_fee_charged_vnd: 35000 });
+    expect(h[1].delivery_fee_charged_vnd).toBeNull();
     const s = adaptCreditSummary({ account: { balance: { real_vnd: 1, promo_vnd: 2 }, spend_order: ['promo', 'real'], ledger, next_cursor: null }, packs: [{ id: 'standard_4w', label: 'G', weeks: 4, meals: 20, portions: 40, price_vnd: 1_500_000, discount_vnd: 150_000, value_vnd: 1_650_000 }], overview: null });
     expect(s.balance.total_vnd).toBe(3);
     expect(s.spend_order).toEqual(['promo', 'real']);

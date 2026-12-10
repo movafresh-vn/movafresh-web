@@ -67,6 +67,21 @@
     </section>
 
     <section class="pl-card hist">
+      <h2 class="pl-h2">{{ t('account.paymentBreakdown.historyTitle') }}</h2>
+      <p class="pl-note">{{ t('account.paymentBreakdown.historyNote') }}</p>
+      <p v-if="paymentError" class="pl-error" role="alert">{{ paymentError }}</p>
+      <p v-else-if="!payments.length" class="pl-note">{{ t('account.paymentBreakdown.historyEmpty') }}</p>
+      <details v-for="payment in payments" :key="payment.id">
+        <summary>
+          {{ payment.kind === 'week' ? t('account.paymentBreakdown.historyWeek', { n: payment.week_index }) : t(payment.kind === 'pack' ? 'account.paymentBreakdown.historyPack' : 'account.paymentBreakdown.historyChange') }}
+          · {{ fmtDeadline(new Date(payment.created_at)) }}<template v-if="payment.breakdown.paid_vnd != null"> · {{ fmt(payment.breakdown.paid_vnd) }}</template>
+        </summary>
+        <PaymentBreakdown :kind="payment.kind" :data="payment.breakdown" />
+      </details>
+      <button v-if="paymentCursor" class="pl-btn sm" type="button" :disabled="paymentLoading" @click="loadPayments(paymentCursor)">{{ t('account.creditTab.loadMoreBtn') }}</button>
+    </section>
+
+    <section class="pl-card hist">
       <h2 class="pl-h2">{{ t('account.creditTab.historyTitle') }}</h2>
       <form class="search" @submit.prevent="search">
         <label for="credit-order">{{ t('account.creditTab.searchLabel') }}</label>
@@ -81,6 +96,7 @@
             <b>{{ h.label }}</b>
             <small class="num">{{ fmtDeadline(new Date(h.at)) }}</small>
             <small class="num">{{ h.compartment === 'real' ? t('account.creditTab.compReal') : t('account.creditTab.compPromo') }}: {{ fmt(h.before_vnd) }} → {{ fmt(h.after_vnd) }}</small>
+            <small v-if="h.delivery_fee_charged_vnd > 0" class="num">{{ t('account.creditTab.deliveryFeeIncluded', { amount: fmt(h.delivery_fee_charged_vnd) }) }}</small>
             <small v-if="h.order_code">{{ t('account.creditTab.orderCodeMeta', { code: h.order_code }) }}</small>
             <small v-else-if="h.ref_id">{{ t('account.creditTab.refMeta', { id: h.ref_id }) }}</small>
             <small v-if="h.manual_reconciliation_required" class="warn-tag">{{ t('account.creditTab.reconTag') }}</small>
@@ -101,11 +117,16 @@ import { useI18n } from '../../shared/i18n';
 import { fmt } from '../../shared/utils/formatters';
 import { fmtDay, fmtDeadline } from '../../shared/utils/time';
 import { useMovaStore } from '../../stores/useMovaStore';
+import PaymentBreakdown from '../shared/PaymentBreakdown.vue';
 
 const { t } = useI18n();
 const store = useMovaStore();
 const sum = ref(null);
 const weekFlows = ref([]);
+const payments = ref([]);
+const paymentCursor = ref(null);
+const paymentError = ref('');
+const paymentLoading = ref(false);
 const error = ref('');
 const loading = ref(false);
 const orderInput = ref('');
@@ -119,8 +140,29 @@ const holdLabel = (s) => {
 
 const signed = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${fmt(Math.abs(v))}`;
 
+async function loadPayments(cursor = null) {
+  const seq = sequence;
+  paymentLoading.value = true;
+  paymentError.value = '';
+  try {
+    const r = await api.customer.paymentHistory({ cursor, order_code: orderCode.value });
+    if (seq !== sequence) return;
+    if (r.status === 'error') {
+      paymentError.value = r.error.message;
+      return;
+    }
+    payments.value = cursor ? [...payments.value, ...r.data.payments] : r.data.payments;
+    paymentCursor.value = r.data.next_cursor;
+  } catch {
+    if (seq === sequence) paymentError.value = t('account.paymentBreakdown.historyUnavailable');
+  } finally {
+    if (seq === sequence) paymentLoading.value = false;
+  }
+}
+
 async function load(cursor = null) {
   const seq = ++sequence;
+  paymentLoading.value = false;
   loading.value = true;
   error.value = '';
   try {
@@ -133,6 +175,7 @@ async function load(cursor = null) {
     if (cursor && sum.value) r.data.history = [...sum.value.history, ...r.data.history];
     sum.value = r.data;
     if (!cursor) {
+      await loadPayments();
       const wf = await api.customer.weekCashflow(orderCode.value ? { order_code: orderCode.value } : {});
       if (seq === sequence && wf.status === 'success') weekFlows.value = wf.data.weeks || [];
     }
