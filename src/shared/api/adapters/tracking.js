@@ -115,6 +115,88 @@ export function isValidSimulationStep(step) {
   return SIMULATION_STEP_VALUES.includes(step);
 }
 
+// OTP cố định của tài khoản demo ở dev (supabase/config.toml test_otp,
+// demoData.ts DEMO_OTP phía backend). CHỈ dùng cho khách mẫu ở dev.
+export const DEV_SAMPLE_OTP = '123456';
+
+/**
+ * Giá trị khởi tạo của ô mã tuần trong DevSimulationPanel: LUÔN rỗng.
+ * Prop weekId của trang theo dõi là week_index (vd "1"), không phải UUID
+ * của tuần test — điền sẵn vào ô sẽ khiến backend trả VALIDATION_ERROR.
+ * Để trống = tạo đơn test mới; UUID tự điền sau khi backend trả về.
+ */
+export function initialDevWeekId() {
+  return '';
+}
+
+/**
+ * Số điện thoại backend trả (vd "84901000001") → dạng gõ vào form đăng
+ * nhập: form có bộ chọn mã vùng +84 sẵn và placeholder dạng 0908 123 456,
+ * nên hiển thị dạng nội địa 0xxxxxxxxx ("0901000001").
+ */
+export function displayPhoneForLogin(phone) {
+  const raw = String(phone ?? '').trim().replace(/[\s.()-]/g, '');
+  if (!raw) return '';
+  if (raw.startsWith('+84')) return `0${raw.slice(3).replace(/^0+/, '')}`;
+  if (raw.startsWith('84') && (raw.length === 11 || raw.length === 12)) return `0${raw.slice(2).replace(/^0+/, '')}`;
+  return raw;
+}
+
+/**
+ * Phản hồi POST /dev/tracking/simulate → hình dạng panel dùng.
+ * Backend trả { week_id, order_state, tracking_path, sample_customer }
+ * ở mọi bước; thiếu tracking_path thì tự dựng từ week_id, thiếu
+ * sample_customer thì sample_customer = null (panel ẩn hộp khách mẫu).
+ * tracking_path chỉ nhận đường dẫn nội bộ (bắt đầu bằng "/").
+ */
+export function adaptSimulationResult(raw) {
+  const data = raw && typeof raw === 'object' ? raw : {};
+  const weekId = data.week_id != null ? String(data.week_id) : null;
+  const rawPath = typeof data.tracking_path === 'string' ? data.tracking_path.trim() : '';
+  const trackingPath = rawPath.startsWith('/') && !rawPath.startsWith('//')
+    ? rawPath
+    : (weekId ? `/don-hang/${encodeURIComponent(weekId)}/theo-doi` : null);
+  const sc = data.sample_customer && typeof data.sample_customer === 'object' ? data.sample_customer : null;
+  return {
+    week_id: weekId,
+    order_state: data.order_state || null,
+    tracking_path: trackingPath,
+    sample_customer: sc && (sc.name || sc.phone)
+      ? {
+          name: sc.name || '',
+          phone: sc.phone ? String(sc.phone) : '',
+          login_phone: displayPhoneForLogin(sc.phone),
+          otp: String(sc.otp || sc.dev_otp || DEV_SAMPLE_OTP)
+        }
+      : null
+  };
+}
+
+/**
+ * Lỗi mô phỏng → khóa i18n dưới account.tracking.dev.errors.*, hoặc null
+ * nếu không nhận diện được (panel khi đó hiện nguyên văn message backend).
+ * Nhận cả phong bì lỗi { code, message, status } của envelope() lẫn
+ * HttpError ném ra { code, status, message } (lỗi mạng: NETWORK_ERROR/0).
+ */
+export function simulationErrorKey(error) {
+  if (!error || typeof error !== 'object') return null;
+  const code = String(error.code || '').toUpperCase();
+  const message = String(error.message || '');
+  const status = Number(error.status) || 0;
+  // Khách mẫu chưa seed: code backend có thể đổi, nên bắt cả message
+  // nhắc seed:dev. Kiểm tra trước các nhánh chung chung bên dưới.
+  if (/SEED|SAMPLE_CUSTOMER|DEMO_ACCOUNT/.test(code) || /seed:dev|chưa.*seed|not seeded|khách mẫu|sample customer/i.test(message)) return 'sampleNotSeeded';
+  if (code === 'VALIDATION_ERROR' || status === 400 || status === 422) return 'validation';
+  if (code === 'FORBIDDEN' || code === 'DEV_ONLY' || code === 'AUTH_REQUIRED' || code === 'UNAUTHORIZED'
+    || /DEV_(TOOLS|SIMULATION)|dev tools? (is )?(disabled|off)/i.test(code)
+    || status === 401 || status === 403) return 'forbidden';
+  if (code === 'NETWORK_ERROR' || status === 0) return 'unreachable';
+  // 404 trên đường /dev/*: backend không chạy hoặc dev tools đang tắt.
+  // Trừ khi message nói rõ không tìm thấy tuần/đơn — khi đó giữ nguyên văn.
+  if (status === 404 && !/week|tuần|đơn|order/i.test(message)) return 'unreachable';
+  return null;
+}
+
 // ---- OSRM (TEST-ONLY, không bắt buộc) ----
 // Vẽ đường bộ thật cho chặng cuối bằng máy chủ demo công khai của OSRM
 // (router.project-osrm.org, miễn phí, không cần key). Chỉ dùng để THỬ:

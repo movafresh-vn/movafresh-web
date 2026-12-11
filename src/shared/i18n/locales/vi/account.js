@@ -189,11 +189,23 @@ export default {
     },
     dev: {
       title: 'CHỈ DÙNG Ở DEV — mô phỏng đơn test, không dùng tiền thật',
-      weekIdLabel: 'Mã tuần test (để trống để tạo đơn mới)',
-      weekIdPlaceholder: 'VD: 7',
+      weekIdLabel: 'Mã tuần test (UUID — để trống để tạo đơn mới)',
+      weekIdPlaceholder: 'Để trống để tạo đơn test mới — mã UUID tự điền sau khi tạo',
       running: 'Đang chạy…',
       done: 'Đã chạy bước {step}: trạng thái đơn {state}.',
       error: 'Mô phỏng thất bại. Kiểm tra máy chủ dev có bật DEV_TOOLS_ENABLED không.',
+      sampleTitle: 'Khách mẫu (tài khoản demo — chủ của đơn test này)',
+      sampleName: 'Tên: {name}',
+      samplePhone: 'Đăng nhập bằng số điện thoại: {phone}',
+      sampleOtp: 'Mã OTP dev cố định: {otp}',
+      sampleLink: 'Xem trang theo dõi của khách mẫu',
+      sampleHint: 'Mở liên kết trên ở cửa sổ ẩn danh hoặc trình duyệt thứ hai và đăng nhập ở đó bằng khách mẫu (số điện thoại + OTP ở trên); giữ nguyên tab quản trị này đăng nhập bằng tài khoản nhân viên. Trang theo dõi của khách tự làm mới (15 giây khi đang giao, 60 giây lúc khác) khi bạn bấm các bước 2–7 ở đây.',
+      errors: {
+        validation: 'Mã tuần không hợp lệ: để trống để tạo đơn test mới, hoặc dán đúng mã UUID của tuần test (không phải số thứ tự tuần).',
+        forbidden: 'Backend đang chặn mô phỏng: bật DEV_TOOLS_ENABLED và ALLOW_DEV_SIMULATION ở backend dev, và đăng nhập bằng tài khoản nhân viên ở tab này.',
+        sampleNotSeeded: 'Chưa có khách mẫu trong cơ sở dữ liệu dev: chạy npm run seed:dev ở backend rồi thử lại.',
+        unreachable: 'Không gọi được backend dev (máy chủ chưa chạy hoặc dev tools đang tắt): kiểm tra backend đang chạy và DEV_TOOLS_ENABLED đã bật.'
+      },
       steps: {
         create: '1. Tạo đơn test',
         lock: '2. Nhà máy chốt sổ',

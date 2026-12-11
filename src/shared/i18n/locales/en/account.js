@@ -189,11 +189,23 @@ export default {
     },
     dev: {
       title: 'DEV ONLY — simulate a test order, no real money',
-      weekIdLabel: 'Test week id (leave empty to create a new order)',
-      weekIdPlaceholder: 'E.g. 7',
+      weekIdLabel: 'Test week id (UUID — leave empty to create a new order)',
+      weekIdPlaceholder: 'Leave empty to create a new test order — the UUID is filled in automatically after creation',
       running: 'Running…',
       done: 'Ran step {step}: order state is {state}.',
       error: 'Simulation failed. Check the dev server has DEV_TOOLS_ENABLED on.',
+      sampleTitle: 'Sample customer (demo account — owner of this test order)',
+      sampleName: 'Name: {name}',
+      samplePhone: 'Log in with phone number: {phone}',
+      sampleOtp: 'Fixed dev OTP: {otp}',
+      sampleLink: 'View the sample customer tracking page',
+      sampleHint: 'Open the link above in an incognito window or a second browser and log in there as the sample customer (phone number + OTP above); keep this admin tab logged in as staff. The customer tracking page auto-refreshes (every 15 seconds while delivering, 60 seconds otherwise) as you click steps 2–7 here.',
+      errors: {
+        validation: 'Invalid week id: leave it empty to create a new test order, or paste the exact UUID of the test week (not the week number).',
+        forbidden: 'The backend is blocking simulation: enable DEV_TOOLS_ENABLED and ALLOW_DEV_SIMULATION on the dev backend, and stay logged in as staff in this tab.',
+        sampleNotSeeded: 'The sample customer is not in the dev database yet: run npm run seed:dev on the backend, then try again.',
+        unreachable: 'Could not reach the dev backend (server not running or dev tools off): check the backend is running and DEV_TOOLS_ENABLED is on.'
+      },
       steps: {
         create: '1. Create test order',
         lock: '2. Factory locks the week',

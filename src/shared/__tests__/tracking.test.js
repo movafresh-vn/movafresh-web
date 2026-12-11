@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   SIMULATION_STEPS,
+  adaptSimulationResult,
   adaptTracking,
   currentStepKey,
+  displayPhoneForLogin,
+  initialDevWeekId,
   isValidSimulationStep,
   normalizeSteps,
-  pollIntervalFor
+  pollIntervalFor,
+  simulationErrorKey
 } from '../api/adapters/tracking';
 
 const raw = () => ({
@@ -73,5 +77,60 @@ describe('tracking adapter', () => {
     ]);
     expect(isValidSimulationStep('dispatch')).toBe(true);
     expect(isValidSimulationStep('xuat_xe')).toBe(false);
+  });
+});
+
+describe('mô phỏng DEV: khách mẫu + lỗi cụ thể', () => {
+  it('ô mã tuần luôn bắt đầu trống, không điền sẵn week_index của trang', () => {
+    expect(initialDevWeekId()).toBe('');
+    expect(initialDevWeekId('1')).toBe('');
+    expect(initialDevWeekId(7)).toBe('');
+  });
+
+  it('adaptSimulationResult: hộp khách mẫu + liên kết theo dõi từ phản hồi backend', () => {
+    const r = adaptSimulationResult({
+      week_id: '9f1c2a3b-0000-4000-8000-000000000001',
+      order_state: 'DRAFT',
+      tracking_path: '/don-hang/9f1c2a3b-0000-4000-8000-000000000001/theo-doi',
+      sample_customer: { name: 'Nguyễn Thị Lan', phone: '84901000001' }
+    });
+    expect(r.tracking_path).toBe('/don-hang/9f1c2a3b-0000-4000-8000-000000000001/theo-doi');
+    expect(r.sample_customer.name).toBe('Nguyễn Thị Lan');
+    // Form đăng nhập có sẵn mã vùng +84, placeholder dạng 0908 123 456.
+    expect(r.sample_customer.login_phone).toBe('0901000001');
+    expect(r.sample_customer.otp).toBe('123456');
+  });
+
+  it('adaptSimulationResult: thiếu tracking_path thì dựng từ week_id; thiếu khách mẫu thì null', () => {
+    const r = adaptSimulationResult({ week_id: 'abc-123', order_state: 'LOCKED' });
+    expect(r.tracking_path).toBe('/don-hang/abc-123/theo-doi');
+    expect(r.sample_customer).toBeNull();
+    // Đường dẫn ngoài (protocol-relative) không được dùng làm liên kết.
+    expect(adaptSimulationResult({ week_id: 'abc-123', tracking_path: '//evil.example/x' }).tracking_path)
+      .toBe('/don-hang/abc-123/theo-doi');
+    expect(adaptSimulationResult(null).tracking_path).toBeNull();
+  });
+
+  it('displayPhoneForLogin: 84…/+84… về dạng 0…, số đã đúng dạng thì giữ nguyên', () => {
+    expect(displayPhoneForLogin('84901000001')).toBe('0901000001');
+    expect(displayPhoneForLogin('+84901000001')).toBe('0901000001');
+    expect(displayPhoneForLogin('0901000001')).toBe('0901000001');
+    expect(displayPhoneForLogin('')).toBe('');
+    expect(displayPhoneForLogin(null)).toBe('');
+  });
+
+  it('simulationErrorKey: phân biệt từng loại lỗi, lạ thì null để hiện nguyên văn backend', () => {
+    expect(simulationErrorKey({ code: 'VALIDATION_ERROR', status: 400, message: 'week_id must be a UUID' })).toBe('validation');
+    expect(simulationErrorKey({ code: 'FORBIDDEN', status: 403, message: 'dev simulation disabled' })).toBe('forbidden');
+    expect(simulationErrorKey({ code: 'DEV_ONLY', message: 'Mô phỏng chỉ dùng ở bản dev' })).toBe('forbidden');
+    expect(simulationErrorKey({ code: 'AUTH_REQUIRED', status: 401, message: 'login required' })).toBe('forbidden');
+    expect(simulationErrorKey({ code: 'SAMPLE_CUSTOMER_NOT_SEEDED', status: 409, message: 'run seed' })).toBe('sampleNotSeeded');
+    expect(simulationErrorKey({ code: 'CONFLICT', status: 409, message: 'Chưa có khách mẫu, chạy npm run seed:dev' })).toBe('sampleNotSeeded');
+    expect(simulationErrorKey({ code: 'NETWORK_ERROR', status: 0, message: 'Không kết nối được máy chủ' })).toBe('unreachable');
+    expect(simulationErrorKey({ code: 'HTTP_ERROR', status: 404, message: 'Not Found' })).toBe('unreachable');
+    // 404 nói rõ không tìm thấy tuần: giữ nguyên văn backend, không đoán là dev tools tắt.
+    expect(simulationErrorKey({ code: 'NOT_FOUND', status: 404, message: 'Không tìm thấy tuần test' })).toBeNull();
+    expect(simulationErrorKey({ code: 'INTERNAL_ERROR', status: 500, message: 'boom' })).toBeNull();
+    expect(simulationErrorKey(null)).toBeNull();
   });
 });
