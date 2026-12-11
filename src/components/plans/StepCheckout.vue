@@ -51,12 +51,19 @@
       :phone-value="phoneValue"
       :topup-code="account.account?.customer?.topup_code || ''"
       :pack-order="packOrder"
+      v-bind="payos.paymentProps.value"
       :meals-count="mealsCount"
       :household-size="householdSize"
       @set-method="setMethod"
       @set-pack="setPack"
       @open-link-card="linkOpen = true"
       @login-zalo="otp.loginZaloInCheckout"
+      @pack-paid="payos.onPackIntentPaid"
+      @pack-cancelled="payos.packIntent.value = null"
+      @pack-regenerate="payos.createPackIntent"
+      @checkout-paid="payos.onCheckoutIntentPaid"
+      @checkout-cancelled="payos.checkoutIntent.value = null"
+      @checkout-regenerate="payos.regenerateCheckoutIntent"
     />
 
     <!-- Voucher / Mã ưu đãi -->
@@ -125,6 +132,7 @@ import {
 } from './checkout/checkoutLogic';
 import { useCheckoutOtp } from './checkout/useCheckoutOtp';
 import { useCheckoutDates } from './checkout/useCheckoutDates';
+import { useCheckoutPayos } from './checkout/useCheckoutPayos';
 import { useI18n } from '../../shared/i18n';
 
 const { t } = useI18n();
@@ -220,42 +228,34 @@ async function onCardUnlinked() {
   await refresh();
 }
 
+const payos = useCheckoutPayos({ store, account, preview, message, refresh, onDone: () => emit('done') });
+
 async function pay(payKind) {
-  message.value = '';
-  packOrder.value = null;
-  phoneNotVerified.value = false;
-  busy.value = true;
-  const res = await executeCheckoutPay({
-    store,
-    payKind,
-    onDone: () => emit('done'),
-    autoPick: dates.autoPick,
-    refresh
-  });
-  busy.value = false;
-  if (!res.done) {
-    packOrder.value = res.packOrder;
-    message.value = res.message;
-    phoneNotVerified.value = res.phoneNotVerified;
+  if (busy.value) return;
+  message.value = ''; packOrder.value = null; payos.packIntent.value = null; phoneNotVerified.value = false; busy.value = true;
+  if (payKind === 'buy_pack' && (await payos.createPackIntent())) { busy.value = false; return; }
+  const isBank = c.method === 'bank_transfer_4w' && payKind !== 'buy_pack';
+  const res = await executeCheckoutPay({ store, payKind, onDone: isBank ? null : () => emit('done'), autoPick: dates.autoPick, refresh });
+  if (res.done && isBank && store.result?.subscription_id) {
+    const pi = await payos.createPlanCheckoutIntent(store.result.subscription_id);
+    busy.value = false;
+    if (!pi || pi.status === 'paid') emit('done');
+    return;
   }
+  busy.value = false;
+  if (!res.done) { packOrder.value = res.packOrder; message.value = res.message; phoneNotVerified.value = res.phoneNotVerified; }
 }
 
 onMounted(async () => {
   const hadDraftStartDate = Boolean(c.startDate);
   await store.loadOptions();
-  await hydrateCheckoutOnMount({
-    store,
-    account,
-    phoneValue,
-    syncCustomerFieldsFromAccount: otp.syncCustomerFieldsFromAccount,
-    applyVoucher: voucher.applyVoucher,
-    voucherInput: voucher.voucherInput
-  });
+  await hydrateCheckoutOnMount({ store, account, phoneValue, syncCustomerFieldsFromAccount: otp.syncCustomerFieldsFromAccount, applyVoucher: voucher.applyVoucher, voucherInput: voucher.voucherInput });
   await dates.loadAvailableDates();
   await dates.syncInitialEarliestDate(hadDraftStartDate);
   await refresh();
   dates.lastReconciledUserId.value = account.authUser?.id || '';
   dates.mountReady.value = true;
+  await payos.verifyReturnFromUrl();
 });
 
 watch(() => c.packId, save);

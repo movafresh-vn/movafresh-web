@@ -7,7 +7,7 @@
       <p v-if="loading" class="pl-note" role="status">{{ t('topup.loading') }}</p>
       <p v-else-if="!sum" class="pl-error" role="alert">{{ error || t('topup.loadError') }}</p>
 
-      <template v-else-if="!showPaymentMethods">
+      <template v-else-if="!intent">
         <p v-if="sum.alert_unavailable" class="pl-error" role="alert">{{ t('topup.alertUnavailable') }}</p>
         <p v-if="alert" class="pl-panel warn" role="status">
           {{ t('topup.needPrefix', { week: alert.week_index + 1 }) }} <b class="num">{{ fmt(alert.amount_vnd) }}</b>{{ t('topup.currentPrefix') }} <b class="num">{{ fmt(alert.balance_vnd) }}</b>.
@@ -25,34 +25,51 @@
             <small class="num">{{ t('topup.packSub', { received: fmt(p.credit_received_vnd), bonus: fmt(p.bonus_vnd) }) }}</small>
           </button>
         </div>
+
+        <p class="pl-note">{{ t('payment.topupLegalNote') }}</p>
         <p v-if="error" class="pl-error" role="alert">{{ error }}</p>
-        <button class="pl-btn primary" type="button" :disabled="!choice" @click="showPaymentMethods = true">{{ t('topup.seeMethods') }}</button>
+        <button class="pl-btn primary" type="button" data-testid="topup-create-intent" :disabled="!choice || busy" @click="prepare">
+          {{ busy ? t('payment.topupCreating') : t('payment.topupContinue') }}
+        </button>
       </template>
 
       <template v-else>
-        <p class="pl-error" role="status">{{ t('topup.notReady') }}</p>
-        <button class="pl-btn ghost" type="button" @click="showPaymentMethods = false">{{ t('topup.chooseOther') }}</button>
+        <PayOsQrPanel
+          :intent="intent"
+          @paid="onPaid"
+          @cancelled="intent = null"
+          @regenerate="regenerateIntent"
+        />
+        <button v-if="intent.status !== 'paid'" class="pl-btn ghost" type="button" @click="intent = null">{{ t('topup.chooseOther') }}</button>
       </template>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { X } from 'lucide-vue-next';
 import { api } from '../../shared/api';
 import { fmt } from '../../shared/utils/formatters';
 import { useMovaStore } from '../../stores/useMovaStore';
 import { useI18n } from '../../shared/i18n';
+import PayOsQrPanel from '../common/PayOsQrPanel.vue';
 
 const { t, localizedField } = useI18n();
 const store = useMovaStore();
 const sum = ref(null);
 const loading = ref(true);
 const choice = ref('');
-const showPaymentMethods = ref(false);
+const intent = ref(null);
+const busy = ref(false);
 const error = ref('');
 const alert = computed(() => (sum.value ? sum.value.alert : null));
+// Khóa idempotency ổn định cho mỗi lần mở modal / mỗi pack: nhấn đúp hoặc thử lại
+// mạng dùng lại cùng key nên backend không tạo trùng intent. Đổi pack thì key mới.
+const intentKey = ref('');
+watch(choice, () => {
+  intentKey.value = '';
+});
 
 onMounted(async () => {
   const r = await api.customer.creditSummary();
@@ -65,9 +82,46 @@ onMounted(async () => {
   choice.value = alert.value && alert.value.suggested_topup ? 'need' : r.data.packs[0] ? r.data.packs[0].pack_id : '';
 });
 
+async function prepare() {
+  if (busy.value) return;
+  error.value = '';
+  const packId = choice.value === 'need' ? alert.value?.suggested_topup?.pack_id : choice.value;
+  if (!packId) return;
+  busy.value = true;
+  const res = await api.customer.createPaymentIntent({
+    purpose: 'prepaid_topup',
+    pack_id: packId,
+    return_path: '/account?tab=credit',
+    cancel_path: '/account?tab=credit',
+    idempotency_key: intentKey.value || (intentKey.value = `topup-${packId}-${Date.now().toString(36)}`)
+  });
+  busy.value = false;
+  if (res.status === 'error') {
+    error.value = res.error.message;
+    return;
+  }
+  intent.value = res.data;
+}
+
+// Tạo lại mã sau khi hết hạn/hủy: key mới để backend tạo intent mới thay vì
+// trả lại intent cũ đã hết hạn (dedupe theo key).
+function regenerateIntent() {
+  intentKey.value = '';
+  void prepare();
+}
+
+async function onPaid() {
+  if (typeof store.refresh === 'function') {
+    await store.refresh();
+  }
+  store.toast(t('payment.topupPaidToast'));
+  setTimeout(() => {
+    store.closeModal();
+  }, 1200);
+}
 </script>
 
 <style scoped>
-.box { max-width: 480px; padding: 26px 22px; display: grid; gap: 14px; }
+.box { max-width: 540px; padding: 26px 22px; display: grid; gap: 14px; }
 .opts { margin-top: 2px; }
 </style>

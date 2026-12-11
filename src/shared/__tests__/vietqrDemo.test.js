@@ -45,11 +45,10 @@ describe('VietQR EMVCo & Demo Resilience', () => {
     expect(done).toContain('BUSINESS.finance.bank');
   });
 
-  it('không hiển thị QR hoặc tạo lệnh nạp khi thanh toán gói chưa sẵn sàng', () => {
+  it('TopupModal đã mở khóa thanh toán PayOS thật (PayOsQrPanel + createPaymentIntent, không dùng VietQrSvg giả)', () => {
     const topup = readFileSync(resolve(__dirname, '../../components/modals/TopupModal.vue'), 'utf8');
-    const commonVi = readFileSync(resolve(__dirname, '../i18n/locales/vi/common.js'), 'utf8');
-    expect(topup).toContain("t('topup.notReady')");
-    expect(commonVi).toContain('Thanh toán Gói Suất ăn trả trước chưa sẵn sàng');
+    expect(topup).toContain('createPaymentIntent');
+    expect(topup).toContain('PayOsQrPanel');
     expect(topup).not.toContain('VietQrSvg');
     expect(topup).not.toContain('api.customer.topUpCredit');
   });

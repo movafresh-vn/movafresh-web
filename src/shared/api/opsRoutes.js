@@ -179,6 +179,15 @@ export const OPS_ROUTES = {
   finStatementsCsv: ['GET', '/ops/finance/statements.csv'],
   finSettings: ['GET', '/ops/finance/settings'],
   finSaveSettings: ['PUT', '/ops/finance/settings'],
+  finFintechTreasury: ['GET', '/ops/fintech/treasury'],
+  finFintechIntents: ['GET', '/ops/fintech/intents'],
+  finFintechReconcile: ['POST', '/ops/fintech/reconcile'],
+  finFintechResolveSuspense: ['POST', '/ops/fintech/suspense/:intentId/resolve'],
+  finFintechConfirmWebhook: ['POST', '/ops/fintech/payos/confirm-webhook'],
+  finFintechSmokeTest: ['POST', '/ops/fintech/payos/smoke-test'],
+  finFintechEinvoices: ['GET', '/ops/fintech/einvoices'],
+  finFintechEnqueueEinvoices: ['POST', '/ops/fintech/einvoices/enqueue-delivered'],
+  finFintechIssueEinvoices: ['POST', '/ops/fintech/einvoices/issue-queued'],
   monScorecard: ['GET', '/ops/monitoring/scorecard'],
   ovFounder: ['GET', '/ops/overview/founder']
 };

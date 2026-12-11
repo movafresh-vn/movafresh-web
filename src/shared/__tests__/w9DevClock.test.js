@@ -72,7 +72,8 @@ describe('W9-01: bảng demo dùng công cụ dev của máy chủ', () => {
 
   it('W9-01: giờ máy chủ từ /dev/clock được đồng bộ vào đồng hồ web (mọi màn dùng chung một "bây giờ")', async () => {
     syncServerTime(new Date(1000).toISOString(), 1000);
-    const api = createDevApi({ http: fake(() => ({ now: '2026-12-05T10:00:00.000Z', offset_ms: 1 })).http, enabled: true });
+    const futureNow = new Date(Date.now() + 10 * 86400_000).toISOString();
+    const api = createDevApi({ http: fake(() => ({ now: futureNow, offset_ms: 1 })).http, enabled: true });
     await api.clock();
     expect(serverNow(Date.now()).getTime() - Date.now()).toBeGreaterThan(24 * 3600_000);
     expect(clockOffsetMs()).not.toBe(0);

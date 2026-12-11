@@ -17,6 +17,7 @@ import { useLive } from '../../useLive';
 
 const tabs = [
   { key: 'credit', to: '/tai-chinh', title: 'Sổ Fresh Credit' },
+  { key: 'payos', to: '/tai-chinh/payos', title: 'Tài chính & PayOS' },
   { key: 'bank', to: '/tai-chinh/thu-tien', title: 'Thu tiền & đối soát' },
   { key: 'revenue', to: '/tai-chinh/doanh-thu', title: 'Doanh thu & hóa đơn' },
   { key: 'margin', to: '/tai-chinh/gia-von', title: 'Giá vốn & margin' },

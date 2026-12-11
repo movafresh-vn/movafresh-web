@@ -9,6 +9,13 @@
   </section>
 
   <div v-else-if="sum" class="credit">
+    <PayOsQrPanel
+      v-if="returnIntent"
+      :intent="returnIntent"
+      :verifying-return="true"
+      @paid="onReturnIntentPaid"
+      @cancelled="returnIntent = null"
+    />
     <section class="pl-card bal">
       <h2 class="pl-h2">{{ t('account.creditTab.title') }}</h2>
       <p class="total num">{{ fmt(sum.balance.total_vnd) }}</p>
@@ -95,16 +102,19 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { api } from '../../shared/api';
+import { parsePayosReturnParams } from '../../shared/domain/payosPolling';
 import { useI18n } from '../../shared/i18n';
 import { fmt } from '../../shared/utils/formatters';
 import { fmtDay, fmtDeadline } from '../../shared/utils/time';
 import { useMovaStore } from '../../stores/useMovaStore';
+import PayOsQrPanel from '../common/PayOsQrPanel.vue';
 
 const { t } = useI18n();
 const store = useMovaStore();
 const sum = ref(null);
+const returnIntent = ref(null);
 const weekFlows = ref([]);
 const error = ref('');
 const loading = ref(false);
@@ -145,6 +155,23 @@ async function load(cursor = null) {
 function search() { orderCode.value = orderInput.value; sum.value = null; load(); }
 function clearSearch() { orderInput.value = ''; search(); }
 function loadMore() { if (sum.value?.next_cursor) load(sum.value.next_cursor); }
+async function onReturnIntentPaid() {
+  if (typeof store.refresh === 'function') await store.refresh();
+  await load();
+  store.toast(t('payment.topupPaidToast'));
+  setTimeout(() => { returnIntent.value = null; }, 1500);
+}
+onMounted(async () => {
+  if (typeof window === 'undefined') return;
+  const ret = parsePayosReturnParams(window.location.search);
+  if (ret.isReturn && ret.intentId) {
+    const r = await api.customer.getPaymentIntent(ret.intentId, { sync: true });
+    if (r.status === 'success' && r.data) {
+      returnIntent.value = r.data;
+      if (r.data.status === 'paid') await onReturnIntentPaid();
+    }
+  }
+});
 load();
 watch(() => store.version, () => load());
 </script>

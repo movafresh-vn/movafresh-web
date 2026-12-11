@@ -71,6 +71,7 @@ const logisticsChildren = [
 // P2D: tài chính & kế toán (kế toán và admin)
 const financeChildren = [
   { path: '', name: 'finance', component: () => import('./views/finance/CreditLedgerView.vue') },
+  { path: 'payos', name: 'finance-payos', component: () => import('./views/finance/PayosFintechView.vue') },
   { path: 'thu-tien', name: 'finance-bank', component: () => import('./views/finance/ReconcileView.vue') },
   { path: 'doanh-thu', name: 'finance-revenue', component: () => import('./views/finance/RevenueView.vue') },
   { path: 'gia-von', name: 'finance-margin', component: () => import('./views/finance/MarginView.vue') },
