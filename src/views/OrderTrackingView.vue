@@ -90,7 +90,7 @@ import { useRoute } from 'vue-router';
 import { api } from '../shared/api';
 import { useI18n } from '../shared/i18n';
 import { fmtDay, fmtDeadline } from '../shared/utils/time';
-import { pollIntervalFor } from '../shared/api/adapters/tracking';
+import { pollIntervalFor, trackingErrorKey } from '../shared/api/adapters/tracking';
 import TrackingTimeline from '../components/tracking/TrackingTimeline.vue';
 import TrackingMap from '../components/tracking/TrackingMap.vue';
 import DevSimulationPanel from '../components/tracking/DevSimulationPanel.vue';
@@ -128,7 +128,8 @@ async function load(first = false) {
   try {
     const r = await api.customer.getTracking(weekId.value);
     if (r.status === 'error') {
-      loadError.value = r.error?.message || t('account.tracking.loadError');
+      const errKey = trackingErrorKey(r.error);
+      loadError.value = errKey ? t(`account.tracking.${errKey}`) : (r.error?.message || t('account.tracking.loadError'));
       tracking.value = null;
     } else {
       tracking.value = r.data;

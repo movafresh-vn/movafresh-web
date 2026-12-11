@@ -150,6 +150,7 @@ export default {
     backBtn: 'Back to my weeks',
     loading: 'Loading order status…',
     loadError: 'Could not load the order status. Tap “Refresh” to try again.',
+    schemaMissingError: 'The local database is missing migration 052 (order-tracking table/columns) — run the migration command in the backend (npx supabase migration up --workdir .) and reload this page.',
     refreshBtn: 'Refresh',
     refreshing: 'Refreshing…',
     orderCodeLabel: 'Order code:',
@@ -204,6 +205,7 @@ export default {
         validation: 'Invalid week id: leave it empty to create a new test order, or paste the exact UUID of the test week (not the week number).',
         forbidden: 'The backend is blocking simulation: enable DEV_TOOLS_ENABLED and ALLOW_DEV_SIMULATION on the dev backend, and stay logged in as staff in this tab.',
         sampleNotSeeded: 'The sample customer is not in the dev database yet: run npm run seed:dev on the backend, then try again.',
+        schemaMissing: 'The local database is missing migration 052 (order-tracking table/columns): run npx supabase migration up --workdir . in the backend folder, then retry. Do not run db reset (it wipes local data).',
         unreachable: 'Could not reach the dev backend (server not running or dev tools off): check the backend is running and DEV_TOOLS_ENABLED is on.'
       },
       steps: {

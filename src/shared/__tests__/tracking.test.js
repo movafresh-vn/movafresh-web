@@ -134,3 +134,21 @@ describe('mô phỏng DEV: khách mẫu + lỗi cụ thể', () => {
     expect(simulationErrorKey(null)).toBeNull();
   });
 });
+
+describe('delivery_location + lỗi thiếu migration 052', () => {
+  it('adaptTracking: giữ delivery_location thật (Chợ Bến Thành), thiếu/sai thì null', async () => {
+    const { adaptTracking: adapt } = await import('../api/adapters/tracking');
+    expect(adapt({ ...raw(), delivery_location: { lat: 10.7725, lng: 106.698 } }).delivery_location)
+      .toEqual({ lat: 10.7725, lng: 106.698 });
+    expect(adapt(raw()).delivery_location).toBeNull();
+    expect(adapt({ ...raw(), delivery_location: { lat: 'x', lng: 106.698 } }).delivery_location).toBeNull();
+  });
+
+  it('trackingErrorKey/simulationErrorKey: TRACKING_SCHEMA_MISSING có khóa riêng, lỗi lạ giữ nguyên', async () => {
+    const { trackingErrorKey } = await import('../api/adapters/tracking');
+    expect(trackingErrorKey({ code: 'TRACKING_SCHEMA_MISSING', status: 503 })).toBe('schemaMissingError');
+    expect(trackingErrorKey({ code: 'INTERNAL_ERROR', status: 500 })).toBeNull();
+    expect(trackingErrorKey(null)).toBeNull();
+    expect(simulationErrorKey({ code: 'TRACKING_SCHEMA_MISSING', status: 503 })).toBe('schemaMissing');
+  });
+});

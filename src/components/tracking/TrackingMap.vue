@@ -49,6 +49,8 @@ const mode = computed(() => {
 });
 
 const customerPoint = computed(() => {
+  const loc = props.tracking.delivery_location;
+  if (loc && Number.isFinite(loc.lat) && Number.isFinite(loc.lng)) return [loc.lat, loc.lng];
   const stop = props.tracking.stop;
   if (stop && Number.isFinite(stop.lat) && Number.isFinite(stop.lng)) return [stop.lat, stop.lng];
   return null;
@@ -135,7 +137,7 @@ onMounted(async () => {
 });
 
 watch(
-  () => [props.tracking.order_state, props.tracking.shipper_location, props.tracking.stop],
+  () => [props.tracking.order_state, props.tracking.shipper_location, props.tracking.stop, props.tracking.delivery_location],
   async () => { await renderLayers(); },
   { deep: true }
 );

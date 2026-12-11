@@ -87,6 +87,10 @@ export function adaptTracking(raw) {
             : {})
         }
       : null,
+    // Tọa độ điểm giao của khách: chỉ giữ khi backend gửi số hữu hạn, không tự bịa.
+    delivery_location: raw.delivery_location && Number.isFinite(Number(raw.delivery_location.lat)) && Number.isFinite(Number(raw.delivery_location.lng))
+      ? { lat: Number(raw.delivery_location.lat), lng: Number(raw.delivery_location.lng) }
+      : null,
     eta_minutes: raw.eta_minutes != null ? Number(raw.eta_minutes) : null,
     eta_label: raw.eta_label || null,
     delivery_proof: raw.delivery_proof || null,
@@ -178,6 +182,19 @@ export function adaptSimulationResult(raw) {
  * Nhận cả phong bì lỗi { code, message, status } của envelope() lẫn
  * HttpError ném ra { code, status, message } (lỗi mạng: NETWORK_ERROR/0).
  */
+/**
+ * Lỗi tải trang theo dõi → khóa i18n dưới account.tracking.*, hoặc null nếu
+ * không nhận diện được (trang khi đó hiện nguyên văn message backend / lỗi
+ * chung). TRACKING_SCHEMA_MISSING = DB chưa áp migration 052: phải hiện rõ
+ * cách khắc phục thay vì "hệ thống đang bận".
+ */
+export function trackingErrorKey(error) {
+  if (!error || typeof error !== 'object') return null;
+  const code = String(error.code || '').toUpperCase();
+  if (code === 'TRACKING_SCHEMA_MISSING') return 'schemaMissingError';
+  return null;
+}
+
 export function simulationErrorKey(error) {
   if (!error || typeof error !== 'object') return null;
   const code = String(error.code || '').toUpperCase();
@@ -185,6 +202,7 @@ export function simulationErrorKey(error) {
   const status = Number(error.status) || 0;
   // Khách mẫu chưa seed: code backend có thể đổi, nên bắt cả message
   // nhắc seed:dev. Kiểm tra trước các nhánh chung chung bên dưới.
+  if (code === 'TRACKING_SCHEMA_MISSING') return 'schemaMissing';
   if (/SEED|SAMPLE_CUSTOMER|DEMO_ACCOUNT/.test(code) || /seed:dev|chưa.*seed|not seeded|khách mẫu|sample customer/i.test(message)) return 'sampleNotSeeded';
   if (code === 'VALIDATION_ERROR' || status === 400 || status === 422) return 'validation';
   if (code === 'FORBIDDEN' || code === 'DEV_ONLY' || code === 'AUTH_REQUIRED' || code === 'UNAUTHORIZED'

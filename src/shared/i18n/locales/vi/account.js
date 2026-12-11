@@ -150,6 +150,7 @@ export default {
     backBtn: 'Về các tuần của tôi',
     loading: 'Đang tải trạng thái đơn…',
     loadError: 'Không tải được trạng thái đơn. Bấm “Làm mới” để thử lại.',
+    schemaMissingError: 'Database local chưa có migration 052 (bảng/cột theo dõi đơn) — hãy chạy lệnh áp migration ở backend (npx supabase migration up --workdir .) rồi tải lại trang.',
     refreshBtn: 'Làm mới',
     refreshing: 'Đang làm mới…',
     orderCodeLabel: 'Mã đơn:',
@@ -204,6 +205,7 @@ export default {
         validation: 'Mã tuần không hợp lệ: để trống để tạo đơn test mới, hoặc dán đúng mã UUID của tuần test (không phải số thứ tự tuần).',
         forbidden: 'Backend đang chặn mô phỏng: bật DEV_TOOLS_ENABLED và ALLOW_DEV_SIMULATION ở backend dev, và đăng nhập bằng tài khoản nhân viên ở tab này.',
         sampleNotSeeded: 'Chưa có khách mẫu trong cơ sở dữ liệu dev: chạy npm run seed:dev ở backend rồi thử lại.',
+        schemaMissing: 'Database local chưa có migration 052 (bảng/cột theo dõi đơn): chạy npx supabase migration up --workdir . ở thư mục backend rồi thử lại. Đừng chạy db reset (xóa dữ liệu local).',
         unreachable: 'Không gọi được backend dev (máy chủ chưa chạy hoặc dev tools đang tắt): kiểm tra backend đang chạy và DEV_TOOLS_ENABLED đã bật.'
       },
       steps: {
