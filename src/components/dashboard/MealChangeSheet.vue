@@ -83,10 +83,13 @@
         <p class="pl-note">{{ t('account.mealChange.swapDeadlinePre') }} <b>{{ preview.deadline_label }}</b>.</p>
         <div class="sum">
           <p><span class="muted">{{ t('account.mealChange.fromLbl') }}</span> <b>{{ dishName(preview.from) }}</b></p>
+          <p v-if="preview.from.amount_vnd != null" class="num">{{ fmt(preview.from.amount_vnd) }}</p>
           <p><span class="muted">{{ t('account.mealChange.toLbl') }}</span> <b>{{ dishName(preview.to) }}</b></p>
+          <p v-if="preview.to.amount_vnd != null" class="num">{{ fmt(preview.to.amount_vnd) }}</p>
           <p v-if="preview.carb_reset" class="pl-note">{{ t('account.mealChange.carbResetNote', { name: dishName(preview.carb_reset) }) }}</p>
         </div>
 
+        <PaymentBreakdown v-if="preview.breakdown" kind="meal_change" :estimate="true" :data="preview.breakdown" />
         <div class="pl-panel" :class="preview.delta_vnd > 0 ? 'warn' : 'good'" role="status">
           <p class="num">
             <template v-if="preview.delta_vnd === 0">{{ t('account.mealChange.noPriceChange') }}</template>
@@ -111,7 +114,7 @@
         <p v-if="error" class="pl-error" role="alert">{{ error }}</p>
 
         <div class="btns">
-          <button v-if="!preview.settle || preview.settle.enough" class="pl-btn primary" type="button" :disabled="busy" @click="confirm">{{ t('account.mealChange.confirmBtn') }}</button>
+          <button v-if="!preview.settle || preview.settle.enough" class="pl-btn primary" type="button" :disabled="busy || !preview.quote_hash" @click="confirm">{{ t('account.mealChange.confirmBtn') }}</button>
           <button v-else class="pl-btn orange" type="button" @click="topup">{{ t('account.mealChange.topupBtn') }}</button>
           <button class="pl-btn" type="button" :disabled="busy || uncertain" @click="preview = null">{{ t('account.mealChange.pickOtherBtn') }}</button>
         </div>
@@ -155,6 +158,7 @@ import { DISHES, SKUS } from '../../shared/data/catalog';
 import { recipeFor } from '../../shared/data/recipes';
 import FactoryMenuModal from '../modals/FactoryMenuModal.vue';
 import DishDetailModal from '../modals/DishDetailModal.vue';
+import PaymentBreakdown from '../shared/PaymentBreakdown.vue';
 
 const { t, dishName, sauceDisplayName, ingredientName } = useI18n();
 const props = defineProps({
@@ -263,12 +267,14 @@ async function confirm() {
   busy.value = true;
   requestKey ||= newKey();
   try {
-    const r = await api.customer.changeMeal({ ...base, dish_id: picked.dish_id, key: requestKey });
+    const r = await api.customer.changeMeal({ ...base, dish_id: picked.dish_id, key: requestKey, expected_quote_hash: preview.value.quote_hash });
     if (r.status === 'error') {
       if (r.error.code === 'BAD_RESPONSE' || r.error.status >= 500) uncertain.value = true;
       error.value = uncertain.value
         ? t('account.mealChange.uncertainErr')
-        : checkoutErrorMessage(r.error.code, r.error.message);
+        : r.error.details?.reason === 'PRICE_CHANGED'
+          ? t('plans.checkout.payBar.quoteChanged')
+          : checkoutErrorMessage(r.error.code, r.error.message);
       return;
     }
     uncertain.value = false;

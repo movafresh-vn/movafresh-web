@@ -1,4 +1,19 @@
 export default {
+  paymentBreakdown: {
+    meal: 'Bữa {n}', gross: 'Giá gốc món ăn', delivery: 'Phí giao hàng', deliveryDiscount: 'Giảm phí giao hàng',
+    deliveryUnchanged: 'Phí giao của tuần (không thu thêm)',
+    due: 'Cần trả', paid: 'Đã thanh toán', unreconciled: 'Chưa thể đối chiếu chi tiết giá với số tiền thực thu.',
+    packPrice: 'Giá gói trả trước', bonusCredit: 'Fresh Credit thưởng', creditReceived: 'Tổng Fresh Credit nhận',
+    bonusNote: 'Fresh Credit thưởng được cộng thêm, không làm giảm số tiền mua gói.',
+    creditReal: 'Trừ Fresh Credit tiền thật', creditPromo: 'Trừ Fresh Credit khuyến mãi',
+    previousDish: 'Món cũ', newDish: 'Món mới', previousItems: 'Món trước khi thay đổi', newItems: 'Món sau khi thay đổi',
+    previousTotal: 'Tổng tuần trước thay đổi', newTotal: 'Tổng tuần sau thay đổi',
+    discounts: { voucher: 'Mã ưu đãi', green_slot: 'Khung giờ xanh', lock_menu: 'Ưu đãi chốt món', referral: 'Ưu đãi giới thiệu', unclassified: 'Ưu đãi chưa phân loại' },
+    historyTitle: 'Chi tiết thanh toán', historyWeek: 'Thanh toán tuần {n}', historyPack: 'Mua gói trả trước', historyChange: 'Thanh toán chênh lệch',
+    historyUnavailable: 'Không tải được chi tiết thanh toán.', historyEmpty: 'Chưa có chi tiết thanh toán mới.',
+    historyNote: 'Giao dịch cũ không có đủ dữ liệu chi tiết sẽ không được suy đoán.',
+    reviewChange: 'Xem chi tiết thay đổi', confirmChange: 'Xác nhận thay đổi', insufficient: 'Fresh Credit không đủ để thanh toán chênh lệch.'
+  },
   dashView: {
     title: 'Gói của tôi',
     loginLead: 'Đăng nhập bằng số điện thoại đã dùng khi đăng ký để xem các tuần giao, đổi món và Fresh Credit.',
@@ -260,6 +275,7 @@ export default {
     weekRow: 'Tuần {n}: giao {delivery}',
     deadlineRow: 'Đổi món trước {deadline}',
     summaryNote: 'Tổng {total}, không có thẻ quà tặng (chỉ áp ở chu kỳ đầu). Mova Fresh trừ từng tuần trước giờ giao 72 tiếng, {source}.',
+    deliveryFeeNote: 'Phí giao đã tính trong tổng. Nếu chưa xác định vùng, mức cao nhất được tính tạm và chưa phải phí chính thức; việc xác nhận và điều chỉnh chưa tự động.',
     sourceCredit: 'từ Fresh Credit',
     sourceCard: 'từ thẻ của bạn',
     switchedFromBank: ' Gói trước bạn trả bằng chuyển khoản, nên chu kỳ mới trừ từ Fresh Credit.',
@@ -299,6 +315,7 @@ export default {
     flowRefunded: 'Đã hoàn: Tiền ăn {real}, KM {promo}',
     flowExternal: 'Thanh toán trực tiếp: {amount}',
     historyTitle: 'Lịch sử',
+    deliveryFeeIncluded: 'Trong khoản trừ này có phí giao hàng: {amount} (không trừ thêm).',
     searchLabel: 'Tìm chính xác theo mã đơn',
     searchBtn: 'Tìm',
     viewAllBtn: 'Xem tất cả',

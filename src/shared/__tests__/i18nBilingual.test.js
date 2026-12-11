@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { compileStyle, parse } from 'vue/compiler-sfc';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { createSSRApp, defineComponent, h } from 'vue';
+import { createSSRApp, defineComponent, h, onServerPrefetch } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import viLocale from '../i18n/locales/vi';
@@ -190,6 +190,36 @@ afterEach(() => {
 });
 
 describe('i18n Bilingual (VI / EN) Verification', () => {
+  it('hiển thị phần phí giao đã bao gồm trong bút trừ, không suy đoán cho bút cũ', async () => {
+    mocks.creditSummary.mockResolvedValue({
+      status: 'success',
+      data: {
+        balance: { total_vnd: 4000, real_vnd: 4000, promo_vnd: 0 },
+        reconciliation: {}, spend_order: ['promo', 'real'], alert: null,
+        history: [
+          { id: 'new', label: 'Trừ tuần', at: '2026-12-01T02:00:00Z', compartment: 'real', before_vnd: 20000, after_vnd: 4000, amount_vnd: -16000, delivery_fee_charged_vnd: 16000 },
+          { id: 'old', label: 'Bút cũ', at: '2026-11-01T02:00:00Z', compartment: 'real', before_vnd: 10000, after_vnd: 0, amount_vnd: -10000, delivery_fee_charged_vnd: null }
+        ],
+        next_cursor: null
+      }
+    });
+    const component = {
+      ...CreditTab,
+      setup(props, context) {
+        const result = CreditTab.setup(props, context);
+        onServerPrefetch(async () => { await Promise.resolve(); await Promise.resolve(); });
+        return result;
+      }
+    };
+    const viText = await renderComp(component);
+    expect(viText).toContain('Trong khoản trừ này có phí giao hàng:');
+    expect(viText).toContain('16.000');
+    expect(viText).toContain('không trừ thêm');
+    expect(viText.match(/Trong khoản trừ này có phí giao hàng:/g)).toHaveLength(1);
+    setLocale('en');
+    expect(await renderComp(component)).toContain('This debit includes a delivery fee');
+  });
+
   it('100% key parity between vi.js and en.js with zero empty values', () => {
     const viEntries = collectLeafKeys(viLocale);
     const enEntries = collectLeafKeys(enLocale);

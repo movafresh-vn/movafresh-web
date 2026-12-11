@@ -1,4 +1,4 @@
-import { ref } from 'vue';
+import { onBeforeUnmount, ref, watch } from 'vue';
 import { BUSINESS } from '../../../shared/config/business';
 import { normalizeContact, splitPhone } from '../../../shared/domain/leads';
 import { t } from '../../../shared/i18n';
@@ -6,6 +6,17 @@ import { fmt } from '../../../shared/utils/formatters';
 
 export function formatDdMmYyyy(iso) {
   return iso ? iso.split('-').reverse().join('/') : '';
+}
+
+export function useCheckoutAddressPreview(store) {
+  const c = store.checkout;
+  let timer;
+  watch(() => [c.street, c.ward, c.district], () => {
+    store.invalidatePreview();
+    clearTimeout(timer);
+    timer = setTimeout(() => { void store.loadPreview(); }, 350);
+  }, { flush: 'sync' });
+  onBeforeUnmount(() => clearTimeout(timer));
 }
 
 export function computeMealRates(payInfo, { mealsCount = 5, householdSize = 2 } = {}) {
@@ -135,7 +146,10 @@ export async function executeCheckoutPay({ store, payKind, onDone, autoPick, ref
   let message = '';
   let packOrder = null;
   let phoneNotVerified = false;
-  if (['SLOT_FULL', 'CYCLE_FULL', 'SLOT_NOT_AVAILABLE', 'DAY_NOT_AVAILABLE'].includes(r.kind)) {
+  if (r.details?.details?.reason === 'PRICE_CHANGED') {
+    if (refresh) await refresh();
+    message = t('plans.checkout.payBar.quoteChanged');
+  } else if (['SLOT_FULL', 'CYCLE_FULL', 'SLOT_NOT_AVAILABLE', 'DAY_NOT_AVAILABLE'].includes(r.kind)) {
     store.checkout.slotId = '';
     await store.loadOptions();
     if (autoPick) autoPick();
@@ -144,14 +158,8 @@ export async function executeCheckoutPay({ store, payKind, onDone, autoPick, ref
       ? t('plans.checkout.payBar.cycleFullMsg')
       : t('plans.checkout.payBar.slotFullMsg');
   } else if (r.kind === 'INSUFFICIENT_CREDIT') {
-    // Fresh Credit chưa đủ: tạo lệnh mua Gói Suất ăn trả trước để khách chuyển khoản.
-    const o = await store.orderSelectedPack();
-    if (o.ok) {
-      packOrder = o.order;
-      message = t('plans.checkout.payBar.insufficientMsg');
-    } else {
-      message = o.message;
-    }
+    if (refresh) await refresh();
+    message = t('plans.checkout.payBar.insufficientMsg');
   } else if (r.kind === 'AUTH_REQUIRED') {
     message = t('plans.checkout.payBar.authRequiredMsg');
   } else if (r.kind === 'PHONE_NOT_VERIFIED') {

@@ -218,11 +218,15 @@ export function adaptMealChange(r) {
     kind: r.kind,
     dish_id: d.dish_id,
     name: d.name,
+    unit_price_vnd: d.unit_price_vnd,
+    amount_vnd: d.amount_vnd,
     ...(d.name_en ? { name_en: d.name_en } : {}),
     sauce_code: DISHES[d.dish_id] ? DISHES[d.dish_id].sauce : null,
     sauce_name: sauceNameOf(d.dish_id)
   });
   const out = {
+    quote_hash: r.quote_hash,
+    breakdown: r.breakdown,
     week_index: toViewIndex(r.week_index),
     meal_index: r.meal_index,
     kind: r.kind,
@@ -309,12 +313,15 @@ export function adaptCancelResult(r) {
 /** GET /subscription/renewal-offer → api.customer.renewalOffer */
 export function adaptRenewalOffer(r) {
   return {
+    quote_hash: r.quote_hash,
     due: r.due,
     remaining_weeks: r.remaining_weeks,
     weeks: r.weeks.map((w) => ({
       week_index: toViewIndex(w.week_index),
       number: Number(w.week_index),
       amount_vnd: w.amount_vnd,
+      delivery_fee_vnd: w.delivery_fee_vnd,
+      items: w.items,
       delivery_date: w.delivery_date,
       delivery_label: fmtDay(w.delivery_date),
       charge_label: fmtDeadline(new Date(w.charge_at)),
@@ -339,6 +346,7 @@ export function adaptHistory(ledger = []) {
     before_vnd: l.balance_before_vnd ?? (l.balance_after_vnd - l.amount_vnd),
     after_vnd: l.balance_after_vnd, ref_id: l.ref_id, order_code: l.order_code,
     week_index: l.week_index,
+    delivery_fee_charged_vnd: l.delivery_fee_charged_vnd ?? null,
     source_allocations: l.source_allocations || [],
     manual_reconciliation_required: Boolean(l.manual_reconciliation_required),
     at: l.created_at

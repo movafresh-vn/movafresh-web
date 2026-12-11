@@ -77,6 +77,24 @@
       @remove="voucher.removeVoucher"
     />
 
+    <section v-if="preview?.quote_hash" class="pl-card review" data-testid="payment-review">
+      <h2 class="pl-h2">{{ t('plans.checkout.payBar.reviewTitle') }}</h2>
+      <p class="pl-note">{{ t('plans.checkout.payBar.reviewNote') }}</p>
+      <p v-if="c.method === 'fresh_credit' && !preview.fresh_credit.covered" class="pl-note">{{ t('plans.checkout.payBar.packNote') }}</p>
+      <details v-for="(w, index) in preview.deliveries" :key="index">
+        <summary>{{ t('plans.checkout.payBar.reviewWeek', { n: w.week_index + 1, date: w.delivery_date }) }} · {{ fmt(w.amount_vnd) }}</summary>
+        <PaymentBreakdown kind="week" :estimate="true" :data="{
+          items: w.items, discounts: w.discounts, gross_vnd: w.list_price_vnd,
+          delivery_fee_vnd: w.delivery_fee_vnd, delivery_discount_vnd: w.delivery_discount_vnd,
+          paid_vnd: w.amount_vnd
+        }" />
+      </details>
+      <label class="review-consent">
+        <input v-model="reviewed" type="checkbox" />
+        {{ t('plans.checkout.payBar.reviewConsent') }}
+      </label>
+    </section>
+
     <!-- 4. Cam kết & Điều khoản giao dịch từ xa -->
     <CheckoutTermsSection
       :checkout="c"
@@ -100,7 +118,7 @@
       :loading-dates="dates.loadingDates.value"
       :problems="problems"
       :message="message"
-      :busy="busy"
+      :busy="busy || !reviewed || !preview?.quote_hash"
       @jump-next-cycle="dates.jumpToEarliestDate"
       @pay="pay"
     />
@@ -120,6 +138,7 @@ import CheckoutPaymentSection from './checkout/CheckoutPaymentSection.vue';
 import CheckoutRecipientSection from './checkout/CheckoutRecipientSection.vue';
 import CheckoutTermsSection from './checkout/CheckoutTermsSection.vue';
 import CheckoutVoucherCard from './checkout/CheckoutVoucherCard.vue';
+import PaymentBreakdown from '../shared/PaymentBreakdown.vue';
 import { usePlanFlowStore } from '../../stores/usePlanFlowStore';
 import { useMovaStore } from '../../stores/useMovaStore';
 import { isZaloMiniApp } from '../../services/zaloMiniApp';
@@ -128,12 +147,14 @@ import {
   computeCheckoutProblems,
   executeCheckoutPay,
   hydrateCheckoutOnMount,
+  useCheckoutAddressPreview,
   useCheckoutVoucher
 } from './checkout/checkoutLogic';
 import { useCheckoutOtp } from './checkout/useCheckoutOtp';
 import { useCheckoutDates } from './checkout/useCheckoutDates';
 import { useCheckoutPayos } from './checkout/useCheckoutPayos';
 import { useI18n } from '../../shared/i18n';
+import { fmt } from '../../shared/utils/formatters';
 
 const { t } = useI18n();
 const emit = defineEmits(['done']);
@@ -144,6 +165,8 @@ const c = store.checkout;
 const options = computed(() => store.options);
 const preview = computed(() => store.preview);
 const busy = ref(false);
+const reviewed = ref(false);
+watch([preview, () => c.method, () => c.packId], () => { reviewed.value = false; });
 const message = ref('');
 
 const recipientRef = ref(null);
@@ -259,8 +282,12 @@ onMounted(async () => {
 });
 
 watch(() => c.packId, save);
+useCheckoutAddressPreview(store);
 </script>
 
 <style scoped>
 .co { display: grid; gap: 16px; max-width: 760px; margin: 0 auto; width: 100%; min-width: 0; }
+.review { display: grid; gap: 10px; }
+.review summary { cursor: pointer; font-weight: 700; }
+.review-consent { display: flex; align-items: flex-start; gap: 8px; }
 </style>

@@ -163,8 +163,10 @@
         </template>
         <p v-if="extraError" class="pl-error" role="alert">{{ extraError }}</p>
         <p v-if="extraOk" role="status">{{ extraOk }}</p>
-        <button class="pl-btn primary sm extra-submit-btn" type="submit" :disabled="extraBusy || addLoading">
-          {{ extraBusy ? t('account.weekCard.updatingBtn') : extraMode === 'add' ? t('account.weekCard.confirmAddBtn') : t('account.weekCard.confirmPortionBtn') }}
+        <PaymentBreakdown v-if="extraPreview" kind="meal_change" :estimate="true" :data="extraPreview.breakdown" />
+        <p v-if="extraPreview && !extraPreview.enough" class="pl-error">{{ t('account.paymentBreakdown.insufficient') }}</p>
+        <button class="pl-btn primary sm extra-submit-btn" type="submit" :disabled="extraBusy || addLoading || (extraPreview && !extraPreview.enough)">
+          {{ extraBusy ? t('account.weekCard.updatingBtn') : extraPreview ? t('account.paymentBreakdown.confirmChange') : t('account.paymentBreakdown.reviewChange') }}
         </button>
       </form>
     </footer>
@@ -181,6 +183,7 @@ import { useI18n } from '../../shared/i18n';
 import { fmt } from '../../shared/utils/formatters';
 import { fmtDay, fmtDeadline, serverNow } from '../../shared/utils/time';
 import { useMovaStore } from '../../stores/useMovaStore';
+import PaymentBreakdown from '../shared/PaymentBreakdown.vue';
 
 const { t, dishName, sauceDisplayName } = useI18n();
 const props = defineProps({ week: { type: Object, required: true } });
@@ -217,6 +220,7 @@ const extraServings = ref(defaultNewServingsFor(extraMealIdx.value));
 const extraBusy = ref(false);
 const extraError = ref('');
 const extraOk = ref('');
+const extraPreview = ref(null);
 let extraKey = null;
 
 function syncExtraServings(idx = extraMealIdx.value) {
@@ -245,6 +249,23 @@ const addServings = ref(3);
 const addLoading = ref(false);
 const addLoaded = ref(false);
 let addKey = null;
+watch([extraMode, extraMealIdx, extraServings, addServings, addPick], () => { extraPreview.value = null; }, { deep: true });
+
+async function ensureExtraPreview(payload) {
+  const fingerprint = JSON.stringify(payload);
+  if (extraPreview.value?.fingerprint === fingerprint) return true;
+  const r = await api.customer.addWeekMeals({ ...payload, dry_run: true });
+  if (r.status === 'error') {
+    extraError.value = addMealErrorMessage(r.error);
+    return false;
+  }
+  if (!r.data.quote_hash) {
+    extraError.value = t('plans.checkout.payBar.quoteRequired');
+    return false;
+  }
+  extraPreview.value = { ...r.data, fingerprint };
+  return false;
+}
 
 // --- Gợi ý món của Đầu bếp MOVA cho bữa mới (GET /subscription/weeks/:week_index/extra-meal-suggestions) ---
 // Lỗi gợi ý được nuốt nhẹ: nếu không có gợi ý thì form chọn món vẫn dùng như bình thường.
@@ -337,18 +358,21 @@ async function submitAddMeal() {
   extraOk.value = '';
   addKey ||= newKey();
   try {
-    const r = await api.customer.addWeekMeals({
+    const payload = {
       subscription_id: props.week.subscription_id,
       week_index: props.week.number,
       add_meals: [{ dishes }],
       idempotency_key: addKey
-    });
+    };
+    if (!(await ensureExtraPreview(payload))) return;
+    const r = await api.customer.addWeekMeals({ ...payload, expected_quote_hash: extraPreview.value.quote_hash });
     if (r.status === 'error') {
       extraError.value = addMealErrorMessage(r.error);
-      if (r.error.status < 500) addKey = null;
+      if (r.error.status < 500) { addKey = null; extraPreview.value = null; }
       return;
     }
     addKey = null;
+    extraPreview.value = null;
     extraOk.value = t('account.weekCard.addSuccess', { delta: fmt(r.data.delta_vnd) });
     await store.refresh();
   } catch {
@@ -370,18 +394,21 @@ async function submitExtra() {
   extraOk.value = '';
   extraKey ||= newKey();
   try {
-    const r = await api.customer.addWeekMeals({
+    const payload = {
       subscription_id: props.week.subscription_id,
       week_index: props.week.number,
       portion_updates: meal.dishes.map((d) => ({ meal_index: meal.meal_index, kind: d.kind, servings: extraServings.value })),
       idempotency_key: extraKey
-    });
+    };
+    if (!(await ensureExtraPreview(payload))) return;
+    const r = await api.customer.addWeekMeals({ ...payload, expected_quote_hash: extraPreview.value.quote_hash });
     if (r.status === 'error') {
       extraError.value = r.error.message;
-      if (r.error.status < 500) extraKey = null;
+      if (r.error.status < 500) { extraKey = null; extraPreview.value = null; }
       return;
     }
     extraKey = null;
+    extraPreview.value = null;
     extraOk.value = t('account.weekCard.portionSuccess', { delta: fmt(r.data.delta_vnd) });
     await store.refresh();
   } catch {

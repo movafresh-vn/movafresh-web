@@ -22,6 +22,12 @@
       <div v-if="checkout.lockMenu" class="pay-line green" data-testid="lock-menu-line">
         <span>{{ t('plans.checkout.payBar.lockMenuLine') }}</span>
       </div>
+      <div class="pay-line" data-testid="delivery-fee-line">
+        <span>{{ t('plans.checkout.payBar.deliveryFeeUnknownLbl') }}</span>
+        <b v-if="preview.delivery_fee_per_week_vnd != null" class="num">{{ t('plans.checkout.payBar.deliveryFeePerDelivery', { amount: fmt(preview.delivery_fee_per_week_vnd) }) }}</b>
+        <b v-else class="num">{{ t('plans.checkout.payBar.deliveryFeeUnknown') }}</b>
+      </div>
+      <p class="pl-note fee-note">{{ t(preview.delivery_fee_per_week_vnd == null ? 'plans.checkout.payBar.deliveryFeeNote' : preview.delivery_fee_zone == null ? 'plans.checkout.payBar.deliveryFeeProvisionalNote' : 'plans.checkout.payBar.deliveryFeeKnownNote') }}</p>
       <div class="pay-sum">
         <small v-if="payInfo.kind === 'activate'">{{ t('plans.checkout.payBar.fcTodayLabel') }} <span class="rate-note">{{ t('plans.checkout.payBar.rateInline', { serving: fmt(servingPayToday), meal: fmt(mealPayToday) }) }}</span></small>
         <small v-else-if="payInfo.kind === 'buy_pack'">{{ t('plans.checkout.payBar.buyPackTodayLabel') }}</small>
@@ -31,7 +37,7 @@
     </div>
     <p v-if="problems.length" class="pl-note need">{{ t('plans.checkout.payBar.missingPrefix', { items: problems.join(', ') }) }}</p>
     <p v-if="message" class="pl-error" role="alert">{{ message }}</p>
-    <button class="pl-btn orange" type="button" :disabled="problems.length > 0 || busy || loadingDates" @click="emit('pay', payInfo.kind)">{{ payLabel }}</button>
+    <button class="pl-btn orange" type="button" :disabled="!preview || problems.length > 0 || busy || loadingDates" @click="emit('pay', payInfo.kind)">{{ payLabel }}</button>
   </section>
 </template>
 
@@ -94,6 +100,7 @@ const formatDdMm = (iso) => (iso ? iso.split('-').slice(1).reverse().join('/') :
 .pay-breakdown { display: grid; gap: 4px; }
 .pay-line { display: flex; justify-content: space-between; font-size: 14px; }
 .pay-line.green { color: var(--green-d); font-weight: 600; }
+.fee-note { font-size: 12.5px; margin: 0; }
 .pay-sum { display: flex; justify-content: space-between; align-items: baseline; }
 .pay-sum small { font-size: 15px; color: var(--muted); }
 .pay-sum b { font-size: 24px; }

@@ -1,4 +1,19 @@
 export default {
+  paymentBreakdown: {
+    meal: 'Meal {n}', gross: 'Original meal price', delivery: 'Delivery fee', deliveryDiscount: 'Delivery discount',
+    deliveryUnchanged: 'Weekly delivery fee (no additional charge)',
+    due: 'Amount due', paid: 'Amount paid', unreconciled: 'The detailed prices could not be reconciled with the amount received.',
+    packPrice: 'Prepaid pack price', bonusCredit: 'Bonus Fresh Credit', creditReceived: 'Total Fresh Credit received',
+    bonusNote: 'Bonus Fresh Credit is added separately; it does not reduce the cash paid for the pack.',
+    creditReal: 'Paid from real Fresh Credit', creditPromo: 'Paid from promotional Fresh Credit',
+    previousDish: 'Previous dish', newDish: 'New dish', previousItems: 'Items before change', newItems: 'Items after change',
+    previousTotal: 'Weekly total before change', newTotal: 'Weekly total after change',
+    discounts: { voucher: 'Voucher', green_slot: 'Green slot', lock_menu: 'Menu-lock offer', referral: 'Referral offer', unclassified: 'Unclassified discount' },
+    historyTitle: 'Payment details', historyWeek: 'Week {n} payment', historyPack: 'Prepaid pack purchase', historyChange: 'Additional payment',
+    historyUnavailable: 'Could not load payment details.', historyEmpty: 'No new payment details yet.',
+    historyNote: 'Details of older transactions are not inferred when records are unavailable.',
+    reviewChange: 'Review change', confirmChange: 'Confirm change', insufficient: 'Fresh Credit is insufficient for the additional payment.'
+  },
   dashView: {
     title: 'My Plans',
     loginLead: 'Sign in with the phone number used during registration to view delivery weeks, swap dishes, and manage Fresh Credit.',
@@ -260,6 +275,7 @@ export default {
     weekRow: 'Week {n}: delivery {delivery}',
     deadlineRow: 'Swap dishes before {deadline}',
     summaryNote: 'Total {total}, excluding first-cycle gift vouchers. Mova Fresh charges weekly 72h before delivery, {source}.',
+    deliveryFeeNote: 'Delivery fees are included in the total. If the zone is unknown, the highest fee is provisional, not final; confirmation and adjustments are not automatic.',
     sourceCredit: 'from Fresh Credit',
     sourceCard: 'from your linked card',
     switchedFromBank: ' Since your previous cycle used bank transfer, the new cycle charges from Fresh Credit.',
@@ -299,6 +315,7 @@ export default {
     flowRefunded: 'Refunded: Meal {real}, Promo {promo}',
     flowExternal: 'Direct payment: {amount}',
     historyTitle: 'History',
+    deliveryFeeIncluded: 'This debit includes a delivery fee of {amount} (not an additional charge).',
     searchLabel: 'Search exact order code',
     searchBtn: 'Search',
     viewAllBtn: 'View All',

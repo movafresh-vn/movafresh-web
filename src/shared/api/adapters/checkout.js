@@ -143,6 +143,7 @@ export function buildSubscriptionBody({ req, servings, weeksOfMeals }) {
       }
     },
     voucher_code: req.voucher_code || null,
+    itemized_pricing: true,
     phone_verified: req.phone_verified !== false,
     weeks
   };
@@ -151,6 +152,8 @@ export function buildSubscriptionBody({ req, servings, weeksOfMeals }) {
   if (req.topup_pay_vnd) body.topup_pay_vnd = req.topup_pay_vnd;
   // Chiến dịch chốt món: backend bỏ qua nếu không có chiến dịch đang chạy; web chỉ gửi khi khách bấm nhận ưu đãi.
   if (req.lock_menu === true) body.lock_menu = true;
+  if (req.expected_quote_hash) body.expected_quote_hash = req.expected_quote_hash;
+  if (req.confirm_week1_charge === true) body.confirm_week1_charge = true;
   // Giao nhanh 24-36 giờ (ĐỀ XUẤT 2.4.0): tuần 1 giao đúng ngày của chỗ đã giữ, trừ Fresh Credit ngay. Các tuần sau giữ lịch khách chọn.
   if (req.express && req.express.hold_id) {
     body.express_hold_id = req.express.hold_id;
@@ -210,7 +213,7 @@ export function groupCycleWeeks(rows) {
  */
 export function adaptPreview(raw, ctx) {
   const perWeek = ctx.perWeek || 1;
-  const payAll = raw.total_order_amount_vnd - raw.total_discount_vnd;
+  const payAll = raw.weeks.reduce((sum, week) => sum + week.pay_vnd, 0);
   const rows = raw.weeks.map((w, i) => ({
     week_index: Math.floor(i / perWeek),
     box_index: i % perWeek,
@@ -220,7 +223,8 @@ export function adaptPreview(raw, ctx) {
     cutoff_at: w.cutoff_at,
     list_price_vnd: w.amount_vnd,
     discount_vnd: w.discount_vnd,
-    amount_vnd: w.pay_vnd
+    amount_vnd: w.pay_vnd,
+    items: w.items, discounts: w.discounts, delivery_fee_vnd: w.delivery_fee_vnd, delivery_discount_vnd: w.delivery_discount_vnd
   }));
   const groups = groupCycleWeeks(rows);
   const week1 = rows.filter((r) => r.week_index === 0);
@@ -231,6 +235,7 @@ export function adaptPreview(raw, ctx) {
   const { exact, larger, covered } = pickPacks(ctx.packs || [], need);
   const packOut = (p) => ({ pack_id: p.pack_id, label: p.label, pay_vnd: p.pay_vnd, bonus_vnd: p.bonus_vnd, credit_received_vnd: p.credit_received_vnd, capped: false });
   return {
+    quote_hash: raw.quote_hash || null,
     payment_ref: ctx.paymentRef || null,
     slot: slotLabelOf(ctx.slotId),
     weeks: groups.length,
@@ -238,6 +243,9 @@ export function adaptPreview(raw, ctx) {
     gift_total_vnd: raw.total_discount_vnd,
     pay_all_vnd: payAll,
     week1_payable_vnd: week1Payable,
+    delivery_fee_per_week_vnd: raw.delivery_fee_per_week_vnd ?? null,
+    delivery_fee_zone: raw.delivery_fee_zone ?? null,
+    total_delivery_fee_vnd: raw.total_delivery_fee_vnd ?? null,
     referral: raw.referral || null,
     // Tuần dời vì nghỉ lễ (ví dụ Tết): ngày khách chọn ban đầu, null nếu không dời.
     shifted_weeks: raw.weeks.map((w, i) => (w.shifted_from ? { week_index: Math.floor(i / perWeek), shifted_from: w.shifted_from, delivery_date: w.delivery_date } : null)).filter(Boolean),
@@ -250,8 +258,8 @@ export function adaptPreview(raw, ctx) {
     first_dish_change_deadline: rows[0].cutoff_at,
     bank_transfer_4w: { pay_vnd: payAll },
     card: {
-      charge_now_vnd: week1.reduce((s, r) => s + r.amount_vnd, 0),
-      charges: rows.map((r) => ({ week_index: r.week_index, amount_vnd: r.amount_vnd, charge_at: r.charge_at, now: r.week_index === 0 }))
+      charge_now_vnd: week1Payable,
+      charges: rows.map((r, i) => ({ week_index: r.week_index, amount_vnd: r.amount_vnd, charge_at: r.charge_at, now: i === 0 }))
     },
     fresh_credit: {
       covered,
@@ -271,11 +279,11 @@ export function adaptPreview(raw, ctx) {
 }
 
 /** POST /subscription/create-or-renew → kết quả đăng ký cho màn "Hoàn tất". */
-export function adaptCreated(raw, { perWeek = 1, slotId = '' } = {}) {
+export function adaptCreated(raw, { perWeek = 1, slotId = '', paymentMethod = '' } = {}) {
   const cw = raw.cycle_weeks || [];
   const rows = cw.map((w, i) => ({
     week_index: Math.floor(i / perWeek), box_index: i % perWeek, delivery_date: w.delivery_date, delivery_at: null, charge_at: w.charge_at, cutoff_at: w.cutoff_at,
-    list_price_vnd: w.amount_vnd, discount_vnd: w.discount_vnd, amount_vnd: w.amount_vnd - w.discount_vnd
+    list_price_vnd: w.amount_vnd, discount_vnd: w.discount_vnd, amount_vnd: w.amount_vnd - w.discount_vnd + (w.delivery_fee_vnd ?? 0)
   }));
   const bal = raw.credit_balance || { real_vnd: 0, promo_vnd: 0 };
   return {
@@ -289,7 +297,7 @@ export function adaptCreated(raw, { perWeek = 1, slotId = '' } = {}) {
     voucher_discount_applied_week1_vnd: raw.voucher_discount_applied_week1_vnd,
     voucher_future_credits_locked_vnd: raw.voucher_future_credits_locked_vnd,
     charged_from_fresh_credit_vnd: raw.charged_from_fresh_credit_vnd,
-    paid_now_vnd: raw.charged_from_fresh_credit_vnd,
+    paid_now_vnd: paymentMethod === 'bank_transfer_4w' ? rows.reduce((sum, row) => sum + row.amount_vnd, 0) : raw.charged_from_fresh_credit_vnd,
     // Tuần 1 đã trừ từ Fresh Credit chưa (0 = chưa trừ, trừ ở mốc 72 giờ trước giờ giao)
     week1_charged: (raw.charged_from_fresh_credit_vnd || 0) > 0,
     fresh_credit_balance_remaining_vnd: bal.real_vnd + bal.promo_vnd,

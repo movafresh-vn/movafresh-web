@@ -7,7 +7,7 @@ const cust = vi.hoisted(() => ({ availableSlots: vi.fn(), previewSubscription: v
 vi.mock('../api', () => ({ api: { customer: cust } }));
 
 import { usePlanFlowStore } from '../../stores/usePlanFlowStore';
-import { adaptPreview, buildSubscriptionBody, DEFAULT_INSTRUCTION, INSTRUCTION_MODES, normalizeInstruction, pickPacks } from '../api/adapters/checkout';
+import { adaptCreated, adaptPreview, buildSubscriptionBody, DEFAULT_INSTRUCTION, INSTRUCTION_MODES, normalizeInstruction, payTodayInfo, pickPacks } from '../api/adapters/checkout';
 
 const PACKS = [
   { pack_id: 'standard_4w', label: 'Gói 4 tuần', pay_vnd: 1_500_000, bonus_vnd: 150_000, credit_received_vnd: 1_650_000 },
@@ -26,6 +26,34 @@ beforeEach(() => {
 });
 
 describe('W2-05: số tiền ở bước thanh toán do máy chủ tính', () => {
+  it('phí máy chủ tính vào tổng chuyển khoản và tuần đầu, không cộng vào giá mua gói Fresh Credit', () => {
+    const weeks = raw().weeks.map((w) => ({ ...w, delivery_fee_vnd: 35000, pay_vnd: w.pay_vnd + 35000 }));
+    const v = adaptPreview(raw({ weeks, week1_payable_vnd: 935000, delivery_fee_per_week_vnd: 35000, total_delivery_fee_vnd: 140000 }), { perWeek: 1, packs: PACKS, balanceVnd: 0 });
+    expect(v.bank_transfer_4w.pay_vnd).toBe(3740000);
+    expect(v.card.charge_now_vnd).toBe(935000);
+    expect(payTodayInfo(v, 'fresh_credit', { packPayVnd: 1500000 }).amount_vnd).toBe(1500000);
+    const created = adaptCreated({
+      cycle_weeks: weeks.map((w) => ({ ...w, amount_vnd: 1000000 })),
+      total_order_amount_vnd: 4000000, charged_from_fresh_credit_vnd: 0,
+      credit_balance: { real_vnd: 0, promo_vnd: 0 },
+      next_delivery: { date: weeks[0].delivery_date, slot: 'x', dish_change_deadline: weeks[0].cutoff_at }
+    }, { paymentMethod: 'bank_transfer_4w' });
+    expect(created.paid_now_vnd).toBe(v.bank_transfer_4w.pay_vnd);
+    expect(created.cycle_weeks.map((w) => w.amount_vnd)).toEqual([935000, 935000, 935000, 935000]);
+  });
+
+  it('hai lần giao mỗi tuần: tổng chuyển khoản cộng phí của cả tám lần giao', () => {
+    const weeks = [...raw().weeks, ...raw().weeks].map((w, i) => ({ ...w, week_index: i + 1, delivery_fee_vnd: 35000, pay_vnd: 935000 }));
+    const v = adaptPreview(raw({ weeks, week1_payable_vnd: 935000, delivery_fee_per_week_vnd: 70000, total_delivery_fee_vnd: 280000 }), { perWeek: 2, packs: PACKS, balanceVnd: 0 });
+    expect(v.bank_transfer_4w.pay_vnd).toBe(7480000);
+    const created = adaptCreated({
+      cycle_weeks: weeks, total_order_amount_vnd: 8000000, charged_from_fresh_credit_vnd: 0,
+      credit_balance: { real_vnd: 0, promo_vnd: 0 },
+      next_delivery: { date: weeks[0].delivery_date, slot: 'x', dish_change_deadline: weeks[0].cutoff_at }
+    }, { paymentMethod: 'bank_transfer_4w', perWeek: 2 });
+    expect(created.paid_now_vnd).toBe(v.bank_transfer_4w.pay_vnd);
+  });
+
   it('W2-05: chuyển khoản trọn gói, thẻ tuần đầu, ưu đãi lấy đúng số máy chủ trả', () => {
     const v = adaptPreview(raw(), { perWeek: 1, packs: PACKS, balanceVnd: 0 });
     expect(v.bank_transfer_4w.pay_vnd).toBe(3_600_000);
@@ -106,6 +134,24 @@ describe('W2-05: số tiền ở bước thanh toán do máy chủ tính', () =>
     await s.loadPreview();
     expect(s.preview).toBeNull();
     expect(s.errorCode).toBe('AUTH_REQUIRED');
+  });
+
+  it('không dùng báo giá cũ khi địa chỉ thay đổi trong lúc đang tải', async () => {
+    const s = usePlanFlowStore();
+    s.options = { zone_id: 'Z', province: 'P', districts: ['Q'], options: [{ preferred_days: ['monday'], first_dates: { monday: '2026-12-07' }, slots: [] }] };
+    Object.assign(s.checkout, { optionIndex: 0, slotId: 'x', street: 'địa chỉ cũ', district: 'Q' });
+    let resolveOld;
+    cust.previewSubscription.mockImplementationOnce(() => new Promise((resolve) => { resolveOld = resolve; }))
+      .mockResolvedValueOnce({ status: 'success', data: { fee: 25000 } });
+    const old = s.loadPreview();
+    s.checkout.street = 'địa chỉ mới';
+    const current = s.loadPreview();
+    await current;
+    resolveOld({ status: 'success', data: { fee: 35000 } });
+    await old;
+    expect(s.preview).toEqual({ fee: 25000 });
+    s.invalidatePreview();
+    expect(s.preview).toBeNull();
   });
 
   it('giữ nguyên Option 3 (card) khi chưa liên kết thẻ/ví đối tác, kể cả khi preview trả requires_payment_token hoặc PAYMENT_TOKEN_REQUIRED', async () => {

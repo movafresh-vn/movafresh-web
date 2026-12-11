@@ -47,6 +47,7 @@ function errRes(code, message) {
 
 function makePreviewData(overrides = {}) {
   return {
+    quote_hash: 'test-quote-hash',
     week1_payable_vnd: 900000,
     total_cycle_vnd: 3600000,
     gift_total_vnd: 100000,
@@ -342,6 +343,10 @@ describe('StepCheckout Refactor Characterization Tests (PR 1)', () => {
       cust.createSubscription.mockResolvedValueOnce(errRes('SLOT_FULL', 'Khung giờ vừa đầy'));
       const slotErr = await store.submitOrder();
       expect(slotErr).toMatchObject({ ok: false, kind: 'SLOT_FULL' });
+      expect(cust.createSubscription).toHaveBeenLastCalledWith(expect.objectContaining({
+        expected_quote_hash: 'test-quote-hash',
+        confirm_week1_charge: true
+      }));
 
       cust.createSubscription.mockResolvedValueOnce(errRes('PHONE_NOT_VERIFIED', 'Chưa xác thực SĐT'));
       const phoneErr = await store.submitOrder();
@@ -411,9 +416,9 @@ describe('StepCheckout Refactor Characterization Tests (PR 1)', () => {
       store.checkout.slotId = 'evening_18_21';
       store.preview.fresh_credit.covered = false;
       cust.createSubscription.mockResolvedValueOnce(errRes('INSUFFICIENT_CREDIT', 'no credit'));
-      cust.topUpCredit.mockResolvedValueOnce(okRes({ order_id: 'pack-2', amount_vnd: 2000000 }));
       const resInsuff = await executeCheckoutPay({ store, payKind: 'activate', onDone, autoPick, refresh });
-      expect(resInsuff.packOrder).toMatchObject({ order_id: 'pack-2' });
+      expect(resInsuff.packOrder).toBeNull();
+      expect(cust.topUpCredit).toHaveBeenCalledTimes(1);
       expect(resInsuff.message).toContain('Fresh Credit chưa đủ cho tuần đầu');
       store.preview.fresh_credit.covered = true;
 
@@ -1011,11 +1016,11 @@ describe('StepCheckout Refactor Characterization Tests (PR 1)', () => {
       expect(v.appliedVoucher.value?.code).toBe('MOVA-MOUNT');
     });
 
-    it('StepCheckout.vue giữ vai trò orchestrator gọn (~220-260 LOC) và kết nối đủ các section checkout/', () => {
+    it('StepCheckout.vue giữ vai trò orchestrator và kết nối đủ các section checkout/', () => {
       const src = readSrc('components/plans/StepCheckout.vue');
       const lines = src.trimEnd().split('\n').length;
       expect(lines).toBeGreaterThanOrEqual(200);
-      expect(lines).toBeLessThanOrEqual(270);
+      expect(lines).toBeLessThanOrEqual(310);
       expect(src).toContain("defineEmits(['done'])");
       for (const comp of [
         'CheckoutDeliverySection',

@@ -43,6 +43,7 @@ export const CUSTOMER_ROUTES = {
   renewalOffer: ['GET', '/subscription/renewal-offer'],
   renewSubscription: ['POST', '/subscription/renew'],
   creditAccount: ['GET', '/credit/account'],
+  paymentHistory: ['GET', '/credit/payment-history'],
   creditWeekCashflow: ['GET', '/credit/week-cashflow'],
   createPackOrder: ['POST', '/credit/pack-orders'],
   listPackOrders: ['GET', '/credit/pack-orders'],

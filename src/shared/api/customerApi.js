@@ -282,7 +282,7 @@ export function createCustomerApi(deps = {}) {
         await ensureSetup(built.profile, req.schedule && req.schedule.shipping_address);
         const key = await subscriptionRequestKey(req.profile_id, built.body);
         const raw = await call('createSubscription', { body: built.body, key });
-        const out = adaptCreated(raw, { perWeek: built.perWeek, slotId: built.body.schedule.preferred_time_slot });
+        const out = adaptCreated(raw, { perWeek: built.perWeek, slotId: built.body.schedule.preferred_time_slot, paymentMethod: built.body.payment_method });
         const overview = await call('getAccount').catch(() => null);
         out.payment_method = built.body.payment_method;
         out.referral_code = overview ? overview.customer.referral_code : null;
@@ -324,7 +324,7 @@ export function createCustomerApi(deps = {}) {
     },
     changeMeal(req = {}) {
       return envelope(async () => {
-        const raw = await call('changeMeal', { body: { week_index: toApiIndex(req.week_index), meal_index: req.meal_index, kind: req.kind, dish_id: req.dish_id, ...(req.subscription_id ? { subscription_id: req.subscription_id } : {}) }, key: req.key });
+        const raw = await call('changeMeal', { body: { week_index: toApiIndex(req.week_index), meal_index: req.meal_index, kind: req.kind, dish_id: req.dish_id, ...(req.subscription_id ? { subscription_id: req.subscription_id } : {}), ...(req.expected_quote_hash ? { expected_quote_hash: req.expected_quote_hash } : {}) }, key: req.key });
         return raw.replayed && !raw.from ? { replayed: true, week_index: req.week_index, balance: raw.balance } : adaptMealChange(raw);
       });
     },
@@ -365,7 +365,7 @@ export function createCustomerApi(deps = {}) {
     },
     renewSubscription(req = {}) {
       if (req.consent !== true) return Promise.resolve(fail('CONSENT_REQUIRED', 'Cần bạn đồng ý rõ ràng trước khi gia hạn'));
-      return envelope(() => call('renewSubscription', { body: { consent: true, ...(req.subscription_id ? { subscription_id: req.subscription_id } : {}) } }));
+      return envelope(() => call('renewSubscription', { body: { consent: true, ...(req.subscription_id ? { subscription_id: req.subscription_id } : {}), ...(req.expected_quote_hash ? { expected_quote_hash: req.expected_quote_hash } : {}) } }));
     },
 
     // ---------- Fresh Credit (chỉ mua Gói Suất ăn trả trước cố định) ----------
@@ -381,6 +381,9 @@ export function createCustomerApi(deps = {}) {
     },
     weekCashflow(query = {}) {
       return envelope(() => call('creditWeekCashflow', { query }));
+    },
+    paymentHistory(query = {}) {
+      return envelope(() => call('paymentHistory', { query }));
     },
     /** Đặt mua một gói: tiền về qua chuyển khoản ngân hàng mới được cộng vào Fresh Credit (không có nạp số tiền lẻ). */
     topUpCredit(req = {}) {
@@ -463,6 +466,8 @@ export function createCustomerApi(deps = {}) {
       const body = {
         ...(req.subscription_id ? { subscription_id: req.subscription_id } : {}),
         week_index: req.week_index,
+        ...(req.dry_run ? { dry_run: true } : {}),
+        ...(req.expected_quote_hash ? { expected_quote_hash: req.expected_quote_hash } : {}),
         ...(req.add_meals ? { add_meals: req.add_meals } : {}),
         ...(req.portion_updates ? { portion_updates: req.portion_updates } : {})
       };
