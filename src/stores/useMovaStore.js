@@ -116,10 +116,11 @@ export const useMovaStore = defineStore('mova', {
             this.loaded = true;
             return false;
           }
+          const wasLoaded = this.loaded;
           this.account = res.data;
           this.notifications = await api.customer.notifications();
           this.loaded = true;
-          this.version += 1;
+          if (wasLoaded) this.version += 1;
           return true;
         } catch {
           // Lỗi mạng / JSON bất ngờ: giữ nguyên dữ liệu Dashboard hiện có

@@ -47,7 +47,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { X } from 'lucide-vue-next';
 import { api } from '../../shared/api';
 import { fmt } from '../../shared/utils/formatters';
@@ -110,15 +110,24 @@ function regenerateIntent() {
   void prepare();
 }
 
+let closeTimer = null;
 async function onPaid() {
   if (typeof store.refresh === 'function') {
     await store.refresh();
   }
   store.toast(t('payment.topupPaidToast'));
-  setTimeout(() => {
+  if (closeTimer !== null) clearTimeout(closeTimer);
+  closeTimer = setTimeout(() => {
+    closeTimer = null;
     store.closeModal();
   }, 1200);
 }
+onUnmounted(() => {
+  if (closeTimer !== null) {
+    clearTimeout(closeTimer);
+    closeTimer = null;
+  }
+});
 </script>
 
 <style scoped>

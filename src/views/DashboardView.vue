@@ -102,7 +102,9 @@ watch(
 );
 
 onMounted(() => {
-  store.refresh();
+  if ((!store.loaded || !store.account) && !store.refreshing) {
+    void store.refresh();
+  }
 });
 </script>
 

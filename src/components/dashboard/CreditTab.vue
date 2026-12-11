@@ -118,7 +118,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { api } from '../../shared/api';
 import { parsePayosReturnParams } from '../../shared/domain/payosPolling';
 import { useI18n } from '../../shared/i18n';
@@ -198,12 +198,24 @@ async function load(cursor = null) {
 function search() { orderCode.value = orderInput.value; sum.value = null; load(); }
 function clearSearch() { orderInput.value = ''; search(); }
 function loadMore() { if (sum.value?.next_cursor) load(sum.value.next_cursor); }
+let returnClearTimer = null;
 async function onReturnIntentPaid() {
+  const prevVersion = store.version;
   if (typeof store.refresh === 'function') await store.refresh();
-  await load();
+  if (store.version === prevVersion) await load();
   store.toast(t('payment.topupPaidToast'));
-  setTimeout(() => { returnIntent.value = null; }, 1500);
+  if (returnClearTimer !== null) clearTimeout(returnClearTimer);
+  returnClearTimer = setTimeout(() => {
+    returnIntent.value = null;
+    returnClearTimer = null;
+  }, 1500);
 }
+onUnmounted(() => {
+  if (returnClearTimer !== null) {
+    clearTimeout(returnClearTimer);
+    returnClearTimer = null;
+  }
+});
 onMounted(async () => {
   if (typeof window === 'undefined') return;
   const ret = parsePayosReturnParams(window.location.search);

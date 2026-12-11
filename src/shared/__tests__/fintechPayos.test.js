@@ -181,4 +181,15 @@ describe('Bilingual i18n Parity (vi <-> en), Zero Forbidden Words & Scoped CSS S
       }
     }
   });
+
+  it('does not run unconditional background store.startPolling() in App.vue and cleans up timers on unmount', () => {
+    const appSrc = readFileSync(resolve(WEB_ROOT, 'src/App.vue'), 'utf8');
+    const dashSrc = readFileSync(resolve(WEB_ROOT, 'src/views/DashboardView.vue'), 'utf8');
+    const creditSrc = readFileSync(resolve(WEB_ROOT, 'src/components/dashboard/CreditTab.vue'), 'utf8');
+    const topupSrc = readFileSync(resolve(WEB_ROOT, 'src/components/modals/TopupModal.vue'), 'utf8');
+    expect(appSrc).not.toMatch(/store\.startPolling\s*\(/);
+    expect(dashSrc).toMatch(/!store\.loaded\s*\|\|\s*!store\.account/);
+    expect(creditSrc).toMatch(/onUnmounted\s*\(/);
+    expect(topupSrc).toMatch(/onUnmounted\s*\(/);
+  });
 });

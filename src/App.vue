@@ -85,7 +85,6 @@ const handleKeydown = (e) => {
 onMounted(() => {
   window.addEventListener('keydown', handleKeydown);
   void store.refresh();
-  store.startPolling();
 });
 
 onUnmounted(() => {
