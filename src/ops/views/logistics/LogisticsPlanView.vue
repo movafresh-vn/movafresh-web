@@ -203,12 +203,19 @@
         <li v-for="(r, i) in HARD_RULES" :key="i">{{ r }}</li>
       </ol>
     </section>
+
+    <!-- Mô phỏng đơn test — chỉ ở bản dev (import.meta.env.DEV). -->
+    <DevSimulationPanel
+      v-if="isDev" :week-id="devWeekId"
+      @simulated="(r) => { if (r.week_id != null) devWeekId = String(r.week_id); }"
+    />
   </section>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue';
 import { fmt } from '../../../shared/utils/formatters';
+import DevSimulationPanel from '../../../components/tracking/DevSimulationPanel.vue';
 import {
   BANNED_CHANNELS,
   CHARTER_THRESHOLD,
@@ -233,6 +240,10 @@ import {
 
 const roadDistance = ref(null);
 const customersPerTrip = ref(null);
+
+// Mô phỏng đơn test (chỉ dev): mã tuần test nhập trong panel, panel tự cập nhật sau bước "Tạo đơn test".
+const isDev = import.meta.env.DEV;
+const devWeekId = ref('');
 
 const feeZone = computed(() => feeZoneForRoadDistance(roadDistance.value));
 const tier = computed(() =>

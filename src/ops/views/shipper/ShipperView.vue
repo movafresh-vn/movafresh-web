@@ -17,6 +17,18 @@
       </div>
     </header>
 
+    <!-- Chia sẻ vị trí khi đang giao: chỉ gửi khi tuyến đã xuất kho và chưa xong, ~10s/lần. -->
+    <section v-if="canAct && data && data.routes && data.routes.length" class="ops-card" aria-label="Chia sẻ vị trí khi đang giao" data-testid="sp-location">
+      <label class="check-row">
+        <input v-model="shareLocation" type="checkbox" data-testid="sp-location-toggle" :disabled="!activeRoute" />
+        <span><b>Chia sẻ vị trí khi đang giao</b></span>
+      </label>
+      <p v-if="!activeRoute" class="ops-muted">Chưa có tuyến đang giao — công tắc chỉ bật được khi có tuyến đã xuất kho.</p>
+      <p v-if="locationStatus" class="ops-muted" role="status" data-testid="sp-location-status">{{ locationStatus }}</p>
+      <p v-if="lastSentAt" class="ops-muted num" data-testid="sp-location-last">Lần gửi gần nhất: {{ lastSentAt }}</p>
+      <p v-if="locationError" class="ops-error" role="alert" data-testid="sp-location-error">{{ locationError }}</p>
+    </section>
+
     <p v-if="error" class="ops-error" role="alert" data-testid="sp-error">{{ error }}</p>
     <p v-if="toast" class="ops-ok sp-toast" role="status" data-testid="sp-toast">{{ toast }}</p>
 
@@ -152,6 +164,7 @@ import { fmtDay } from '../../../shared/utils/time';
 import { ctx } from '../../session';
 import { useLive } from '../../useLive';
 import { hhmm } from '../../format';
+import { useShipperLocationSharing } from '../../useShipperLocationSharing';
 import { HANDOVER_MODE, STOP_PILL, STOP_STATUS, logisticsError, photoRequired, routeLabel } from '../../logisticsUi';
 import PhotoInput from '../../components/PhotoInput.vue';
 import BrandLogo from '../../../components/common/BrandLogo.vue';
@@ -175,6 +188,10 @@ const reason = ref('');
 const note = ref('');
 const busy = ref(false);
 const nowMs = ref(Date.now());
+
+// Chia sẻ vị trí khi đang giao (composable riêng để SFC giữ dưới 400 dòng).
+const { shareLocation, locationStatus, locationError, lastSentAt, activeRoute, stopSharing } = useShipperLocationSharing({ data, ctx });
+
 
 const chill = BUSINESS.temperature.chill;
 const isShipper = computed(() => Boolean(ctx.value && ctx.value.role === 'shipper'));
@@ -214,6 +231,8 @@ async function load() {
       asId.value = data.value.shippers[0].id;
       data.value = await api.ops.shipper.board(ctx.value, { asShipperId: asId.value });
     }
+    // Tuyến xong thì tự dừng chia sẻ vị trí (không gửi tiếp sau khi giao xong).
+    if (shareLocation.value && !activeRoute.value) stopSharing('Tuyến đã xong — đã dừng chia sẻ vị trí.');
   } catch (e) {
     error.value = logisticsError(e);
   }

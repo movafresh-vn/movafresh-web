@@ -31,6 +31,10 @@ export const CUSTOMER_ROUTES = {
   supportRequest: ['POST', '/account/support-requests'],
   listSupportRequests: ['GET', '/account/support-requests'],
   myWeeks: ['GET', '/subscription/weeks'],
+  // Theo dõi đơn: backend trả order_state + các bước + vị trí shipper (nếu có).
+  getTracking: ['GET', '/subscription/weeks/:week_id/tracking'],
+  // Mô phỏng DEV-ONLY (POST /dev/tracking/simulate): máy chủ chỉ gắn khi DEV_TOOLS_ENABLED=true.
+  simulateTracking: ['POST', '/dev/tracking/simulate'],
   mealOptions: ['GET', '/subscription/weeks/:week_index/meals/:meal_index/options'],
   extraMealSuggestions: ['GET', '/subscription/weeks/:week_index/extra-meal-suggestions'],
   changeMeal: ['POST', '/subscription/meal-change'],

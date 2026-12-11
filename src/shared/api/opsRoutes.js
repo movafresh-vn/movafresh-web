@@ -205,6 +205,7 @@ export const SUPPLIER_ROUTES = {
 // App shipper: nằm ngoài /ops. Shipper thật bị ép về chính mình; điều phối / admin xem thử bằng as_shipper_id.
 export const SHIPPER_ROUTES = {
   board: ['GET', '/shipper/board'],
+  location: ['POST', '/shipper/location'],
   call: ['POST', '/shipper/stops/:ref/call'],
   deliver: ['POST', '/shipper/stops/:ref/deliver'],
   fail: ['POST', '/shipper/stops/:ref/fail']

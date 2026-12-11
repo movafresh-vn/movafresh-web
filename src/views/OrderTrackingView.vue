@@ -1,0 +1,167 @@
+<template>
+  <div class="tracking-view">
+    <div class="wrap narrow">
+      <router-link to="/account" class="pl-btn sm back">← {{ t('account.tracking.backBtn') }}</router-link>
+
+      <section v-if="loading && !tracking" class="pl-card" role="status">
+        <p class="pl-lead">{{ t('account.tracking.loading') }}</p>
+      </section>
+
+      <section v-else-if="loadError" class="pl-card" role="alert">
+        <h1 class="pl-h1">{{ t('account.tracking.title') }}</h1>
+        <p class="pl-error">{{ loadError }}</p>
+        <router-link to="/account" class="pl-btn primary">{{ t('account.tracking.backBtn') }}</router-link>
+      </section>
+
+      <template v-else-if="tracking">
+        <header class="pl-card">
+          <h1 class="pl-h1">{{ t('account.tracking.title') }}</h1>
+          <p v-if="tracking.order_code" class="pl-note">
+            {{ t('account.tracking.orderCodeLabel') }} <b>{{ tracking.order_code }}</b>
+          </p>
+          <dl class="facts">
+            <div v-if="tracking.delivery_date">
+              <dt>{{ t('account.tracking.deliveryDateLabel') }}</dt>
+              <dd class="num">{{ fmtDay(tracking.delivery_date) }}</dd>
+            </div>
+            <div v-if="tracking.delivery_address">
+              <dt>{{ t('account.tracking.deliveryAddressLabel') }}</dt>
+              <dd>{{ tracking.delivery_address }}</dd>
+            </div>
+            <div v-if="tracking.eta_label || tracking.eta_minutes != null">
+              <dt>{{ t('account.tracking.etaLabel') }}</dt>
+              <dd>{{ tracking.eta_label || `~${tracking.eta_minutes} phút` }}</dd>
+            </div>
+            <div v-if="tracking.stop">
+              <dt>{{ t('account.tracking.stopLabel', { seq: tracking.stop.seq, total: tracking.stop.total ?? '?' }) }}</dt>
+              <dd v-if="tracking.shipper">{{ tracking.shipper.name }}</dd>
+            </div>
+          </dl>
+          <div class="head-actions">
+            <button class="pl-btn sm" type="button" :disabled="refreshing" @click="refresh">
+              {{ refreshing ? t('account.tracking.refreshing') : t('account.tracking.refreshBtn') }}
+            </button>
+          </div>
+        </header>
+
+        <section class="pl-card" aria-label="Tiến trình đơn hàng">
+          <TrackingTimeline :steps="tracking.steps" :failed="tracking.order_state === 'FAILED'" />
+          <p v-if="tracking.order_state === 'DRAFT'" class="pl-panel note">
+            <b>{{ t('account.tracking.notStartedTitle') }}</b><br />{{ t('account.tracking.notStartedNote') }}
+          </p>
+          <div v-if="tracking.order_state === 'COMPLETED' && tracking.delivery_proof" class="proof">
+            <p><b>{{ t('account.tracking.deliveredTitle') }}</b></p>
+            <p v-if="tracking.delivery_proof.delivered_at" class="num">
+              {{ t('account.tracking.deliveredAt', { time: fmtDeadline(new Date(tracking.delivery_proof.delivered_at)) }) }}
+            </p>
+            <img v-if="tracking.delivery_proof.photo_url" :src="tracking.delivery_proof.photo_url" alt="Ảnh giao hàng" loading="lazy" />
+          </div>
+        </section>
+
+        <section v-if="showMap" class="pl-card" aria-label="Bản đồ theo dõi">
+          <TrackingMap :key="tracking.order_state" :tracking="tracking" />
+        </section>
+
+        <section v-if="tracking.shipper || tracking.switchboard_phone !== null" class="pl-card contact">
+          <p v-if="tracking.shipper">
+            {{ t('account.tracking.shipperLabel') }} <b>{{ tracking.shipper.name }}</b>
+          </p>
+          <a v-if="tracking.switchboard_phone" class="pl-btn primary" :href="`tel:${tracking.switchboard_phone}`">
+            {{ t('account.tracking.callSwitchboardBtn') }}
+          </a>
+          <template v-else>
+            <button class="pl-btn primary" type="button" @click="showSwitchboardNote = !showSwitchboardNote">
+              {{ t('account.tracking.callSwitchboardBtn') }}
+            </button>
+            <p v-if="showSwitchboardNote" class="pl-note">{{ t('account.tracking.callSwitchboardNote') }}</p>
+          </template>
+        </section>
+
+        <!-- Chỉ ở bản dev (import.meta.env.DEV): mô phỏng đơn test. -->
+        <DevSimulationPanel v-if="isDev" :week-id="weekId" @simulated="refresh" />
+      </template>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { useRoute } from 'vue-router';
+import { api } from '../shared/api';
+import { useI18n } from '../shared/i18n';
+import { fmtDay, fmtDeadline } from '../shared/utils/time';
+import { pollIntervalFor } from '../shared/api/adapters/tracking';
+import TrackingTimeline from '../components/tracking/TrackingTimeline.vue';
+import TrackingMap from '../components/tracking/TrackingMap.vue';
+import DevSimulationPanel from '../components/tracking/DevSimulationPanel.vue';
+
+const { t } = useI18n();
+const route = useRoute();
+const isDev = import.meta.env.DEV;
+
+const weekId = computed(() => String(route.params.week_id || ''));
+const tracking = ref(null);
+const loading = ref(true);
+const refreshing = ref(false);
+const loadError = ref('');
+const showSwitchboardNote = ref(false);
+
+const showMap = computed(() => ['IN_TRANSIT', 'CROSS_DOCK', 'DELIVERING'].includes(tracking.value?.order_state));
+
+let pollTimer = null;
+function clearPoll() {
+  if (pollTimer !== null) {
+    clearTimeout(pollTimer);
+    pollTimer = null;
+  }
+}
+function schedulePoll() {
+  clearPoll();
+  const ms = pollIntervalFor(tracking.value?.order_state);
+  if (ms > 0) pollTimer = setTimeout(() => { void load(false); }, ms);
+}
+
+async function load(first = false) {
+  if (first) loading.value = true;
+  else refreshing.value = true;
+  loadError.value = '';
+  try {
+    const r = await api.customer.getTracking(weekId.value);
+    if (r.status === 'error') {
+      loadError.value = r.error?.message || t('account.tracking.loadError');
+      tracking.value = null;
+    } else {
+      tracking.value = r.data;
+    }
+  } catch {
+    loadError.value = t('account.tracking.loadError');
+  } finally {
+    loading.value = false;
+    refreshing.value = false;
+    schedulePoll();
+  }
+}
+
+function refresh() {
+  void load(false);
+}
+
+onMounted(() => { void load(true); });
+onBeforeUnmount(() => { clearPoll(); });
+</script>
+
+<style scoped>
+.tracking-view { padding: 16px 0 48px; }
+.wrap.narrow { max-width: 720px; margin: 0 auto; padding: 0 16px; display: grid; gap: 14px; }
+.back { justify-self: start; }
+.facts { margin: 12px 0 0; display: grid; gap: 8px; }
+.facts > div { display: flex; justify-content: space-between; gap: 12px; font-size: 16px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; font-weight: 700; text-align: right; }
+.head-actions { margin-top: 12px; display: flex; gap: 8px; }
+.note { font-size: 16px; background: var(--butter); border-color: var(--amber-line); }
+.proof { display: grid; gap: 6px; margin-top: 12px; }
+.proof img { width: 100%; max-height: 240px; object-fit: cover; border-radius: 12px; }
+.contact { display: grid; gap: 10px; }
+.contact p { margin: 0; font-size: 16px; }
+</style>

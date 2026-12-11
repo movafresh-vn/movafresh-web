@@ -16,6 +16,7 @@ import {
   adaptPacks, adaptPendingRatings, adaptRenewalOffer, adaptSkipPreview, adaptSkipResult, adaptWeeks, toApiIndex
 } from './adapters/account';
 import { adaptCreated, adaptDeliveryOptions, adaptPreview, buildSubscriptionBody, DOW_BY_NAME } from './adapters/checkout';
+import { adaptTracking, isValidSimulationStep } from './adapters/tracking';
 import { aiMealsToBase, createPlanDrafts } from './planDraft';
 import { findZoneForText, resolveZoneAlias } from '../domain/delivery';
 import { t } from '../i18n';
@@ -315,6 +316,23 @@ export function createCustomerApi(deps = {}) {
     },
     myWeeks(subscriptionId) {
       return envelope(async () => adaptWeeks(await call('myWeeks', { query: { subscription_id: subscriptionId } })));
+    },
+    /**
+     * Theo dõi đơn: GET /subscription/weeks/:week_id/tracking.
+     * `weekId` là số tuần theo API (week.number trên WeekCard, đánh từ 1) —
+     * cùng cách các đường /subscription/weeks/:week_index khác dùng.
+     */
+    getTracking(weekId) {
+      return envelope(async () => adaptTracking(await call('getTracking', { params: { week_id: weekId } })));
+    },
+    /**
+     * Mô phỏng DEV-ONLY: POST /dev/tracking/simulate. Chỉ gọi từ
+     * DevSimulationPanel (đã chặn ở cả render lẫn lệnh gọi bằng import.meta.env.DEV).
+     */
+    simulateTracking(step, weekId) {
+      if (!import.meta.env.DEV) return Promise.resolve(fail('DEV_ONLY', 'Mô phỏng chỉ dùng ở bản dev'));
+      if (!isValidSimulationStep(step)) return Promise.resolve(fail('VALIDATION_ERROR', `Bước mô phỏng không hợp lệ: ${step}`));
+      return envelope(() => call('simulateTracking', { body: { ...(weekId ? { week_id: weekId } : {}), step } }));
     },
     mealOptions(req = {}) {
       return envelope(async () => adaptMealOptions(await call('mealOptions', { params: { week_index: toApiIndex(req.week_index), meal_index: req.meal_index }, query: { kind: req.kind, subscription_id: req.subscription_id } })));

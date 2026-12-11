@@ -12,6 +12,7 @@ const RefundPolicyView = () => import('../views/RefundPolicyView.vue');
 const PrivacyView = () => import('../views/PrivacyView.vue');
 const FaqView = () => import('../views/FaqView.vue');
 const ZaloCallbackView = () => import('../views/ZaloCallbackView.vue');
+const OrderTrackingView = () => import('../views/OrderTrackingView.vue');
 
 export const routes = [
   {
@@ -62,6 +63,12 @@ export const routes = [
     path: '/auth/zalo/callback',
     name: 'zalo-callback',
     component: ZaloCallbackView
+  },
+  {
+    // Theo dõi đơn hàng của tuần: /don-hang/:week_id/theo-doi (week_id = số tuần theo API, đánh từ 1).
+    path: '/don-hang/:week_id/theo-doi',
+    name: 'order-tracking',
+    component: OrderTrackingView
   },
   {
     // Trang mở khi quét QR trên hộp. Không cần đăng nhập.
@@ -115,6 +122,7 @@ const ROUTE_TITLE_MAP = {
   faq: 'faq',
   account: 'account',
   'zalo-callback': 'zaloCallback',
+  'order-tracking': 'account',
   trace: 'trace'
 };
 

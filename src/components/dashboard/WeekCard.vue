@@ -170,6 +170,12 @@
         </button>
       </form>
     </footer>
+
+    <div v-if="week.status !== 'postponed' && week.status !== 'cancelled'" class="track-row">
+      <router-link class="pl-btn sm" :to="`/don-hang/${week.number}/theo-doi`" data-testid="track-order-btn">
+        {{ t('account.weekCard.trackBtn') }}
+      </router-link>
+    </div>
   </article>
 </template>
 
@@ -554,6 +560,8 @@ const skipHint = computed(() => (props.week.editable && props.week.skip?.code ==
 .late[data-tone="wait"] { background: var(--orange-soft); border-color: var(--red-line); }
 .late[data-tone="info"] { background: var(--blue-soft); }
 .foot { display: grid; gap: 10px; }
+.track-row { display: flex; }
+.track-row .pl-btn { text-decoration: none; }
 .foot-actions {
   display: flex;
   flex-wrap: wrap;

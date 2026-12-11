@@ -1,0 +1,145 @@
+// Theo dõi đơn hàng: chuyển phản hồi GET /subscription/weeks/:week_id/tracking
+// sang hình dạng màn khách dùng. Mọi hàm ở đây là hàm thuần, không gọi mạng
+// (gọi mạng ở api.customer.getTracking / api.customer.simulateTracking).
+// Trạng thái đơn backend: DRAFT | LOCKED | PREPPING | IN_TRANSIT | CROSS_DOCK
+// | DELIVERING | COMPLETED | FAILED. Trang theo dõi chỉ hiện 6 bước
+// locked → completed; FAILED hiện nhánh riêng, không gán vào bước nào.
+export const TRACKING_STEP_KEYS = ['locked', 'prepping', 'in_transit', 'cross_dock', 'delivering', 'completed'];
+
+// Thứ tự các trạng thái trên trục thời gian (DRAFT là trước khi chốt sổ,
+// chưa có bước nào hoàn thành nên không có trong 6 bước hiển thị).
+export const ORDER_STATE_ORDER = ['DRAFT', 'LOCKED', 'PREPPING', 'IN_TRANSIT', 'CROSS_DOCK', 'DELIVERING', 'COMPLETED'];
+
+export const TERMINAL_ORDER_STATES = ['COMPLETED', 'FAILED'];
+
+/** Chu kỳ polling (ms): giao chặng cuối thì 15s, còn lại 60s, xong/hỏng thì dừng hẳn. */
+export function pollIntervalFor(orderState) {
+  if (!orderState) return 60_000;
+  if (TERMINAL_ORDER_STATES.includes(orderState)) return 0;
+  if (orderState === 'DELIVERING') return 15_000;
+  return 60_000;
+}
+
+/** Bước nào đang "current" theo trạng thái đơn (FAILED/COMPLETED xử lý riêng). */
+export function currentStepKey(orderState) {
+  switch (orderState) {
+    case 'LOCKED': return 'locked';
+    case 'PREPPING': return 'prepping';
+    case 'IN_TRANSIT': return 'in_transit';
+    case 'CROSS_DOCK': return 'cross_dock';
+    case 'DELIVERING': return 'delivering';
+    case 'COMPLETED': return 'completed';
+    default: return null; // DRAFT / FAILED / lạ: chưa có bước đang chạy
+  }
+}
+
+/**
+ * Chuẩn hoá mảng steps backend về đủ 6 bước, mỗi bước có state
+ * 'done' | 'current' | 'upcoming'. Backend đã gửi state thì giữ nguyên;
+ * thiếu bước thì suy từ order_state để giao diện không vỡ.
+ */
+export function normalizeSteps(rawSteps, orderState) {
+  const byKey = new Map((Array.isArray(rawSteps) ? rawSteps : []).map((s) => [s.key, s]));
+  const current = currentStepKey(orderState);
+  const currentIdx = current ? TRACKING_STEP_KEYS.indexOf(current) : -1;
+  return TRACKING_STEP_KEYS.map((key, i) => {
+    const raw = byKey.get(key) || {};
+    let state = raw.state;
+    if (!['done', 'current', 'upcoming'].includes(state)) {
+      if (orderState === 'COMPLETED') state = 'done';
+      else if (currentIdx >= 0) state = i < currentIdx ? 'done' : i === currentIdx ? 'current' : 'upcoming';
+      else state = 'upcoming';
+    }
+    return {
+      key,
+      label: raw.label || null,
+      state,
+      at: raw.at || null,
+      note: raw.note || null
+    };
+  });
+}
+
+/** GET /subscription/weeks/:week_id/tracking → hình dạng màn theo dõi dùng. */
+export function adaptTracking(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const orderState = raw.order_state || null;
+  const steps = normalizeSteps(raw.steps, orderState);
+  return {
+    week_id: raw.week_id ?? null,
+    order_code: raw.order_code || null,
+    order_state: orderState,
+    delivery_date: raw.delivery_date || null,
+    delivery_address: raw.delivery_address || null,
+    steps,
+    shipper: raw.shipper && raw.shipper.name ? { name: raw.shipper.name } : null,
+    // KHÔNG có số điện thoại shipper: API không trả, giao diện không được tự thêm.
+    shipper_location: raw.shipper_location && Number.isFinite(Number(raw.shipper_location.lat)) && Number.isFinite(Number(raw.shipper_location.lng))
+      ? { lat: Number(raw.shipper_location.lat), lng: Number(raw.shipper_location.lng), recorded_at: raw.shipper_location.recorded_at || null }
+      : null,
+    stop: raw.stop && raw.stop.seq != null
+      ? {
+          seq: Number(raw.stop.seq),
+          total: raw.stop.total != null ? Number(raw.stop.total) : null,
+          // Tọa độ điểm giao (nếu backend gửi kèm): chỉ dùng khi có, không tự bịa.
+          ...(Number.isFinite(Number(raw.stop.lat)) && Number.isFinite(Number(raw.stop.lng))
+            ? { lat: Number(raw.stop.lat), lng: Number(raw.stop.lng) }
+            : {})
+        }
+      : null,
+    eta_minutes: raw.eta_minutes != null ? Number(raw.eta_minutes) : null,
+    eta_label: raw.eta_label || null,
+    delivery_proof: raw.delivery_proof || null,
+    // Số tổng đài: chỉ dùng khi backend trả; không tự bịa số.
+    switchboard_phone: raw.switchboard_phone || null,
+    route: raw.route || null
+  };
+}
+
+// ---- Mô phỏng DEV (POST /dev/tracking/simulate) ----
+// Thứ tự nút trong DevSimulationPanel phải giữ đúng thứ tự mảng này.
+export const SIMULATION_STEPS = [
+  { step: 'create', labelKey: 'create' },
+  { step: 'lock', labelKey: 'lock' },
+  { step: 'prep', labelKey: 'prep' },
+  { step: 'dispatch', labelKey: 'dispatch' },
+  { step: 'arrive_hub', labelKey: 'arrive_hub' },
+  { step: 'deliver_start', labelKey: 'deliver_start' },
+  { step: 'delivered', labelKey: 'delivered' },
+  { step: 'reset', labelKey: 'reset' }
+];
+
+export const SIMULATION_STEP_VALUES = SIMULATION_STEPS.map((s) => s.step);
+
+export function isValidSimulationStep(step) {
+  return SIMULATION_STEP_VALUES.includes(step);
+}
+
+// ---- OSRM (TEST-ONLY, không bắt buộc) ----
+// Vẽ đường bộ thật cho chặng cuối bằng máy chủ demo công khai của OSRM
+// (router.project-osrm.org, miễn phí, không cần key). Chỉ dùng để THỬ:
+// timeout ngắn (~3s), hỏng thì trả null để giao diện rơi về đường thẳng
+// gợi ý — trang theo dõi KHÔNG bao giờ phụ thuộc vào OSRM.
+export async function fetchOsrmRoute(points, { timeoutMs = 3000, fetchImpl = globalThis.fetch } = {}) {
+  if (!Array.isArray(points) || points.length < 2) return null;
+  if (typeof fetchImpl !== 'function') return null;
+  const coords = points.map(([lat, lng]) => `${lng},${lat}`).join(';');
+  const url = `https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`;
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+  try {
+    const res = await fetchImpl(url, ctrl ? { signal: ctrl.signal } : {});
+    if (!res || !res.ok) return null;
+    const payload = await res.json().catch(() => null);
+    const line = payload && payload.routes && payload.routes[0] && payload.routes[0].geometry
+      ? payload.routes[0].geometry.coordinates
+      : null;
+    if (!Array.isArray(line) || line.length < 2) return null;
+    // OSRM trả [lng, lat]; Leaflet dùng [lat, lng].
+    return line.map(([lng, lat]) => [lat, lng]);
+  } catch {
+    return null;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}

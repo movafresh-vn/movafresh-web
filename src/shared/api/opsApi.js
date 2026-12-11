@@ -340,7 +340,13 @@ export function createOpsApi({ http = sharedHttp, fetchImpl } = {}) {
         });
       },
       fail: (_ctx, { orderId, reason, note = '', asShipperId = null }) =>
-        callShipper('fail', { params: { ref: orderId }, body: compact({ reason, ...(note ? { note } : {}), as_shipper_id: asShipperId }) })
+        callShipper('fail', { params: { ref: orderId }, body: compact({ reason, ...(note ? { note } : {}), as_shipper_id: asShipperId }) }),
+      /**
+       * Chia sẻ vị trí khi đang giao: POST /shipper/location { route_id, lat, lng, accuracy_m? }.
+       * ShipperView gọi tối đa ~10s/lần và chỉ khi tuyến đã xuất kho, chưa xong.
+       */
+      postLocation: (_ctx, { routeId, lat, lng, accuracyM = null }) =>
+        callShipper('location', { body: compact({ route_id: routeId, lat, lng, accuracy_m: accuracyM }) })
     },
 
     /** Kho phụ: nhận hàng theo PO, tồn kho FEFO, truy xuất, thu hồi (C14/C15); nhận xe, ghép hải sản, chia tuyến, xuất kho (C16). */
