@@ -93,6 +93,7 @@ describe('W2-04: sức chứa còn lại theo từng ngày giao', () => {
   it('W2-04: đăng ký gặp CYCLE_FULL hoặc SLOT_FULL thì trả kind để giao diện làm mới lịch', async () => {
     const s = usePlanFlowStore();
     withOption(s);
+    s.preview = { quote_hash: 'qh-test' };
     Object.assign(s.checkout, { street: '1 A', district: 'Q', name: 'N', phone: '0987654321', method: 'card' });
     cust.createSubscription.mockResolvedValue({ status: 'error', error: { code: 'CYCLE_FULL', message: 'Chu kỳ đầy', limit: 'truck_kg' } });
     const r = await s.submitOrder();
