@@ -37,7 +37,7 @@
         <dl class="kv">
           <div><dt>Nhiệt độ lúc xuất xưởng</dt><dd>{{ tempText(cur.tempC) }} <span v-if="!cur.tempOk" class="ops-pill ops-pill-bad">vượt ngưỡng</span></dd></div>
           <div><dt>Số niêm phong</dt><dd class="mono">{{ cur.sealNo }}</dd></div>
-          <div><dt>Nhà xe / biển số</dt><dd>{{ cur.carrier ? `${cur.carrier.carrier} · ${cur.carrier.plate}` : 'Điều phối chưa lập chuyến' }}</dd></div>
+          <div><dt>Nhà xe / biển số</dt><dd>{{ cur.carrier ? `${cur.carrier.carrier} · ${cur.carrier.plate}` : 'Chưa ghi nhà xe / biển số' }}</dd></div>
           <div><dt>Thùng trên bảng kê</dt><dd>{{ cur.manifest.length }}</dd></div>
         </dl>
         <p v-if="cur.expectedMissing.length" class="ops-error">Xưởng xuất bến thiếu {{ cur.expectedMissing.length }} thùng: {{ cur.expectedMissing.join(', ') }}</p>
@@ -46,17 +46,17 @@
       <template v-if="!cur.closed">
         <section class="ops-card" aria-label="Quét thùng">
           <div class="head-row">
-            <h2 class="plan-h2">Tích thùng nhận được <small class="ops-muted">{{ counts.ok + counts.damaged }} / {{ cur.manifest.length }}</small></h2>
+            <h2 class="plan-h2">Tích thùng nhận được <small class="ops-muted" data-testid="arr-counts">Đã nhận {{ counts.ok }} · Hỏng {{ counts.damaged }} · Chưa nhận {{ missing.length }} / {{ cur.manifest.length }} thùng</small></h2>
             <button class="ops-btn ops-btn-small" type="button" data-testid="arr-all" @click="tickAll">Tích hết thùng chưa nhận</button>
           </div>
           <div class="ops-bar-track"><div class="ops-bar-fill" :style="{ width: pct + '%' }"></div></div>
           <form class="scan-form" @submit.prevent="scan">
             <label for="arr-scan">Quét hoặc nhập mã thùng rồi bấm Enter (mã không có trong bảng kê sẽ ghi là thừa)</label>
             <div class="scan-row">
-              <input id="arr-scan" v-model="code" class="ops-input" autocomplete="off" autocapitalize="characters" placeholder="ORD-00012" data-testid="arr-scan" />
+              <input id="arr-scan" v-model="form.code" class="ops-input" autocomplete="off" autocapitalize="characters" placeholder="ORD-00012" data-testid="arr-scan" />
               <button class="ops-btn ops-btn-primary" type="submit" data-testid="arr-scan-go">Nhận</button>
             </div>
-            <p v-if="scanMsg" class="scan-msg" :class="scanOk ? 'ops-ok' : 'ops-error'" role="status" data-testid="arr-scan-msg">{{ scanMsg }}</p>
+            <p v-if="form.scanMsg" class="scan-msg" :class="form.scanOk ? 'ops-ok' : 'ops-error'" role="status" data-testid="arr-scan-msg">{{ form.scanMsg }}</p>
           </form>
 
           <ul class="load-list" data-testid="arr-list">
@@ -96,21 +96,21 @@
           <div class="field-grid">
             <div>
               <label for="arr-temp">Nhiệt độ thùng xe ngăn mát lúc nhận (°C)</label>
-              <input id="arr-temp" v-model="tempC" class="ops-input" type="number" step="0.1" inputmode="decimal" data-testid="arr-temp" />
-              <p class="help" :class="{ 'ops-error': tempBad(tempC, 'chill') }">Ngưỡng ngăn mát {{ chill.min }}–{{ chill.max }}°C.</p>
+              <input id="arr-temp" v-model="form.tempC" class="ops-input" type="number" step="0.1" inputmode="decimal" data-testid="arr-temp" />
+              <p class="help" :class="{ 'ops-error': tempBad(form.tempC, 'chill') }">Ngưỡng ngăn mát {{ chill.min }}–{{ chill.max }}°C.</p>
             </div>
             <div>
               <label for="arr-temp-f">Nhiệt độ ngăn đông (°C, tùy chọn)</label>
-              <input id="arr-temp-f" v-model="frozenC" class="ops-input" type="number" step="0.1" inputmode="decimal" data-testid="arr-temp-frozen" />
-              <p class="help" :class="{ 'ops-error': tempBad(frozenC, 'frozen') }">Ngưỡng ngăn đông ≤ {{ frozen.max }}°C.</p>
+              <input id="arr-temp-f" v-model="form.frozenC" class="ops-input" type="number" step="0.1" inputmode="decimal" data-testid="arr-temp-frozen" />
+              <p class="help" :class="{ 'ops-error': tempBad(form.frozenC, 'frozen') }">Ngưỡng ngăn đông ≤ {{ frozen.max }}°C.</p>
             </div>
           </div>
           <label>Ảnh xe / thùng lúc nhận (bắt buộc: là sổ bàn giao chuỗi lạnh bất biến của kho phụ)</label>
-          <PhotoInput v-model="photo" testid="arr-photo" />
+          <PhotoInput v-model="form.photo" testid="arr-photo" />
           <label for="arr-note">Ghi chú</label>
-          <input id="arr-note" v-model="note" class="ops-input" />
-          <p v-if="closeError" class="ops-error" role="alert" data-testid="arr-close-error">{{ closeError }}</p>
-          <button class="ops-btn ops-btn-primary ops-btn-block" type="submit" data-testid="arr-close" :disabled="closing">{{ closing ? 'Đang chốt…' : 'Chốt nhận xe' }}</button>
+          <input id="arr-note" v-model="form.note" class="ops-input" />
+          <p v-if="form.closeError" class="ops-error" role="alert" data-testid="arr-close-error">{{ form.closeError }}</p>
+          <button class="ops-btn ops-btn-primary ops-btn-block" type="submit" data-testid="arr-close"  :disabled="form.closing">{{ form.closing ? 'Đang chốt…' : 'Chốt nhận xe' }}</button>
         </form>
       </template>
 
@@ -131,7 +131,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { api } from '../../../shared/api';
 import { BUSINESS } from '../../../shared/config/business';
 import { evaluateTemp } from '../../../shared/domain/logistics';
@@ -141,6 +141,7 @@ import { shortDay } from '../../format';
 import { dt, logisticsError, tempText } from '../../logisticsUi';
 import PhotoInput from '../../components/PhotoInput.vue';
 import PhotoThumbnail from '../../components/PhotoThumbnail.vue';
+import { resetTripForm, tripForm } from '../../tripForms';
 
 const chill = BUSINESS.temperature.chill;
 const frozen = BUSINESS.temperature.frozen;
@@ -148,15 +149,11 @@ const data = ref(null);
 const error = ref('');
 const selDay = ref(null);
 const selTrip = ref(null);
-const code = ref('');
-const scanMsg = ref('');
-const scanOk = ref(false);
-const tempC = ref('');
-const frozenC = ref('');
-const photo = ref('');
-const note = ref('');
-const closeError = ref('');
-const closing = ref(false);
+// Biểu mẫu theo từng chuyến (scope): đổi chuyến không mang nhiệt độ / ảnh /
+// ghi chú / mã quét của chuyến này sang chuyến kia.
+const FORM_DEFAULTS = { code: '', scanMsg: '', scanOk: false, tempC: '', frozenC: '', photo: '', note: '', closeError: '', closing: false };
+const forms = reactive({});
+const form = computed(() => tripForm(forms, cur.value ? cur.value.scope : null, FORM_DEFAULTS));
 
 async function load() {
   try {
@@ -181,11 +178,6 @@ const missing = computed(() => (cur.value ? cur.value.manifest.filter((m) => !m.
 const pct = computed(() => (cur.value && cur.value.manifest.length ? Math.round(((counts.value.ok + counts.value.damaged) / cur.value.manifest.length) * 100) : 0));
 const resultDamaged = computed(() => (cur.value ? cur.value.manifest.filter((m) => m.state === 'damaged').map((m) => m.orderId) : []));
 const tempBad = (v, cls) => v !== '' && v != null && Number.isFinite(Number(v)) && !evaluateTemp(cls, Number(v)).ok;
-
-watch(selTrip, () => {
-  scanMsg.value = '';
-  closeError.value = '';
-});
 
 function pickDay(d) {
   selDay.value = d;
@@ -214,45 +206,44 @@ async function tickAll() {
 }
 
 async function scan() {
-  const c = code.value.trim();
-  code.value = '';
+  const c = form.value.code.trim();
+  form.value.code = '';
   if (!c) return;
   const r = await act(() => api.ops.hub.scanArrival(ctx.value, { scope: cur.value.scope, code: c, state: 'ok' }));
-  scanOk.value = Boolean(r) && r.result === 'ok';
-  if (!r) scanMsg.value = `${c}: không ghi được.`;
-  else if (r.result === 'extra') scanMsg.value = `${r.code}: THỪA, không có trong bảng kê của ${cur.value.label}.`;
-  else scanMsg.value = `${r.code}: đã nhận.`;
+  form.value.scanOk = Boolean(r) && r.result === 'ok';
+  if (!r) form.value.scanMsg = `${c}: không ghi được.`;
+  else if (r.result === 'extra') form.value.scanMsg = `${r.code}: THỪA, không có trong bảng kê của ${cur.value.label}.`;
+  else form.value.scanMsg = `${r.code}: đã nhận.`;
 }
 
 async function close() {
-  closeError.value = '';
-  if (closing.value) return;
+  const f = form.value;
+  const scope = cur.value.scope;
+  f.closeError = '';
+  if (f.closing) return;
   // Ảnh dỡ hàng LUÔN bắt buộc: nó là dòng sổ bàn giao chuỗi lạnh (nhiệt độ + ảnh + người + giờ) mở khóa bước thùng vào kho phụ.
-  if (tempC.value === '' || !Number.isFinite(Number(tempC.value))) {
-    closeError.value = 'Nhập nhiệt độ ngăn mát lúc nhận.';
+  if (f.tempC === '' || !Number.isFinite(Number(f.tempC))) {
+    f.closeError = 'Nhập nhiệt độ ngăn mát lúc nhận.';
     return;
   }
-  if (!photo.value) {
-    closeError.value = 'Cần chụp ảnh xe / thùng lúc nhận trước khi chốt.';
+  if (!f.photo) {
+    f.closeError = 'Cần chụp ảnh xe / thùng lúc nhận trước khi chốt.';
     return;
   }
-  closing.value = true;
+  f.closing = true;
   try {
     await api.ops.hub.closeArrival(ctx.value, {
-      scope: cur.value.scope,
-      tempC: Number(tempC.value),
-      frozenTempC: frozenC.value === '' || !Number.isFinite(Number(frozenC.value)) ? null : Number(frozenC.value),
-      photo: photo.value,
-      note: note.value
+      scope,
+      tempC: Number(f.tempC),
+      frozenTempC: f.frozenC === '' || !Number.isFinite(Number(f.frozenC)) ? null : Number(f.frozenC),
+      photo: f.photo,
+      note: f.note
     });
-    tempC.value = '';
-    frozenC.value = '';
-    photo.value = '';
-    note.value = '';
+    resetTripForm(forms, scope, FORM_DEFAULTS);
   } catch (e) {
-    closeError.value = logisticsError(e);
+    f.closeError = logisticsError(e);
   } finally {
-    closing.value = false;
+    f.closing = false;
   }
   await load();
 }

@@ -8,17 +8,17 @@ const PHOTO = 'data:image/jpeg;base64,AAAA';
 describe('W6-03: nhận xe lạnh ở kho phụ cần ảnh dỡ hàng', () => {
   it('W6-03: ArrivalView luôn bắt ảnh trước khi chốt (không còn "tùy chọn"), kiểm trước khi gọi máy chủ', () => {
     const t = read('ops/views/hub/ArrivalView.vue');
-    expect(t).toMatch(/if \(!photo\.value\) \{\s*closeError\.value = 'Cần chụp ảnh xe \/ thùng lúc nhận trước khi chốt\.';\s*return;/);
+    expect(t).toMatch(/if \(!f\.photo\) \{\s*f\.closeError = 'Cần chụp ảnh xe \/ thùng lúc nhận trước khi chốt\.';\s*return;/);
     expect(t).toContain('(bắt buộc: là sổ bàn giao chuỗi lạnh bất biến của kho phụ)');
     expect(t).not.toContain("'(tùy chọn)'");
     expect(t).not.toContain('needPhoto');
-    expect(t).toMatch(/<PhotoInput v-model="photo" testid="arr-photo"/);
+    expect(t).toMatch(/<PhotoInput v-model="form\.photo" testid="arr-photo"/);
   });
 
   it('W6-03: nhiệt độ cũng bắt buộc và gửi dạng số; ngăn đông để trống thì không gửi', () => {
     const t = read('ops/views/hub/ArrivalView.vue');
-    expect(t).toContain('tempC: Number(tempC.value)');
-    expect(t).toMatch(/frozenTempC: frozenC\.value === '' \|\| !Number\.isFinite\(Number\(frozenC\.value\)\) \? null : Number\(frozenC\.value\)/);
+    expect(t).toContain('tempC: Number(f.tempC)');
+    expect(t).toMatch(/frozenTempC: f\.frozenC === '' \|\| !Number\.isFinite\(Number\(f\.frozenC\)\) \? null : Number\(f\.frozenC\)/);
     expect(t).toContain('Nhập nhiệt độ ngăn mát lúc nhận.');
   });
 
@@ -44,8 +44,8 @@ describe('W6-03: nhận xe lạnh ở kho phụ cần ảnh dỡ hàng', () => {
 
   it('W6-03: máy chủ từ chối (thiếu ảnh) được dịch sang tiếng Việt; màn dùng logisticsError và chống bấm đúp', () => {
     const t = read('ops/views/hub/ArrivalView.vue');
-    expect(t).toContain('closeError.value = logisticsError(e)');
-    expect(t).toMatch(/if \(closing\.value\) return;/);
-    expect(t).toContain(':disabled="closing"');
+    expect(t).toContain('f.closeError = logisticsError(e)');
+    expect(t).toMatch(/if \(f\.closing\) return;/);
+    expect(t).toContain(':disabled="form.closing"');
   });
 });

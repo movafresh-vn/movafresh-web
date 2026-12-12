@@ -84,7 +84,7 @@
                   <td class="r">{{ o.bags }}<small>{{ o.batchIds.join(', ') }}</small></td>
                   <td><small>{{ o.box.packedAt ? 'Đã đóng' : 'Chưa đóng' }}{{ o.box.loadedAt ? ' · đã lên xe' : '' }}</small></td>
                   <td>
-                    <template v-if="o.recipient">{{ o.recipient.name }}<small>{{ o.recipient.address }} · {{ o.recipient.phone }}</small></template>
+                    <template v-if="o.recipient">{{ o.recipient.name }}<small>{{ o.recipient.address }} · {{ recipientPhone(o.recipient) }}</small></template>
                     <span v-else class="ops-muted">Ẩn (chỉ kho phụ xem được người nhận)</span>
                   </td>
                 </tr>
@@ -99,6 +99,7 @@
 </template>
 
 <script setup>
+import { recipientPhone } from '../../phoneMask';
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { api } from '../../../shared/api';

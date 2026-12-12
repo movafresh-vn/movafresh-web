@@ -20,6 +20,10 @@ export const OPS_ROUTES = {
   batchStartPrep: ['POST', '/ops/batches/:date/start-prep'],
   batchPoCsv: ['GET', '/ops/batches/:date/purchase-orders.csv'],
   batchLabels: ['GET', '/ops/batches/:date/labels'],
+  batchChargeAndAccept: ['POST', '/ops/batches/:date/weeks/:weekId/charge-and-accept'],
+
+  // Nhật ký thao tác (audit log) cho admin
+  auditLog: ['GET', '/ops/audit-log'],
 
   // Thanh toán muộn
   exceptionList: ['GET', '/ops/payment-exceptions'],

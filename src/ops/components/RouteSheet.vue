@@ -22,7 +22,7 @@
           <td class="mono">{{ s.orderId }}</td>
           <td>{{ s.recipient ? s.recipient.name : '' }}</td>
           <td>{{ s.recipient ? s.recipient.address : '' }}</td>
-          <td class="mono">{{ s.recipient ? s.recipient.phone : '' }}</td>
+          <td class="mono">{{ s.recipient ? recipientPhone(s.recipient) : '' }}</td>
           <td>{{ s.ward }}</td>
           <td class="r">{{ s.bagsByTemp ? `${s.bagsByTemp.chill} / ${s.bagsByTemp.frozen}` : '' }}<span v-if="s.seafood"> · hải sản</span></td>
           <td>{{ s.location }}</td>
@@ -42,6 +42,7 @@
 <script setup>
 import { fmtDay, fmtDeadline } from '../../shared/utils/time';
 import { routeLabel } from '../logisticsUi';
+import { recipientPhone } from '../phoneMask';
 
 defineProps({ sheet: { type: Object, required: true } });
 defineEmits(['close']);

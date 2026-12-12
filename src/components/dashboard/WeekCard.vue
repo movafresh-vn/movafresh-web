@@ -17,6 +17,8 @@
       <b>{{ t('account.weekCard.latePaymentTitle') }}</b><br />{{ week.late_payment.label }}
     </p>
 
+    <p v-if="heldText" class="pl-panel note" data-testid="week-held" :data-held="week.held_reason">{{ heldText }}</p>
+
     <p v-if="week.postponed_to_week != null" class="pl-panel note">
       {{ t('account.weekCard.postponedNoticePre') }} <b>{{ t('account.weekCard.weekTitle', { n: week.postponed_to_week + 1 }) }}</b>{{ t('account.weekCard.postponedNoticePost') }}
     </p>
@@ -429,6 +431,28 @@ const imgFailed = reactive({});
 const onImgError = (id) => {
   imgFailed[id] = true;
 };
+
+// Thông điệp theo held_reason (backend cũ chưa có field thì null, giữ hiển thị cũ).
+// Chưa tới mốc trừ tiền thì không báo thiếu số dư.
+const heldText = computed(() => {
+  const reason = props.week.held_reason;
+  if (!reason) return null;
+  const chargeAt = props.week.charge_at ? fmtDeadline(new Date(props.week.charge_at)) : null;
+  switch (reason) {
+    case 'not_yet_charged':
+      return chargeAt ? t('account.weekCard.heldNotYetCharged', { time: chargeAt }) : t('account.weekCard.heldNotYetChargedNoTime');
+    case 'insufficient_credit':
+      return props.week.amount_needed_vnd != null
+        ? t('account.weekCard.heldInsufficient', { amount: fmt(props.week.amount_needed_vnd) })
+        : t('account.weekCard.heldInsufficientNoAmount');
+    case 'no_active_token':
+      return t('account.weekCard.heldNoToken');
+    case 'batch_locked_unpaid':
+      return t('account.weekCard.heldBatchLocked');
+    default:
+      return null;
+  }
+});
 
 const chargeText = computed(() => {
   const c = props.week.charge;

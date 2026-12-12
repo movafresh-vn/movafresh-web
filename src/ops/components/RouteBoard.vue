@@ -104,12 +104,12 @@
                   <span class="ops-pill" :class="(st.recommendedGelPacks || 1) >= 2 ? 'ops-pill-warn' : ''">{{ st.recommendedGelPacks || 1 }} túi{{ (st.recommendedGelPacks || 1) >= 2 ? ' (cuối tuyến dày)' : '' }}</span>
                 </td>
                 <td v-if="withRecipient">
-                  <template v-if="st.recipient"><strong>{{ st.recipient.name }}</strong><small>{{ st.recipient.address }}</small><small>{{ st.recipient.phone }}</small></template>
+                  <template v-if="st.recipient"><strong>{{ st.recipient.name }}</strong><small>{{ st.recipient.address }}</small><small>{{ recipientPhone(st.recipient) }}</small></template>
                 </td>
                 <td><span class="ops-pill" :class="STOP_PILL[st.status]">{{ STOP_STATUS[st.status] || st.status }}</span></td>
                 <td v-if="mode === 'sort'" class="rb-sort">
                   <template v-if="r.status === 'planned'">
-                    <input v-model="loc[st.orderId]" class="ops-input ops-input-sm" :aria-label="`Kệ của ${st.orderId}`" placeholder="Kệ" :disabled="!!st.sorted" data-testid="rb-loc" />
+                    <input v-model="loc[st.orderId]" class="ops-input ops-input-sm" :aria-label="`Kệ của ${st.orderId}`" placeholder="Kệ" :disabled="!!st.sorted" data-testid="rb-loc" @input="editedLoc.add(st.orderId)" />
                     <button v-if="!st.sorted" class="ops-btn ops-btn-small" type="button" data-testid="rb-sort-one" @click="sortOne(r, st)">Chia</button>
                     <button v-else class="ops-btn ops-btn-small ops-btn-primary" type="button" :title="'Bỏ chia'" data-testid="rb-unsort" @click="unsort(r, st)">✓ {{ st.sorted.location || 'đã chia' }}</button>
                   </template>
@@ -139,7 +139,7 @@
         </div>
 
         <form v-if="mode === 'dispatch' && r.status === 'planned'" class="rb-dispatch" novalidate @submit.prevent="dispatch(r)">
-          <p v-if="r.sortedCount < r.stops.length" class="ops-error" data-testid="rb-unsorted">Còn {{ r.stops.length - r.sortedCount }} thùng chưa chia vào tuyến (vào Chia khung/tuyến).</p>
+          <p v-if="r.sortedCount < r.stops.length" class="ops-error" data-testid="rb-unsorted">Tuyến này còn {{ r.stops.length - r.sortedCount }} thùng đã nằm trong tuyến nhưng chưa bấm “Chia” xác nhận vị trí kệ. Vào Chia khung/tuyến bấm Chia cho các thùng đó rồi mới xuất kho được (thùng ở tuyến/khung khác không tính vào đây).</p>
           <div class="field-grid">
             <div>
               <label :for="`dt-${r.id}`">Nhiệt độ ngăn mát lúc xuất kho (°C)</label>
@@ -176,6 +176,7 @@ import { hhmm, shortDay } from '../format';
 import { HUB_LABEL, ROUTE_STATUS, STOP_PILL, STOP_STATUS, WAIT_REASON, dt, logisticsError, routeLabel, tempText } from '../logisticsUi';
 import LastMileMonitorBar from './LastMileMonitorBar.vue';
 import RouteSheet from './RouteSheet.vue';
+import { recipientPhone } from '../phoneMask';
 
 const props = defineProps({ mode: { type: String, default: 'plan' } });
 
@@ -190,6 +191,7 @@ const chosen = ref([]);
 let chosenInit = false;
 const unassigned = reactive({});
 const loc = reactive({});
+const editedLoc = new Set();
 const temp = reactive({});
 const tempF = reactive({});
 const sheet = ref(null);
@@ -212,7 +214,12 @@ async function load() {
     }
     for (const s of b.slots) {
       s.routes.forEach((r, i) => {
-        for (const st of r.stops) if (loc[st.orderId] === undefined) loc[st.orderId] = defaultLoc(s, r, i);
+        for (const st of r.stops) {
+          // Mã kệ mặc định theo khung/tuyến/thứ tự đơn; thùng chuyển tuyến thì mã tự cập nhật
+          // (trừ khi nhân viên đã tự sửa mã của thùng đó).
+          if (!st.sorted && !editedLoc.has(st.orderId)) loc[st.orderId] = defaultLoc(s, r, i, st);
+          else if (loc[st.orderId] === undefined) loc[st.orderId] = defaultLoc(s, r, i, st);
+        }
       });
     }
   } catch (e) {
@@ -221,7 +228,11 @@ async function load() {
 }
 useLive(load, { every: 5000 });
 
-const defaultLoc = (s, r, i) => `K-${s.slotId.slice(0, 1).toUpperCase()}${i + 1}`;
+// Mã kệ mặc định: S = sáng sớm, T = trưa, M = tối muộn + số tuyến trong khung + thứ tự đơn
+// (vd S1-2, M1-1) để hai thùng khác khung/tuyến không trùng mã kiểu "K-E1" như trước.
+const SLOT_SHORT = { morning: 'S', noon: 'T', evening: 'M' };
+const slotShort = (slotId) => SLOT_SHORT[slotId] || String(slotId || '?').slice(0, 1).toUpperCase();
+const defaultLoc = (s, r, i, st) => `${slotShort(s.slotId)}${i + 1}-${st && st.seq != null ? st.seq : r.stops.indexOf(st) + 1}`;
 const hasPlanned = (s) => s.routes.some((r) => r.status === 'planned');
 const plannedOthers = (s, r) => s.routes.filter((o) => o.status === 'planned' && o.id !== r.id);
 const waitCounts = (s) => {

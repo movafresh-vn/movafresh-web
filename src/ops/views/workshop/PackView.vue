@@ -19,7 +19,7 @@
               <strong>{{ l.name }}</strong> <StickerTag :temp="l.temp" />
               <span v-if="l.requiresLot" class="ops-pill ops-pill-warn">bắt buộc có lô</span>
             </div>
-            <div class="ops-muted">Đã làm {{ l.done }} · đã gán lô {{ l.batched }} · <strong>chưa gán {{ l.left }}</strong> (cần {{ l.need }} túi × {{ l.bagGrams }}g)</div>
+            <div class="ops-muted">Đã làm {{ l.made }} · đã gán lô {{ l.batched }} · đã tích vào thùng {{ l.ticked }} · <strong>chưa gán {{ l.unbatched }}</strong> (cần {{ l.need }} túi × {{ l.bagGrams }}g)</div>
             <button class="ops-btn" :data-open-batch="l.key" @click="openBatch(l)">Gán lô và in nhãn</button>
           </div>
           <form v-if="form.key === l.key" class="batch-form" novalidate @submit.prevent="createBatch(l)">
@@ -35,6 +35,7 @@
             </template>
             <label :for="`bags-${l.key}`">Số túi của mẻ</label>
             <input :id="`bags-${l.key}`" v-model.number="form.bags" class="ops-input" type="number" inputmode="numeric" min="1" step="1" data-testid="b-bags" />
+            <p v-if="formExpiryBad" class="ops-error" role="alert" data-testid="b-expiry-warn">Hạn dùng trên nhãn sẽ là {{ fmtDate(new Date(formExpiry)) }}, trước ngày giao {{ selDay }} của lô này. Kiểm tra lại ngày sản xuất / hạn dùng trước khi in nhãn.</p>
             <p v-if="formError" class="ops-error" role="alert" data-testid="b-error">{{ formError }}</p>
             <div class="ops-actions">
               <button class="ops-btn ops-btn-primary" type="submit" data-testid="b-submit">Tạo mẻ và xem nhãn</button>
@@ -53,6 +54,7 @@
               <strong class="mono">{{ b.id }}</strong> · {{ b.name }} · <strong>{{ b.bags }} túi</strong> × {{ b.bagGrams }}g
               <span v-if="b.pending" class="ops-pill ops-pill-warn" data-testid="row-unsent">chưa gửi</span>
               <span v-if="b.labelsPrintedAt" class="ops-pill ops-pill-ok">đã in nhãn</span>
+              <span v-if="b.expiryBad" class="ops-pill ops-pill-bad" data-testid="batch-expiry-bad">HSD trước ngày giao</span>
               <div class="ops-muted">{{ b.lotCode ? `Lô ${b.lotCode}` : 'Không gắn lô' }} · HSD {{ b.expiresAt ? fmtDate(new Date(b.expiresAt)) : '—' }}</div>
             </div>
             <button class="ops-btn" :data-show-labels="b.id" @click="preview = { kind: 'bag', id: b.id }">Xem và in nhãn</button>
@@ -80,13 +82,23 @@
               <span v-if="b.pending" class="ops-pill ops-pill-warn" data-testid="row-unsent">chưa gửi</span>
             </button>
             <div v-if="openId === b.list.orderId" class="box-pick">
+              <form v-if="!b.prog.packed" class="scan-form" @submit.prevent="scanBag(b)">
+                <label :for="`bag-scan-${b.list.orderId}`">Quét mã túi / mã mẻ / mã lô rồi bấm Enter để tích 1 túi vào thùng này</label>
+                <div class="scan-row">
+                  <input :id="`bag-scan-${b.list.orderId}`" v-model="scanState(b.list.orderId).code" class="ops-input" autocomplete="off" autocapitalize="characters" placeholder="B-20261212-001 hoặc mã lô" data-testid="bag-scan" />
+                  <button class="ops-btn ops-btn-primary" type="submit" data-testid="bag-scan-go">Tích túi</button>
+                </div>
+                <p class="ops-muted">Máy quét dạng bàn phím (gõ mã + Enter). Chưa quét bằng camera trong trình duyệt.</p>
+                <p v-if="scanState(b.list.orderId).msg" class="scan-msg" :class="scanState(b.list.orderId).ok ? 'ops-ok' : 'ops-error'" role="status" data-testid="bag-scan-msg">{{ scanState(b.list.orderId).msg }}</p>
+              </form>
               <div v-for="g in b.groups" :key="g.temp" class="pick-group">
                 <h3 class="pick-title"><StickerTag :temp="g.temp" /> <small class="ops-muted">{{ g.bags }} túi</small></h3>
                 <div v-for="it in g.items" :key="it.key" class="pick-item" :data-item="it.key">
                   <div class="pick-name">
                     <strong>{{ it.name }}</strong>
                     <span class="ops-muted">{{ it.bags }} túi × {{ it.bagGrams }}g</span>
-                    <span v-if="over(it.key)" class="ops-pill ops-pill-bad">vượt số túi đã làm</span>
+                    <span v-if="over(it.key)" class="ops-pill ops-pill-bad">tích vượt số túi cần cho chuyến</span>
+                    <button v-if="!b.prog.packed && (b.box.ticks[it.key] || 0) < it.bags" type="button" class="ops-btn ops-btn-small" data-testid="tick-all-sku" @click="tickAllSku(b, it)">Tích hết {{ it.bags }} túi</button>
                   </div>
                   <div class="pick-ticks">
                     <button
@@ -111,8 +123,9 @@
 
     <!-- ===== Xem trước và in (chỉ phần này được in) ===== -->
     <section v-if="previewData" class="ops-card ops-print-block preview" data-testid="preview">
+      <p v-if="previewExpiryBad" class="ops-error" role="alert" data-testid="print-expiry-block">Không in nhãn: hạn dùng {{ fmtDate(new Date(previewData.batch.expiresAt)) }} trước ngày giao {{ selDay }} của lô. Kiểm tra lại hạn dùng / ngày sản xuất rồi tạo mẻ lại.</p>
       <div class="ops-actions ops-noprint">
-        <button class="ops-btn ops-btn-primary" data-testid="do-print" @click="doPrint">In</button>
+        <button class="ops-btn ops-btn-primary" :disabled="previewExpiryBad" data-testid="do-print" @click="doPrint">In</button>
         <button class="ops-btn" @click="preview = null">Đóng xem trước</button>
       </div>
       <BagLabels v-if="previewData.kind === 'bag'" :batch="previewData.batch" :info="previewData.info" />
@@ -128,7 +141,8 @@ import { computed, reactive, ref } from 'vue';
 import { fmtDate } from '../../../shared/utils/time';
 import { boxProgress, expiryOf, lotUsedKg, nextDailyId } from '../../../shared/domain/factory';
 import { apply, clientNow, hasUnsent } from '../../queue';
-import { boxes, catalog, factory, lines, scope, slotLabel, tripInfo, tripProgress, zoneName } from '../../factoryStore';
+import { boxes, catalog, factory, lines, scope, selDay, slotLabel, tripInfo, zoneName } from '../../factoryStore';
+import { bagCounts, defaultLot, expiryBeforeDelivery, resolveScanCode, tickedOverNeed } from '../../packRules';
 import StickerTag from '../../components/StickerTag.vue';
 import BagLabels from '../../components/BagLabels.vue';
 import BoxLabel from '../../components/BoxLabel.vue';
@@ -141,33 +155,45 @@ const formError = ref('');
 
 const info = (key) => (catalog.value && catalog.value.items[key]) || { name: key, temp: 'chill', bagGrams: 0 };
 
+// Tổng số túi đã tích ở mọi thùng của chuyến (một trong ba nguồn đếm "đã làm").
+const ticked = computed(() => {
+  const t = {};
+  for (const { box } of boxes.value) for (const [k, n] of Object.entries(box.ticks)) t[k] = (t[k] || 0) + n;
+  return t;
+});
+
 // ---- Mẻ túi ----
 const batchesHere = computed(() => factory.value.batches.filter((b) => b.scope === scope.value));
 const batchLines = computed(() =>
   lines.value.map((l) => {
     const batched = batchesHere.value.filter((b) => b.key === l.key).reduce((s, b) => s + b.bags, 0);
-    return { ...l, batched, left: Math.max(0, l.done - batched), requiresLot: info(l.key).requiresLot };
+    const counts = bagCounts({ progress: l.done, batched, ticked: ticked.value[l.key] || 0, need: l.need });
+    return { ...l, ...counts, requiresLot: info(l.key).requiresLot };
   })
 );
 const batchRows = computed(() =>
   [...batchesHere.value]
     .sort((a, b) => Date.parse(b.producedAt) - Date.parse(a.producedAt))
-    .map((b) => ({ ...b, name: info(b.key).name, pending: hasUnsent((a) => a.type === 'batch' && a.id === b.id) }))
+    .map((b) => ({ ...b, name: info(b.key).name, expiryBad: expiryBeforeDelivery(b.expiresAt, selDay.value), pending: hasUnsent((a) => a.type === 'batch' && a.id === b.id) }))
 );
 
 const lotsFor = (key) =>
   factory.value.receipts
     .filter((r) => r.sku === key && r.verdict === 'pass')
-    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+    .sort((a, b) => Date.parse(a.expiresAt || a.at) - Date.parse(b.expiresAt || b.at))
     .map((r) => ({ ...r, leftKg: Math.max(0, Math.round((r.weightKg - lotUsedKg(r.lotCode, factory.value.batches, key)) * 10) / 10) }));
 
 function openBatch(l) {
   formError.value = '';
   form.key = l.key;
-  const lots = lotsFor(l.key);
-  form.lotCode = lots.length ? lots[0].lotCode : '';
-  form.bags = Math.max(1, l.left || Math.max(0, l.need - l.batched) || 1);
+  // Dòng bắt buộc lô: tự chọn lô đạt còn tồn, gần hạn nhất; nhân viên đổi được.
+  form.lotCode = l.requiresLot ? defaultLot(lotsFor(l.key)) : '';
+  form.bags = Math.max(1, l.remainingToBatch || 1);
 }
+
+// Hạn dùng nhãn của mẻ sắp tạo (theo giờ đóng gói hiện tại) so với ngày giao của lô.
+const formExpiry = computed(() => (form.key ? expiryOf(form.key, clientNow()) : null));
+const formExpiryBad = computed(() => expiryBeforeDelivery(formExpiry.value, selDay.value));
 
 function createBatch(l) {
   formError.value = '';
@@ -202,19 +228,42 @@ const boxRows = computed(() =>
 );
 const packedCount = computed(() => boxRows.value.filter((b) => b.prog.packed).length);
 
-// Tổng số túi đã tích ở mọi thùng của chuyến, so với số túi đã làm: cảnh báo mềm khi tích vượt
-const ticked = computed(() => {
-  const t = {};
-  for (const { box } of boxes.value) for (const [k, n] of Object.entries(box.ticks)) t[k] = (t[k] || 0) + n;
-  return t;
-});
-const over = (key) => (ticked.value[key] || 0) > (tripProgress.value[key] || 0);
+// Chỉ cảnh báo khi tích vượt tổng cần của chuyến; đếm tay (tripProgress) không còn là mốc so.
+const needByKey = computed(() => Object.fromEntries(lines.value.map((l) => [l.key, l.need])));
+const over = (key) => tickedOverNeed({ ticked: ticked.value[key] || 0, need: needByKey.value[key] || 0 });
 
 function tick(b, it, i) {
   const cur = b.box.ticks[it.key] || 0;
   apply('tick', { orderId: b.list.orderId, key: it.key, count: cur >= i ? i - 1 : i });
 }
 const closeBox = (b) => apply('closeBox', { orderId: b.list.orderId });
+const tickAllSku = (b, it) => apply('tick', { orderId: b.list.orderId, key: it.key, count: it.bags });
+
+// Quét mã túi/mẻ/lô bằng máy quét dạng bàn phím (Enter): tích thêm 1 túi của mặt hàng khớp vào thùng đang mở.
+const scanByBox = reactive({});
+const scanState = (orderId) => (scanByBox[orderId] ||= { code: '', msg: '', ok: false });
+function scanBag(b) {
+  const st = scanState(b.list.orderId);
+  const code = st.code.trim();
+  st.code = '';
+  st.ok = false;
+  if (!code) return;
+  const items = b.groups.flatMap((g) => g.items);
+  const key = resolveScanCode(code, { items, batches: batchesHere.value });
+  if (!key) {
+    st.msg = `${code}: không khớp túi/mẻ/lô nào trong thùng ${b.list.orderId}.`;
+    return;
+  }
+  const it = items.find((i) => i.key === key);
+  const cur = b.box.ticks[key] || 0;
+  if (cur >= it.bags) {
+    st.msg = `${it.name}: thùng này đã đủ ${it.bags} túi.`;
+    return;
+  }
+  apply('tick', { orderId: b.list.orderId, key, count: cur + 1 });
+  st.ok = true;
+  st.msg = `${it.name}: đã tích ${cur + 1}/${it.bags} túi vào thùng ${b.list.orderId}.`;
+}
 
 // ---- Xem trước / in ----
 const previewData = computed(() => {
@@ -231,7 +280,12 @@ const previewData = computed(() => {
   return { kind: 'boxes', lists: boxes.value.filter((x) => x.box.packedAt).map((x) => x.list) };
 });
 
+const previewExpiryBad = computed(() =>
+  Boolean(previewData.value && previewData.value.kind === 'bag' && expiryBeforeDelivery(previewData.value.batch.expiresAt, selDay.value))
+);
+
 function doPrint() {
+  if (previewExpiryBad.value) return;
   const p = preview.value;
   if (p && p.kind === 'bag') apply('printed', { batchId: p.id });
   window.print();

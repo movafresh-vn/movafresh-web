@@ -46,7 +46,10 @@
 
         <section class="pl-card" aria-label="Tiến trình đơn hàng">
           <TrackingTimeline :steps="tracking.steps" :failed="tracking.order_state === 'FAILED'" />
-          <p v-if="tracking.order_state === 'DRAFT' && !lockedStepReached" class="pl-panel note">
+          <p v-if="heldMessage" class="pl-panel note" data-testid="held-message" :data-held="tracking.held_reason">
+            <b>{{ heldMessage.title }}</b><br />{{ heldMessage.note }}
+          </p>
+          <p v-else-if="tracking.order_state === 'DRAFT' && !lockedStepReached" class="pl-panel note">
             <b>{{ t('account.tracking.notStartedTitle') }}</b><br />{{ t('account.tracking.notStartedNote') }}
           </p>
           <div v-if="tracking.order_state === 'COMPLETED' && tracking.delivery_proof" class="proof">
@@ -54,6 +57,9 @@
             <p v-if="tracking.delivery_proof.delivered_at" class="num">
               {{ t('account.tracking.deliveredAt', { time: fmtDeadline(new Date(tracking.delivery_proof.delivered_at)) }) }}
             </p>
+            <p v-if="handoverText" data-testid="proof-handover">{{ t('account.tracking.proof.handoverLabel') }} <b>{{ handoverText }}</b></p>
+            <p v-if="tracking.delivery_proof.receiver_name" data-testid="proof-receiver">{{ t('account.tracking.proof.receiverLabel') }} <b>{{ tracking.delivery_proof.receiver_name }}</b></p>
+            <p v-if="tracking.delivery_proof.delivery_temp_c != null" class="num" data-testid="proof-temp">{{ t('account.tracking.proof.tempLabel') }} <b>{{ t('account.tracking.proof.tempValue', { temp: tracking.delivery_proof.delivery_temp_c }) }}</b></p>
             <img v-if="tracking.delivery_proof.photo_url" :src="tracking.delivery_proof.photo_url" alt="Ảnh giao hàng" loading="lazy" />
           </div>
         </section>
@@ -90,6 +96,7 @@ import { useRoute } from 'vue-router';
 import { api } from '../shared/api';
 import { useI18n } from '../shared/i18n';
 import { fmtDay, fmtDeadline } from '../shared/utils/time';
+import { fmt } from '../shared/utils/formatters';
 import { pollIntervalFor, trackingErrorKey } from '../shared/api/adapters/tracking';
 import TrackingTimeline from '../components/tracking/TrackingTimeline.vue';
 import TrackingMap from '../components/tracking/TrackingMap.vue';
@@ -112,6 +119,41 @@ const showMap = computed(() => ['IN_TRANSIT', 'CROSS_DOCK', 'DELIVERING'].includ
 const lockedStepReached = computed(() => {
   const step = tracking.value?.steps?.find((s) => s.key === 'locked');
   return !!step && step.state !== 'upcoming';
+});
+
+// Thông điệp theo held_reason: chưa tới mốc trừ thì KHÔNG báo kiểm tra số dư.
+const heldMessage = computed(() => {
+  const tr = tracking.value;
+  if (!tr || !tr.held_reason) return null;
+  const chargeAt = tr.charge_at ? fmtDeadline(new Date(tr.charge_at)) : null;
+  switch (tr.held_reason) {
+    case 'not_yet_charged':
+      return {
+        title: t('account.tracking.held.notYetChargedTitle'),
+        note: chargeAt ? t('account.tracking.held.notYetChargedNote', { time: chargeAt }) : t('account.tracking.held.notYetChargedNoteNoTime')
+      };
+    case 'insufficient_credit':
+      return {
+        title: t('account.tracking.held.insufficientTitle'),
+        note: tr.amount_needed_vnd != null
+          ? t('account.tracking.held.insufficientNote', { amount: fmt(tr.amount_needed_vnd) })
+          : t('account.tracking.held.insufficientNoteNoAmount')
+      };
+    case 'no_active_token':
+      return { title: t('account.tracking.held.noTokenTitle'), note: t('account.tracking.held.noTokenNote') };
+    case 'batch_locked_unpaid':
+      return { title: t('account.tracking.held.batchLockedTitle'), note: t('account.tracking.held.batchLockedNote') };
+    default:
+      return null;
+  }
+});
+
+// Hình thức bàn giao bước 6: chỉ hiện khi backend gửi, giá trị lạ thì ẩn.
+const handoverText = computed(() => {
+  const h = tracking.value?.delivery_proof?.handover_type;
+  if (h === 'direct_customer' || h === 'hand_to_customer' || h === 'direct') return t('account.tracking.proof.handoverDirect');
+  if (h === 'approved_reception_cool' || h === 'reception' || h === 'security' || h === 'leave_with_reception') return t('account.tracking.proof.handoverReception');
+  return null;
 });
 
 let pollTimer = null;

@@ -55,10 +55,28 @@ export function normalizeSteps(rawSteps, orderState) {
       label: raw.label || null,
       state,
       at: raw.at || null,
-      note: raw.note || null
+      note: raw.note ? cleanNote(raw.note) : null
     };
   });
 }
+
+/** Ghi chú bước: thay chuỗi giờ kỹ thuật ISO (UTC) bằng giờ Việt Nam dễ đọc. */
+export function cleanNote(note) {
+  return String(note).replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?/g, (iso) => {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return iso;
+    const vn = new Date(d.getTime() + 7 * 3600 * 1000);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${pad(vn.getUTCDate())}/${pad(vn.getUTCMonth() + 1)} ${pad(vn.getUTCHours())}:${pad(vn.getUTCMinutes())}`;
+  });
+}
+
+/** Lý do đơn bị giữ (held_reason) hợp lệ; lạ/thiếu -> null để giao diện ẩn khối. */
+export const HELD_REASONS = ['not_yet_charged', 'insufficient_credit', 'no_active_token', 'batch_locked_unpaid'];
+export const heldReasonOf = (raw) => {
+  const r = raw && (raw.held_reason || raw.charge_reason);
+  return HELD_REASONS.includes(r) ? r : null;
+};
 
 /** GET /subscription/weeks/:week_id/tracking → hình dạng màn theo dõi dùng. */
 export function adaptTracking(raw) {
@@ -93,7 +111,21 @@ export function adaptTracking(raw) {
       : null,
     eta_minutes: raw.eta_minutes != null ? Number(raw.eta_minutes) : null,
     eta_label: raw.eta_label || null,
-    delivery_proof: raw.delivery_proof || null,
+    delivery_proof: raw.delivery_proof
+      ? {
+          photo_url: raw.delivery_proof.photo_url || null,
+          delivered_at: raw.delivery_proof.delivered_at || null,
+          handover_type: raw.delivery_proof.handover_type || raw.delivery_proof.handover_mode || null,
+          receiver_name: raw.delivery_proof.receiver_name || raw.delivery_proof.alternate_receiver_name || null,
+          delivery_temp_c: raw.delivery_proof.delivery_temp_c != null && Number.isFinite(Number(raw.delivery_proof.delivery_temp_c))
+            ? Number(raw.delivery_proof.delivery_temp_c)
+            : null
+        }
+      : null,
+    // Đơn bị giữ: lý do + số tiền cần nạp + mốc trừ (backend cũ chưa có -> null, ẩn khối).
+    held_reason: heldReasonOf(raw),
+    amount_needed_vnd: raw.amount_needed_vnd != null && Number.isFinite(Number(raw.amount_needed_vnd)) ? Number(raw.amount_needed_vnd) : null,
+    charge_at: raw.charge_at || null,
     // Số tổng đài: chỉ dùng khi backend trả; không tự bịa số.
     switchboard_phone: raw.switchboard_phone || null,
     route: raw.route || null

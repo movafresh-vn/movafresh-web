@@ -2,7 +2,7 @@
   <div class="tracking-map">
     <div ref="mapEl" class="map" role="img" :aria-label="mapAria" />
     <p v-if="mode === 'long-haul'" class="pl-note map-note">
-      {{ t('account.tracking.map.longHaulNote') }} {{ t('account.tracking.map.longHaulDepart') }}
+      {{ t('account.tracking.map.longHaulNote') }}<template v-if="departedAt"> {{ t('account.tracking.map.longHaulDepartedAt', { time: departedAt }) }}</template>
     </p>
     <p v-else-if="mode === 'last-mile'" class="pl-note map-note">
       {{ osrmUsed ? t('account.tracking.map.lastMileOsrmNote') : t('account.tracking.map.lastMileNote') }}
@@ -22,6 +22,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useI18n } from '../../shared/i18n';
 import { fetchOsrmRoute } from '../../shared/api/adapters/tracking';
+import { fmtDeadline } from '../../shared/utils/time';
 
 const { t } = useI18n();
 
@@ -30,7 +31,7 @@ const props = defineProps({
 });
 
 // Tọa độ CỐ ĐỊNH của hai đầu chặng dài (nhà máy Buôn Ma Thuột, hub Thủ Đức).
-// Tuyến là tóm tắt dọc QL14–QL14B qua Gia Nghĩa – Đồng Xoài, KHÔNG phải
+// Tuyến là tóm tắt dọc QL14 qua Gia Nghĩa – Đồng Xoài rồi QL13, KHÔNG phải
 // vị trí xe trực tiếp: xe chành không có GPS nên không có chấm xe live.
 const FACTORY = [12.667, 108.05];
 const HUB = [10.849, 106.78];
@@ -46,6 +47,14 @@ const mode = computed(() => {
   if (s === 'IN_TRANSIT' || s === 'CROSS_DOCK') return 'long-haul';
   if (s === 'DELIVERING') return 'last-mile';
   return 'none';
+});
+
+// Giờ xuất bến thực tế từ bước in_transit (không ghi khung giờ chung).
+const departedAt = computed(() => {
+  const step = (props.tracking.steps || []).find((x) => x.key === 'in_transit');
+  if (!step || !step.at) return null;
+  const d = new Date(step.at);
+  return Number.isNaN(d.getTime()) ? null : fmtDeadline(d);
 });
 
 const customerPoint = computed(() => {

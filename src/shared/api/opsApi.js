@@ -136,8 +136,14 @@ export function createOpsApi({ http = sharedHttp, fetchImpl } = {}) {
       lock: (_ctx, { date, force = false, reason = '' }) => call('batchLock', { params: { date }, body: force ? { force: true, reason } : {} }),
       startPrep: (_ctx, date) => call('batchStartPrep', { params: { date }, body: {} }),
       purchaseOrdersCsv: (_ctx, date) => call('batchPoCsv', { params: { date }, as: 'text' }),
-      labels: (_ctx, date) => call('batchLabels', { params: { date } })
+      labels: (_ctx, date) => call('batchLabels', { params: { date } }),
+      /** Trừ tiền ngay và nhận đơn tạm hoãn vào lô (409 khi lô đã PREPPING). */
+      chargeAndAccept: (_ctx, { date, weekId }) => call('batchChargeAndAccept', { params: { date, weekId }, body: {} })
     },
+
+    /** Nhật ký thao tác admin: lọc theo ngày / đơn / người thao tác. */
+    auditLog: (_ctx, { date = null, order = null, actor = null, limit = 50 } = {}) =>
+      call('auditLog', { query: { date, order, actor, limit } }),
 
     /** Thanh toán đến sau khi lô đã khóa: admin nhận vào lô hoặc từ chối (dời ngày / hoàn Fresh Credit). */
     paymentExceptions: {

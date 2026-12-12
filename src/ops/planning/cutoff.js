@@ -2,15 +2,18 @@
 // Trạng thái lô lấy từ máy chủ (DRAFT -> LOCKED -> PREPPING ...); giờ chốt cấu hình ở máy chủ (mặc định 08:00 ngày D-2).
 // Chốt TRƯỚC giờ chốt cần xác nhận (force) và lý do; máy chủ ghi nhật ký. Web không tự quyết định ai được chốt: chỉ ẩn nút theo quyền.
 
-export const BATCH_PHASE = { open: 'open', locked: 'locked', prepping: 'prepping', closed: 'closed' };
+export const BATCH_PHASE = { open: 'open', locked: 'locked', prepping: 'prepping', delivered: 'delivered', closed: 'closed' };
 
 /** Trạng thái lô + hành động còn làm được. `batch` có thể null (ngày chưa có lô = chưa ai chốt). */
-export function cutoffState({ batch, cutoffAt, now }) {
+export function cutoffState({ batch, cutoffAt, now, phase: payloadPhase = null }) {
   const status = batch ? batch.status : 'DRAFT';
+  // Máy chủ có thể báo phase 'DELIVERED' (đã giao hết) riêng khỏi status lô:
+  // khi đó màn Kế hoạch không còn ghi "ĐANG SƠ CHẾ" nữa.
+  const delivered = String(payloadPhase || (batch && batch.phase) || '').toUpperCase() === 'DELIVERED' || status === 'DELIVERED';
   const cutoffMs = cutoffAt ? Date.parse(cutoffAt) : NaN;
   const nowMs = now instanceof Date ? now.getTime() : Date.parse(now);
   const early = Number.isFinite(cutoffMs) && Number.isFinite(nowMs) ? nowMs < cutoffMs : false;
-  const phase = status === 'DRAFT' ? BATCH_PHASE.open : status === 'LOCKED' ? BATCH_PHASE.locked : status === 'PREPPING' ? BATCH_PHASE.prepping : BATCH_PHASE.closed;
+  const phase = delivered ? BATCH_PHASE.delivered : status === 'DRAFT' ? BATCH_PHASE.open : status === 'LOCKED' ? BATCH_PHASE.locked : status === 'PREPPING' ? BATCH_PHASE.prepping : BATCH_PHASE.closed;
   return {
     phase,
     status,

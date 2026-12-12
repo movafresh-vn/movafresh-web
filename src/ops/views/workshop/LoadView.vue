@@ -13,10 +13,10 @@
         <form v-if="!state.departedAt" class="scan-form" @submit.prevent="scanSubmit">
           <label for="scan">Quét hoặc nhập mã đơn rồi bấm Enter</label>
           <div class="scan-row">
-            <input id="scan" ref="scanEl" v-model="scan" class="ops-input" autocomplete="off" autocapitalize="characters" placeholder="ORD-00012" data-testid="scan" />
+            <input id="scan" ref="scanEl" v-model="form.scan" class="ops-input" autocomplete="off" autocapitalize="characters" placeholder="ORD-00012" data-testid="scan" />
             <button class="ops-btn ops-btn-primary" type="submit" data-testid="scan-go">Lên xe</button>
           </div>
-          <p v-if="scanMsg" class="scan-msg" :class="scanOk ? 'ops-ok' : 'ops-error'" role="status" data-testid="scan-msg">{{ scanMsg }}</p>
+          <p v-if="form.scanMsg" class="scan-msg" :class="form.scanOk ? 'ops-ok' : 'ops-error'" role="status" data-testid="scan-msg">{{ form.scanMsg }}</p>
         </form>
 
         <ul class="load-list" data-testid="load-list">
@@ -48,22 +48,22 @@
         <div class="field-row">
           <div>
             <label for="d-temp">Nhiệt độ thùng xe (°C)</label>
-            <input id="d-temp" v-model="tempC" class="ops-input" type="number" inputmode="decimal" step="0.1" data-testid="d-temp" />
+            <input id="d-temp" v-model="form.tempC" class="ops-input" type="number" inputmode="decimal" step="0.1" data-testid="d-temp" />
           </div>
           <div>
             <label for="d-seal">Số niêm phong</label>
-            <input id="d-seal" v-model="sealNo" class="ops-input" autocomplete="off" data-testid="d-seal" />
+            <input id="d-seal" v-model="form.sealNo" class="ops-input" autocomplete="off" data-testid="d-seal" />
           </div>
         </div>
         <label>Ảnh thùng xe và nhiệt kế (bắt buộc)</label>
-        <PhotoInput v-model="photo" label="Chụp ảnh thùng xe + nhiệt kế" testid="d-photo" />
+        <PhotoInput v-model="form.photo" label="Chụp ảnh thùng xe + nhiệt kế" testid="d-photo" />
         <p class="ops-muted">Giờ xuất ghi tự động lúc bấm Xuất xe (theo đồng hồ nghiệp vụ). Thùng xe lạnh phải từ {{ chillMax }}°C trở xuống.</p>
-        <p v-if="tempCheck && Number(tempC) > chillMax" class="ops-error" role="alert">Nhiệt độ thùng xe đang cao hơn {{ chillMax }}°C. Kiểm tra máy lạnh trước khi xuất.</p>
+        <p v-if="tempCheck && Number(form.tempC) > chillMax" class="ops-error" role="alert">Nhiệt độ thùng xe đang cao hơn {{ chillMax }}°C. Kiểm tra máy lạnh trước khi xuất.</p>
         <label v-if="missing.length" class="check-row">
-          <input v-model="confirmMissing" type="checkbox" data-testid="confirm-missing" />
+          <input v-model="form.confirmMissing" type="checkbox" data-testid="confirm-missing" />
           <span>Vẫn xuất xe, thiếu {{ missing.length }} thùng</span>
         </label>
-        <p v-if="error" class="ops-error" role="alert" data-testid="d-error">{{ error }}</p>
+        <p v-if="form.error" class="ops-error" role="alert" data-testid="d-error">{{ form.error }}</p>
         <button class="ops-btn ops-btn-primary ops-btn-block" data-testid="depart" @click="depart">Xuất xe</button>
       </section>
 
@@ -79,11 +79,11 @@
 
       <section v-if="loadedCount" class="ops-card ops-noprint">
         <div class="ops-actions">
-          <button class="ops-btn" data-testid="show-manifest" @click="manifest = !manifest">{{ manifest ? 'Ẩn bảng kê' : 'Xem bảng kê chuyến' }}</button>
+          <button class="ops-btn" data-testid="show-manifest" @click="form.manifest = !form.manifest">{{ form.manifest ? 'Ẩn bảng kê' : 'Xem bảng kê chuyến' }}</button>
         </div>
       </section>
 
-      <section v-if="manifest && loadedCount" class="ops-card ops-print-block manifest" data-testid="manifest">
+      <section v-if="form.manifest && loadedCount" class="ops-card ops-print-block manifest" data-testid="manifest">
         <div class="ops-actions ops-noprint"><button class="ops-btn ops-btn-primary" data-testid="print-manifest" @click="printManifest">In bảng kê</button></div>
         <h2 class="manifest-title">BẢNG KÊ CHUYẾN XE · {{ tripInfo.label }}</h2>
         <dl class="sheet-meta manifest-meta">
@@ -113,7 +113,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { fmtDay, fmtDeadline } from '../../../shared/utils/time';
 import { BUSINESS } from '../../../shared/config/business';
 import { boxProgress } from '../../../shared/domain/factory';
@@ -123,17 +123,14 @@ import { hhmm } from '../../format';
 import PhotoInput from '../../components/PhotoInput.vue';
 import PhotoThumbnail from '../../components/PhotoThumbnail.vue';
 import { checkDepart, departOp } from '../../departRules';
+import { tripForm } from '../../tripForms';
 
 const chillMax = BUSINESS.temperature.chill.max;
-const scan = ref('');
-const scanMsg = ref('');
-const scanOk = ref(false);
-const tempC = ref('');
-const sealNo = ref('');
-const photo = ref('');
-const confirmMissing = ref(false);
-const error = ref('');
-const manifest = ref(false);
+// Biểu mẫu theo từng chuyến (scope = ngày|chuyến): đổi chuyến không mang
+// nhiệt độ / niêm phong / ảnh / xác nhận thiếu của chuyến này sang chuyến kia.
+const FORM_DEFAULTS = { scan: '', scanMsg: '', scanOk: false, tempC: '', sealNo: '', photo: '', confirmMissing: false, error: '', manifest: false };
+const forms = reactive({});
+const form = computed(() => tripForm(forms, scope.value, FORM_DEFAULTS));
 const scanEl = ref(null);
 
 const rows = computed(() =>
@@ -147,7 +144,7 @@ const loadedRows = computed(() => rows.value.filter((r) => r.loadedAt));
 const loadedCount = computed(() => loadedRows.value.length);
 const missing = computed(() => rows.value.filter((r) => !r.loadedAt));
 const pct = computed(() => (rows.value.length ? Math.round((loadedCount.value / rows.value.length) * 100) : 0));
-const tempCheck = computed(() => tempC.value !== '' && Number.isFinite(Number(tempC.value)));
+const tempCheck = computed(() => form.value.tempC !== '' && Number.isFinite(Number(form.value.tempC)));
 const sumTemp = (t) => loadedRows.value.reduce((s, r) => s + r.list.bagsByTemp[t], 0);
 
 function load(orderId, loaded) {
@@ -156,33 +153,33 @@ function load(orderId, loaded) {
 const toggle = (r) => load(r.list.orderId, !r.loadedAt);
 
 function scanSubmit() {
-  const code = scan.value.trim().toUpperCase().replace(/^MOVA-BOX[:/]/, '');
-  scan.value = '';
+  const code = form.value.scan.trim().toUpperCase().replace(/^MOVA-BOX[:/]/, '');
+  form.value.scan = '';
   if (!code) return;
   const r = rows.value.find((x) => x.list.orderId.toUpperCase() === code);
-  scanOk.value = false;
-  if (!r) scanMsg.value = `${code}: không thuộc ${tripInfo.value.label} ngày này.`;
-  else if (!r.packed) scanMsg.value = `${r.list.orderId}: thùng chưa đóng xong, không lên xe được.`;
-  else if (r.loadedAt) scanMsg.value = `${r.list.orderId}: đã lên xe rồi.`;
+  form.value.scanOk = false;
+  if (!r) form.value.scanMsg = `${code}: không thuộc ${tripInfo.value.label} ngày này.`;
+  else if (!r.packed) form.value.scanMsg = `${r.list.orderId}: thùng chưa đóng xong, không lên xe được.`;
+  else if (r.loadedAt) form.value.scanMsg = `${r.list.orderId}: đã lên xe rồi.`;
   else {
     load(r.list.orderId, true);
-    scanOk.value = true;
-    scanMsg.value = `${r.list.orderId}: đã lên xe (${zoneName(r.list.zoneId)}).`;
+    form.value.scanOk = true;
+    form.value.scanMsg = `${r.list.orderId}: đã lên xe (${zoneName(r.list.zoneId)}).`;
   }
   if (scanEl.value) scanEl.value.focus();
 }
 
 function depart() {
-  error.value = '';
-  const bad = checkDepart({ tempC: tempC.value, sealNo: sealNo.value, photo: photo.value, loadedCount: loadedCount.value, missingCount: missing.value.length, confirmMissing: confirmMissing.value });
-  if (bad) return (error.value = bad);
+  form.value.error = '';
+  const bad = checkDepart({ tempC: form.value.tempC, sealNo: form.value.sealNo, photo: form.value.photo, loadedCount: loadedCount.value, missingCount: missing.value.length, confirmMissing: form.value.confirmMissing });
+  if (bad) return (form.value.error = bad);
   // Rule 7: sổ bàn giao chuỗi lạnh = nhiệt độ + ảnh + giờ. Ảnh (data URL) được hàng đợi tải lên kho trước khi gửi thao tác.
   apply('depart', departOp({
-    scope: scope.value, tempC: tempC.value, sealNo: sealNo.value, photo: photo.value, confirmMissing: confirmMissing.value,
+    scope: scope.value, tempC: form.value.tempC, sealNo: form.value.sealNo, photo: form.value.photo, confirmMissing: form.value.confirmMissing,
     expected: tripOrders.value.map((o) => o.orderId)
   }));
-  photo.value = '';
-  manifest.value = true;
+  form.value.photo = '';
+  form.value.manifest = true;
 }
 
 function printManifest() {
