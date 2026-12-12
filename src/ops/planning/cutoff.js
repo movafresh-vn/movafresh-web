@@ -16,6 +16,9 @@ export function cutoffState({ batch, cutoffAt, now }) {
     status,
     early,
     canLock: phase === BATCH_PHASE.open,
+    // Lô đã chốt/đang sơ chế vẫn bấm lại được để ĐỒNG BỘ LẠI: máy chủ chuyển các đơn
+    // đã trả còn kẹt DRAFT theo trạng thái lô (idempotent, không chuyển đơn chưa trả).
+    canRepairLock: phase === BATCH_PHASE.locked || phase === BATCH_PHASE.prepping,
     canStartPrep: phase === BATCH_PHASE.locked,
     // Chốt sớm: bắt buộc nhập lý do, gửi kèm force
     needsReason: phase === BATCH_PHASE.open && early,
@@ -45,8 +48,18 @@ export const lockErrorMessage = (e) => (e && MESSAGES[e.code]) || (e && e.messag
 /** Kết quả chốt thành câu ngắn cho người vận hành. */
 export function lockSummary(r) {
   if (!r) return '';
-  if (r.already_locked) return 'Ngày này đã được chốt trước đó.';
+  if (r.already_locked && r.locked_weeks) {
+    const parts = [`Đã đồng bộ lại ${r.locked_weeks} đơn đã trả tiền theo trạng thái lô`];
+    if (r.unpaid_weeks) parts.push(`${r.unpaid_weeks} đơn chưa trả tiền vẫn được giữ lại`);
+    return `${parts.join(', ')}.`;
+  }
+  if (r.already_locked) return 'Ngày này đã được chốt trước đó, không còn đơn đã trả nào bị kẹt.';
   const parts = [`Đã chốt ${r.locked_weeks} đơn`];
   if (r.unpaid_weeks) parts.push(`${r.unpaid_weeks} đơn chưa trả tiền được giữ lại`);
   return `${parts.join(', ')}.`;
+}
+
+/** Thân yêu cầu đồng bộ lại lô đã chốt: không phải chốt sớm nên không cần lý do của người vận hành. */
+export function repairLockRequest({ date }) {
+  return { date, force: true, reason: 'Đồng bộ lại trạng thái chốt sổ' };
 }

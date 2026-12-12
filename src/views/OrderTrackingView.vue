@@ -46,7 +46,7 @@
 
         <section class="pl-card" aria-label="Tiến trình đơn hàng">
           <TrackingTimeline :steps="tracking.steps" :failed="tracking.order_state === 'FAILED'" />
-          <p v-if="tracking.order_state === 'DRAFT'" class="pl-panel note">
+          <p v-if="tracking.order_state === 'DRAFT' && !lockedStepReached" class="pl-panel note">
             <b>{{ t('account.tracking.notStartedTitle') }}</b><br />{{ t('account.tracking.notStartedNote') }}
           </p>
           <div v-if="tracking.order_state === 'COMPLETED' && tracking.delivery_proof" class="proof">
@@ -107,6 +107,12 @@ const loadError = ref('');
 const showSwitchboardNote = ref(false);
 
 const showMap = computed(() => ['IN_TRANSIT', 'CROSS_DOCK', 'DELIVERING'].includes(tracking.value?.order_state));
+// Đơn đã trừ tiền trong lô đã khóa: backend suy bước đã chốt từ lô dù order_state còn DRAFT
+// (dữ liệu lệch cũ) — khi đó không hiện ghi chú "chưa bắt đầu" mâu thuẫn với timeline.
+const lockedStepReached = computed(() => {
+  const step = tracking.value?.steps?.find((s) => s.key === 'locked');
+  return !!step && step.state !== 'upcoming';
+});
 
 let pollTimer = null;
 function clearPoll() {

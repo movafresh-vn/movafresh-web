@@ -77,6 +77,12 @@
           <div v-if="cs.canStartPrep && can('startPrep')" class="ops-actions">
             <button class="ops-btn ops-btn-primary" :disabled="busy" data-testid="start-prep" @click="startPrep">Bắt đầu sơ chế</button>
           </div>
+          <template v-if="can('batchLock') && cs.canRepairLock">
+            <p class="ops-muted">Nếu khách đã trả tiền mà trang theo dõi chưa hiện “Đã chốt đơn”, bấm đồng bộ lại để máy chủ chuyển các đơn đã trả còn kẹt theo trạng thái lô. Đơn chưa trả tiền không bị chuyển.</p>
+            <div class="ops-actions">
+              <button class="ops-btn" :disabled="busy" data-testid="repair-lock" @click="repairLock">Đồng bộ lại trạng thái chốt sổ</button>
+            </div>
+          </template>
           <div v-if="batch && cs.phase !== 'open'" class="ops-actions">
             <button class="ops-btn" :disabled="busy" data-testid="po-csv" @click="downloadPo">Tải lệnh mua (CSV, kg thô chính xác)</button>
           </div>
@@ -186,7 +192,7 @@ import { fmtDay, fmtDeadline, serverNow } from '../../shared/utils/time';
 import { can, ctx } from '../session';
 import { useLive } from '../useLive';
 import { downloadText, poCsvName, withBom } from '../download';
-import { cutoffState, lockErrorMessage, lockRequest, lockSummary } from '../planning/cutoff';
+import { cutoffState, lockErrorMessage, lockRequest, lockSummary, repairLockRequest } from '../planning/cutoff';
 import { dm, kg, shortDay } from '../format';
 import StickerTag from '../components/StickerTag.vue';
 import ProductionSheet from '../components/ProductionSheet.vue';
@@ -245,6 +251,7 @@ const lock = () => {
   return run(() => api.ops.batches.lock(ctx.value, body), (r) => lockSummary(r));
 };
 const startPrep = () => run(() => api.ops.batches.startPrep(ctx.value, day), 'Đã bắt đầu sơ chế.');
+const repairLock = () => run(() => api.ops.batches.lock(ctx.value, repairLockRequest({ date: day })), (r) => lockSummary(r));
 
 async function downloadPo() {
   busy.value = true;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cutoffState, lockErrorMessage, lockRequest, lockSummary } from '../../ops/planning/cutoff';
+import { cutoffState, lockErrorMessage, lockRequest, lockSummary, repairLockRequest } from '../../ops/planning/cutoff';
 import { createOpsApi } from '../api/opsApi';
 import { read } from './helpers/asyncScan';
 import { fakeHttp } from './helpers/fakeHttp';
@@ -54,6 +54,9 @@ describe('W4-03: nút chốt sổ một chạm', () => {
 
   it('W4-03: thông báo kết quả và lỗi dễ hiểu (đã chốt trước đó, chưa tới giờ, thiếu quyền)', () => {
     expect(lockSummary({ already_locked: true })).toMatch(/đã được chốt trước/);
+    expect(lockSummary({ already_locked: true, locked_weeks: 3, unpaid_weeks: 1 })).toBe(
+      'Đã đồng bộ lại 3 đơn đã trả tiền theo trạng thái lô, 1 đơn chưa trả tiền vẫn được giữ lại.'
+    );
     expect(lockSummary({ already_locked: false, locked_weeks: 7, unpaid_weeks: 2 })).toBe('Đã chốt 7 đơn, 2 đơn chưa trả tiền được giữ lại.');
     expect(lockSummary({ locked_weeks: 3, unpaid_weeks: 0 })).toBe('Đã chốt 3 đơn.');
     expect(lockErrorMessage({ code: 'CUTOFF_NOT_REACHED' })).toMatch(/Chưa tới giờ chốt/);
@@ -69,5 +72,22 @@ describe('W4-03: nút chốt sổ một chạm', () => {
     expect(v).toMatch(/data-testid="lock-reason"/);
     expect(v).toMatch(/api\.ops\.batches\.list/);
     expect(v).not.toMatch(/api\.ops\.tick/);
+  });
+});
+
+describe('đồng bộ lại lô đã chốt (khách đã trả nhưng chưa thấy Đã chốt đơn)', () => {
+  it('lô LOCKED/PREPPING: hết nút chốt thường nhưng còn nút đồng bộ lại; lô mở/đã đóng thì không', () => {
+    expect(cutoffState({ batch: { status: 'LOCKED' }, cutoffAt: CUTOFF, now: after })).toMatchObject({ canLock: false, canRepairLock: true });
+    expect(cutoffState({ batch: { status: 'PREPPING' }, cutoffAt: CUTOFF, now: after })).toMatchObject({ canLock: false, canRepairLock: true });
+    expect(cutoffState({ batch: null, cutoffAt: CUTOFF, now: before }).canRepairLock).toBe(false);
+    expect(cutoffState({ batch: { status: 'DISPATCHED' }, cutoffAt: CUTOFF, now: after }).canRepairLock).toBe(false);
+  });
+
+  it('repairLockRequest không cần lý do chốt sớm; PlanView hiện nút đồng bộ lại theo quyền batchLock', () => {
+    expect(repairLockRequest({ date: '2026-12-21' })).toEqual({ date: '2026-12-21', force: true, reason: 'Đồng bộ lại trạng thái chốt sổ' });
+    const v = read('ops/views/PlanView.vue');
+    expect(v).toMatch(/can\('batchLock'\) && cs\.canRepairLock/);
+    expect(v).toMatch(/data-testid="repair-lock"/);
+    expect(v).toMatch(/Đồng bộ lại trạng thái chốt sổ/);
   });
 });
