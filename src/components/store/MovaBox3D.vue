@@ -221,8 +221,8 @@ onUnmounted(() => {
   --box-d: 144px;
   --box-half-d: 72px;
   --box-half-w: 134px;
-  --lid-w: 276px;
-  --lid-h: 136px;
+  --lid-w: 274px;
+  --lid-h: 148px;
   --stack-w: 272px;
   background: var(--warm-cream, #F9F7EC);
   border: 1px solid rgba(24, 32, 27, 0.16);
@@ -306,26 +306,37 @@ onUnmounted(() => {
 
 .box3d-viewport {
   position: relative;
-  min-height: 472px;
+  min-height: 310px;
   display: grid;
-  place-items: end center;
+  place-items: center;
   perspective: 1150px;
   overflow: hidden;
   border-radius: 16px;
   background: radial-gradient(circle at 50% 42%, rgba(248, 145, 34, 0.22) 0%, #F4EFE0 68%, #EAE3CF 100%);
   border: 1px solid rgba(24, 32, 27, 0.14);
-  padding: 36px 16px 24px;
+  padding: 28px 16px 24px;
   cursor: pointer;
+  transition: min-height .36s cubic-bezier(.22, 1, .36, 1), padding .36s cubic-bezier(.22, 1, .36, 1);
+}
+
+.box3d-stage.is-open .box3d-viewport {
+  min-height: 460px;
+  place-items: end center;
+  padding: 36px 16px 24px;
 }
 
 /* Sân khấu CSS 3D */
 .cube-scene {
   position: relative;
   width: min(420px, 100%);
-  height: 392px;
+  height: 220px;
   transform-style: preserve-3d;
-  transition: transform .35s cubic-bezier(.22, 1, .36, 1);
+  transition: transform .35s cubic-bezier(.22, 1, .36, 1), height .36s cubic-bezier(.22, 1, .36, 1);
   will-change: transform;
+}
+
+.box3d-stage.is-open .cube-scene {
+  height: 380px;
 }
 
 .box-floor-shadow {
@@ -353,6 +364,7 @@ onUnmounted(() => {
   position: absolute;
   inset: 0;
   border-radius: 10px;
+  backface-visibility: hidden;
 }
 
 .face-front {
@@ -442,6 +454,7 @@ onUnmounted(() => {
   justify-content: center;
   padding-top: 10px;
   box-shadow: 0 12px 24px rgba(6, 95, 60, .2);
+  backface-visibility: hidden;
 }
 
 .lid-tape {
@@ -536,43 +549,70 @@ onUnmounted(() => {
 
 @media (max-width: 768px) {
   .box3d-stage {
-    --box-w: 214px;
-    --box-h: 72px;
-    --box-d: 108px;
-    --box-half-d: 54px;
-    --box-half-w: 107px;
-    --lid-w: 222px;
-    --lid-h: 98px;
-    --stack-w: 234px;
+    --box-w: 196px;
+    --box-h: 66px;
+    --box-d: 100px;
+    --box-half-d: 50px;
+    --box-half-w: 98px;
+    --lid-w: 202px;
+    --lid-h: 104px;
+    --stack-w: 208px;
     padding: 14px;
   }
   .box3d-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
     width: 100%;
   }
   .box-ctrl-btn {
-    flex: 1 1 auto;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
     justify-content: center;
     text-align: center;
-    font-size: var(--text-meta);
-    padding: 8px 12px;
+    font-size: clamp(11.5px, 3.1vw, 13px);
+    padding: 6px 8px;
+    white-space: nowrap;
   }
   .box3d-viewport {
-    min-height: 456px;
-    padding: 96px 8px 18px;
-    perspective: 920px;
+    min-height: 244px;
+    place-items: center;
+    padding: 20px 8px 18px;
+    perspective: 960px;
+  }
+  .box3d-stage.is-open .box3d-viewport {
+    min-height: 356px;
+    place-items: end center;
+    padding: 24px 8px 16px;
   }
   .cube-scene {
-    height: 332px;
+    height: 176px;
+  }
+  .box3d-stage.is-open .cube-scene {
+    height: 312px;
+  }
+  .stack-layer.layer-0 {
+    transform: translate3d(0, calc((1 - var(--open-p, 0.5)) * 46px), calc(var(--open-p, 0.5) * 16px));
+  }
+  .stack-layer.layer-1 {
+    transform: translate3d(0, calc((1 - var(--open-p, 0.5)) * 33px), calc(var(--open-p, 0.5) * 14px));
+  }
+  .stack-layer.layer-2 {
+    transform: translate3d(0, calc((1 - var(--open-p, 0.5)) * 20px), calc(var(--open-p, 0.5) * 12px));
+  }
+  .stack-layer.layer-3 {
+    transform: translate3d(0, calc((1 - var(--open-p, 0.5)) * 8px), calc(var(--open-p, 0.5) * 10px));
   }
   .box-logo {
-    width: 74px;
+    width: 68px;
   }
   .face-stamp {
-    font-size: var(--text-micro);
+    font-size: 10.5px;
     padding: 2px 7px;
   }
   .lid-tape {
-    font-size: var(--text-micro);
+    font-size: 10.5px;
     padding: 3px 8px;
   }
   .exploded-stack {
@@ -583,7 +623,7 @@ onUnmounted(() => {
     border-radius: 9px;
   }
   .layer-pill {
-    font-size: var(--text-micro);
+    font-size: 10.5px;
   }
   .layer-copy b {
     font-size: var(--text-micro);
@@ -594,6 +634,7 @@ onUnmounted(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .box3d-viewport,
   .cube-scene,
   .carton-lid,
   .exploded-stack,
