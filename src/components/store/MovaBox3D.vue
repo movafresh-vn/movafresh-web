@@ -7,7 +7,6 @@
       'is-reduced': reducedMotion,
       'is-scroll-css': cssScrollSupported && !litePerf
     }"
-    :style="stageStyle"
   >
     <div class="box3d-toolbar">
       <div class="box3d-status">
@@ -44,44 +43,138 @@
       @keydown.enter.prevent="toggleOpen"
       @keydown.space.prevent="toggleOpen"
     >
-      <!-- Sân khấu CSS 3D GPU (tương thích mượt 60fps trên cả Mobile 375px, Desktop & Zalo Mini App) -->
-      <div class="cube-scene" :style="cubeTransform">
-        <!-- Bóng đổ dưới sàn 3D -->
-        <div class="box-floor-shadow" aria-hidden="true"></div>
-
-        <!-- Khung hộp cách nhiệt -->
-        <div class="carton-body">
-          <div class="face face-front">
-            <img :src="logoUrl" alt="MOVA FRESH" class="box-logo" />
-            <span class="face-stamp">{{ t('home.box.box3d.frontStamp') }}</span>
-          </div>
-          <div class="face face-side">
-            <span class="side-badge">BB-THUNG-01</span>
-            <span class="side-sub">{{ t('home.box.box3d.sideSub') }}</span>
-          </div>
-          <div class="face face-inner"></div>
+      <div class="iso-scene" :class="`angle-${angleIdx}`" :style="sceneTiltStyle">
+        <!-- Nắp hộp xanh ngọc nâng lên mượt mà khi mở -->
+        <div class="iso-lid-wrap" aria-hidden="true">
+          <svg viewBox="0 0 320 92" class="iso-lid-svg">
+            <defs>
+              <linearGradient id="movaLidTop" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#0B9C63" />
+                <stop offset="100%" stop-color="#087A4D" />
+              </linearGradient>
+              <linearGradient id="movaLidLip" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#065F3C" />
+                <stop offset="100%" stop-color="#087A4D" />
+              </linearGradient>
+            </defs>
+            <!-- Mặt trên nắp (Isometric 3/4) -->
+            <polygon
+              points="46,18 266,18 302,52 18,52"
+              fill="url(#movaLidTop)"
+              stroke="#065F3C"
+              stroke-width="2"
+              stroke-linejoin="round"
+            />
+            <!-- Viền sáng trên mặt nắp -->
+            <polygon
+              points="54,23 258,23 288,48 32,48"
+              fill="none"
+              stroke="rgba(255,255,255,0.24)"
+              stroke-width="1.2"
+            />
+            <!-- Mép trước nắp -->
+            <rect
+              x="18"
+              y="52"
+              width="284"
+              height="18"
+              rx="5"
+              fill="url(#movaLidLip)"
+              stroke="#054C30"
+              stroke-width="1.8"
+            />
+            <!-- Dải niêm phong chữ thẳng nét -->
+            <rect x="78" y="30" width="164" height="16" rx="8" fill="rgba(24,32,27,0.34)" />
+            <text
+              x="160"
+              y="41"
+              text-anchor="middle"
+              fill="#F9F7EC"
+              font-size="7.5"
+              font-weight="700"
+              letter-spacing="0.6"
+            >
+              {{ t('home.box.box3d.lidTape') }}
+            </text>
+          </svg>
         </div>
 
-        <!-- Nắp hộp quay mở/đóng từ bản lề sau theo biến --open-p (0 -> 1) -->
-        <div class="carton-lid">
-          <div class="lid-top">
-            <span class="lid-tape">{{ t('home.box.box3d.lidTape') }}</span>
-          </div>
-        </div>
-
-        <!-- 4 tầng nguyên liệu bung độ sâu 3D khi mở nắp, thu gọn vào hộp khi đóng -->
-        <div class="exploded-stack">
+        <!-- 4 khay xếp lớp tách tầng khi mở nắp -->
+        <div class="iso-layers" :aria-hidden="!isOpen ? 'true' : 'false'">
           <div
             v-for="(layer, idx) in layers"
             :key="layer.id"
-            class="stack-layer"
+            class="iso-layer-card"
             :class="`layer-${idx}`"
           >
-            <span class="layer-pill">{{ layer.tag }}</span>
+            <span class="layer-tray-chip" :class="`tray-${idx}`" aria-hidden="true"></span>
             <div class="layer-copy">
-              <b>{{ layer.title }}</b>
+              <div class="layer-head">
+                <span class="layer-pill">{{ layer.tag }}</span>
+                <b>{{ layer.title }}</b>
+              </div>
               <small>{{ layer.desc }}</small>
             </div>
+          </div>
+        </div>
+
+        <!-- Thân thùng bảo ôn nâu đậm isometric 2.5D -->
+        <div class="iso-body-wrap">
+          <div class="iso-shadow" aria-hidden="true"></div>
+          <svg viewBox="0 0 320 124" class="iso-body-svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="movaShellFront" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#352A1D" />
+                <stop offset="100%" stop-color="#261E14" />
+              </linearGradient>
+              <linearGradient id="movaShellInner" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#DFD8CA" />
+                <stop offset="100%" stop-color="#C8BFA9" />
+              </linearGradient>
+            </defs>
+
+            <!-- Lòng thùng cách nhiệt lót bạc -->
+            <polygon
+              points="46,6 274,6 296,24 24,24"
+              fill="url(#movaShellInner)"
+              stroke="#543F18"
+              stroke-width="1.6"
+              stroke-linejoin="round"
+            />
+            <!-- Đường vân ô trám cách nhiệt -->
+            <path
+              d="M66,9 L50,22 M106,9 L90,22 M146,9 L130,22 M186,9 L170,22 M226,9 L210,22 M266,9 L250,22"
+              stroke="rgba(84,63,24,0.22)"
+              stroke-width="1"
+            />
+
+            <!-- Quai xách hai bên -->
+            <rect x="12" y="42" width="12" height="32" rx="5" fill="#543F18" stroke="#18201B" stroke-width="1.5" />
+            <rect x="296" y="42" width="12" height="32" rx="5" fill="#543F18" stroke="#18201B" stroke-width="1.5" />
+
+            <!-- Thân hộp nâu đậm -->
+            <rect
+              x="22"
+              y="22"
+              width="276"
+              height="92"
+              rx="10"
+              fill="url(#movaShellFront)"
+              stroke="#18201B"
+              stroke-width="2"
+            />
+            <!-- Viền miệng hộp -->
+            <rect x="20" y="20" width="280" height="8" rx="4" fill="#543F18" />
+
+            <!-- Chốt gài kim loại -->
+            <rect x="82" y="20" width="16" height="14" rx="3" fill="#D9AF08" stroke="#18201B" stroke-width="1.2" />
+            <rect x="222" y="20" width="16" height="14" rx="3" fill="#D9AF08" stroke="#18201B" stroke-width="1.2" />
+          </svg>
+
+          <!-- Tem mặt trước sắc nét, thẳng trục, không bao giờ lật ngược -->
+          <div class="iso-front-badge">
+            <img :src="logoUrl" alt="Mova Fresh" class="badge-logo" />
+            <span class="badge-sub">{{ t('home.box.box3d.frontStamp') }}</span>
           </div>
         </div>
       </div>
@@ -106,41 +199,27 @@ const layers = computed(() => {
 });
 
 const stageRef = ref(null);
-const manualOpen = ref(null); // null = theo cuộn trang, true/false = người dùng tự chọn
-const scrollProgress = ref(0.85); // 0..1
+const manualOpen = ref(null);
+const scrollProgress = ref(0.85);
 const angleIdx = ref(0);
-const hoverTilt = ref({ rx: 0, ry: 0 });
+const hoverTilt = ref({ x: 0, y: 0 });
 const litePerf = ref(false);
 const reducedMotion = ref(false);
 const cssScrollSupported = ref(false);
-
-const angles = [
-  { rx: -16, ry: -22 },
-  { rx: -10, ry: 0 },
-  { rx: -28, ry: 16 }
-];
 
 const angleLabel = computed(() => {
   const names = t('home.box.box3d.angles');
   return Array.isArray(names) ? (names[angleIdx.value] || '') : '';
 });
+
 const isOpen = computed(() => (manualOpen.value !== null ? manualOpen.value : scrollProgress.value >= 0.32));
-const effectiveProgress = computed(() => {
-  if (manualOpen.value === true) return 1;
-  if (manualOpen.value === false) return 0;
-  return scrollProgress.value;
-});
 
-const stageStyle = computed(() => ({
-  '--open-p': effectiveProgress.value.toFixed(3)
-}));
-
-const cubeTransform = computed(() => {
-  const base = angles[angleIdx.value];
-  const rx = base.rx + hoverTilt.value.rx;
-  const ry = base.ry + hoverTilt.value.ry;
+const sceneTiltStyle = computed(() => {
+  if (litePerf.value || reducedMotion.value) return undefined;
+  const { x, y } = hoverTilt.value;
+  if (!x && !y) return undefined;
   return {
-    transform: `rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg)`
+    transform: `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`
   };
 });
 
@@ -149,7 +228,7 @@ function toggleOpen() {
 }
 
 function cycleAngle() {
-  angleIdx.value = (angleIdx.value + 1) % angles.length;
+  angleIdx.value = (angleIdx.value + 1) % 3;
 }
 
 function onStageMove(e) {
@@ -159,14 +238,11 @@ function onStageMove(e) {
   if (!rect.width || !rect.height) return;
   const px = (e.clientX - rect.left) / rect.width - 0.5;
   const py = (e.clientY - rect.top) / rect.height - 0.5;
-  hoverTilt.value = {
-    rx: -py * 10,
-    ry: px * 14
-  };
+  hoverTilt.value = { x: px * 8, y: py * 5 };
 }
 
 function onStageLeave() {
-  hoverTilt.value = { rx: 0, ry: 0 };
+  hoverTilt.value = { x: 0, y: 0 };
 }
 
 let observer = null;
@@ -184,13 +260,8 @@ onMounted(() => {
   litePerf.value = Boolean(isZaloMiniApp() || reduced);
   cssScrollSupported.value = typeof CSS !== 'undefined' && CSS.supports?.('(animation-timeline: view()) and (animation-range: entry)');
 
-  if (reduced) {
-    manualOpen.value = true;
-    return;
-  }
-
-  if (isZaloMiniApp()) {
-    manualOpen.value = true;
+  if (reduced || isZaloMiniApp()) {
+    manualOpen.value = false;
     return;
   }
 
@@ -216,17 +287,9 @@ onUnmounted(() => {
 
 <style scoped>
 .box3d-stage {
-  --box-w: 268px;
-  --box-h: 98px;
-  --box-d: 144px;
-  --box-half-d: 72px;
-  --box-half-w: 134px;
-  --lid-w: 274px;
-  --lid-h: 148px;
-  --stack-w: 272px;
   background: var(--warm-cream, #F9F7EC);
   border: 1px solid rgba(24, 32, 27, 0.16);
-  border-radius: var(--r-card);
+  border-radius: var(--r-card, 16px);
   padding: 20px;
   color: var(--warm-ink, #18201B);
 }
@@ -251,13 +314,14 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: var(--warm-green, #0B9C63);
-  color: var(--warm-ink, #18201B);
+  background: var(--green-d, #087A4D);
+  color: var(--text-on-primary, #FFFFFF);
   font-size: var(--text-micro);
   font-weight: 700;
   padding: 4px 10px;
   border-radius: 999px;
 }
+
 .temp-pill :deep(svg) {
   flex-shrink: 0;
   display: block;
@@ -284,14 +348,15 @@ onUnmounted(() => {
   color: var(--warm-cream, #F9F7EC);
   font-size: var(--text-meta);
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   transition: background .15s ease, transform .15s ease, color .15s ease;
 }
 
 .box-ctrl-btn:hover {
-  background: var(--warm-carrot, #F25A29);
-  border-color: var(--warm-carrot, #F25A29);
-  color: var(--warm-ink, #18201B);
+  background: var(--red-orange-d, #C43A14);
+  border-color: var(--red-orange-d, #C43A14);
+  color: var(--warm-cream, #F9F7EC);
 }
 
 .box-ctrl-btn.ghost {
@@ -302,244 +367,153 @@ onUnmounted(() => {
 
 .box-ctrl-btn.ghost:hover {
   background: rgba(248, 145, 34, 0.2);
+  color: var(--warm-ink, #18201B);
 }
 
+/* Isometric 2.5D Viewport */
 .box3d-viewport {
   position: relative;
-  min-height: 310px;
+  min-height: 280px;
   display: grid;
   place-items: center;
-  perspective: 1150px;
   overflow: hidden;
   border-radius: 16px;
-  background: radial-gradient(circle at 50% 42%, rgba(248, 145, 34, 0.22) 0%, #F4EFE0 68%, #EAE3CF 100%);
+  background: radial-gradient(circle at 50% 42%, rgba(248, 145, 34, 0.2) 0%, #F4EFE0 68%, #EAE3CF 100%);
   border: 1px solid rgba(24, 32, 27, 0.14);
-  padding: 28px 16px 24px;
+  padding: 20px 16px;
   cursor: pointer;
-  transition: min-height .36s cubic-bezier(.22, 1, .36, 1), padding .36s cubic-bezier(.22, 1, .36, 1);
+  transition: min-height 0.35s ease, padding 0.35s ease;
 }
 
 .box3d-stage.is-open .box3d-viewport {
-  min-height: 460px;
-  place-items: end center;
-  padding: 36px 16px 24px;
+  min-height: 440px;
+  padding: 24px 16px 20px;
 }
 
-/* Sân khấu CSS 3D */
-.cube-scene {
+.iso-scene {
   position: relative;
-  width: min(420px, 100%);
-  height: 220px;
-  transform-style: preserve-3d;
-  transition: transform .35s cubic-bezier(.22, 1, .36, 1), height .36s cubic-bezier(.22, 1, .36, 1);
-  will-change: transform;
-}
-
-.box3d-stage.is-open .cube-scene {
-  height: 380px;
-}
-
-.box-floor-shadow {
-  position: absolute;
-  left: 8%;
-  right: 8%;
-  bottom: 4px;
-  height: 36px;
-  background: radial-gradient(ellipse at center, rgba(40, 37, 31, .28) 0%, transparent 72%);
-  transform: translate3d(0, 0, -40px) rotateX(84deg);
-  pointer-events: none;
-}
-
-.carton-body {
-  position: absolute;
-  left: 50%;
-  bottom: 10px;
-  width: var(--box-w);
-  height: var(--box-h);
-  margin-left: calc(var(--box-half-w) * -1);
-  transform-style: preserve-3d;
-}
-
-.face {
-  position: absolute;
-  inset: 0;
-  border-radius: 10px;
-  backface-visibility: hidden;
-}
-
-.face-front {
-  background: linear-gradient(155deg, #F3EDE2 0%, #DFD5C2 100%);
-  border: 2px solid #B59D6D;
-  transform: translate3d(0, 0, var(--box-half-d));
+  width: min(340px, 100%);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  box-shadow: inset 0 -6px 14px rgba(10, 14, 12, 0.14);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.box-logo {
-  width: 92px;
+.iso-scene.angle-1 {
+  transform: scale(1.03) translateY(2px);
+}
+
+.iso-scene.angle-2 {
+  transform: scale(0.97) translateY(-4px);
+}
+
+/* Nắp hộp */
+.iso-lid-wrap {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  max-width: 312px;
+  margin-bottom: -44px;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), margin-bottom 0.35s ease;
+  pointer-events: none;
+}
+
+.box3d-stage.is-open .iso-lid-wrap {
+  margin-bottom: 6px;
+  transform: translateY(-6px) scale(0.95);
+}
+
+.iso-lid-svg {
+  display: block;
+  width: 100%;
   height: auto;
+  filter: drop-shadow(0 8px 16px rgba(6, 95, 60, 0.22));
 }
 
-.face-stamp {
-  font-size: var(--text-micro);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--forest);
-  background: var(--green-soft);
-  padding: 2px 9px;
-  border-radius: 999px;
-  white-space: nowrap;
-}
-
-.face-side {
-  width: var(--box-d);
-  left: auto;
-  right: calc(var(--box-half-d) * -1);
-  background: linear-gradient(180deg, #E7DEC8 0%, #D9CEB4 100%);
-  border: 2px solid #C8B899;
-  transform: rotateY(90deg) translate3d(0, 0, var(--box-half-w));
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  text-align: center;
-  padding: 8px;
-}
-
-.side-badge {
-  font-size: var(--text-micro);
-  font-weight: 700;
-  color: var(--brown);
-}
-
-.side-sub {
-  font-size: var(--text-micro);
-  color: var(--muted);
-}
-
-.face-inner {
-  background: linear-gradient(180deg, #283318 0%, #52652B 100%);
-  border: 2px solid #C8B899;
-  transform: translate3d(0, 0, calc(var(--box-half-d) * -1));
-}
-
-/* Nắp hộp quay mở từ bản lề sau theo biến --open-p (0 -> 1) */
-.carton-lid {
-  position: absolute;
-  left: 50%;
-  bottom: calc(var(--box-h) + 10px);
-  width: var(--lid-w);
-  height: var(--lid-h);
-  margin-left: calc(var(--lid-w) / -2);
-  transform-origin: center bottom;
-  transform: translate3d(0, 0, calc(var(--box-half-d) * -1)) rotateX(calc(-90deg + var(--open-p, 0.5) * 116deg));
-  transform-style: preserve-3d;
-  transition: transform .42s cubic-bezier(.22, 1, .36, 1);
-  pointer-events: none;
-}
-
-.lid-top {
-  position: absolute;
-  inset: 0;
-  border-radius: 10px;
-  background: linear-gradient(135deg, var(--green-d) 0%, var(--green) 100%);
-  border: 2px solid var(--green-dd);
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding-top: 10px;
-  box-shadow: 0 12px 24px rgba(6, 95, 60, .2);
-  backface-visibility: hidden;
-}
-
-.lid-tape {
-  font-size: var(--text-micro);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--text-on-primary);
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.32);
-  padding: 4px 11px;
-  border-radius: 999px;
-  white-space: nowrap;
-}
-
-/* Các tầng nguyên liệu bung độ sâu gọn gàng phía trên miệng hộp khi mở */
-.exploded-stack {
-  position: absolute;
-  left: 50%;
-  bottom: calc(var(--box-h) + 16px);
-  width: var(--stack-w);
-  margin-left: calc(var(--stack-w) / -2);
+/* 4 khay xếp lớp tách tầng */
+.iso-layers {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  max-width: 304px;
   display: grid;
-  gap: 6px;
-  transform-style: preserve-3d;
-  opacity: calc(min(1, var(--open-p, 0.5) * 1.8));
-  transition: opacity .28s ease;
+  gap: 5px;
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transform: translateY(14px) scale(0.96);
+  transition: max-height 0.35s ease, opacity 0.28s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), margin-bottom 0.35s ease;
   pointer-events: none;
 }
 
-.stack-layer {
-  background: rgba(249, 247, 236, 0.96);
-  border: 1.5px solid rgba(24, 32, 27, 0.16);
-  border-radius: 11px;
+.box3d-stage.is-open .iso-layers {
+  max-height: 230px;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  margin-bottom: -10px;
+}
+
+.iso-layer-card {
+  background: rgba(255, 253, 248, 0.96);
+  border: 1px solid rgba(24, 32, 27, 0.14);
+  border-radius: 10px;
   padding: 6px 10px;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  box-shadow: 0 10px 24px rgba(84, 63, 24, 0.18);
-  transition: transform .45s cubic-bezier(.22, 1, .36, 1), opacity .35s ease;
+  align-items: center;
+  gap: 9px;
+  box-shadow: 0 6px 14px rgba(38, 30, 20, 0.1);
 }
 
-.stack-layer.layer-0 {
-  transform: translate3d(0, calc((1 - var(--open-p, 0.5)) * 72px), calc(var(--open-p, 0.5) * 44px));
-  border-left: 5px solid var(--warm-carrot, #F25A29);
+.iso-layer-card.layer-0 { border-left: 4px solid #F25A29; }
+.iso-layer-card.layer-1 { border-left: 4px solid #0B9C63; }
+.iso-layer-card.layer-2 { border-left: 4px solid #F89122; }
+.iso-layer-card.layer-3 { border-left: 4px solid #1D6FA5; }
+
+.layer-tray-chip {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  flex-shrink: 0;
 }
-.stack-layer.layer-1 {
-  transform: translate3d(0, calc((1 - var(--open-p, 0.5)) * 52px), calc(var(--open-p, 0.5) * 38px));
-  border-left: 5px solid var(--warm-green, #0B9C63);
+
+.layer-tray-chip.tray-0 { background: #F25A29; }
+.layer-tray-chip.tray-1 { background: #0B9C63; }
+.layer-tray-chip.tray-2 { background: #F89122; }
+.layer-tray-chip.tray-3 { background: #1D6FA5; }
+
+.layer-copy {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
 }
-.stack-layer.layer-2 {
-  transform: translate3d(0, calc((1 - var(--open-p, 0.5)) * 32px), calc(var(--open-p, 0.5) * 32px));
-  border-left: 5px solid var(--warm-orange, #F89122);
-}
-.stack-layer.layer-3 {
-  transform: translate3d(0, calc((1 - var(--open-p, 0.5)) * 12px), calc(var(--open-p, 0.5) * 26px));
-  border-left: 5px solid var(--warm-brown, #543F18);
+
+.layer-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 .layer-pill {
-  font-size: var(--text-micro);
+  font-size: 10px;
   font-weight: 700;
   color: var(--warm-cream, #F9F7EC);
   background: var(--warm-ink, #18201B);
-  border: 0;
-  padding: 1px 7px;
+  padding: 1px 6px;
   border-radius: 999px;
   white-space: nowrap;
 }
 
-.layer-copy {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
-  width: 100%;
-}
-
 .layer-copy b {
-  font-size: var(--text-meta);
+  font-size: 12.5px;
+  font-weight: 700;
   line-height: 1.25;
   color: var(--warm-ink, #18201B);
 }
 
 .layer-copy small {
-  font-size: var(--text-micro);
+  font-size: 11px;
   line-height: 1.3;
   color: var(--warm-brown, #543F18);
   white-space: nowrap;
@@ -547,16 +521,67 @@ onUnmounted(() => {
   text-overflow: ellipsis;
 }
 
+/* Thân hộp nâu đậm */
+.iso-body-wrap {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 312px;
+}
+
+.iso-shadow {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: 2px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(24, 32, 27, 0.28) 0%, rgba(24, 32, 27, 0) 72%);
+  pointer-events: none;
+}
+
+.iso-body-svg {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.iso-front-badge {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+  pointer-events: none;
+  width: 80%;
+}
+
+.badge-logo {
+  width: 84px;
+  height: auto;
+  display: block;
+  filter: brightness(0) invert(1);
+}
+
+.badge-sub {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #F89122;
+  background: rgba(24, 32, 27, 0.65);
+  border: 1px solid rgba(248, 145, 34, 0.36);
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
 @media (max-width: 768px) {
   .box3d-stage {
-    --box-w: 196px;
-    --box-h: 66px;
-    --box-d: 100px;
-    --box-half-d: 50px;
-    --box-half-w: 98px;
-    --lid-w: 202px;
-    --lid-h: 104px;
-    --stack-w: 208px;
     padding: 14px;
   }
   .box3d-controls {
@@ -576,69 +601,56 @@ onUnmounted(() => {
     white-space: nowrap;
   }
   .box3d-viewport {
-    min-height: 244px;
-    place-items: center;
-    padding: 20px 8px 18px;
-    perspective: 960px;
+    min-height: 228px;
+    padding: 14px 10px;
   }
   .box3d-stage.is-open .box3d-viewport {
-    min-height: 356px;
-    place-items: end center;
-    padding: 24px 8px 16px;
+    min-height: 352px;
+    padding: 16px 10px 14px;
   }
-  .cube-scene {
-    height: 176px;
+  .iso-lid-wrap {
+    max-width: 270px;
+    margin-bottom: -38px;
   }
-  .box3d-stage.is-open .cube-scene {
-    height: 312px;
+  .box3d-stage.is-open .iso-lid-wrap {
+    margin-bottom: 4px;
+    transform: translateY(-2px) scale(0.92);
   }
-  .stack-layer.layer-0 {
-    transform: translate3d(0, calc((1 - var(--open-p, 0.5)) * 46px), calc(var(--open-p, 0.5) * 16px));
-  }
-  .stack-layer.layer-1 {
-    transform: translate3d(0, calc((1 - var(--open-p, 0.5)) * 33px), calc(var(--open-p, 0.5) * 14px));
-  }
-  .stack-layer.layer-2 {
-    transform: translate3d(0, calc((1 - var(--open-p, 0.5)) * 20px), calc(var(--open-p, 0.5) * 12px));
-  }
-  .stack-layer.layer-3 {
-    transform: translate3d(0, calc((1 - var(--open-p, 0.5)) * 8px), calc(var(--open-p, 0.5) * 10px));
-  }
-  .box-logo {
-    width: 68px;
-  }
-  .face-stamp {
-    font-size: 10.5px;
-    padding: 2px 7px;
-  }
-  .lid-tape {
-    font-size: 10.5px;
-    padding: 3px 8px;
-  }
-  .exploded-stack {
+  .iso-layers {
+    max-width: 286px;
     gap: 4px;
   }
-  .stack-layer {
-    padding: 4px 8px;
-    border-radius: 9px;
+  .box3d-stage.is-open .iso-layers {
+    max-height: 210px;
+    margin-bottom: -8px;
   }
-  .layer-pill {
-    font-size: 10.5px;
+  .iso-layer-card {
+    padding: 5px 8px;
+    gap: 7px;
   }
   .layer-copy b {
-    font-size: var(--text-micro);
+    font-size: 11.5px;
   }
   .layer-copy small {
     display: none;
+  }
+  .iso-body-wrap {
+    max-width: 270px;
+  }
+  .badge-logo {
+    width: 72px;
+  }
+  .badge-sub {
+    font-size: 8.5px;
+    padding: 1.5px 7px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .box3d-viewport,
-  .cube-scene,
-  .carton-lid,
-  .exploded-stack,
-  .stack-layer,
+  .iso-scene,
+  .iso-lid-wrap,
+  .iso-layers,
   .box-ctrl-btn {
     transition: none;
   }
