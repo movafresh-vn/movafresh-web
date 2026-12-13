@@ -1,33 +1,48 @@
 <template>
   <div
     class="lang-switcher"
-    :class="{ compact, 'warm-home': warmHome }"
+    :class="{ compact, 'warm-home': warmHome, 'on-dark': onDark, 'always-editorial': alwaysEditorial }"
     role="group"
     :aria-label="t('lang.switcherLabel')"
     data-testid="lang-switcher"
   >
+    <!-- Desktop & Footer: Editorial text toggle VI / EN -->
+    <div class="lang-editorial-group">
+      <button
+        type="button"
+        class="lang-btn"
+        :class="{ active: locale === 'vi' }"
+        :aria-pressed="locale === 'vi' ? 'true' : 'false'"
+        :aria-label="t('lang.viFull')"
+        data-testid="lang-vi"
+        @click="setLocale('vi')"
+      >
+        {{ t('lang.vi') }}
+      </button>
+      <span class="lang-sep" aria-hidden="true">/</span>
+      <button
+        type="button"
+        class="lang-btn"
+        :class="{ active: locale === 'en' }"
+        :aria-pressed="locale === 'en' ? 'true' : 'false'"
+        :aria-label="t('lang.enFull')"
+        data-testid="lang-en"
+        @click="setLocale('en')"
+      >
+        {{ t('lang.en') }}
+      </button>
+    </div>
+
+    <!-- Mobile & ZMP: 1 nút tròn 32x32px đồng bộ nút Chuông, bấm 1 chạm đổi ngôn ngữ -->
     <button
+      v-if="!alwaysEditorial"
       type="button"
-      class="lang-btn"
-      :class="{ active: locale === 'vi' }"
-      :aria-pressed="locale === 'vi' ? 'true' : 'false'"
-      :aria-label="t('lang.viFull')"
-      data-testid="lang-vi"
-      @click="setLocale('vi')"
+      class="lang-circle-btn"
+      :aria-label="locale === 'vi' ? t('lang.enFull') : t('lang.viFull')"
+      :title="locale === 'vi' ? t('lang.enFull') : t('lang.viFull')"
+      @click="setLocale(locale === 'vi' ? 'en' : 'vi')"
     >
-      {{ t('lang.vi') }}
-    </button>
-    <span class="lang-sep" aria-hidden="true">|</span>
-    <button
-      type="button"
-      class="lang-btn"
-      :class="{ active: locale === 'en' }"
-      :aria-pressed="locale === 'en' ? 'true' : 'false'"
-      :aria-label="t('lang.enFull')"
-      data-testid="lang-en"
-      @click="setLocale('en')"
-    >
-      {{ t('lang.en') }}
+      {{ locale === 'vi' ? t('lang.en') : t('lang.vi') }}
     </button>
   </div>
 </template>
@@ -37,7 +52,9 @@ import { useI18n } from '../../shared/i18n';
 
 defineProps({
   compact: { type: Boolean, default: false },
-  warmHome: { type: Boolean, default: false }
+  warmHome: { type: Boolean, default: false },
+  onDark: { type: Boolean, default: false },
+  alwaysEditorial: { type: Boolean, default: false }
 });
 
 const { locale, setLocale, t } = useI18n();
@@ -47,93 +64,132 @@ const { locale, setLocale, t } = useI18n();
 .lang-switcher {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  padding: 3px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--surface-tint);
-  color: var(--ink-dark);
   flex-shrink: 0;
+}
+
+.lang-editorial-group {
+  display: inline-flex;
+  align-items: center;
   gap: 2px;
+  min-height: 36px;
+  padding: 0 4px;
 }
 
 .lang-btn {
-  min-height: 36px;
-  min-width: 30px;
-  padding: 0 8px;
+  position: relative;
+  min-height: 32px;
+  min-width: 28px;
+  padding: 0 5px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 6px;
   background: transparent;
-  color: var(--muted);
+  color: var(--muted, #5A5344);
+  opacity: 0.72;
   font-size: var(--text-micro);
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-weight: 500;
+  letter-spacing: 0.05em;
   line-height: 1;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background-color 0.16s ease, color 0.16s ease;
+  transition: color 0.16s ease, opacity 0.16s ease;
 }
 
 .lang-btn:hover {
-  color: var(--ink-dark);
+  opacity: 1;
+  color: var(--ink-dark, #28251F);
 }
 
 .lang-btn.active {
-  background: var(--green-d);
-  color: var(--text-on-primary);
+  opacity: 1;
+  font-weight: 700;
+  color: var(--ink-dark, #28251F);
 }
 
-.lang-btn:focus-visible {
-  outline: 2px solid var(--green-d);
-  outline-offset: 1px;
+.lang-btn.active::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  bottom: 4px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--red-orange-d, #C43A14);
+}
+
+.lang-btn:focus-visible,
+.lang-circle-btn:focus-visible {
+  outline: 2px solid var(--red-orange-d, #C43A14);
+  outline-offset: 2px;
 }
 
 .lang-sep {
   font-size: 11px;
-  color: var(--line-strong);
+  color: var(--line-strong, #857B6B);
+  opacity: 0.65;
   user-select: none;
   line-height: 1;
 }
 
-/* Warm Home Header contrast parity */
-.lang-switcher.warm-home {
-  background: rgba(249, 247, 236, 0.88);
-  border-color: rgba(24, 32, 27, 0.22);
+/* Dark footer variant */
+.lang-switcher.on-dark .lang-btn {
+  color: rgba(249, 247, 236, 0.72);
 }
 
-.lang-switcher.warm-home .lang-btn {
-  color: var(--warm-brown, #543F18);
-}
-
-.lang-switcher.warm-home .lang-btn.active {
-  background: var(--warm-ink, #18201B);
+.lang-switcher.on-dark .lang-btn:hover,
+.lang-switcher.on-dark .lang-btn.active {
   color: var(--warm-cream, #F9F7EC);
 }
 
-/* Compact mode (Mobile Web / Zalo Mini App header) */
-.lang-switcher.compact {
-  min-height: 44px;
-  padding: 2px 3px;
-  gap: 1px;
+.lang-switcher.on-dark .lang-btn.active::after {
+  background: var(--warm-orange, #F89122);
 }
 
-.lang-switcher.compact .lang-btn {
-  min-height: 34px;
-  min-width: 24px;
-  padding: 0 6px;
+.lang-switcher.on-dark .lang-sep {
+  color: rgba(249, 247, 236, 0.42);
+}
+
+/* Mobile & ZMP 1-tap circular button (32x32px, đồng bộ nút Chuông) */
+.lang-circle-btn {
+  display: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--line, rgba(24, 32, 27, 0.16));
+  background: var(--cream-card, #FFFDF8);
+  color: var(--ink-dark, #28251F);
   font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
 }
 
-.lang-switcher.compact .lang-sep {
-  font-size: 10px;
+.lang-circle-btn:hover {
+  background: var(--sand, #EFE8DC);
+  border-color: var(--line-strong, #857B6B);
+}
+
+.lang-switcher.compact:not(.always-editorial) .lang-editorial-group {
+  display: none;
+}
+
+.lang-switcher.compact:not(.always-editorial) .lang-circle-btn {
+  display: inline-flex;
 }
 
 @media (max-width: 768px) {
-  .lang-btn {
-    padding: 0 7px;
-    min-width: 26px;
+  .lang-switcher:not(.always-editorial) .lang-editorial-group {
+    display: none;
+  }
+  .lang-switcher:not(.always-editorial) .lang-circle-btn {
+    display: inline-flex;
   }
 }
 </style>

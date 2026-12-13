@@ -157,6 +157,8 @@
           </template>
         </p>
         <div class="bottom-quick-links">
+          <LangSwitcher :on-dark="isHomeRoute" always-editorial />
+          <span aria-hidden="true">·</span>
           <router-link to="/terms">{{ t('footer.termsShort') }}</router-link>
           <span aria-hidden="true">·</span>
           <router-link to="/privacy">{{ t('footer.privacyShort') }}</router-link>
@@ -175,6 +177,7 @@ import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { Check, ChefHat, Lock, MessageCircle, Phone, Snowflake, Store } from 'lucide-vue-next';
 import BrandLogo from './BrandLogo.vue';
+import LangSwitcher from './LangSwitcher.vue';
 import { BRAND_TAGLINE } from '../../shared/config/brandLogo';
 import { isZaloMiniApp, openExternalUrl } from '../../services/zaloMiniApp';
 import { useObserveChapterTheme } from '../../composables/useHomeChapterTheme';

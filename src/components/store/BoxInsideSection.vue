@@ -284,6 +284,7 @@ onBeforeUnmount(() => {
   color: var(--warm-cream, #F9F7EC);
   font-size: var(--text-meta);
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
 }
@@ -388,6 +389,7 @@ onBeforeUnmount(() => {
   font-size: var(--text-body);
   font-weight: 700;
   color: var(--warm-ink, #18201B);
+  text-wrap: balance;
   margin-bottom: 2px;
 }
 
@@ -395,6 +397,7 @@ onBeforeUnmount(() => {
   font-size: var(--text-meta);
   line-height: 1.5;
   color: var(--warm-brown, #543F18);
+  text-wrap: pretty;
   margin: 0;
 }
 

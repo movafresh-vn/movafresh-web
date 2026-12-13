@@ -122,6 +122,7 @@ const faqs = computed(() => {
   font-size: var(--text-body);
   line-height: 1.45;
   color: var(--warm-ink, #18201B);
+  text-wrap: pretty;
   display: flex;
   justify-content: space-between;
   align-items: center;

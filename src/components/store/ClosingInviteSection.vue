@@ -144,6 +144,7 @@ useMagneticHover(inviteCtaRef, 6);
   color: var(--warm-cream, #F9F7EC);
   font-size: var(--text-body);
   font-weight: 700;
+  white-space: nowrap;
   text-decoration: none;
   box-shadow: 0 14px 32px rgba(24, 32, 27, 0.28);
   transition: background-color 0.18s ease, color 0.18s ease;
@@ -200,6 +201,8 @@ useMagneticHover(inviteCtaRef, 6);
   .invite-actions,
   .invite-primary {
     width: 100%;
+    padding: 0 18px;
+    font-size: clamp(14px, 3.8vw, 16px);
   }
 }
 

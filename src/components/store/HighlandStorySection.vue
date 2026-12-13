@@ -391,6 +391,7 @@ onBeforeUnmount(() => {
   font-weight: 700;
   line-height: 1.38;
   color: var(--warm-ink, #18201B);
+  text-wrap: balance;
   margin: 0 0 6px;
 }
 
@@ -402,6 +403,7 @@ onBeforeUnmount(() => {
   font-size: var(--text-meta);
   line-height: 1.5;
   color: var(--warm-brown, #543F18);
+  text-wrap: pretty;
   margin: 0;
 }
 
@@ -461,6 +463,7 @@ onBeforeUnmount(() => {
   line-height: 1.5;
   color: var(--warm-brown, #543F18);
   font-weight: 500;
+  text-wrap: pretty;
 }
 
 .chef-quote {

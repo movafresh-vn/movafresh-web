@@ -289,6 +289,7 @@ function tileTransformStyle(idx) {
   font-weight: 600;
   line-height: 1.28;
   color: var(--warm-ink, #18201B);
+  text-wrap: balance;
   transition: color 0.16s ease;
 }
 
@@ -322,6 +323,7 @@ function tileTransformStyle(idx) {
   color: var(--warm-cream, #F9F7EC);
   font-size: var(--text-meta);
   font-weight: 600;
+  white-space: nowrap;
   text-decoration: none;
   transition: background-color 0.16s ease, color 0.16s ease;
 }
@@ -355,6 +357,16 @@ function tileTransformStyle(idx) {
   .dish-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 20px;
+  }
+}
+
+@media (max-width: 640px) {
+  .more-link {
+    width: 100%;
+    justify-content: center;
+    padding: 0 14px;
+    gap: 6px;
+    font-size: clamp(12.2px, 3.35vw, 14px);
   }
 }
 

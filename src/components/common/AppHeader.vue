@@ -64,12 +64,13 @@
         </button>
 
         <button
+          v-if="!isBottomNavActive"
           type="button"
           class="icon-btn acct-icon"
           :aria-label="t('nav.accountAria')"
           @click="openAccount"
         >
-          <User :size="18" :stroke-width="1.9" aria-hidden="true" />
+          <User :size="17" :stroke-width="1.9" aria-hidden="true" />
         </button>
 
         <button
@@ -127,6 +128,11 @@ const route = useRoute();
 const router = useRouter();
 const inMiniApp = isZaloMiniApp();
 const isHomeRoute = computed(() => route.path === '/');
+const isBottomNavActive = computed(() => {
+  if (!inMiniApp) return false;
+  if (route.path === '/plans' && (Number(route.query.step) || 1) >= 2) return false;
+  return true;
+});
 const { chapterTheme } = useHomeChapterTheme();
 const scrollBarRef = ref(null);
 let scrollTriggerCleanup = null;
@@ -454,9 +460,9 @@ const userLineText = computed(() => {
 /* Mobile Web (<= 768px) */
 @media (max-width: 768px) {
   .hdr-wrap {
-    min-height: 60px;
+    min-height: 58px;
     padding-inline: 16px;
-    gap: 10px;
+    gap: 12px;
   }
   .nav-views,
   .login-hdr-btn,
@@ -464,15 +470,23 @@ const userLineText = computed(() => {
   .city-tag {
     display: none;
   }
+  .hdr-r {
+    gap: 8px;
+  }
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+  }
   .acct-icon {
     display: inline-flex;
   }
   .cartbtn {
-    padding: 0 16px;
-    font-size: var(--text-meta);
+    min-height: 36px;
+    padding: 0 13px;
+    font-size: 13px;
   }
   .logo .brand-logo {
-    width: 82px;
+    width: 76px;
   }
 }
 
@@ -482,27 +496,27 @@ const userLineText = computed(() => {
 }
 
 .hdr.zmp-hdr .hdr-wrap {
-  min-height: 56px;
-  height: 56px;
+  min-height: 54px;
+  height: 54px;
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  padding-left: 12px;
+  padding-left: 14px;
   padding-right: 112px;
-  gap: 6px;
+  gap: 10px;
 }
 
 .hdr.zmp-hdr .logo .brand-logo {
-  width: 48px;
+  width: 58px;
 }
 
 .hdr.zmp-hdr .hdr-r {
-  gap: 3px;
+  gap: 8px;
 }
 
 .hdr.zmp-hdr .icon-btn {
   width: 32px;
-  height: 44px;
+  height: 32px;
 }
 
 .hdr.zmp-hdr .acct-icon {
@@ -515,8 +529,8 @@ const userLineText = computed(() => {
 }
 
 .hdr.zmp-hdr .cartbtn {
-  min-height: 44px;
-  padding: 0 9px;
+  min-height: 34px;
+  padding: 0 12px;
   font-size: 12px;
   letter-spacing: -0.01em;
 }
