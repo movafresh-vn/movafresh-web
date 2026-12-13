@@ -29,8 +29,8 @@
         class="ops-pill"
         :class="rt.overColdLimit || rt.tempBreaches ? 'ops-pill-bad' : 'ops-pill-ok'"
       >
-        {{ routeLabel(rt.routeId) }} ({{ rt.shipperName || 'Chưa gán' }}):
-        {{ rt.overColdLimit ? `QUÁ ${Math.abs(rt.coldMinutesRemaining)}p` : `còn ${rt.coldMinutesRemaining}p` }}
+        {{ routeDisplayLabel(rt.routeId, rt.slotLabel || rt.slot_label) }} ({{ rt.shipperName || 'Chưa gán' }}):
+        {{ rt.overColdLimit ? `QUÁ ${formatDurationHHMM(rt.coldMinutesRemaining)}` : `còn ${formatDurationHHMM(rt.coldMinutesRemaining)}` }}
         · {{ rt.deliveredCount }}/{{ rt.deliveredCount + rt.pendingCount + rt.failedCount }} đơn
       </span>
     </div>
@@ -39,7 +39,7 @@
 
 <script setup>
 import { computed } from 'vue';
-import { routeLabel } from '../logisticsUi';
+import { formatDurationHHMM, routeDisplayLabel } from '../improve';
 
 const props = defineProps({ monitor: { type: Object, default: null } });
 

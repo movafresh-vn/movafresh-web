@@ -43,6 +43,12 @@
             </div>
           </form>
         </div>
+        <div v-if="remainingLines" class="ops-actions">
+          <button class="ops-btn ops-btn-primary" type="button" data-testid="b-create-all" @click="createAllBatches">
+            Tạo tất cả mẻ còn lại của chuyến ({{ remainingLines }} dòng)
+          </button>
+        </div>
+        <p v-if="batchMsg" class="ops-ok" role="status" data-testid="b-bulk-msg">{{ batchMsg }}</p>
         <p v-if="!batchLines.length" class="ops-muted">Chuyến này chưa có nguyên liệu cần đóng.</p>
       </section>
 
@@ -72,6 +78,7 @@
         <div class="ops-actions">
           <button class="ops-btn" :disabled="!packedCount" data-testid="print-all-box" @click="preview = { kind: 'boxes' }">In nhãn mọi thùng đã đóng</button>
         </div>
+        <p v-if="boxMsg" class="ops-ok" role="status" data-testid="close-box-msg">{{ boxMsg }}</p>
         <div class="box-list" data-testid="box-list">
           <article v-for="b in boxRows" :key="b.list.orderId" class="box-card" :class="{ open: openId === b.list.orderId }" :data-order="b.list.orderId">
             <button class="box-head" :aria-expanded="openId === b.list.orderId" @click="openId = openId === b.list.orderId ? '' : b.list.orderId">
@@ -142,7 +149,7 @@ import { fmtDate } from '../../../shared/utils/time';
 import { boxProgress, expiryOf, lotUsedKg, nextDailyId } from '../../../shared/domain/factory';
 import { apply, clientNow, hasUnsent } from '../../queue';
 import { boxes, catalog, factory, lines, scope, selDay, slotLabel, tripInfo, zoneName } from '../../factoryStore';
-import { bagCounts, defaultLot, expiryBeforeDelivery, resolveScanCode, tickedOverNeed } from '../../packRules';
+import { bagCounts, bulkBatchPlan, bulkBatchSummary, defaultLot, expiryBeforeDelivery, resolveScanCode, tickedOverNeed } from '../../packRules';
 import StickerTag from '../../components/StickerTag.vue';
 import BagLabels from '../../components/BagLabels.vue';
 import BoxLabel from '../../components/BoxLabel.vue';
@@ -152,6 +159,8 @@ const preview = ref(null);
 const openId = ref('');
 const form = reactive({ key: '', lotCode: '', bags: 1 });
 const formError = ref('');
+const batchMsg = ref('');
+const boxMsg = ref('');
 
 const info = (key) => (catalog.value && catalog.value.items[key]) || { name: key, temp: 'chill', bagGrams: 0 };
 
@@ -195,6 +204,29 @@ function openBatch(l) {
 const formExpiry = computed(() => (form.key ? expiryOf(form.key, clientNow()) : null));
 const formExpiryBad = computed(() => expiryBeforeDelivery(formExpiry.value, selDay.value));
 
+const remainingLines = computed(() => batchLines.value.filter((l) => l.remainingToBatch > 0).length);
+
+// Tạo tất cả mẻ còn lại của chuyến trong một lần bấm: mỗi dòng một mẻ đủ số
+// túi còn thiếu, tự gắn lô đạt gần hạn nhất; dòng thiếu lô / hạn dùng sai bị
+// bỏ qua và nêu rõ lý do trong câu xác nhận.
+function createAllBatches() {
+  const at = clientNow();
+  const plan = bulkBatchPlan(batchLines.value, {
+    lotFor: (l) => defaultLot(lotsFor(l.key)),
+    expiryBadFor: (l) => expiryBeforeDelivery(expiryOf(l.key, at), selDay.value)
+  });
+  const knownIds = factory.value.batches.map((b) => b.id);
+  const created = [];
+  for (const item of plan.create) {
+    const id = nextDailyId('B', knownIds, at);
+    knownIds.push(id);
+    apply('batch', { at, id, key: item.key, bags: item.bags, lotCode: item.lotCode, scope: scope.value, expiresAt: expiryOf(item.key, at) });
+    created.push(item);
+  }
+  batchMsg.value = bulkBatchSummary({ created, skipped: plan.skipped });
+  form.key = '';
+}
+
 function createBatch(l) {
   formError.value = '';
   const bags = Math.round(Number(form.bags));
@@ -204,6 +236,7 @@ function createBatch(l) {
   const id = nextDailyId('B', factory.value.batches.map((b) => b.id), at);
   apply('batch', { at, id, key: l.key, bags, lotCode: l.type === 'sku' && form.lotCode ? form.lotCode : null, scope: scope.value, expiresAt: expiryOf(l.key, at) });
   form.key = '';
+  batchMsg.value = `Đã tạo mẻ ${id}: ${l.name}, ${bags} túi${form.lotCode ? `, lô ${form.lotCode}` : ''}.`;
   preview.value = { kind: 'bag', id };
 }
 
@@ -236,7 +269,10 @@ function tick(b, it, i) {
   const cur = b.box.ticks[it.key] || 0;
   apply('tick', { orderId: b.list.orderId, key: it.key, count: cur >= i ? i - 1 : i });
 }
-const closeBox = (b) => apply('closeBox', { orderId: b.list.orderId });
+function closeBox(b) {
+  apply('closeBox', { orderId: b.list.orderId });
+  boxMsg.value = `Đã đóng thùng ${b.list.orderId} đủ ${b.prog.done}/${b.prog.total} túi. In nhãn thùng rồi chuyển sang Xuất xe khi đủ thùng của chuyến.`;
+}
 const tickAllSku = (b, it) => apply('tick', { orderId: b.list.orderId, key: it.key, count: it.bags });
 
 // Quét mã túi/mẻ/lô bằng máy quét dạng bàn phím (Enter): tích thêm 1 túi của mặt hàng khớp vào thùng đang mở.

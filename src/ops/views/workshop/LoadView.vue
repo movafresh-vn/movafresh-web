@@ -7,13 +7,13 @@
 
     <template v-if="tripInfo">
       <section class="ops-card ops-noprint" aria-label="Lên xe">
-        <h2>{{ tripInfo.label }} · xe rời {{ hhmm(tripInfo.departAt) }} <small class="ops-muted">{{ loadedCount }} / {{ rows.length }} thùng đã lên xe</small></h2>
+        <h2>{{ tripInfo.label }} · xe rời theo lịch {{ fmtDeadline(new Date(tripInfo.departAt)) }} <small class="ops-muted">{{ loadedCount }} / {{ rows.length }} thùng đã lên xe</small></h2>
         <div class="ops-bar-track"><div class="ops-bar-fill" :style="{ width: pct + '%' }"></div></div>
 
         <form v-if="!state.departedAt" class="scan-form" @submit.prevent="scanSubmit">
           <label for="scan">Quét hoặc nhập mã đơn rồi bấm Enter</label>
           <div class="scan-row">
-            <input id="scan" ref="scanEl" v-model="form.scan" class="ops-input" autocomplete="off" autocapitalize="characters" placeholder="ORD-00012" data-testid="scan" />
+            <input id="scan" ref="scanEl" v-model="form.scan" class="ops-input" autocomplete="off" autocapitalize="characters" placeholder="MV-261221-0001" data-testid="scan" />
             <button class="ops-btn ops-btn-primary" type="submit" data-testid="scan-go">Lên xe</button>
           </div>
           <p v-if="form.scanMsg" class="scan-msg" :class="form.scanOk ? 'ops-ok' : 'ops-error'" role="status" data-testid="scan-msg">{{ form.scanMsg }}</p>
@@ -54,7 +54,24 @@
             <label for="d-seal">Số niêm phong</label>
             <input id="d-seal" v-model="form.sealNo" class="ops-input" autocomplete="off" data-testid="d-seal" />
           </div>
+          <div>
+            <label for="d-driver">Tên tài xế</label>
+            <input id="d-driver" v-model="form.driverName" class="ops-input" autocomplete="off" data-testid="d-driver" />
+          </div>
+          <div>
+            <label for="d-plate">Biển số xe</label>
+            <input id="d-plate" v-model="form.vehiclePlate" class="ops-input" autocomplete="off" autocapitalize="characters" placeholder="51C-123.45" data-testid="d-plate" />
+          </div>
         </div>
+        <template v-if="early.isEarly">
+          <p class="ops-error" role="alert" data-testid="d-early-warn">{{ earlyWarningText(early, { now: serverNow(), kind: 'truck' }) }}</p>
+          <label class="check-row">
+            <input v-model="form.confirmEarly" type="checkbox" data-testid="d-early-confirm" />
+            <span>Xác nhận xuất bến sớm hơn lịch</span>
+          </label>
+          <label for="d-early-reason">Lý do xuất bến sớm (bắt buộc)</label>
+          <input id="d-early-reason" v-model="form.earlyReason" class="ops-input" autocomplete="off" data-testid="d-early-reason" />
+        </template>
         <label>Ảnh thùng xe và nhiệt kế (bắt buộc)</label>
         <PhotoInput v-model="form.photo" label="Chụp ảnh thùng xe + nhiệt kế" testid="d-photo" />
         <p class="ops-muted">Giờ xuất ghi tự động lúc bấm Xuất xe (theo đồng hồ nghiệp vụ). Thùng xe lạnh phải từ {{ chillMax }}°C trở xuống.</p>
@@ -69,7 +86,7 @@
 
       <section v-else class="ops-card ops-noprint" aria-label="Đã xuất xe">
         <h2><span class="ops-pill ops-pill-ok">ĐÃ XUẤT BẾN</span> lúc {{ fmtDeadline(new Date(state.departedAt)) }}</h2>
-        <p>Nhiệt độ thùng xe {{ state.tempC }}°C · niêm phong <strong class="mono">{{ state.sealNo }}</strong>
+        <p>Nhiệt độ thùng xe {{ state.tempC }}°C · niêm phong <strong class="mono">{{ state.sealNo }}</strong><template v-if="driverText"> · tài xế {{ driverText }}</template>
           <span v-if="state.tempOk === false" class="ops-pill ops-pill-bad">vượt {{ chillMax }}°C</span></p>
         <div v-if="state.photo" class="depart-photo-wrap">
           <PhotoThumbnail :photo="state.photo" alt="Ảnh thùng xe và nhiệt kế" cls="receipt-photo" />
@@ -88,10 +105,11 @@
         <h2 class="manifest-title">BẢNG KÊ CHUYẾN XE · {{ tripInfo.label }}</h2>
         <dl class="sheet-meta manifest-meta">
           <div><dt>Ngày giao</dt><dd>{{ fmtDay(selDay) }}</dd></div>
-          <div><dt>Xe rời</dt><dd>{{ hhmm(tripInfo.departAt) }}</dd></div>
+          <div><dt>Xe rời theo lịch</dt><dd>{{ fmtDeadline(new Date(tripInfo.departAt)) }}</dd></div>
           <div><dt>Giờ xuất</dt><dd>{{ state.departedAt ? fmtDeadline(new Date(state.departedAt)) : 'Chưa xuất' }}</dd></div>
           <div><dt>Nhiệt độ thùng xe</dt><dd>{{ state.tempC != null ? `${state.tempC}°C` : '—' }}</dd></div>
           <div><dt>Số niêm phong</dt><dd>{{ state.sealNo || '—' }}</dd></div>
+          <div><dt>Tài xế / biển số</dt><dd>{{ driverText || '—' }}</dd></div>
           <div><dt>Số thùng</dt><dd>{{ loadedCount }} / {{ rows.length }}</dd></div>
         </dl>
         <table class="sheet-table">
@@ -114,7 +132,7 @@
 
 <script setup>
 import { computed, reactive, ref } from 'vue';
-import { fmtDay, fmtDeadline } from '../../../shared/utils/time';
+import { fmtDay, fmtDeadline, serverNow } from '../../../shared/utils/time';
 import { BUSINESS } from '../../../shared/config/business';
 import { boxProgress } from '../../../shared/domain/factory';
 import { apply, hasUnsent } from '../../queue';
@@ -123,12 +141,13 @@ import { hhmm } from '../../format';
 import PhotoInput from '../../components/PhotoInput.vue';
 import PhotoThumbnail from '../../components/PhotoThumbnail.vue';
 import { checkDepart, departOp } from '../../departRules';
+import { earlyCheck, earlyGateError, earlyWarningText } from '../../improve';
 import { tripForm } from '../../tripForms';
 
 const chillMax = BUSINESS.temperature.chill.max;
 // Biểu mẫu theo từng chuyến (scope = ngày|chuyến): đổi chuyến không mang
 // nhiệt độ / niêm phong / ảnh / xác nhận thiếu của chuyến này sang chuyến kia.
-const FORM_DEFAULTS = { scan: '', scanMsg: '', scanOk: false, tempC: '', sealNo: '', photo: '', confirmMissing: false, error: '', manifest: false };
+const FORM_DEFAULTS = { scan: '', scanMsg: '', scanOk: false, tempC: '', sealNo: '', driverName: '', vehiclePlate: '', confirmEarly: false, earlyReason: '', photo: '', confirmMissing: false, error: '', manifest: false };
 const forms = reactive({});
 const form = computed(() => tripForm(forms, scope.value, FORM_DEFAULTS));
 const scanEl = ref(null);
@@ -146,6 +165,18 @@ const missing = computed(() => rows.value.filter((r) => !r.loadedAt));
 const pct = computed(() => (rows.value.length ? Math.round((loadedCount.value / rows.value.length) * 100) : 0));
 const tempCheck = computed(() => form.value.tempC !== '' && Number.isFinite(Number(form.value.tempC)));
 const sumTemp = (t) => loadedRows.value.reduce((s, r) => s + r.list.bagsByTemp[t], 0);
+// Xuất bến sớm hơn lịch quá 60 phút: chặn mềm (xác nhận + lý do bắt buộc),
+// tính theo giờ nghiệp vụ của máy chủ và giờ rời lịch của chuyến.
+const early = computed(() => earlyCheck({
+  kind: 'truck',
+  now: serverNow(),
+  scheduledAt: tripInfo.value ? tripInfo.value.departAt : null
+}));
+const driverText = computed(() => {
+  const name = state.value.driverName || state.value.driver_name || '';
+  const plate = state.value.vehiclePlate || state.value.vehicle_plate || '';
+  return [name, plate].filter(Boolean).join(' · ');
+});
 
 function load(orderId, loaded) {
   apply('load', { scope: scope.value, orderId, loaded });
@@ -171,11 +202,20 @@ function scanSubmit() {
 
 function depart() {
   form.value.error = '';
-  const bad = checkDepart({ tempC: form.value.tempC, sealNo: form.value.sealNo, photo: form.value.photo, loadedCount: loadedCount.value, missingCount: missing.value.length, confirmMissing: form.value.confirmMissing });
+  const bad = checkDepart({
+    tempC: form.value.tempC, sealNo: form.value.sealNo, photo: form.value.photo,
+    loadedCount: loadedCount.value, missingCount: missing.value.length, confirmMissing: form.value.confirmMissing,
+    driverName: form.value.driverName, vehiclePlate: form.value.vehiclePlate
+  });
   if (bad) return (form.value.error = bad);
+  const gate = earlyGateError(early.value, { confirmEarly: form.value.confirmEarly, earlyReason: form.value.earlyReason });
+  if (gate) return (form.value.error = gate);
   // Rule 7: sổ bàn giao chuỗi lạnh = nhiệt độ + ảnh + giờ. Ảnh (data URL) được hàng đợi tải lên kho trước khi gửi thao tác.
   apply('depart', departOp({
     scope: scope.value, tempC: form.value.tempC, sealNo: form.value.sealNo, photo: form.value.photo, confirmMissing: form.value.confirmMissing,
+    driverName: form.value.driverName, vehiclePlate: form.value.vehiclePlate,
+    confirmEarly: early.value.isEarly && form.value.confirmEarly,
+    earlyReason: form.value.earlyReason,
     expected: tripOrders.value.map((o) => o.orderId)
   }));
   form.value.photo = '';

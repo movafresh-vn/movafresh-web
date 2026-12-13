@@ -20,7 +20,7 @@
             <tr v-for="r in routeRows" :key="r.id" :data-route="r.id">
               <td class="mono" :title="r.id">{{ r.label }}</td><td>{{ r.slot }}</td><td>{{ r.shipperName }}</td>
               <td class="r">{{ r.boxes }}</td><td class="r">{{ r.delivered }}</td><td class="r"><span :class="{ 'ops-error': r.failed }">{{ r.failed }}</span></td>
-              <td><span class="ops-pill" :class="r.status === 'planned' ? 'ops-pill-warn' : 'ops-pill-ok'">{{ ROUTE_STATUS[r.status] }}</span></td>
+              <td><span class="ops-pill" :class="r.status === 'planned' ? 'ops-pill-warn' : 'ops-pill-ok'">{{ ROUTE_STATUS[r.status] || 'Đang xử lý' }}</span></td>
             </tr>
             <tr v-if="!routeRows.length"><td colspan="7" class="ops-muted">Chưa có tuyến nào.</td></tr>
           </tbody>
@@ -34,10 +34,10 @@
       <div class="card-list">
         <article v-for="e in data ? data.open : []" :key="e.id" class="item-card attention" :data-exception="e.id" :data-order="e.orderId">
           <div class="head-row">
-            <h3><span class="mono">{{ e.orderId }}</span> · {{ EXCEPTION_KIND[e.kind] }}</h3>
+            <h3><span class="mono">{{ e.orderId }}</span> · {{ EXCEPTION_KIND[e.kind] || 'Ngoại lệ vận hành' }}</h3>
             <span class="ops-muted">{{ dt(e.createdAt) }}</span>
           </div>
-          <p>{{ e.reason }}</p>
+          <p>{{ sanitizeTechText(e.reason) }}</p>
           <p class="ops-muted">{{ e.zoneName }}{{ e.ward ? ` · ${e.district}, ${e.ward}` : '' }} · {{ fmtDay(e.day) }} · {{ e.slotLabel }}</p>
           <div class="ex-actions">
             <div class="ex-redeliver">
@@ -60,7 +60,7 @@
       <div class="card-list">
         <article v-for="e in data.held" :key="e.id" class="item-card" :class="{ attention: e.holdExpired }" :data-exception="e.id">
           <div class="head-row">
-            <h3><span class="mono">{{ e.orderId }}</span> · {{ EXCEPTION_KIND[e.kind] }}</h3>
+            <h3><span class="mono">{{ e.orderId }}</span> · {{ EXCEPTION_KIND[e.kind] || 'Ngoại lệ vận hành' }}</h3>
             <span class="ops-pill" :class="e.holdExpired ? 'ops-pill-bad' : 'ops-pill-warn'">{{ e.holdExpired ? 'Quá hạn giữ lạnh' : 'Giữ tới ' + dt(e.heldUntil) }}</span>
           </div>
           <div class="ex-actions">
@@ -79,7 +79,7 @@
     <section v-if="data && data.resolved.length" class="ops-card" aria-label="Đã xử lý">
       <h2 class="plan-h2">Đã xử lý gần đây</h2>
       <ul class="history" data-testid="ex-resolved">
-        <li v-for="e in data.resolved" :key="e.id"><span class="mono">{{ e.orderId }}</span> · {{ EXCEPTION_KIND[e.kind] }} → <b>{{ RES[e.resolution.kind] }}</b><template v-if="e.resolution.kind === 'compensate'"> {{ fmt(e.resolution.compensationVnd) }}</template><template v-if="e.resolution.day"> ({{ fmtDay(e.resolution.day) }})</template> · {{ dt(e.resolution.at) }}</li>
+        <li v-for="e in data.resolved" :key="e.id"><span class="mono">{{ e.orderId }}</span> · {{ EXCEPTION_KIND[e.kind] || 'Ngoại lệ vận hành' }} → <b>{{ RES[e.resolution.kind] }}</b><template v-if="e.resolution.kind === 'compensate'"> {{ fmt(e.resolution.compensationVnd) }}</template><template v-if="e.resolution.day"> ({{ fmtDay(e.resolution.day) }})</template> · {{ dt(e.resolution.at) }}</li>
       </ul>
     </section>
   </section>
@@ -92,7 +92,9 @@ import { fmt } from '../../../shared/utils/formatters';
 import { fmtDay } from '../../../shared/utils/time';
 import { ctx } from '../../session';
 import { useLive } from '../../useLive';
-import { EXCEPTION_KIND, ROUTE_STATUS, dt, logisticsError, routeLabel } from '../../logisticsUi';
+import { EXCEPTION_KIND, ROUTE_STATUS, dt, logisticsError } from '../../logisticsUi';
+import { routeDisplayLabel } from '../../improve';
+import { sanitizeTechText } from '../../../shared/domain/chargeLabels';
 
 const RES = { redeliver: 'Giao lại khung sau', hold_cold: 'Giữ lạnh', compensate: 'Bù Fresh Credit' };
 const data = ref(null);
@@ -116,7 +118,7 @@ useLive(load, { every: 5000 });
 const routeRows = computed(() =>
   board.value
     ? board.value.slots.flatMap((s) => s.routes.map((r) => ({
-        id: r.id, label: routeLabel(r.id), slot: s.label, shipperName: r.shipperName, boxes: r.boxes, status: r.status,
+        id: r.id, label: routeDisplayLabel(r.id, s), slot: s.label, shipperName: r.shipperName, boxes: r.boxes, status: r.status,
         delivered: r.stops.filter((x) => x.status === 'delivered').length, failed: r.stops.filter((x) => x.status === 'failed').length
       })))
     : []

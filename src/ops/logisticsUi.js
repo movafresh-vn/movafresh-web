@@ -1,4 +1,5 @@
 import { fmtDeadline } from '../shared/utils/time';
+import { sanitizeTechText } from '../shared/domain/chargeLabels';
 
 const nf1 = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
 
@@ -94,12 +95,20 @@ const LOGISTICS_ERRORS = {
   ZONE_NOT_FOUND: 'Không tìm thấy khu giao này.',
   RECOVERY_INVALID: 'Số thùng xốp / túi gel thu về chưa hợp lệ.',
   RECOVERY_EXCEEDS: 'Số thu về nhiều hơn số đã giao.',
-  FORBIDDEN: 'Tài khoản này không có quyền thao tác này.'
+  FORBIDDEN: 'Tài khoản này không có quyền thao tác này.',
+  EARLY_REASON_REQUIRED: 'Xuất sớm hơn lịch cần ghi lý do và xác nhận.',
+  EARLY_CONFIRM_REQUIRED: 'Xuất sớm hơn lịch cần tích xác nhận.',
+  SEAL_MISMATCH: 'Niêm phong lúc nhận lệch với lúc xuất. Kiểm tra lại thùng xe.',
+  SEAL_REQUIRED: 'Nhập số niêm phong lúc nhận để đối chiếu.',
+  FROZEN_TEMP_REQUIRED: 'Có túi đông: nhập nhiệt độ ngăn đông trước khi chốt.',
+  SHELF_CONFLICT: 'Mã kệ đang trùng với thùng khác. Mỗi thùng một mã kệ riêng theo khung giờ.',
+  DRIVER_REQUIRED: 'Nhập tên tài xế và biển số xe.'
 };
 
 export function logisticsError(e) {
   if (e && LOGISTICS_ERRORS[e.code] && e.code !== 'CAPACITY_BELOW_USED') return LOGISTICS_ERRORS[e.code];
-  return (e && e.message) || 'Không thực hiện được.';
+  // Không hiện mã kỹ thuật thô trong lời nhắn của máy chủ.
+  return sanitizeTechText(e && e.message) || 'Không thực hiện được.';
 }
 
 /** Mã tuyến của máy chủ là "<lô>:<khung>:<tuyến>"; người dùng chỉ cần phần cuối ("R-Q2-THAODIEN~2"). */

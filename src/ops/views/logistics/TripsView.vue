@@ -26,6 +26,7 @@
         <div><dt>Đã lên xe</dt><dd>{{ t.loaded }} / {{ t.boxes }}</dd></div>
         <div><dt>Giờ xuất bến</dt><dd>{{ t.depart ? dt(t.depart.at) : 'Chưa xuất' }}</dd></div>
         <div><dt>Số niêm phong</dt><dd class="mono">{{ t.depart ? t.depart.sealNo : '—' }}</dd></div>
+        <div><dt>Tài xế / biển số</dt><dd>{{ departDriver(t) || 'Chưa ghi' }}</dd></div>
         <div><dt>Chi phí chuyến</dt><dd>{{ fmt(t.costVnd) }} <small v-if="t.costEstimated" class="ops-muted">(mặc định, chưa nhập)</small></dd></div>
         <div><dt>Chi phí mỗi thùng của chuyến</dt><dd>{{ fmt(t.perBoxVnd) }}</dd></div>
       </dl>
@@ -103,6 +104,12 @@ import { hhmm, shortDay } from '../../format';
 import { dt, logisticsError, tempText } from '../../logisticsUi';
 import { slotLabel, zoneName } from '../../factoryStore';
 
+const departDriver = (t) => {
+  const d = (t && t.depart) || {};
+  const name = d.driver_name || d.driverName || '';
+  const plate = d.vehicle_plate || d.vehiclePlate || '';
+  return [name, plate].filter(Boolean).join(' · ');
+};
 const STATUS = {
   unplanned: { label: 'Chưa lập chuyến', pill: 'ops-pill-warn' },
   planned: { label: 'Đã lập chuyến', pill: '' },

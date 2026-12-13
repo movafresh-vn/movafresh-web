@@ -323,7 +323,7 @@ export function createCustomerApi(deps = {}) {
      * cùng cách các đường /subscription/weeks/:week_index khác dùng.
      */
     getTracking(weekId) {
-      return envelope(async () => adaptTracking(await call('getTracking', { params: { week_id: weekId } })));
+      return envelope(async () => adaptTracking(await call('getTracking', { params: { week_id: weekId } }), { now: serverNow() }));
     },
     /**
      * Mô phỏng DEV-ONLY: POST /dev/tracking/simulate. Chỉ gọi từ

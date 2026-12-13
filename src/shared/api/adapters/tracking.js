@@ -4,6 +4,9 @@
 // Trạng thái đơn backend: DRAFT | LOCKED | PREPPING | IN_TRANSIT | CROSS_DOCK
 // | DELIVERING | COMPLETED | FAILED. Trang theo dõi chỉ hiện 6 bước
 // locked → completed; FAILED hiện nhánh riêng, không gán vào bước nào.
+import { reasonCodeOf, sanitizeTechText } from '../../domain/chargeLabels';
+import { dayKey } from '../../utils/time';
+
 export const TRACKING_STEP_KEYS = ['locked', 'prepping', 'in_transit', 'cross_dock', 'delivering', 'completed'];
 
 // Thứ tự các trạng thái trên trục thời gian (DRAFT là trước khi chốt sổ,
@@ -62,7 +65,7 @@ export function normalizeSteps(rawSteps, orderState) {
 
 /** Ghi chú bước: thay chuỗi giờ kỹ thuật ISO (UTC) bằng giờ Việt Nam dễ đọc. */
 export function cleanNote(note) {
-  return String(note).replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?/g, (iso) => {
+  return sanitizeTechText(String(note)).replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?/g, (iso) => {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return iso;
     const vn = new Date(d.getTime() + 7 * 3600 * 1000);
@@ -71,23 +74,85 @@ export function cleanNote(note) {
   });
 }
 
-/** Lý do đơn bị giữ (held_reason) hợp lệ; lạ/thiếu -> null để giao diện ẩn khối. */
-export const HELD_REASONS = ['not_yet_charged', 'insufficient_credit', 'no_active_token', 'batch_locked_unpaid'];
+/** Lý do đơn bị giữ: chuẩn hoá mọi mã máy chủ (kể cả bank_transfer_pending,
+ * charge_failed) về mã hiển thị được; có lý do mà lạ thì 'generic' để giao
+ * diện hiện thông điệp chung, không hiện mã thô và không im lặng. */
+export const HELD_REASONS = [
+  'not_yet_charged', 'insufficient_credit', 'no_active_token', 'batch_locked_unpaid',
+  'bank_transfer_pending', 'charge_failed', 'generic'
+];
+const HELD_CANONICAL = {
+  awaiting_charge: 'not_yet_charged',
+  charge_scheduled: 'not_yet_charged',
+  scheduled: 'not_yet_charged',
+  insufficient_balance: 'insufficient_credit',
+  insufficient_funds: 'insufficient_credit',
+  insufficient: 'insufficient_credit',
+  awaiting_bank_transfer: 'bank_transfer_pending',
+  awaiting_payment: 'bank_transfer_pending',
+  payment_pending: 'bank_transfer_pending',
+  pending_payment: 'bank_transfer_pending',
+  card_declined: 'no_active_token',
+  card_expired: 'no_active_token',
+  token_expired: 'no_active_token',
+  locked_unpaid: 'batch_locked_unpaid',
+  payment_failed: 'charge_failed',
+  debit_failed: 'charge_failed'
+};
 export const heldReasonOf = (raw) => {
-  const r = raw && (raw.held_reason || raw.charge_reason);
-  return HELD_REASONS.includes(r) ? r : null;
+  const value = raw && (raw.held_reason || raw.charge_reason);
+  if (!value) return null;
+  const code = reasonCodeOf(value) || String(value).trim().toLowerCase();
+  if (HELD_REASONS.includes(code)) return code;
+  return HELD_CANONICAL[code] || 'generic';
 };
 
+/**
+ * Đơn bị báo DELIVERING trước ngày giao (xuất kho sớm): khách chưa được
+ * báo "đang giao". So ngày nghiệp vụ (business_now/server_now/now của máy
+ * chủ, hoặc now truyền vào đã đồng bộ giờ máy chủ) với delivery_date.
+ */
+export function isBeforeDeliveryDay(raw, now = null) {
+  if (!raw || !raw.delivery_date) return false;
+  const nowValue = now || raw.business_now || raw.server_now || raw.now || null;
+  if (!nowValue) return false;
+  const nowDate = nowValue instanceof Date ? nowValue : new Date(nowValue);
+  if (Number.isNaN(nowDate.getTime())) return false;
+  return dayKey(nowDate) < String(raw.delivery_date).slice(0, 10);
+}
+
 /** GET /subscription/weeks/:week_id/tracking → hình dạng màn theo dõi dùng. */
-export function adaptTracking(raw) {
+export function adaptTracking(raw, { now = null } = {}) {
   if (!raw || typeof raw !== 'object') return null;
   const orderState = raw.order_state || null;
-  const steps = normalizeSteps(raw.steps, orderState);
+  const beforeDeliveryDay = orderState === 'DELIVERING' && isBeforeDeliveryDay(raw, now);
+  let steps = normalizeSteps(raw.steps, orderState);
+  if (beforeDeliveryDay) {
+    // Chưa tới ngày giao: bước giao chưa bắt đầu, bước kho phụ là bước hiện tại.
+    steps = steps.map((step) => {
+      if (step.key === 'delivering') return { ...step, state: 'upcoming', label: null, at: null, note: null };
+      if (step.key === 'cross_dock' && step.state === 'done') return { ...step, state: 'current' };
+      return step;
+    });
+  }
   return {
     week_id: raw.week_id ?? null,
     order_code: raw.order_code || null,
     order_state: orderState,
     delivery_date: raw.delivery_date || null,
+    // Khung giờ giao đúng như máy chủ trả, để hiện lịch khi chưa tới ngày giao.
+    delivery_window_label: raw.delivery_window_label || raw.slot_label || raw.delivery_slot_label || raw.window_label
+      || (raw.delivery_window && (raw.delivery_window.label || null)) || null,
+    delivery_window: raw.delivery_window && typeof raw.delivery_window === 'object'
+      ? {
+          label: raw.delivery_window.label || null,
+          start_at: raw.delivery_window.start_at || raw.delivery_window.startAt || null,
+          end_at: raw.delivery_window.end_at || raw.delivery_window.endAt || null
+        }
+      : null,
+    business_now: raw.business_now || raw.server_now || raw.now || null,
+    before_delivery_day: beforeDeliveryDay,
+    charged_at: raw.charged_at || null,
     delivery_address: raw.delivery_address || null,
     steps,
     shipper: raw.shipper && raw.shipper.name ? { name: raw.shipper.name } : null,
@@ -109,14 +174,17 @@ export function adaptTracking(raw) {
     delivery_location: raw.delivery_location && Number.isFinite(Number(raw.delivery_location.lat)) && Number.isFinite(Number(raw.delivery_location.lng))
       ? { lat: Number(raw.delivery_location.lat), lng: Number(raw.delivery_location.lng) }
       : null,
-    eta_minutes: raw.eta_minutes != null ? Number(raw.eta_minutes) : null,
-    eta_label: raw.eta_label || null,
+    eta_minutes: beforeDeliveryDay ? null : (raw.eta_minutes != null ? Number(raw.eta_minutes) : null),
+    eta_label: beforeDeliveryDay ? null : (raw.eta_label ? sanitizeTechText(raw.eta_label) : null),
     delivery_proof: raw.delivery_proof
       ? {
           photo_url: raw.delivery_proof.photo_url || null,
           delivered_at: raw.delivery_proof.delivered_at || null,
+          // Đúng trường máy chủ trả cho khách: không suy từ nguồn khác,
+          // không làm tròn nhiệt độ (3,2°C giữ nguyên 3,2).
           handover_type: raw.delivery_proof.handover_type || raw.delivery_proof.handover_mode || null,
           receiver_name: raw.delivery_proof.receiver_name || raw.delivery_proof.alternate_receiver_name || null,
+          handover_note: raw.delivery_proof.handover_note || null,
           delivery_temp_c: raw.delivery_proof.delivery_temp_c != null && Number.isFinite(Number(raw.delivery_proof.delivery_temp_c))
             ? Number(raw.delivery_proof.delivery_temp_c)
             : null

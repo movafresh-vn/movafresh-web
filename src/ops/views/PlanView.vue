@@ -41,11 +41,11 @@
             </div>
             <div class="ops-stat plan-kpi">
               <span class="ops-stat-n" data-testid="kpi-skipped">{{ ov.detail.counts.skippedUnpaid }}</span>
-              <span>Đơn tạm hoãn vì chưa trả tiền</span>
+              <span>{{ ov.detail.closed ? 'Đơn giữ lại vì chưa trả tiền' : 'Đơn chưa trả tiền' }}</span>
             </div>
             <div v-if="!ov.detail.closed" class="ops-stat plan-kpi">
               <span class="ops-stat-n" data-testid="kpi-risk">{{ ov.detail.counts.chargeFailed }}</span>
-              <span>Đơn đang trừ tiền lỗi (sẽ tạm hoãn nếu chưa trả trước giờ chốt)</span>
+              <span>Đơn đang trừ tiền lỗi (chưa vào lô nếu chưa trả trước giờ chốt)</span>
             </div>
             <div v-if="!ov.detail.closed" class="ops-stat plan-kpi">
               <span class="ops-stat-n">{{ ov.detail.counts.awaitingCharge }}</span>
@@ -57,7 +57,7 @@
             </div>
             <div class="ops-stat plan-kpi">
               <span class="ops-stat-n">{{ ov.skippedTotal }}</span>
-              <span>Tạm hoãn vì chưa trả tiền (mọi ngày đã chốt)</span>
+              <span>Đơn giữ lại vì chưa trả tiền (mọi ngày đã chốt)</span>
             </div>
           </div>
         </section>
@@ -94,30 +94,56 @@
           <p v-if="actionError" class="ops-error" role="alert" data-testid="cutoff-error">{{ actionError }}</p>
         </section>
 
-        <section v-if="heldWeeks.length" class="ops-card ops-noprint" aria-label="Đơn tạm hoãn" data-testid="held-weeks">
-          <h2 class="plan-h2">Đơn tạm hoãn chưa vào lô ({{ heldWeeks.length }})</h2>
-          <p class="ops-muted">Đơn chưa trừ được tiền nên chưa vào lô. Khi khách đã đủ số dư / thẻ dùng được, bấm “Trừ tiền và nhận vào lô” để máy chủ thử trừ ngay và nhận đơn vào lô (chỉ khi lô chưa bắt đầu sơ chế).</p>
+        <p v-if="rescueMsg" class="ops-ok" role="status" data-testid="charge-accept-msg">{{ rescueMsg }}</p>
+        <p v-if="rescueError" class="ops-error" role="alert" data-testid="charge-accept-error">{{ rescueError }}</p>
+
+        <section v-if="awaitingWeeks.length" class="ops-card ops-noprint" aria-label="Đơn chờ tới mốc trừ tiền" data-testid="awaiting-weeks">
+          <h2 class="plan-h2">Đơn chờ tới mốc trừ tiền ({{ awaitingWeeks.length }})</h2>
+          <p class="ops-muted">Các đơn này chưa tới mốc trừ tiền nên chưa phải đơn giữ lại. Hệ thống sẽ tự trừ khi tới mốc; chỉ bấm trừ ngay khi khách đã đủ số dư và cần nhận vào lô sớm.</p>
           <ul class="held-list">
-            <li v-for="w in heldWeeks" :key="w.weekId" class="held-row" :data-held="w.orderCode || w.weekId">
+            <li v-for="w in awaitingWeeks" :key="w.weekId" class="held-row" :data-held="w.orderCode || w.weekId">
               <div>
-                <strong class="mono">{{ w.orderCode || w.weekId }}</strong>
+                <strong class="mono">{{ w.orderCode || 'Chưa có mã đơn' }}</strong>
                 <span v-if="w.customerName"> · {{ w.customerName }}</span>
-                <span class="ops-pill ops-pill-warn">{{ chargeReasonLabel(w.chargeReason) }}</span>
+                <span class="ops-pill">{{ w.reasonLabel }}</span>
                 <div class="ops-muted">
-                  Trạng thái: {{ w.status }}<template v-if="w.amountNeededVnd != null"> · cần nạp thêm {{ fmt(w.amountNeededVnd) }}</template><template v-if="w.chargeAt"> · mốc trừ {{ fmtDeadline(new Date(w.chargeAt)) }}</template>
+                  Trạng thái: {{ w.statusLabel }}<template v-if="w.chargeAt"> · mốc trừ {{ fmtDeadline(new Date(w.chargeAt)) }}</template>
                 </div>
-                <p v-if="chargeMsgs[w.weekId]" class="ops-ok" role="status" data-testid="charge-accept-msg">{{ chargeMsgs[w.weekId] }}</p>
-                <p v-if="chargeErrors[w.weekId]" class="ops-error" role="alert" data-testid="charge-accept-error">{{ chargeErrors[w.weekId] }}</p>
               </div>
               <button
-                v-if="can('batchLock')"
+                v-if="can('batchLock') && !batchFinished"
+                class="ops-btn" type="button"
+                :disabled="busyWeek === w.weekId || cs.phase === 'prepping'"
+                data-testid="charge-and-accept" @click="chargeAndAccept(w)"
+              >{{ busyWeek === w.weekId ? 'Đang trừ tiền…' : 'Trừ tiền ngay và nhận vào lô' }}</button>
+            </li>
+          </ul>
+        </section>
+
+        <section v-if="heldOnlyWeeks.length" class="ops-card ops-noprint" aria-label="Đơn giữ lại chưa vào lô" data-testid="held-weeks">
+          <h2 class="plan-h2">Đơn giữ lại chưa vào lô ({{ heldOnlyWeeks.length }})</h2>
+          <p v-if="!batchFinished" class="ops-muted">Đơn chưa trừ được tiền nên chưa vào lô. Khi khách đã đủ số dư / thẻ dùng được, bấm “Trừ tiền và nhận vào lô” để máy chủ thử trừ ngay và nhận đơn vào lô (chỉ khi lô chưa bắt đầu sơ chế). Kết quả thành công hay thất bại luôn hiện thành chữ ngay trên màn này.</p>
+          <p v-else class="ops-muted" data-testid="held-finished-note">Lô này đã kết thúc nên không còn nút nhận đơn vào lô. Xử lý tiếp theo hướng dẫn ở từng đơn bên dưới.</p>
+          <ul class="held-list">
+            <li v-for="w in heldOnlyWeeks" :key="w.weekId" class="held-row" :data-held="w.orderCode || w.weekId">
+              <div>
+                <strong class="mono">{{ w.orderCode || 'Chưa có mã đơn' }}</strong>
+                <span v-if="w.customerName"> · {{ w.customerName }}</span>
+                <span class="ops-pill ops-pill-warn">{{ w.reasonLabel }}</span>
+                <div class="ops-muted">
+                  Trạng thái: {{ w.statusLabel }}<template v-if="w.amountNeededVnd != null"> · cần nạp thêm {{ fmt(w.amountNeededVnd) }}</template><template v-if="w.chargeAt"> · mốc trừ {{ fmtDeadline(new Date(w.chargeAt)) }}</template>
+                </div>
+                <p v-if="batchFinished" class="ops-muted" data-testid="held-finished-guidance">{{ finishedBatchGuidance(w) }}</p>
+              </div>
+              <button
+                v-if="can('batchLock') && !batchFinished"
                 class="ops-btn ops-btn-primary" type="button"
-                :disabled="busyWeek === w.weekId || cs.phase === 'prepping' || cs.phase === 'delivered' || cs.phase === 'closed'"
+                :disabled="busyWeek === w.weekId || cs.phase === 'prepping'"
                 data-testid="charge-and-accept" @click="chargeAndAccept(w)"
               >{{ busyWeek === w.weekId ? 'Đang trừ tiền…' : 'Trừ tiền và nhận vào lô' }}</button>
             </li>
           </ul>
-          <p v-if="cs.phase === 'prepping'" class="ops-muted">Lô đã bắt đầu sơ chế nên không nhận thêm đơn vào lô này được nữa.</p>
+          <p v-if="cs.phase === 'prepping'" class="ops-muted">Lô đã bắt đầu sơ chế nên không nhận thêm đơn vào lô này được nữa. Xử lý tiếp: chuyển sang tuần giao kế tiếp hoặc hoàn tiền theo chính sách.</p>
         </section>
 
         <section class="ops-card ops-noprint" aria-label="Nhu cầu theo SKU">
@@ -216,14 +242,15 @@
 </template>
 
 <script setup>
-import { computed, nextTick, reactive, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { api } from '../../shared/api';
 import { fmtDay, fmtDeadline, serverNow } from '../../shared/utils/time';
 import { can, ctx } from '../session';
 import { useLive } from '../useLive';
 import { downloadText, poCsvName, withBom } from '../download';
 import { cutoffState, lockErrorMessage, lockRequest, lockSummary, repairLockRequest } from '../planning/cutoff';
-import { batchPhaseOf, chargeAcceptError, chargeAcceptSummary, chargeReasonLabel, deliveredWeeksCount, normalizeHeldWeeks } from '../planning/heldWeeks';
+import { batchPhaseOf, chargeAcceptError, chargeAcceptSummary, deliveredWeeksCount, normalizeHeldWeeks, splitHeldWeeks } from '../planning/heldWeeks';
+import { finishedBatchGuidance, isFinishedPhase } from '../improve';
 import { fmt } from '../../shared/utils/formatters';
 import { dm, kg, shortDay } from '../format';
 import StickerTag from '../components/StickerTag.vue';
@@ -237,8 +264,10 @@ let day = null;
 const batch = ref(null);
 const batchDetail = ref(null);
 const busyWeek = ref(null);
-const chargeMsgs = reactive({});
-const chargeErrors = reactive({});
+// Kết quả cứu đơn giữ ở cấp màn hình: đơn thành công sẽ rời danh sách giữ
+// lại sau khi tải lại, nên thông báo theo từng dòng sẽ biến mất (lỗi cũ).
+const rescueMsg = ref('');
+const rescueError = ref('');
 const lockReason = ref('');
 const busy = ref(false);
 const msg = ref('');
@@ -271,6 +300,9 @@ const cs = computed(() => cutoffState({
   phase: batchPhaseOf(ov.value && ov.value.detail, batchDetail.value, batch.value)
 }));
 const heldWeeks = computed(() => normalizeHeldWeeks(ov.value && ov.value.detail, batchDetail.value, batch.value));
+const awaitingWeeks = computed(() => splitHeldWeeks(heldWeeks.value).awaiting);
+const heldOnlyWeeks = computed(() => splitHeldWeeks(heldWeeks.value).held);
+const batchFinished = computed(() => isFinishedPhase(cs.value.phase));
 const deliveredCount = computed(() => deliveredWeeksCount(ov.value && ov.value.detail, batchDetail.value, batch.value));
 const phaseLabel = computed(() => ({ open: 'CHƯA CHỐT', locked: 'ĐÃ CHỐT', prepping: 'ĐANG SƠ CHẾ', delivered: 'ĐÃ GIAO HẾT', closed: 'ĐÃ ĐÓNG' })[cs.value.phase]);
 
@@ -303,19 +335,28 @@ const startPrep = () => run(() => api.ops.batches.startPrep(ctx.value, day), 'Đ
 const repairLock = () => run(() => api.ops.batches.lock(ctx.value, repairLockRequest({ date: day })), (r) => lockSummary(r));
 
 async function chargeAndAccept(w) {
-  const label = w.orderCode || w.weekId;
+  const label = w.orderCode || w.customerName || 'đơn chưa có mã';
   const ok = typeof window === 'undefined' || !window.confirm
-    || window.confirm(`Trừ tiền ngay cho đơn ${label} (${chargeReasonLabel(w.chargeReason)}) và nhận vào lô ngày ${day}? Chỉ bấm khi khách đã đủ số dư / thẻ dùng được.`);
+    || window.confirm(`Trừ tiền ngay cho đơn ${label} (${w.reasonLabel}) và nhận vào lô ngày ${day}? Chỉ bấm khi khách đã đủ số dư / thẻ dùng được.`);
   if (!ok) return;
   busyWeek.value = w.weekId;
-  chargeMsgs[w.weekId] = '';
-  chargeErrors[w.weekId] = '';
+  rescueMsg.value = '';
+  rescueError.value = '';
   try {
     const r = await api.ops.batches.chargeAndAccept(ctx.value, { date: day, weekId: w.weekId });
-    chargeMsgs[w.weekId] = chargeAcceptSummary(r, w.orderCode);
-    await load();
+    const summary = chargeAcceptSummary(r, w.orderCode);
+    // Thất bại dạng payload (không ném lỗi) cũng phải hiện như lỗi rõ ràng.
+    if (/thất bại|không có phản hồi/.test(summary)) rescueError.value = summary;
+    else rescueMsg.value = summary;
+    try {
+      await load();
+    } catch {
+      const note = ' (Chưa tải lại được danh sách — bấm tải lại trang để kiểm tra trạng thái mới nhất.)';
+      if (rescueMsg.value) rescueMsg.value += note;
+      else rescueError.value += note;
+    }
   } catch (e) {
-    chargeErrors[w.weekId] = chargeAcceptError(e);
+    rescueError.value = chargeAcceptError(e, w.orderCode);
   } finally {
     busyWeek.value = null;
   }

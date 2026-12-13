@@ -97,7 +97,8 @@ describe('c/j/k: đếm túi, hạn dùng nhãn, quét mã, lô mặc định', 
 describe('d/e: cảnh báo chia tuyến, mã kệ S/T/M, thẻ nhận xe', () => {
   it('RouteBoard: mã kệ theo khung/tuyến/đơn, cảnh báo nói rõ thùng đã trong tuyến', () => {
     const v = read('ops/components/RouteBoard.vue');
-    expect(v).toMatch(/morning: 'S', noon: 'T', evening: 'M'/);
+    // Mã khung thật early_morning_06_08/evening_18_21: shelfCode nhận diện S/T/M, không lấy chữ đầu E.
+    expect(v).toContain('shelfCode(s, i,');
     expect(v).not.toMatch(/K-\$\{s\.slotId/);
     expect(v).toMatch(/đã nằm trong tuyến nhưng chưa bấm/);
   });

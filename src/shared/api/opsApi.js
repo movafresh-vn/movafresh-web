@@ -360,16 +360,33 @@ export function createOpsApi({ http = sharedHttp, fetchImpl } = {}) {
       // ---- Nhận xe lạnh (C16). Đóng chuyến luôn cần ảnh dỡ hàng (sổ bàn giao bất biến hub_unloading).
       arrivals: (_ctx, day = null) => call('hubArrivals', { query: { day } }),
       scanArrival: (_ctx, { scope, code, state = 'ok' }) => call('hubArrivalScan', { body: { scope, code, state } }),
-      async closeArrival(_ctx, { scope, tempC, frozenTempC = null, photo = null, note = '' }) {
+      async closeArrival(_ctx, { scope, tempC, frozenTempC = null, photo = null, note = '', receivedSealNo = null, sealMismatchConfirmed = false }) {
         const p = await photoPath(photo, 'handover');
-        return call('hubArrivalClose', { body: compact({ scope, tempC, frozenTempC, photo: p, ...(note ? { note } : {}) }) });
+        return call('hubArrivalClose', {
+          body: compact({
+            scope, tempC, frozenTempC, photo: p,
+            ...(note ? { note } : {}),
+            // Niêm phong nhập lúc nhận để máy chủ tự so khớp với lúc xuất.
+            ...(receivedSealNo ? { received_seal_no: String(receivedSealNo).trim(), seal_received: String(receivedSealNo).trim() } : {}),
+            ...(sealMismatchConfirmed ? { seal_mismatch_confirmed: true } : {})
+          })
+        });
       },
       seafood: (_ctx, day = null) => call('hubSeafood', { query: { day } }),
       tickSeafood: (_ctx, { orderId, key, count }) => call('hubSeafoodTick', { body: { orderId, key, count } }),
       closeSeafood: (_ctx, { orderId }) => call('hubSeafoodClose', { body: { orderId } }),
       sortBox: (_ctx, { routeId, orderId, location = '', clear = false }) =>
         call('hubSort', { params: { id: routeId }, body: { orderId, ...(location ? { location } : {}), ...(clear ? { clear: true } : {}) } }),
-      dispatchRoute: (_ctx, { routeId, tempC, frozenTempC = null }) => call('hubDispatch', { params: { id: routeId }, body: compact({ tempC, frozenTempC }) }),
+      dispatchRoute: (_ctx, { routeId, tempC, frozenTempC = null, earlyReason = null, confirmEarly = false }) =>
+        call('hubDispatch', {
+          params: { id: routeId },
+          body: compact({
+            tempC, frozenTempC,
+            // Xuất kho sớm hơn lịch: lý do bắt buộc + cờ xác nhận (chặn mềm).
+            ...(earlyReason ? { early_reason: String(earlyReason).trim() } : {}),
+            ...(confirmEarly ? { confirm_early: true } : {})
+          })
+        }),
       routeSheet: (_ctx, routeId) => call('hubRouteSheet', { params: { id: routeId } }),
 
       receivable: () => call('hubReceivable'),

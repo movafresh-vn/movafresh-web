@@ -64,3 +64,43 @@ export function defaultLot(lots = []) {
   };
   return [...usable].sort((a, b) => when(a) - when(b))[0].lotCode;
 }
+
+/**
+ * Kế hoạch tạo mẻ hàng loạt cho một chuyến: mọi dòng còn túi chưa gán lô.
+ * Dòng bắt buộc lô mà chưa có lô đạt, hoặc nhãn hạn dùng trước ngày giao,
+ * thì bỏ qua kèm lý do tiếng Việt thay vì tạo mẻ sai.
+ * lines: [{ key, name, type, requiresLot, remainingToBatch }]
+ * lotFor(line) -> mã lô mặc định ('' nếu không có); expiryBadFor(line) -> bool.
+ */
+export function bulkBatchPlan(lines = [], { lotFor = () => '', expiryBadFor = () => false } = {}) {
+  const create = [];
+  const skipped = [];
+  for (const l of lines) {
+    const bags = Math.max(0, Math.round(Number(l.remainingToBatch) || 0));
+    if (!bags) continue;
+    const lotCode = l.type === 'sku' ? lotFor(l) || '' : '';
+    if (l.requiresLot && !lotCode) {
+      skipped.push({ key: l.key, name: l.name, reason: 'chưa có lô nguyên liệu đạt để gắn' });
+      continue;
+    }
+    if (expiryBadFor(l)) {
+      skipped.push({ key: l.key, name: l.name, reason: 'hạn dùng trên nhãn sẽ trước ngày giao' });
+      continue;
+    }
+    create.push({ key: l.key, name: l.name, bags, lotCode: lotCode || null });
+  }
+  return { create, skipped };
+}
+
+/** Câu xác nhận sau khi tạo mẻ hàng loạt / đóng thùng. */
+export function bulkBatchSummary({ created = null, create = [], skipped = [] } = {}) {
+  created = created || create;
+  const bags = created.reduce((sum, c) => sum + (Number(c.bags) || 0), 0);
+  const head = created.length
+    ? `Đã tạo ${created.length} mẻ (${bags} túi) cho chuyến này.`
+    : 'Chưa tạo được mẻ nào cho chuyến này.';
+  const tail = skipped.length
+    ? ` Bỏ qua ${skipped.length} dòng: ${skipped.map((x) => `${x.name} (${x.reason})`).join('; ')}.`
+    : '';
+  return `${head}${tail}`;
+}

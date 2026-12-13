@@ -89,6 +89,7 @@ export default {
     chargeScheduled: 'Mova Fresh sẽ trừ tiền lúc',
     chargeHeldFuture: 'Tạm giữ · Chốt trừ lúc',
     chargeCaptured: 'Đã trừ tiền lúc',
+    chargeCapturedNoTime: 'Đã trừ tiền',
     chargePrepaid: 'Đã trả trọn gói lúc',
     chargeFailed: 'Chưa trừ được tiền',
     heldNotYetCharged: 'Chưa tới mốc trừ tiền — sẽ trừ lúc {time}',
@@ -97,6 +98,8 @@ export default {
     heldInsufficientNoAmount: 'Số dư Fresh Credit chưa đủ',
     heldNoToken: 'Thẻ liên kết chưa dùng được để trừ',
     heldBatchLocked: 'Đơn đang được giữ lại — vui lòng liên hệ hỗ trợ',
+    heldBankTransferPending: 'Đang chờ chuyển khoản về — tiền về đủ, đơn sẽ được chốt sổ',
+    heldGeneric: 'Đơn đang được giữ lại — vui lòng liên hệ hỗ trợ',
     mealTitle: 'Bữa {n}',
     servingsBadge: '{n} suất',
     westernBadge: 'Bữa Tây',
@@ -173,6 +176,8 @@ export default {
     failedNote: 'Mova Fresh sẽ liên hệ lại để xếp lịch giao bù. Bạn cũng có thể gọi tổng đài MOVA Fresh để được hỗ trợ.',
     notStartedTitle: 'Đơn chưa chốt sổ',
     notStartedNote: 'Nhà máy chưa chốt sổ tuần này. Trạng thái sẽ cập nhật sau giờ chốt sổ.',
+    scheduledTitle: 'Chưa tới ngày giao',
+    scheduledNote: 'Đơn dự kiến giao {date}{window}. Shipper sẽ bắt đầu giao trong khung giờ đó; trang này sẽ cập nhật khi shipper xuất kho.',
     held: {
       notYetChargedTitle: 'Chưa tới mốc trừ tiền',
       notYetChargedNote: 'Đơn sẽ được trừ tiền vào {time}. Bạn chưa cần làm gì thêm.',
@@ -183,7 +188,11 @@ export default {
       noTokenTitle: 'Chưa trừ được bằng thẻ',
       noTokenNote: 'Thẻ liên kết chưa dùng được để trừ cho tuần này. Vui lòng kiểm tra thẻ hoặc liên hệ hỗ trợ.',
       batchLockedTitle: 'Đơn đang được giữ lại',
-      batchLockedNote: 'Lô giao đã chốt sổ mà đơn chưa thanh toán nên đang được giữ lại. Vui lòng liên hệ hỗ trợ để được nhận vào lô hoặc xếp ngày giao khác.'
+      batchLockedNote: 'Lô giao đã chốt sổ mà đơn chưa thanh toán nên đang được giữ lại. Vui lòng liên hệ hỗ trợ để được nhận vào lô hoặc xếp ngày giao khác.',
+      bankTransferPendingTitle: 'Đang chờ chuyển khoản về',
+      bankTransferPendingNote: 'Mova Fresh đang chờ khoản chuyển khoản của bạn về. Tiền về đủ, đơn sẽ được chốt sổ và giao đúng hẹn.',
+      genericTitle: 'Đơn đang được giữ lại',
+      genericNote: 'Vui lòng liên hệ hỗ trợ để được nhận vào lô hoặc xếp ngày giao khác.',
     },
     proof: {
       handoverLabel: 'Hình thức bàn giao:',

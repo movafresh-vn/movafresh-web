@@ -5,6 +5,8 @@ import { online, onQueueChange, pendingOps } from './queue';
 import { BUSINESS } from '../shared/config/business';
 import { demandTotals, emptyFactory, overlayFactory, progressLines, scopeKey } from '../shared/domain/factory';
 import { labelsByOrder } from './labelData';
+import { nearestBatchDay } from './improve';
+import { dayKey, serverNow, syncServerTime } from '../shared/utils/time';
 
 /**
  * Trạng thái dùng chung của các màn xưởng: ngày giao và chuyến xe đang chọn, ảnh chụp dữ liệu từ server,
@@ -45,12 +47,27 @@ function pickTrip(snap) {
 }
 
 /** Tải lại ảnh chụp từ server (bỏ qua nếu đang mất mạng và đã có dữ liệu). */
+let userPickedDay = false;
+let attemptedNearestDay = null;
+
 export async function reload({ force = false } = {}) {
   if (!ctx.value) return;
   try {
     await loadCatalog();
     if (!force && !online.value && snapshot.value) return;
-    const snap = await api.ops.factory.snapshot(ctx.value, selDay.value);
+    let snap = await api.ops.factory.snapshot(ctx.value, selDay.value);
+    if (snap && (snap.now || snap.server_now || snap.business_now)) {
+      syncServerTime(snap.now || snap.server_now || snap.business_now);
+    }
+    // Mặc định mở lô gần nhất: người dùng chưa tự chọn ngày mà máy chủ trả
+    // ngày xa hơn thì tải lại đúng ngày giao gần nhất từ hôm nay.
+    if (!userPickedDay && snap && Array.isArray(snap.days) && snap.days.length) {
+      const nearest = nearestBatchDay(snap.days, dayKey(serverNow()));
+      if (nearest && nearest !== snap.day && attemptedNearestDay !== nearest) {
+        attemptedNearestDay = nearest;
+        snap = await api.ops.factory.snapshot(ctx.value, nearest);
+      }
+    }
     snapshot.value = snap;
     selDay.value = snap.day;
     pickTrip(snap);
@@ -62,6 +79,7 @@ export async function reload({ force = false } = {}) {
 }
 
 export function setDay(day) {
+  userPickedDay = true;
   selDay.value = day;
   selTrip.value = null;
   return reload({ force: true });

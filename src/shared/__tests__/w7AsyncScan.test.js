@@ -73,9 +73,9 @@ describe('W7-01: màn logistics, kho phụ nhận xe và shipper chờ mọi l�
     }
   });
 
-  it('W7-01: mã tuyến dài của máy chủ ("<lô>:<khung>:<tuyến>") chỉ hiện phần cuối cho người dùng (routeLabel)', () => {
-    expect(read('ops/components/RouteBoard.vue')).toContain('routeLabel(r.id)');
-    expect(read('ops/views/shipper/ShipperView.vue')).toContain('routeLabel(r.id)');
-    expect(read('ops/views/logistics/ExceptionsView.vue')).toContain('routeLabel(r.id)');
+  it('W7-01: mã tuyến dài của máy chủ ("<lô>:<khung>:<tuyến>") chỉ hiện phần cuối kèm khung giờ (routeDisplayLabel)', () => {
+    expect(read('ops/components/RouteBoard.vue')).toContain('routeDisplayLabel(r.id, s)');
+    expect(read('ops/views/shipper/ShipperView.vue')).toContain('routeDisplayLabel(r.id, r.slotLabel)');
+    expect(read('ops/views/logistics/ExceptionsView.vue')).toContain('routeDisplayLabel(r.id, s)');
   });
 });

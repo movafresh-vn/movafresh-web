@@ -6,6 +6,7 @@
       Đo nhiệt độ, chụp ảnh rồi chốt. Thiếu và hỏng thành ngoại lệ cho điều phối xử lý.
     </p>
     <p v-if="error" class="ops-error" role="alert" data-testid="arr-error">{{ error }}</p>
+    <p v-if="okMsg" class="ops-ok" role="status" data-testid="arr-ok">{{ okMsg }}</p>
 
     <section v-if="data && data.days.length" class="ops-card ops-noprint chips-card" aria-label="Ngày giao và chuyến xe">
       <div class="daytrip-row">
@@ -37,7 +38,7 @@
         <dl class="kv">
           <div><dt>Nhiệt độ lúc xuất xưởng</dt><dd>{{ tempText(cur.tempC) }} <span v-if="!cur.tempOk" class="ops-pill ops-pill-bad">vượt ngưỡng</span></dd></div>
           <div><dt>Số niêm phong</dt><dd class="mono">{{ cur.sealNo }}</dd></div>
-          <div><dt>Nhà xe / biển số</dt><dd>{{ cur.carrier ? `${cur.carrier.carrier} · ${cur.carrier.plate}` : 'Chưa ghi nhà xe / biển số' }}</dd></div>
+          <div><dt>Tài xế / biển số</dt><dd>{{ driverText || 'Chưa ghi tài xế / biển số' }}</dd></div>
           <div><dt>Thùng trên bảng kê</dt><dd>{{ cur.manifest.length }}</dd></div>
         </dl>
         <p v-if="cur.expectedMissing.length" class="ops-error">Xưởng xuất bến thiếu {{ cur.expectedMissing.length }} thùng: {{ cur.expectedMissing.join(', ') }}</p>
@@ -53,7 +54,7 @@
           <form class="scan-form" @submit.prevent="scan">
             <label for="arr-scan">Quét hoặc nhập mã thùng rồi bấm Enter (mã không có trong bảng kê sẽ ghi là thừa)</label>
             <div class="scan-row">
-              <input id="arr-scan" v-model="form.code" class="ops-input" autocomplete="off" autocapitalize="characters" placeholder="ORD-00012" data-testid="arr-scan" />
+              <input id="arr-scan" v-model="form.code" class="ops-input" autocomplete="off" autocapitalize="characters" placeholder="MV-261221-0001" data-testid="arr-scan" />
               <button class="ops-btn ops-btn-primary" type="submit" data-testid="arr-scan-go">Nhận</button>
             </div>
             <p v-if="form.scanMsg" class="scan-msg" :class="form.scanOk ? 'ops-ok' : 'ops-error'" role="status" data-testid="arr-scan-msg">{{ form.scanMsg }}</p>
@@ -100,10 +101,19 @@
               <p class="help" :class="{ 'ops-error': tempBad(form.tempC, 'chill') }">Ngưỡng ngăn mát {{ chill.min }}–{{ chill.max }}°C.</p>
             </div>
             <div>
-              <label for="arr-temp-f">Nhiệt độ ngăn đông (°C, tùy chọn)</label>
+              <label for="arr-temp-f">Nhiệt độ ngăn đông (°C{{ frozenBags > 0 ? `, bắt buộc — có ${frozenBags} túi đông` : ', tùy chọn' }})</label>
               <input id="arr-temp-f" v-model="form.frozenC" class="ops-input" type="number" step="0.1" inputmode="decimal" data-testid="arr-temp-frozen" />
               <p class="help" :class="{ 'ops-error': tempBad(form.frozenC, 'frozen') }">Ngưỡng ngăn đông ≤ {{ frozen.max }}°C.</p>
             </div>
+          </div>
+          <div>
+            <label for="arr-seal">Số niêm phong lúc nhận (đối chiếu với lúc xuất: <span class="mono">{{ cur.sealNo || 'chưa ghi' }}</span>)</label>
+            <input id="arr-seal" v-model="form.receivedSealNo" class="ops-input" autocomplete="off" autocapitalize="characters" data-testid="arr-seal" />
+            <p v-if="sealCheck.message" :class="sealCheck.match ? 'ops-ok' : 'ops-error'" role="status" data-testid="arr-seal-check">{{ sealCheck.message }}</p>
+            <label v-if="sealCheck.state === 'mismatch'" class="check-row">
+              <input v-model="form.sealMismatchConfirmed" type="checkbox" data-testid="arr-seal-confirm" />
+              <span>Đã kiểm tra lại thùng xe, vẫn chốt nhận dù niêm phong lệch (ghi rõ trong ghi chú)</span>
+            </label>
           </div>
           <label>Ảnh xe / thùng lúc nhận (bắt buộc: là sổ bàn giao chuỗi lạnh bất biến của kho phụ)</label>
           <PhotoInput v-model="form.photo" testid="arr-photo" />
@@ -117,6 +127,8 @@
       <section v-else class="ops-card" data-testid="arr-result">
         <h2 class="plan-h2">Kết quả nhận xe lúc {{ dt(cur.result.closedAt) }}</h2>
         <p>Nhiệt độ ngăn mát <b>{{ tempText(cur.result.tempC) }}</b><template v-if="cur.result.frozenTempC != null">, ngăn đông <b>{{ tempText(cur.result.frozenTempC) }}</b></template>.</p>
+        <p v-if="driverText" class="ops-muted">Tài xế / biển số: {{ driverText }}.</p>
+        <p v-if="cur.result.receivedSealNo || cur.result.received_seal_no" class="ops-muted">Niêm phong lúc nhận: <span class="mono">{{ cur.result.receivedSealNo || cur.result.received_seal_no }}</span> (lúc xuất: <span class="mono">{{ cur.sealNo }}</span>).</p>
         <div v-if="cur.result.photo" class="arrival-photo-wrap" style="margin: 8px 0;">
           <PhotoThumbnail :photo="typeof cur.result.photo === 'string' ? cur.result.photo : ''" alt="Ảnh xe / thùng lúc nhận" cls="receipt-photo" />
         </div>
@@ -142,16 +154,18 @@ import { dt, logisticsError, tempText } from '../../logisticsUi';
 import PhotoInput from '../../components/PhotoInput.vue';
 import PhotoThumbnail from '../../components/PhotoThumbnail.vue';
 import { resetTripForm, tripForm } from '../../tripForms';
+import { frozenBagCount, frozenTempError, sealCompare } from '../../improve';
 
 const chill = BUSINESS.temperature.chill;
 const frozen = BUSINESS.temperature.frozen;
 const data = ref(null);
 const error = ref('');
+const okMsg = ref('');
 const selDay = ref(null);
 const selTrip = ref(null);
 // Biểu mẫu theo từng chuyến (scope): đổi chuyến không mang nhiệt độ / ảnh /
 // ghi chú / mã quét của chuyến này sang chuyến kia.
-const FORM_DEFAULTS = { code: '', scanMsg: '', scanOk: false, tempC: '', frozenC: '', photo: '', note: '', closeError: '', closing: false };
+const FORM_DEFAULTS = { code: '', scanMsg: '', scanOk: false, tempC: '', frozenC: '', receivedSealNo: '', sealMismatchConfirmed: false, photo: '', note: '', closeError: '', closing: false };
 const forms = reactive({});
 const form = computed(() => tripForm(forms, cur.value ? cur.value.scope : null, FORM_DEFAULTS));
 
@@ -178,6 +192,14 @@ const missing = computed(() => (cur.value ? cur.value.manifest.filter((m) => !m.
 const pct = computed(() => (cur.value && cur.value.manifest.length ? Math.round(((counts.value.ok + counts.value.damaged) / cur.value.manifest.length) * 100) : 0));
 const resultDamaged = computed(() => (cur.value ? cur.value.manifest.filter((m) => m.state === 'damaged').map((m) => m.orderId) : []));
 const tempBad = (v, cls) => v !== '' && v != null && Number.isFinite(Number(v)) && !evaluateTemp(cls, Number(v)).ok;
+const driverText = computed(() => {
+  const c = cur.value || {};
+  const name = c.driver_name || c.driverName || (c.carrier && (c.carrier.driver_name || c.carrier.driverName || c.carrier.carrier)) || '';
+  const plate = c.vehicle_plate || c.vehiclePlate || (c.carrier && (c.carrier.vehicle_plate || c.carrier.plate)) || '';
+  return [name, plate].filter(Boolean).join(' · ');
+});
+const frozenBags = computed(() => frozenBagCount(cur.value));
+const sealCheck = computed(() => sealCompare(cur.value ? cur.value.sealNo : '', form.value.receivedSealNo));
 
 function pickDay(d) {
   selDay.value = d;
@@ -226,6 +248,19 @@ async function close() {
     f.closeError = 'Nhập nhiệt độ ngăn mát lúc nhận.';
     return;
   }
+  const frozenErr = frozenTempError(frozenBags.value, f.frozenC);
+  if (frozenErr) {
+    f.closeError = frozenErr;
+    return;
+  }
+  if (!String(f.receivedSealNo || '').trim()) {
+    f.closeError = 'Nhập số niêm phong lúc nhận để đối chiếu với lúc xuất xưởng.';
+    return;
+  }
+  if (sealCheck.value.state === 'mismatch' && !f.sealMismatchConfirmed) {
+    f.closeError = `${sealCheck.value.message} Tích xác nhận sau khi kiểm tra lại, hoặc sửa số niêm phong.`;
+    return;
+  }
   if (!f.photo) {
     f.closeError = 'Cần chụp ảnh xe / thùng lúc nhận trước khi chốt.';
     return;
@@ -236,9 +271,12 @@ async function close() {
       scope,
       tempC: Number(f.tempC),
       frozenTempC: f.frozenC === '' || !Number.isFinite(Number(f.frozenC)) ? null : Number(f.frozenC),
+      receivedSealNo: String(f.receivedSealNo).trim(),
+      sealMismatchConfirmed: sealCheck.value.state === 'mismatch' && f.sealMismatchConfirmed,
       photo: f.photo,
       note: f.note
     });
+    okMsg.value = `Đã chốt nhận xe ${cur.value ? cur.value.label : ''}: ngăn mát ${f.tempC}°C${f.frozenC !== '' ? `, ngăn đông ${f.frozenC}°C` : ''}, niêm phong ${String(f.receivedSealNo).trim()}${sealCheck.value.match ? ' khớp lúc xuất' : ' (đã ghi nhận lệch niêm phong)'}.`;
     resetTripForm(forms, scope, FORM_DEFAULTS);
   } catch (e) {
     f.closeError = logisticsError(e);

@@ -1,7 +1,7 @@
 <template>
   <section class="audit">
     <h1>Nhật ký thao tác</h1>
-    <p class="ops-muted">Dòng ghi các thao tác vận hành (chốt sổ, đồng bộ lại, nhận/xuất kho, bàn giao, trừ tiền nhận vào lô…). Lọc theo ngày, mã đơn hoặc người thao tác.</p>
+    <p class="ops-muted">Dòng ghi các thao tác vận hành (chốt sổ, đồng bộ lại, nhận/xuất kho, bàn giao, trừ tiền nhận vào lô…). Giờ hiển thị thống nhất theo giờ nghiệp vụ Việt Nam. Lọc theo ngày, mã đơn hoặc người thao tác.</p>
 
     <form class="ops-card audit-filters" novalidate @submit.prevent="load">
       <div>
@@ -10,7 +10,7 @@
       </div>
       <div>
         <label for="audit-order">Mã đơn</label>
-        <input id="audit-order" v-model="order" class="ops-input" autocomplete="off" placeholder="MV-…" data-testid="audit-order" />
+        <input id="audit-order" v-model="order" class="ops-input" autocomplete="off" placeholder="MV-261221-0001" data-testid="audit-order" />
       </div>
       <div>
         <label for="audit-actor">Người thao tác</label>
@@ -30,11 +30,11 @@
           </thead>
           <tbody>
             <tr v-for="it in items" :key="it.id">
-              <td class="num">{{ it.at ? fmtDeadline(new Date(it.at)) : '—' }}</td>
-              <td>{{ it.actor || '—' }}</td>
-              <td>{{ it.action || '—' }}</td>
-              <td>{{ it.entity || '—' }}<small v-if="it.entity_id" class="mono">{{ it.entity_id }}</small></td>
-              <td>{{ detailText(it.detail) }}</td>
+              <td class="num">{{ auditTimeLabel(it) }}</td>
+              <td>{{ auditActorLabel(it) }}</td>
+              <td>{{ auditActionLabel(it.action) }}</td>
+              <td>{{ auditEntityLabel(it) }}</td>
+              <td>{{ auditDetailSummary(it.detail) }}</td>
             </tr>
             <tr v-if="loaded && !items.length"><td colspan="5" class="ops-muted" data-testid="audit-empty">Không có dòng nhật ký nào khớp bộ lọc.</td></tr>
           </tbody>
@@ -47,8 +47,11 @@
 <script setup>
 import { onMounted, ref } from 'vue';
 import { api } from '../../shared/api';
-import { fmtDeadline } from '../../shared/utils/time';
 import { ctx } from '../session';
+import {
+  auditActionLabel, auditActorLabel, auditDetailSummary, auditEntityLabel, auditTimeLabel, sortAuditItems
+} from '../improve';
+import { sanitizeTechText } from '../../shared/domain/chargeLabels';
 
 const date = ref('');
 const order = ref('');
@@ -57,16 +60,6 @@ const items = ref([]);
 const loaded = ref(false);
 const loading = ref(false);
 const error = ref('');
-
-const detailText = (d) => {
-  if (d == null) return '—';
-  if (typeof d === 'string') return d;
-  try {
-    return JSON.stringify(d);
-  } catch {
-    return String(d);
-  }
-};
 
 async function load() {
   loading.value = true;
@@ -78,13 +71,13 @@ async function load() {
       actor: actor.value.trim() || null,
       limit: 50
     });
-    items.value = Array.isArray(r) ? r : r.items || [];
+    items.value = sortAuditItems(Array.isArray(r) ? r : r.items || []);
   } catch (e) {
     // Backend cũ chưa có GET /ops/audit-log: hiện lỗi rõ ràng, trang không vỡ.
     items.value = [];
     error.value = e && e.status === 404
       ? 'Máy chủ chưa có nhật ký thao tác (GET /ops/audit-log). Cập nhật backend rồi tải lại trang.'
-      : (e && e.message) || 'Không tải được nhật ký thao tác.';
+      : sanitizeTechText(e && e.message) || 'Không tải được nhật ký thao tác.';
   } finally {
     loading.value = false;
     loaded.value = true;

@@ -89,6 +89,7 @@ export default {
     chargeScheduled: 'Scheduled auto-charge at',
     chargeHeldFuture: 'Held · Auto-charges at',
     chargeCaptured: 'Charged at',
+    chargeCapturedNoTime: 'Charged',
     chargePrepaid: 'Prepaid in full at',
     chargeFailed: 'Charge failed',
     heldNotYetCharged: 'Payment time has not come yet — charged at {time}',
@@ -97,6 +98,8 @@ export default {
     heldInsufficientNoAmount: 'Fresh Credit balance is not enough',
     heldNoToken: 'Linked card could not be charged',
     heldBatchLocked: 'Order is on hold — please contact support',
+    heldBankTransferPending: 'Waiting for your bank transfer — once it arrives, the order will be locked in',
+    heldGeneric: 'This order is on hold — please contact support',
     mealTitle: 'Meal {n}',
     servingsBadge: '{n} servings',
     westernBadge: 'Western Meal',
@@ -173,6 +176,8 @@ export default {
     failedNote: 'MOVA Fresh will contact you to arrange a redelivery. You can also call the MOVA Fresh switchboard for help.',
     notStartedTitle: 'Order not locked yet',
     notStartedNote: 'The factory has not locked this week yet. Status updates after lock time.',
+    scheduledTitle: 'Delivery day has not come yet',
+    scheduledNote: 'Your order is scheduled for {date}{window}. The courier will start within that window; this page will update once they leave the hub.',
     held: {
       notYetChargedTitle: 'Payment time has not come yet',
       notYetChargedNote: 'This order will be charged at {time}. No action needed yet.',
@@ -183,7 +188,11 @@ export default {
       noTokenTitle: 'Card could not be charged',
       noTokenNote: 'The linked card could not be charged for this week. Please check your card or contact support.',
       batchLockedTitle: 'Order is on hold',
-      batchLockedNote: 'The delivery batch has locked while this order was unpaid, so it is on hold. Please contact support to join the batch or move to another delivery day.'
+      batchLockedNote: 'The delivery batch has locked while this order was unpaid, so it is on hold. Please contact support to join the batch or move to another delivery day.',
+      bankTransferPendingTitle: 'Waiting for your bank transfer',
+      bankTransferPendingNote: 'We are waiting for your bank transfer to arrive. Once it does, your order will be locked in and delivered on schedule.',
+      genericTitle: 'This order is on hold',
+      genericNote: 'Please contact support to have it included in the batch or moved to another delivery day.',
     },
     proof: {
       handoverLabel: 'Handover:',

@@ -164,6 +164,7 @@ export function adaptWeeks(r) {
       held_reason: w.held_reason || w.charge_reason || null,
       amount_needed_vnd: w.amount_needed_vnd ?? null,
       charge_at: w.charge_at || null,
+      charged_at: w.charged_at || (w.charge && w.charge.charged_at) || null,
       postponed_to_week: toViewIndex(w.postponed_to_week),
       moved_from_week: toViewIndex(w.moved_from_week),
       shifted_from: w.shifted_from || null, // tuần dời vì nghỉ lễ Tết: ngày giao khách chọn ban đầu
