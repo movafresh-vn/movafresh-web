@@ -181,7 +181,7 @@ function tileTransformStyle(idx) {
   font-size: var(--text-micro);
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: var(--warm-brown, #543F18);
+  color: var(--red-orange-d, #C43A14);
   margin: 0 0 12px;
 }
 
@@ -281,7 +281,7 @@ function tileTransformStyle(idx) {
   font-size: var(--text-micro);
   font-weight: 700;
   letter-spacing: 0.06em;
-  color: var(--warm-brown, #543F18);
+  color: var(--red-orange-d, #C43A14);
 }
 
 .tile-title {
@@ -327,7 +327,7 @@ function tileTransformStyle(idx) {
 }
 
 .more-link:hover {
-  background: var(--warm-carrot, #F25A29);
+  background: var(--red-orange-d, #C43A14);
   color: var(--warm-cream, #F9F7EC);
 }
 

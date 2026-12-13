@@ -261,8 +261,8 @@ onBeforeUnmount(() => {
   min-height: 36px;
   padding: 0 12px;
   border-radius: 999px;
-  background: var(--warm-green, #0B9C63);
-  color: var(--warm-cream, #F9F7EC);
+  background: var(--green-d, #087A4D);
+  color: var(--text-on-primary, #FFFFFF);
   font-size: var(--text-micro);
   font-weight: 700;
 }
@@ -290,8 +290,8 @@ onBeforeUnmount(() => {
 
 .box-toggle-btn[aria-pressed='true'],
 .box-toggle-btn:hover {
-  background: var(--warm-carrot, #F25A29);
-  border-color: var(--warm-carrot, #F25A29);
+  background: var(--red-orange-d, #C43A14);
+  border-color: var(--red-orange-d, #C43A14);
   color: var(--warm-cream, #F9F7EC);
 }
 
@@ -311,7 +311,7 @@ onBeforeUnmount(() => {
   font-size: var(--text-micro);
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: var(--warm-brown, #543F18);
+  color: var(--red-orange-d, #C43A14);
   margin: 0 0 10px;
 }
 

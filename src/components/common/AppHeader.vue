@@ -174,12 +174,7 @@ onBeforeUnmount(() => {
   scrollTriggerCleanup?.();
 });
 
-const logoVariantName = computed(() => {
-  if (!isHomeRoute.value) return 'onWhite';
-  if (chapterTheme.value === 'brown') return 'onBrown';
-  if (chapterTheme.value === 'ink') return 'onBlack';
-  return 'onWhite';
-});
+const logoVariantName = computed(() => 'onWhite');
 
 const openAccount = () => {
   if (store.hasMovaSession) router.push('/account');
@@ -487,8 +482,8 @@ const userLineText = computed(() => {
 }
 
 .hdr.zmp-hdr .hdr-wrap {
-  min-height: 54px;
-  height: 54px;
+  min-height: 56px;
+  height: 56px;
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
@@ -498,7 +493,7 @@ const userLineText = computed(() => {
 }
 
 .hdr.zmp-hdr .logo .brand-logo {
-  width: 54px;
+  width: 48px;
 }
 
 .hdr.zmp-hdr .hdr-r {
@@ -506,7 +501,7 @@ const userLineText = computed(() => {
 }
 
 .hdr.zmp-hdr .icon-btn {
-  width: 34px;
+  width: 32px;
   height: 44px;
 }
 
@@ -534,52 +529,14 @@ const userLineText = computed(() => {
   display: inline;
 }
 
-/* Warm Adaptive Glass Header (chỉ kích hoạt trên /) */
+/* Unified Warm Cream Header (nhất quán 1 tông nền cố định khi cuộn trên /) */
 .hdr.is-warm-home {
   position: sticky;
-  background: rgba(249, 247, 236, 0.86);
-  backdrop-filter: saturate(1.15) blur(14px);
-  -webkit-backdrop-filter: saturate(1.15) blur(14px);
-  border-bottom: 1px solid rgba(24, 32, 27, 0.1);
-  transition: background-color 0.2s ease, border-color 0.2s ease;
-}
-
-.hdr.is-warm-home.warm-theme-cream {
-  background: rgba(249, 247, 236, 0.96);
-  border-bottom-color: rgba(24, 32, 27, 0.08);
-}
-
-.hdr.is-warm-home.warm-theme-carrot {
-  background: rgba(242, 90, 41, 0.88);
-  border-bottom-color: rgba(24, 32, 27, 0.16);
-}
-
-.hdr.is-warm-home.warm-theme-green {
-  background: rgba(11, 156, 99, 0.88);
-  border-bottom-color: rgba(24, 32, 27, 0.16);
-}
-
-.hdr.is-warm-home.warm-theme-orange {
-  background: rgba(248, 145, 34, 0.88);
-  border-bottom-color: rgba(24, 32, 27, 0.16);
-}
-
-.hdr.is-warm-home.warm-theme-brown {
-  background: rgba(84, 63, 24, 0.88);
-  border-bottom-color: rgba(249, 247, 236, 0.2);
-}
-
-.hdr.is-warm-home.warm-theme-ink {
-  background: rgba(24, 32, 27, 0.86);
-  border-bottom-color: rgba(249, 247, 236, 0.18);
-}
-
-.hdr.is-warm-home.warm-theme-carrot .logo,
-.hdr.is-warm-home.warm-theme-green .logo,
-.hdr.is-warm-home.warm-theme-orange .logo {
-  padding: 4px 10px;
-  border-radius: 999px;
   background: rgba(249, 247, 236, 0.94);
+  backdrop-filter: saturate(1.15) blur(12px);
+  -webkit-backdrop-filter: saturate(1.15) blur(12px);
+  border-bottom: 1px solid rgba(24, 32, 27, 0.14);
+  box-shadow: 0 2px 12px rgba(84, 63, 24, 0.05);
 }
 
 .hdr.is-warm-home .city-tag {
@@ -589,7 +546,7 @@ const userLineText = computed(() => {
 
 .hdr.is-warm-home .nav-link {
   color: var(--warm-ink, #18201B);
-  opacity: 0.82;
+  opacity: 0.84;
 }
 
 .hdr.is-warm-home .nav-link:hover,
@@ -599,47 +556,41 @@ const userLineText = computed(() => {
 }
 
 .hdr.is-warm-home .nav-link.active::after {
-  border-bottom-color: var(--warm-carrot, #F25A29);
-}
-
-.hdr.is-warm-home.warm-theme-carrot .nav-link.active::after,
-.hdr.is-warm-home.warm-theme-green .nav-link.active::after,
-.hdr.is-warm-home.warm-theme-orange .nav-link.active::after {
-  border-bottom-color: var(--warm-ink, #18201B);
+  border-bottom-color: var(--red-orange-d, #C43A14);
 }
 
 .hdr.is-warm-home .icon-btn,
 .hdr.is-warm-home .user-btn {
-  background: rgba(249, 247, 236, 0.78);
-  border-color: rgba(24, 32, 27, 0.2);
+  background: var(--cream-card, #FFFDF8);
+  border-color: rgba(24, 32, 27, 0.16);
   color: var(--warm-ink, #18201B);
 }
 
 .hdr.is-warm-home .icon-btn:hover,
 .hdr.is-warm-home .user-btn:hover {
-  background: var(--warm-cream, #F9F7EC);
+  background: var(--sand, #EFE8DC);
   border-color: var(--warm-ink, #18201B);
 }
 
 .hdr.is-warm-home .login-hdr-btn {
   color: var(--warm-ink, #18201B);
-  border-color: rgba(24, 32, 27, 0.28);
-  background: rgba(249, 247, 236, 0.88);
+  border-color: rgba(24, 32, 27, 0.24);
+  background: var(--cream-card, #FFFDF8);
 }
 
 .hdr.is-warm-home .login-hdr-btn:hover {
-  background: var(--warm-cream, #F9F7EC);
+  background: var(--sand, #EFE8DC);
   border-color: var(--warm-ink, #18201B);
 }
 
 .hdr.is-warm-home .badge-num {
-  background: var(--warm-carrot, #F25A29);
+  background: var(--red-orange-d, #C43A14);
   color: var(--warm-cream, #F9F7EC);
   border-color: var(--warm-cream, #F9F7EC);
 }
 
 .hdr.is-warm-home .cartbtn {
-  background: var(--warm-carrot, #F25A29);
+  background: var(--red-orange-d, #C43A14);
   color: var(--warm-cream, #F9F7EC);
   font-weight: 700;
 }
@@ -647,56 +598,6 @@ const userLineText = computed(() => {
 .hdr.is-warm-home .cartbtn:hover {
   background: var(--warm-ink, #18201B);
   color: var(--warm-cream, #F9F7EC);
-}
-
-/* Nền tối ấm (Earth Brown / Ink): chữ Cream sắc nét */
-.hdr.is-warm-home.warm-theme-brown .nav-link,
-.hdr.is-warm-home.warm-theme-ink .nav-link {
-  color: var(--warm-cream, #F9F7EC);
-}
-
-.hdr.is-warm-home.warm-theme-brown .nav-link.active::after,
-.hdr.is-warm-home.warm-theme-ink .nav-link.active::after {
-  border-bottom-color: var(--warm-orange, #F89122);
-}
-
-.hdr.is-warm-home.warm-theme-brown .login-hdr-btn,
-.hdr.is-warm-home.warm-theme-ink .login-hdr-btn {
-  background: rgba(24, 32, 27, 0.42);
-  color: var(--warm-cream, #F9F7EC);
-  border-color: rgba(249, 247, 236, 0.36);
-}
-
-.hdr.is-warm-home.warm-theme-brown .login-hdr-btn:hover,
-.hdr.is-warm-home.warm-theme-ink .login-hdr-btn:hover {
-  background: var(--warm-cream, #F9F7EC);
-  color: var(--warm-ink, #18201B);
-}
-
-.hdr.is-warm-home.warm-theme-carrot .cartbtn,
-.hdr.is-warm-home.warm-theme-green .cartbtn,
-.hdr.is-warm-home.warm-theme-orange .cartbtn {
-  background: var(--warm-ink, #18201B);
-  color: var(--warm-cream, #F9F7EC);
-}
-
-.hdr.is-warm-home.warm-theme-carrot .cartbtn:hover,
-.hdr.is-warm-home.warm-theme-green .cartbtn:hover,
-.hdr.is-warm-home.warm-theme-orange .cartbtn:hover {
-  background: var(--warm-cream, #F9F7EC);
-  color: var(--warm-ink, #18201B);
-}
-
-.hdr.is-warm-home.warm-theme-brown .cartbtn,
-.hdr.is-warm-home.warm-theme-ink .cartbtn {
-  background: var(--warm-orange, #F89122);
-  color: var(--warm-ink, #18201B);
-}
-
-.hdr.is-warm-home.warm-theme-brown .cartbtn:hover,
-.hdr.is-warm-home.warm-theme-ink .cartbtn:hover {
-  background: var(--warm-cream, #F9F7EC);
-  color: var(--warm-ink, #18201B);
 }
 
 .home-scroll-progress {

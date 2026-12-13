@@ -311,7 +311,7 @@ function triggerColorWave(nextPart, event) {
 
 const { isHeaderZoneActive } = useObserveChapterTheme(
   sectionRef,
-  () => activePart.value.theme,
+  'cream',
   'philosophy',
 );
 
@@ -320,10 +320,9 @@ function selectTab(idx, event = null) {
   const parts = trayParts.value;
   const nextPart = parts[idx] || parts[0];
   if (!nextPart) return;
-  triggerColorWave(nextPart, event);
   activeIndex.value = idx;
   if (isHeaderZoneActive.value) {
-    setHomeChapterTheme(nextPart.theme, 'philosophy');
+    setHomeChapterTheme('cream', 'philosophy');
   }
   void nextTick(() => {
     measureActivePill();
@@ -399,15 +398,13 @@ onBeforeUnmount(() => {
 .flood-section {
   position: relative;
   overflow: hidden;
-  min-height: 100svh;
-  background-color: var(--flood-bg, #F25A29);
+  background-color: var(--warm-cream, #F9F7EC);
   color: var(--warm-ink, #18201B);
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: clamp(36px, 5vw, 68px) 0;
-  transition: background-color 0.55s cubic-bezier(0.22, 1, 0.36, 1), color 0.35s ease;
-  border-bottom: 1px solid rgba(24, 32, 27, 0.14);
+  padding: clamp(48px, 6.5vw, 88px) 0;
+  border-bottom: 1px solid var(--warm-hairline, rgba(24, 32, 27, 0.14));
 }
 
 /* Làn sóng tràn màu chạy thuần GPU qua transform: scale() */
@@ -438,6 +435,11 @@ onBeforeUnmount(() => {
   position: relative;
   overflow: hidden;
   min-width: 0;
+  background: var(--cream-card, #FFFDF8);
+  border: 1px solid var(--warm-hairline, rgba(24, 32, 27, 0.12));
+  border-radius: var(--r-lg, 24px);
+  box-shadow: 0 18px 44px rgba(84, 63, 24, 0.08);
+  padding: clamp(16px, 2.5vw, 28px);
 }
 
 .flood-stage-glow {
@@ -449,9 +451,9 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   background: radial-gradient(
     circle at center,
-    rgba(249, 247, 236, 0.3) 0%,
-    rgba(249, 247, 236, 0.08) 48%,
-    rgba(249, 247, 236, 0) 74%
+    rgba(248, 145, 34, 0.16) 0%,
+    rgba(248, 145, 34, 0.05) 48%,
+    rgba(255, 253, 248, 0) 74%
   );
   pointer-events: none;
   z-index: 0;
@@ -461,31 +463,34 @@ onBeforeUnmount(() => {
   position: relative;
   z-index: 2;
   display: grid;
-  gap: clamp(20px, 3vw, 32px);
+  gap: clamp(24px, 3.2vw, 36px);
   min-width: 0;
   max-width: 100%;
 }
 
 .flood-head {
-  text-align: center;
+  text-align: left;
   display: grid;
-  gap: 8px;
-  justify-items: center;
+  gap: 10px;
+  justify-items: start;
+  max-width: 720px;
   min-width: 0;
-  max-width: 100%;
 }
 
 .flood-eyebrow {
   font-size: var(--text-micro);
   font-weight: 700;
-  letter-spacing: 0.09em;
+  letter-spacing: 0.08em;
+  color: var(--red-orange-d, #C43A14);
   margin: 0;
 }
 
 .flood-title {
   font-size: var(--text-h2);
-  font-weight: 500;
-  line-height: 1.2;
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+  color: var(--warm-ink, #18201B);
   margin: 0;
   text-wrap: balance;
 }
@@ -502,14 +507,18 @@ onBeforeUnmount(() => {
   z-index: 1;
   display: grid;
   place-items: center;
-  padding: 20px 0;
+  min-height: 260px;
+  padding: 16px 0;
 }
 
 .static-dish-cutout {
-  width: min(78%, 320px);
+  max-width: min(74%, 260px);
+  max-height: 240px;
+  width: auto;
   height: auto;
+  object-fit: contain;
   display: block;
-  filter: drop-shadow(0 18px 28px rgba(24, 32, 27, 0.28));
+  filter: drop-shadow(0 14px 24px rgba(84, 63, 24, 0.18));
 }
 
 .flood-panel {
@@ -536,15 +545,16 @@ onBeforeUnmount(() => {
   font-size: var(--text-micro);
   font-weight: 700;
   letter-spacing: 0.08em;
-  background: var(--warm-ink, #18201B);
+  background: var(--red-orange-d, #C43A14);
   color: var(--warm-cream, #F9F7EC);
 }
 
 .flavor-role-title {
   font-size: clamp(1.5rem, 2.5vw, 2.2rem);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.24;
   letter-spacing: -0.012em;
+  color: var(--warm-ink, #18201B);
   margin: 0;
   text-wrap: balance;
 }
@@ -553,20 +563,23 @@ onBeforeUnmount(() => {
   font-size: var(--text-lead);
   font-weight: 450;
   line-height: 1.66;
+  color: var(--warm-brown, #543F18);
   margin: 0;
   max-width: 44ch;
   text-wrap: pretty;
 }
 
-/* Thẻ món & xốt luôn khóa độ tương phản >= 9.3:1 trên mọi màu tràn nền */
+/* Thẻ món & xốt nền kem trắng sạch, viền nhấn cam đất chuẩn WCAG AA */
 .flavor-dish-plaque {
   border-radius: var(--r-card, 16px);
   padding: 16px 18px;
-  background: var(--warm-ink, #18201B);
-  color: var(--warm-cream, #F9F7EC);
+  background: var(--cream-card, #FFFDF8);
+  color: var(--warm-ink, #18201B);
+  border: 1px solid var(--warm-hairline, rgba(24, 32, 27, 0.14));
+  border-left: 4px solid var(--red-orange-d, #C43A14);
   display: grid;
   gap: 10px;
-  box-shadow: 0 14px 32px rgba(24, 32, 27, 0.2);
+  box-shadow: 0 10px 26px rgba(84, 63, 24, 0.07);
 }
 
 .plaque-top {
@@ -576,15 +589,15 @@ onBeforeUnmount(() => {
 
 .plaque-dish-name {
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.38;
-  color: var(--warm-cream, #F9F7EC);
+  color: var(--warm-ink, #18201B);
 }
 
 .plaque-meta {
   font-size: var(--text-micro);
   font-weight: 600;
-  color: var(--warm-orange, #F89122);
+  color: var(--warm-brown, #543F18);
 }
 
 .plaque-sauce {
@@ -593,126 +606,22 @@ onBeforeUnmount(() => {
   gap: 8px;
   margin: 0;
   padding-top: 10px;
-  border-top: 1px solid rgba(249, 247, 236, 0.18);
+  border-top: 1px solid var(--warm-hairline, rgba(24, 32, 27, 0.12));
   font-size: var(--text-meta);
   font-weight: 600;
-  color: var(--warm-cream, #F9F7EC);
+  color: var(--warm-ink, #18201B);
 }
 
 .plaque-sauce :deep(svg) {
-  color: var(--warm-orange, #F89122);
+  color: var(--red-orange-d, #C43A14);
   flex-shrink: 0;
   display: block;
 }
 
-/* Quy tắc màu chữ chuẩn WCAG theo từng nền Figma */
-.flood-section.is-theme-carrot .flood-eyebrow,
-.flood-section.is-theme-green .flood-eyebrow {
-  color: var(--warm-cream, #F9F7EC);
-  background: rgba(24, 32, 27, 0.34);
-  padding: 5px 14px;
-  border-radius: 999px;
-}
-.flood-section.is-theme-carrot .flood-title,
-.flood-section.is-theme-carrot .flavor-role-title,
-.flood-section.is-theme-carrot .flavor-role-copy,
-.flood-section.is-theme-green .flood-title,
-.flood-section.is-theme-green .flavor-role-title,
-.flood-section.is-theme-green .flavor-role-copy {
-  color: var(--warm-ink, #18201B);
-}
-.flood-section.is-theme-carrot .flavor-dish-plaque,
-.flood-section.is-theme-green .flavor-dish-plaque {
-  background: var(--warm-cream, #F9F7EC);
-  color: var(--warm-ink, #18201B);
-}
-.flood-section.is-theme-carrot .plaque-dish-name,
-.flood-section.is-theme-carrot .plaque-sauce,
-.flood-section.is-theme-green .plaque-dish-name,
-.flood-section.is-theme-green .plaque-sauce {
-  color: var(--warm-ink, #18201B);
-}
-.flood-section.is-theme-carrot .plaque-meta,
-.flood-section.is-theme-green .plaque-meta {
-  color: var(--warm-brown, #543F18);
-}
-.flood-section.is-theme-carrot .plaque-sauce,
-.flood-section.is-theme-green .plaque-sauce {
-  border-top-color: rgba(24, 32, 27, 0.14);
-}
-.flood-section.is-theme-carrot .plaque-sauce :deep(svg),
-.flood-section.is-theme-green .plaque-sauce :deep(svg) {
-  color: var(--warm-carrot, #F25A29);
-}
-
-.flood-section.is-theme-orange .flood-eyebrow,
-.flood-section.is-theme-orange .flood-title,
-.flood-section.is-theme-orange .flavor-role-title,
-.flood-section.is-theme-orange .flavor-role-copy {
-  color: var(--warm-ink, #18201B);
-}
-
-.flood-section.is-theme-brown {
-  color: var(--warm-cream, #F9F7EC);
-}
-.flood-section.is-theme-brown .flood-stage-glow {
-  background: radial-gradient(
-    circle at center,
-    rgba(248, 145, 34, 0.24) 0%,
-    rgba(248, 145, 34, 0.06) 50%,
-    rgba(84, 63, 24, 0) 76%
-  );
-}
-.flood-section.is-theme-brown .flood-eyebrow {
-  color: var(--warm-orange, #F89122);
-}
-.flood-section.is-theme-brown .flood-title,
-.flood-section.is-theme-brown .flavor-role-title,
-.flood-section.is-theme-brown .flavor-role-copy {
-  color: var(--warm-cream, #F9F7EC);
-}
-.flood-section.is-theme-brown .flavor-step-tag {
-  background: var(--warm-orange, #F89122);
-  color: var(--warm-ink, #18201B);
-}
-.flood-section.is-theme-brown .flavor-dish-plaque {
-  background: var(--warm-cream, #F9F7EC);
-  color: var(--warm-ink, #18201B);
-}
-.flood-section.is-theme-brown .plaque-dish-name,
-.flood-section.is-theme-brown .plaque-sauce {
-  color: var(--warm-ink, #18201B);
-}
-.flood-section.is-theme-brown .plaque-meta {
-  color: var(--warm-brown, #543F18);
-}
-.flood-section.is-theme-brown .plaque-sauce {
-  border-top-color: rgba(24, 32, 27, 0.16);
-}
-
-.flood-section.is-theme-cream .flood-stage-glow {
-  background: radial-gradient(
-    circle at center,
-    rgba(248, 145, 34, 0.2) 0%,
-    rgba(248, 145, 34, 0.05) 52%,
-    rgba(249, 247, 236, 0) 76%
-  );
-}
-.flood-section.is-theme-cream .flood-eyebrow {
-  color: var(--warm-brown, #543F18);
-}
-.flood-section.is-theme-cream .flood-title,
-.flood-section.is-theme-cream .flavor-role-title {
-  color: var(--warm-ink, #18201B);
-}
-.flood-section.is-theme-cream .flavor-role-copy {
-  color: var(--warm-brown, #543F18);
-}
-
-/* Bộ chuyển 5 nút màu tròn/pill dưới đáy sân khấu */
+/* Bộ chuyển 5 nút màu tròn/pill trên nền kem thống nhất */
 .flood-switcher-dock {
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
   min-width: 0;
   max-width: 100%;
 }
@@ -721,13 +630,13 @@ onBeforeUnmount(() => {
   position: relative;
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  padding: 8px;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 6px;
   border-radius: 999px;
-  background: rgba(24, 32, 27, 0.9);
-  border: 1px solid rgba(249, 247, 236, 0.18);
-  box-shadow: 0 12px 32px rgba(24, 32, 27, 0.24);
+  background: var(--sand, #EFE8DC);
+  border: 1px solid var(--warm-hairline, rgba(24, 32, 27, 0.14));
+  box-shadow: 0 8px 24px rgba(84, 63, 24, 0.08);
   max-width: 100%;
   min-width: 0;
 }
@@ -737,8 +646,8 @@ onBeforeUnmount(() => {
   top: 0;
   left: 0;
   border-radius: 999px;
-  background: var(--warm-cream, #F9F7EC);
-  box-shadow: 0 6px 16px rgba(24, 32, 27, 0.16);
+  background: var(--warm-brown, #543F18);
+  box-shadow: 0 6px 16px rgba(84, 63, 24, 0.22);
   pointer-events: none;
   z-index: 0;
   transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), width 0.34s cubic-bezier(0.22, 1, 0.36, 1);
@@ -752,7 +661,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   border: 1px solid transparent;
   background: transparent;
-  color: var(--warm-cream, #F9F7EC);
+  color: var(--warm-brown, #543F18);
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -764,30 +673,32 @@ onBeforeUnmount(() => {
 }
 
 .flood-tab-pill:hover {
-  background: rgba(249, 247, 236, 0.12);
+  background: rgba(84, 63, 24, 0.08);
+  color: var(--warm-ink, #18201B);
 }
 
 .flood-tab-pill.is-selected {
-  background: var(--warm-cream, #F9F7EC);
-  color: var(--warm-ink, #18201B);
+  background: var(--warm-brown, #543F18);
+  color: var(--warm-cream, #F9F7EC);
   transform: translate3d(0, -1px, 0);
 }
 
 .flood-tablist.has-floating-pill .flood-tab-pill.is-selected {
   background: transparent;
+  color: var(--warm-cream, #F9F7EC);
   transform: none;
 }
 
 .swatch-dot {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  border: 2px solid rgba(249, 247, 236, 0.85);
+  border: 2px solid rgba(24, 32, 27, 0.22);
   flex-shrink: 0;
 }
 
 .flood-tab-pill.is-selected .swatch-dot {
-  border-color: var(--warm-ink, #18201B);
+  border-color: var(--warm-cream, #F9F7EC);
 }
 
 .tab-num {

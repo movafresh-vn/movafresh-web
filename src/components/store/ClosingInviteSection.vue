@@ -36,7 +36,7 @@ const sectionRef = ref(null);
 const inviteCtaRef = ref(null);
 const inMiniApp = isZaloMiniApp();
 useScrollReveal(sectionRef);
-useObserveChapterTheme(sectionRef, 'carrot', 'closing');
+useObserveChapterTheme(sectionRef, 'cream', 'closing');
 useMagneticHover(inviteCtaRef, 6);
 </script>
 
