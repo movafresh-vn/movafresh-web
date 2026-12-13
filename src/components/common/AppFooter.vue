@@ -156,16 +156,14 @@
             {{ t('footer.copyrightStory') }}
           </template>
         </p>
-        <div class="bottom-quick-links">
+        <div class="footer-bottom-right">
           <LangSwitcher :on-dark="isHomeRoute" always-editorial />
-          <span aria-hidden="true">·</span>
-          <router-link to="/terms">{{ t('footer.termsShort') }}</router-link>
-          <span aria-hidden="true">·</span>
-          <router-link to="/privacy">{{ t('footer.privacyShort') }}</router-link>
-          <span aria-hidden="true">·</span>
-          <router-link to="/refund-policy">{{ t('footer.refundShort') }}</router-link>
-          <span aria-hidden="true">·</span>
-          <router-link to="/faq">{{ t('footer.faqShort') }}</router-link>
+          <div class="bottom-quick-links">
+            <router-link to="/terms">{{ t('footer.termsShort') }}</router-link>
+            <router-link to="/privacy">{{ t('footer.privacyShort') }}</router-link>
+            <router-link to="/refund-policy">{{ t('footer.refundShort') }}</router-link>
+            <router-link to="/faq">{{ t('footer.faqShort') }}</router-link>
+          </div>
         </div>
       </div>
     </div>
@@ -582,6 +580,13 @@ function submitNewsletter() {
   margin: 0;
 }
 
+.footer-bottom-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
 .bottom-quick-links {
   display: flex;
   align-items: center;
@@ -595,6 +600,31 @@ function submitNewsletter() {
   min-height: 44px;
   display: inline-flex;
   align-items: center;
+  white-space: nowrap;
+}
+
+.bottom-quick-links a + a::before {
+  content: '·';
+  margin-right: 12px;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .footer-bottom-right {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    width: 100%;
+  }
+  .bottom-quick-links {
+    flex-wrap: nowrap;
+    gap: 8px;
+    font-size: clamp(11px, 3vw, 12px);
+  }
+  .bottom-quick-links a + a::before {
+    margin-right: 8px;
+  }
 }
 
 .bottom-quick-links a:hover {

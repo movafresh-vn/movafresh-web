@@ -501,6 +501,9 @@ onBeforeUnmount(() => {
     width: 186px;
     padding: 8px;
   }
+  .hero-story-line {
+    max-width: 33ch;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
