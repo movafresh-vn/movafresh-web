@@ -83,7 +83,7 @@ const faqs = computed(() => {
   font-size: var(--text-micro);
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: var(--warm-brown, #543F18);
+  color: var(--red-orange-d, #C43A14);
   margin: 0 0 12px;
 }
 

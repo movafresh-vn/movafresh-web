@@ -262,7 +262,7 @@ const trayParts = computed(() => [
     tabTitle: t('home.philosophy.parts.dessert.tabTitle'),
     theme: 'cream',
     bgHex: FIGMA_WARM_HEX.cream,
-    swatchHex: FIGMA_WARM_HEX.cream,
+    swatchHex: '#D97882',
     roleTitle: t('home.philosophy.parts.dessert.roleTitle'),
     roleCopy: t('home.philosophy.parts.dessert.roleCopy'),
     featuredDish: DISHES['D-DST-003'],
@@ -693,7 +693,7 @@ onBeforeUnmount(() => {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  border: 2px solid rgba(24, 32, 27, 0.22);
+  border: 2px solid rgba(24, 32, 27, 0.28);
   flex-shrink: 0;
 }
 

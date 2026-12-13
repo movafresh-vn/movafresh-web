@@ -1,20 +1,22 @@
 <template>
   <section ref="sectionRef" class="closing-warm" :class="{ 'is-zmp': inMiniApp }" aria-labelledby="closing-heading">
-    <div class="closing-aura" aria-hidden="true"></div>
-    <div class="wrap invite-wrap">
-      <div class="invite-inner" data-reveal>
-        <p class="sec-index">{{ t('home.closing.eyebrow') }}</p>
-        <h2 id="closing-heading" class="sec-title font-display">
-          {{ t('home.closing.title') }}
-        </h2>
-        <p class="sec-lead">
-          {{ t('home.closing.lead') }}
-        </p>
-        <div class="invite-actions">
-          <router-link ref="inviteCtaRef" to="/plans" class="invite-primary">
-            <span>{{ t('home.closing.cta') }}</span>
-            <ArrowRight :size="18" :stroke-width="2" aria-hidden="true" />
-          </router-link>
+    <div class="wrap">
+      <div class="invite-card">
+        <div class="closing-aura" aria-hidden="true"></div>
+        <div class="invite-inner" data-reveal>
+          <p class="sec-index">{{ t('home.closing.eyebrow') }}</p>
+          <h2 id="closing-heading" class="sec-title font-display">
+            {{ t('home.closing.title') }}
+          </h2>
+          <p class="sec-lead">
+            {{ t('home.closing.lead') }}
+          </p>
+          <div class="invite-actions">
+            <router-link ref="inviteCtaRef" to="/plans" class="invite-primary">
+              <span>{{ t('home.closing.cta') }}</span>
+              <ArrowRight :size="18" :stroke-width="2" aria-hidden="true" />
+            </router-link>
+          </div>
         </div>
       </div>
     </div>
@@ -43,11 +45,20 @@ useMagneticHover(inviteCtaRef, 6);
 <style scoped>
 .closing-warm {
   position: relative;
+  background: var(--warm-cream, #F9F7EC);
+  color: var(--warm-ink, #18201B);
+  padding: clamp(48px, 6.5vw, 88px) 0;
+  border-bottom: 1px solid var(--warm-hairline, rgba(24, 32, 27, 0.14));
+}
+
+.invite-card {
+  position: relative;
   overflow: hidden;
   background: var(--warm-carrot, #F25A29);
   color: var(--warm-ink, #18201B);
-  padding: clamp(64px, 9vw, 128px) 0;
-  border-bottom: 1px solid rgba(24, 32, 27, 0.14);
+  border-radius: var(--r-lg, 24px);
+  padding: clamp(44px, 6.5vw, 84px) clamp(24px, 5vw, 56px);
+  box-shadow: 0 20px 48px rgba(84, 63, 24, 0.14);
 }
 
 .closing-aura {
@@ -75,12 +86,9 @@ useMagneticHover(inviteCtaRef, 6);
   }
 }
 
-.invite-wrap {
+.invite-inner {
   position: relative;
   z-index: 1;
-}
-
-.invite-inner {
   max-width: 820px;
   margin: 0 auto;
   text-align: center;
