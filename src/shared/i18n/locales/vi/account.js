@@ -87,9 +87,9 @@ export default {
     weekAmountLabel: 'Số tiền tuần này',
     weekDiscountLabel: 'Ưu đãi của tuần (thẻ quà tặng)',
     chargeScheduled: 'Mova Fresh sẽ trừ tiền lúc',
-    chargeHeldFuture: 'Tạm giữ · Chốt trừ lúc',
-    chargeCaptured: 'Đã trừ tiền lúc',
-    chargeCapturedNoTime: 'Đã trừ tiền',
+    chargeHeldFuture: 'Đang giữ tiền, chưa chốt trừ · Chốt trừ lúc',
+    chargeCaptured: 'Đã chốt trừ tiền lúc',
+    chargeCapturedNoTime: 'Đã chốt trừ tiền',
     chargePrepaid: 'Đã trả trọn gói lúc',
     chargeFailed: 'Chưa trừ được tiền',
     heldNotYetCharged: 'Chưa tới mốc trừ tiền — sẽ trừ lúc {time}',
@@ -402,7 +402,7 @@ export default {
     retryBtn: 'Thử tải lại',
     title: 'Fresh Credit',
     realTitle: 'Tiền ăn',
-    heldNote: 'Đang tạm giữ cho tuần giao: {amount}',
+    heldNote: 'Đang giữ tiền, chưa chốt trừ cho tuần giao: {amount}',
     realDesc: 'Số dư dùng để đổi bữa ăn tại Mova Fresh (không rút tiền mặt).',
     promoTitle: 'Khuyến mãi',
     promoDesc: 'Ưu đãi gói trả trước, thưởng mời bạn. Không chuyển thành tiền ăn.',
@@ -421,8 +421,8 @@ export default {
     flowsTitle: 'Dòng tiền theo từng đơn tuần',
     flowWeek: 'Tuần {n}',
     flowDeliveryMeta: 'Ngày giao: {date} · Trạng thái giữ tiền: {state}',
-    flowHeld: 'Đang tạm giữ: Tiền ăn {real}, KM {promo}',
-    flowCaptured: 'Đã chốt trừ: Tiền ăn {real}, KM {promo}',
+    flowHeld: 'Đang giữ tiền, chưa chốt trừ: Tiền ăn {real}, KM {promo}',
+    flowCaptured: 'Đã chốt trừ tiền: Tiền ăn {real}, KM {promo}',
     flowRefunded: 'Đã hoàn: Tiền ăn {real}, KM {promo}',
     flowExternal: 'Thanh toán trực tiếp: {amount}',
     historyTitle: 'Lịch sử',
@@ -439,9 +439,9 @@ export default {
     loadErr: 'Không tải được lịch sử Fresh Credit. Vui lòng kiểm tra kết nối và thử lại.',
     holdLabels: {
       none: 'Chưa giữ tiền',
-      held: 'Đang tạm giữ (Hold)',
-      captured: 'Đã chốt trừ (Capture)',
-      released: 'Đã giải tỏa (Release)'
+      held: 'Đang giữ tiền, chưa chốt trừ',
+      captured: 'Đã chốt trừ tiền',
+      released: 'Đã giải tỏa tiền giữ'
     }
   },
   rewardsTab: {

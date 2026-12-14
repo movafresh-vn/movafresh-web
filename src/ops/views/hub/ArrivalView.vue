@@ -115,6 +115,13 @@
               <span>Đã kiểm tra lại thùng xe, vẫn chốt nhận dù niêm phong lệch (ghi rõ trong ghi chú)</span>
             </label>
           </div>
+          <div v-if="tempBreach" class="alert-bad" role="alert" data-testid="arr-temp-breach">
+            <strong>Cảnh báo nhiệt độ vượt ngưỡng:</strong> {{ tempBreach }}
+            <label class="check-row">
+              <input v-model="form.tempBreachConfirmed" type="checkbox" data-testid="arr-temp-confirm" />
+              <span>Đã kiểm tra lại nhiệt độ và tình trạng thùng, vẫn chốt nhận dù vượt ngưỡng (bắt buộc ghi lý do ở ghi chú, hệ thống ghi nhật ký)</span>
+            </label>
+          </div>
           <label>Ảnh xe / thùng lúc nhận (bắt buộc: là sổ bàn giao chuỗi lạnh bất biến của kho phụ)</label>
           <PhotoInput v-model="form.photo" testid="arr-photo" />
           <label for="arr-note">Ghi chú</label>
@@ -165,7 +172,7 @@ const selDay = ref(null);
 const selTrip = ref(null);
 // Biểu mẫu theo từng chuyến (scope): đổi chuyến không mang nhiệt độ / ảnh /
 // ghi chú / mã quét của chuyến này sang chuyến kia.
-const FORM_DEFAULTS = { code: '', scanMsg: '', scanOk: false, tempC: '', frozenC: '', receivedSealNo: '', sealMismatchConfirmed: false, photo: '', note: '', closeError: '', closing: false };
+const FORM_DEFAULTS = { code: '', scanMsg: '', scanOk: false, tempC: '', frozenC: '', receivedSealNo: '', sealMismatchConfirmed: false, tempBreachConfirmed: false, photo: '', note: '', closeError: '', closing: false };
 const forms = reactive({});
 const form = computed(() => tripForm(forms, cur.value ? cur.value.scope : null, FORM_DEFAULTS));
 
@@ -200,6 +207,12 @@ const driverText = computed(() => {
 });
 const frozenBags = computed(() => frozenBagCount(cur.value));
 const sealCheck = computed(() => sealCompare(cur.value ? cur.value.sealNo : '', form.value.receivedSealNo));
+const tempBreach = computed(() => {
+  const f = form.value; const parts = [];
+  if (tempBad(f.tempC, 'chill')) parts.push(`ngăn mát ${f.tempC}°C (ngưỡng ${chill.min}–${chill.max}°C)`);
+  if (tempBad(f.frozenC, 'frozen')) parts.push(`ngăn đông ${f.frozenC}°C (ngưỡng ≤ ${frozen.max}°C)`);
+  return parts.length ? parts.join('; ') + '.' : '';
+});
 
 function pickDay(d) {
   selDay.value = d;
@@ -261,6 +274,14 @@ async function close() {
     f.closeError = `${sealCheck.value.message} Tích xác nhận sau khi kiểm tra lại, hoặc sửa số niêm phong.`;
     return;
   }
+  if (tempBreach.value && !f.tempBreachConfirmed) {
+    f.closeError = `Nhiệt độ vượt ngưỡng (${tempBreach.value}) Tích xác nhận sau khi kiểm tra lại, hoặc sửa số đo.`;
+    return;
+  }
+  if (tempBreach.value && !String(f.note || '').trim()) {
+    f.closeError = 'Nhiệt độ vượt ngưỡng: bắt buộc ghi lý do trong ghi chú trước khi chốt nhận xe.';
+    return;
+  }
   if (!f.photo) {
     f.closeError = 'Cần chụp ảnh xe / thùng lúc nhận trước khi chốt.';
     return;
@@ -273,10 +294,11 @@ async function close() {
       frozenTempC: f.frozenC === '' || !Number.isFinite(Number(f.frozenC)) ? null : Number(f.frozenC),
       receivedSealNo: String(f.receivedSealNo).trim(),
       sealMismatchConfirmed: sealCheck.value.state === 'mismatch' && f.sealMismatchConfirmed,
+      tempBreachConfirmed: Boolean(tempBreach.value) && f.tempBreachConfirmed,
       photo: f.photo,
       note: f.note
     });
-    okMsg.value = `Đã chốt nhận xe ${cur.value ? cur.value.label : ''}: ngăn mát ${f.tempC}°C${f.frozenC !== '' ? `, ngăn đông ${f.frozenC}°C` : ''}, niêm phong ${String(f.receivedSealNo).trim()}${sealCheck.value.match ? ' khớp lúc xuất' : ' (đã ghi nhận lệch niêm phong)'}.`;
+    okMsg.value = `Đã chốt nhận xe ${cur.value ? cur.value.label : ''}: ngăn mát ${f.tempC}°C${f.frozenC !== '' ? `, ngăn đông ${f.frozenC}°C` : ''}, niêm phong ${String(f.receivedSealNo).trim()}${sealCheck.value.match ? ' khớp lúc xuất' : ' (đã ghi nhận lệch niêm phong)'}${tempBreach.value ? ` — CẢNH BÁO nhiệt độ vượt ngưỡng (${tempBreach.value}) đã ghi nhật ký kèm lý do` : ''}.`;
     resetTripForm(forms, scope, FORM_DEFAULTS);
   } catch (e) {
     f.closeError = logisticsError(e);

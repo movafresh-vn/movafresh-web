@@ -61,7 +61,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch, onMounted } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useMovaStore } from '../stores/useMovaStore';
 import { useI18n } from '../shared/i18n';
@@ -102,9 +102,16 @@ watch(
 );
 
 onMounted(() => {
-  if ((!store.loaded || !store.account) && !store.refreshing) {
-    void store.refresh();
-  }
+  // Luôn tải lại khi vào trang tài khoản: số dư header không được cũ sau khi
+  // tiền bị trừ ở nơi khác (chốt sổ, admin cứu đơn) trong lúc trang đang mở nơi khác.
+  if (!store.refreshing) void store.refresh();
+  const onVisible = () => { if (!document.hidden && !store.refreshing) void store.refresh(); };
+  document.addEventListener('visibilitychange', onVisible);
+  window.addEventListener('focus', onVisible);
+  onBeforeUnmount(() => {
+    document.removeEventListener('visibilitychange', onVisible);
+    window.removeEventListener('focus', onVisible);
+  });
 });
 </script>
 

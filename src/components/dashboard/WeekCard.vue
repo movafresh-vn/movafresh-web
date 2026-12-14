@@ -436,6 +436,8 @@ const onImgError = (id) => {
 // Thông điệp theo held_reason (backend cũ chưa có field thì null, giữ hiển thị cũ).
 // Chưa tới mốc trừ tiền thì không báo thiếu số dư.
 const heldText = computed(() => {
+  // Đã chốt trừ tiền thì không hiện ghi chú giữ lại nữa (tránh mâu thuẫn nhãn).
+  if (chargeDisplay(props.week, serverNow())?.kind === 'charged') return null;
   const reason = reasonCodeOf(props.week.held_reason) || props.week.held_reason;
   if (!reason) return null;
   const chargeAt = props.week.charge_at ? fmtDeadline(new Date(props.week.charge_at)) : null;

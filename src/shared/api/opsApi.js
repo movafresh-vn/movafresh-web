@@ -360,7 +360,7 @@ export function createOpsApi({ http = sharedHttp, fetchImpl } = {}) {
       // ---- Nhận xe lạnh (C16). Đóng chuyến luôn cần ảnh dỡ hàng (sổ bàn giao bất biến hub_unloading).
       arrivals: (_ctx, day = null) => call('hubArrivals', { query: { day } }),
       scanArrival: (_ctx, { scope, code, state = 'ok' }) => call('hubArrivalScan', { body: { scope, code, state } }),
-      async closeArrival(_ctx, { scope, tempC, frozenTempC = null, photo = null, note = '', receivedSealNo = null, sealMismatchConfirmed = false }) {
+      async closeArrival(_ctx, { scope, tempC, frozenTempC = null, photo = null, note = '', receivedSealNo = null, sealMismatchConfirmed = false, tempBreachConfirmed = false }) {
         const p = await photoPath(photo, 'handover');
         return call('hubArrivalClose', {
           body: compact({
@@ -368,7 +368,8 @@ export function createOpsApi({ http = sharedHttp, fetchImpl } = {}) {
             ...(note ? { note } : {}),
             // Niêm phong nhập lúc nhận để máy chủ tự so khớp với lúc xuất.
             ...(receivedSealNo ? { received_seal_no: String(receivedSealNo).trim(), seal_received: String(receivedSealNo).trim() } : {}),
-            ...(sealMismatchConfirmed ? { seal_mismatch_confirmed: true } : {})
+            ...(sealMismatchConfirmed ? { seal_mismatch_confirmed: true } : {}),
+            ...(tempBreachConfirmed ? { temp_breach_confirmed: true } : {})
           })
         });
       },

@@ -389,7 +389,7 @@ export function auditDetailSummary(detail) {
 /** Giờ nghiệp vụ thống nhất của một dòng nhật ký (ưu tiên business_at). */
 export function auditBusinessAt(item) {
   const it = item || {};
-  return it.at_business || it.business_at || it.business_time || it.occurred_at || it.at || it.created_at || null;
+  return it.at_business || it.business_at || it.business_time || it.at || it.occurred_at || it.created_at || null;
 }
 
 export function auditTimeLabel(item) {

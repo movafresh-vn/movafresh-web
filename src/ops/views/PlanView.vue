@@ -65,7 +65,8 @@
         <section class="ops-card ops-noprint" aria-label="Chốt sổ một chạm" data-testid="cutoff-card">
           <h2 class="plan-h2">Chốt sổ <span class="ops-pill" :class="cs.phase === 'open' ? 'ops-pill-warn' : 'ops-pill-ok'" data-testid="batch-status">{{ phaseLabel }}</span></h2>
           <p class="ops-muted">
-            Giờ chốt sổ: <strong data-testid="cutoff-at">{{ fmtDeadline(new Date(ov.detail.cutoffAt)) }}</strong>.
+            <template v-if="batch && batch.locked_at">Đã chốt sổ lúc <strong data-testid="locked-at">{{ fmtDeadline(new Date(batch.locked_at)) }}</strong> (giờ chốt thật).</template>
+            <template v-else>Giờ chốt sổ dự kiến: <strong data-testid="cutoff-at">{{ fmtDeadline(new Date(ov.detail.cutoffAt)) }}</strong>.</template>
             Chốt sổ khóa các đơn đã trả tiền, bóc BOM ra gram thô chính xác, lập lệnh mua cho Đắk Lắk và chia tuyến. Tiền về sau khi đã chốt không tự vào lô: admin duyệt ở mục Thanh toán muộn.
           </p>
           <p v-if="cs.pendingExceptions" class="ops-error" data-testid="pending-exceptions">
@@ -111,9 +112,9 @@
                 </div>
               </div>
               <button
-                v-if="can('batchLock') && !batchFinished"
+                v-if="can('batchLock')"
                 class="ops-btn" type="button"
-                :disabled="busyWeek === w.weekId || cs.phase === 'prepping'"
+                :disabled="busyWeek === w.weekId"
                 data-testid="charge-and-accept" @click="chargeAndAccept(w)"
               >{{ busyWeek === w.weekId ? 'Đang trừ tiền…' : 'Trừ tiền ngay và nhận vào lô' }}</button>
             </li>
@@ -133,12 +134,14 @@
                 <div class="ops-muted">
                   Trạng thái: {{ w.statusLabel }}<template v-if="w.amountNeededVnd != null"> · cần nạp thêm {{ fmt(w.amountNeededVnd) }}</template><template v-if="w.chargeAt"> · mốc trừ {{ fmtDeadline(new Date(w.chargeAt)) }}</template>
                 </div>
-                <p v-if="batchFinished" class="ops-muted" data-testid="held-finished-guidance">{{ finishedBatchGuidance(w) }}</p>
+                <p v-if="batchFinished" class="ops-muted" data-testid="held-finished-guidance">{{ finishedBatchGuidance(w) }}
+                  <RouterLink to="/thanh-toan-tre" data-testid="held-finished-link">Mở Thanh toán muộn để xử lý đơn này</RouterLink>
+                  (chính sách chuyển tuần hay hoàn tiền chờ chủ dự án chốt — chưa tự áp dụng).</p>
               </div>
               <button
-                v-if="can('batchLock') && !batchFinished"
+                v-if="can('batchLock')"
                 class="ops-btn ops-btn-primary" type="button"
-                :disabled="busyWeek === w.weekId || cs.phase === 'prepping'"
+                :disabled="busyWeek === w.weekId"
                 data-testid="charge-and-accept" @click="chargeAndAccept(w)"
               >{{ busyWeek === w.weekId ? 'Đang trừ tiền…' : 'Trừ tiền và nhận vào lô' }}</button>
             </li>
@@ -336,9 +339,20 @@ const repairLock = () => run(() => api.ops.batches.lock(ctx.value, repairLockReq
 
 async function chargeAndAccept(w) {
   const label = w.orderCode || w.customerName || 'đơn chưa có mã';
+  // Không bao giờ im lặng: lô đã sơ chế/kết thúc thì giải thích ngay tại màn
+  // này và chỉ đường xử lý, thay vì nút bị disable bấm không phản hồi.
+  if (batchFinished.value || cs.value.phase === 'prepping') {
+    rescueMsg.value = '';
+    rescueError.value = `Đơn ${label}: lô ngày ${day} ${batchFinished.value ? 'đã kết thúc' : 'đã bắt đầu sơ chế'} nên không trừ tiền và nhận vào lô này được nữa. Xử lý tiếp ở mục Thanh toán muộn (chuyển sang tuần giao kế tiếp hoặc hoàn tiền theo chính sách chờ chủ dự án chốt).`;
+    return;
+  }
   const ok = typeof window === 'undefined' || !window.confirm
     || window.confirm(`Trừ tiền ngay cho đơn ${label} (${w.reasonLabel}) và nhận vào lô ngày ${day}? Chỉ bấm khi khách đã đủ số dư / thẻ dùng được.`);
-  if (!ok) return;
+  if (!ok) {
+    rescueError.value = '';
+    rescueMsg.value = `Đơn ${label}: đã hủy thao tác, chưa trừ tiền và chưa thay đổi trạng thái đơn.`;
+    return;
+  }
   busyWeek.value = w.weekId;
   rescueMsg.value = '';
   rescueError.value = '';

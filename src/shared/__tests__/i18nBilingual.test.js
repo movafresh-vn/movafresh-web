@@ -338,7 +338,7 @@ describe('i18n Bilingual (VI / EN) Verification', () => {
     const weekVi = await renderComp(WeekCard, { week: sampleWeek });
     expect(weekVi).toContain('Tuần 1');
     expect(weekVi).toContain('2 suất');
-    expect(weekVi).toContain('Tạm giữ · Chốt trừ lúc');
+    expect(weekVi).toContain('Đang giữ tiền, chưa chốt trừ · Chốt trừ lúc');
     expect(weekVi).toContain('Thêm bữa / tăng suất');
 
     const sheetVi = await renderComp(MealChangeSheet, { week: sampleWeek, target: swapTarget });

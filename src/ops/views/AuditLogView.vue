@@ -1,11 +1,11 @@
 <template>
   <section class="audit">
     <h1>Nhật ký thao tác</h1>
-    <p class="ops-muted">Dòng ghi các thao tác vận hành (chốt sổ, đồng bộ lại, nhận/xuất kho, bàn giao, trừ tiền nhận vào lô…). Giờ hiển thị thống nhất theo giờ nghiệp vụ Việt Nam. Lọc theo ngày, mã đơn hoặc người thao tác.</p>
+    <p class="ops-muted">Dòng ghi các thao tác vận hành (chốt sổ, đồng bộ lại, nhận/xuất kho, bàn giao, trừ tiền nhận vào lô…). Giờ hiển thị thống nhất theo giờ nghiệp vụ Việt Nam. Lọc theo ngày thao tác (giờ Việt Nam), mã đơn hoặc người thao tác.</p>
 
     <form class="ops-card audit-filters" novalidate @submit.prevent="load">
       <div>
-        <label for="audit-date">Ngày</label>
+        <label for="audit-date">Ngày thao tác (giờ VN)</label>
         <input id="audit-date" v-model="date" class="ops-input" type="date" data-testid="audit-date" />
       </div>
       <div>
