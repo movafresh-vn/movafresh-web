@@ -1,6 +1,7 @@
 // Bảng đường gọi của app khách: một dòng cho mỗi hàm của api.customer. Cột: [HTTP, đường dẫn sau /api/v2].
 // Đường có tham số viết dạng /x/:name; hàm `path()` thay giá trị. Bài test w1Routes đối chiếu từng dòng với mã nguồn
-// movafresh-platform/backend/src/routes và docs/api-contract.json, nên thêm một đường ở đây mà backend chưa có thì test đỏ.
+// movafresh-platform/backend/src/routes + backend/src/dev (đường /dev/* khai ở dev/routes.ts) và docs/api-contract.json,
+// nên thêm một đường ở đây mà backend chưa có thì test đỏ.
 export const CUSTOMER_ROUTES = {
   // Công khai (không cần đăng nhập)
   checkArea: ['GET', '/delivery/check-area', { auth: false }],

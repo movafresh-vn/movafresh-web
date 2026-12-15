@@ -96,14 +96,14 @@
           <h2 class="plan-h2">Đo nhiệt độ và chốt</h2>
           <div class="field-grid">
             <div>
-              <label for="arr-temp">Nhiệt độ thùng xe ngăn mát lúc nhận (°C)</label>
+              <label for="arr-temp">Nhiệt độ thùng xe ngăn mát lúc nhận (°C, bắt buộc)</label>
               <input id="arr-temp" v-model="form.tempC" class="ops-input" type="number" step="0.1" inputmode="decimal" data-testid="arr-temp" />
               <p class="help" :class="{ 'ops-error': tempBad(form.tempC, 'chill') }">Ngưỡng ngăn mát {{ chill.min }}–{{ chill.max }}°C.</p>
             </div>
             <div>
-              <label for="arr-temp-f">Nhiệt độ ngăn đông (°C{{ frozenBags > 0 ? `, bắt buộc — có ${frozenBags} túi đông` : ', tùy chọn' }})</label>
+              <label for="arr-temp-f">Nhiệt độ ngăn đông (°C, {{ frozenTempLabel(cur) }})</label>
               <input id="arr-temp-f" v-model="form.frozenC" class="ops-input" type="number" step="0.1" inputmode="decimal" data-testid="arr-temp-frozen" />
-              <p class="help" :class="{ 'ops-error': tempBad(form.frozenC, 'frozen') }">Ngưỡng ngăn đông ≤ {{ frozen.max }}°C.</p>
+              <p class="help" :class="{ 'ops-error': tempBad(form.frozenC, 'frozen') }">Ngưỡng ngăn đông ≤ {{ frozen.max }}°C. Chuyến có hàng đông mà thiếu số đo này máy chủ sẽ chặn chốt nhận xe.</p>
             </div>
           </div>
           <div>
@@ -161,7 +161,7 @@ import { dt, logisticsError, tempText } from '../../logisticsUi';
 import PhotoInput from '../../components/PhotoInput.vue';
 import PhotoThumbnail from '../../components/PhotoThumbnail.vue';
 import { resetTripForm, tripForm } from '../../tripForms';
-import { frozenBagCount, frozenTempError, sealCompare } from '../../improve';
+import { frozenTempErrorFor, frozenTempLabel, sealCompare } from '../../improve';
 
 const chill = BUSINESS.temperature.chill;
 const frozen = BUSINESS.temperature.frozen;
@@ -205,7 +205,6 @@ const driverText = computed(() => {
   const plate = c.vehicle_plate || c.vehiclePlate || (c.carrier && (c.carrier.vehicle_plate || c.carrier.plate)) || '';
   return [name, plate].filter(Boolean).join(' · ');
 });
-const frozenBags = computed(() => frozenBagCount(cur.value));
 const sealCheck = computed(() => sealCompare(cur.value ? cur.value.sealNo : '', form.value.receivedSealNo));
 const tempBreach = computed(() => {
   const f = form.value; const parts = [];
@@ -258,10 +257,10 @@ async function close() {
   if (f.closing) return;
   // Ảnh dỡ hàng LUÔN bắt buộc: nó là dòng sổ bàn giao chuỗi lạnh (nhiệt độ + ảnh + người + giờ) mở khóa bước thùng vào kho phụ.
   if (f.tempC === '' || !Number.isFinite(Number(f.tempC))) {
-    f.closeError = 'Nhập nhiệt độ ngăn mát lúc nhận.';
+    f.closeError = `Nhập nhiệt độ ngăn mát lúc nhận (ngưỡng ${chill.min}–${chill.max}°C).`;
     return;
   }
-  const frozenErr = frozenTempError(frozenBags.value, f.frozenC);
+  const frozenErr = frozenTempErrorFor(cur.value, f.frozenC, { max: frozen.max, context: 'trước khi chốt nhận xe' });
   if (frozenErr) {
     f.closeError = frozenErr;
     return;

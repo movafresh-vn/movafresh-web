@@ -1,7 +1,12 @@
 // Xuất xe lạnh (rule 7): mỗi chuyến phải có sổ bàn giao chuỗi lạnh gồm NHIỆT ĐỘ + ẢNH + thời điểm; không có thì máy chủ từ chối
 // (PHOTO_REQUIRED / HANDOVER_REQUIRED) và đơn không sang IN_TRANSIT. Kiểm ở web chỉ để báo lỗi sớm, đỡ phải chờ mạng.
-export function checkDepart({ tempC, sealNo, photo, loadedCount, missingCount, confirmMissing, driverName, vehiclePlate }) {
-  if (tempC === '' || tempC === null || tempC === undefined || !Number.isFinite(Number(tempC))) return 'Nhập nhiệt độ thùng xe.';
+export function checkDepart({ tempC, frozenTempC, frozenBags = 0, sealNo, photo, loadedCount, missingCount, confirmMissing, driverName, vehiclePlate }) {
+  if (tempC === '' || tempC === null || tempC === undefined || !Number.isFinite(Number(tempC))) return 'Nhập nhiệt độ thùng xe ngăn mát (ngưỡng 0–4°C).';
+  // Có túi đông đã lên xe thì nhiệt độ ngăn đông bắt buộc, báo đúng trường
+  // + ngưỡng trước khi gửi (backend ghi cảnh báo QC nếu vượt ngưỡng).
+  if (Number(frozenBags) > 0 && (frozenTempC === '' || frozenTempC === null || frozenTempC === undefined || !Number.isFinite(Number(frozenTempC)))) {
+    return `Có ${frozenBags} túi đông đã lên xe: nhập nhiệt độ ngăn đông (ngưỡng ≤ -18°C) trước khi xuất xe.`;
+  }
   if (!String(sealNo || '').trim()) return 'Nhập số niêm phong.';
   // Tài xế + biển số: chỉ bắt buộc khi biểu mẫu có hai trường này (LoadView luôn gửi).
   if (driverName !== undefined && !String(driverName || '').trim()) return 'Nhập tên tài xế.';
@@ -18,10 +23,12 @@ export function checkDepart({ tempC, sealNo, photo, loadedCount, missingCount, c
  * sớm gửi dạng snake_case (driver_name, vehicle_plate, early_reason,
  * confirm_early) để kho phụ đối chiếu lúc nhận xe.
  */
-export function departOp({ scope, tempC, sealNo, photo, confirmMissing, expected, driverName = '', vehiclePlate = '', earlyReason = '', confirmEarly = false }) {
+export function departOp({ scope, tempC, frozenTempC = null, sealNo, photo, confirmMissing, expected, driverName = '', vehiclePlate = '', earlyReason = '', confirmEarly = false }) {
+  const frozen = frozenTempC === '' || frozenTempC === null || frozenTempC === undefined || !Number.isFinite(Number(frozenTempC)) ? null : Number(frozenTempC);
   return {
     scope,
     tempC: Number(tempC),
+    ...(frozen !== null ? { frozenTempC: frozen, frozen_temp_c: frozen } : {}),
     sealNo: String(sealNo).trim(),
     photo,
     confirmMissing: Boolean(confirmMissing),

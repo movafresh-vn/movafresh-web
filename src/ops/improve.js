@@ -191,29 +191,80 @@ export function sealCompare(expected, received) {
   return { state: 'mismatch', match: false, message: `Niêm phong lệch: lúc xuất là ${expected}, lúc nhận nhập ${received}. Kiểm tra lại thùng xe trước khi chốt.` };
 }
 
-/** Số túi đông từ nhiều dạng payload (manifest thùng / tuyến / điểm giao). */
-export function frozenBagCount(input) {
-  if (!input) return 0;
-  if (Array.isArray(input)) return input.reduce((sum, x) => sum + frozenBagCount(x), 0);
-  const direct = input.frozen_bags ?? input.frozenBags ?? input.frozen_bag_count ?? input.frozenCount;
-  if (direct != null && Number.isFinite(Number(direct))) return Math.max(0, Number(direct));
-  const byTemp = input.bags_by_temp || input.bagsByTemp;
-  if (byTemp && Number.isFinite(Number(byTemp.frozen))) return Math.max(0, Number(byTemp.frozen));
-  if (Array.isArray(input.manifest)) return frozenBagCount(input.manifest);
-  if (Array.isArray(input.stops)) return frozenBagCount(input.stops);
-  if (Array.isArray(input.items)) {
-    return input.items.filter((i) => i && i.temp === 'frozen').reduce((sum, i) => sum + (Number(i.bags) || 0), 0);
+/**
+ * Túi đông trong payload: { known, bags }.
+ * known=false nghĩa là payload KHÔNG mang thông tin túi đông (bảng tuyến và
+ * bảng kê nhận xe hiện tại của backend đều vậy: tuyến/điểm giao không có
+ * frozen_bags/bagsByTemp, trong khi backend vẫn chặn 422 khi tuyến có hàng
+ * đông mà thiếu nhiệt độ ngăn đông). Không được suy known=false thành
+ * "không có hàng đông / tùy chọn" — đó là lỗi nhãn "tùy chọn" 15/12.
+ * Backend bổ sung frozen_bag_lines/frozen_bags vào payload thì known=true
+ * và nhãn/validate tự khớp số thật, kể cả trường hợp biết chắc 0 túi.
+ */
+export function frozenBagInfo(input) {
+  if (!input) return { known: false, bags: 0 };
+  if (Array.isArray(input)) {
+    const parts = input.map(frozenBagInfo);
+    return { known: parts.some((p) => p.known), bags: parts.reduce((sum, p) => sum + p.bags, 0) };
   }
-  return 0;
+  const direct = input.frozen_bags ?? input.frozenBags ?? input.frozen_bag_count ?? input.frozenCount
+    ?? input.frozen_bag_lines ?? input.frozenBagLines;
+  if (direct != null && Number.isFinite(Number(direct))) return { known: true, bags: Math.max(0, Number(direct)) };
+  const byTemp = input.bags_by_temp || input.bagsByTemp;
+  if (byTemp && Number.isFinite(Number(byTemp.frozen))) return { known: true, bags: Math.max(0, Number(byTemp.frozen)) };
+  if (input.has_frozen === true || input.hasFrozen === true || input.frozen_required === true || input.frozenRequired === true) {
+    return { known: true, bags: 1 };
+  }
+  if (Array.isArray(input.manifest)) return frozenBagInfo(input.manifest);
+  if (Array.isArray(input.stops)) return frozenBagInfo(input.stops);
+  if (Array.isArray(input.items) && input.items.some((i) => i && i.temp)) {
+    const bags = input.items
+      .filter((i) => i && i.temp === 'frozen')
+      .reduce((sum, i) => sum + (Number(i.bags) > 0 ? Number(i.bags) : 1), 0);
+    return { known: true, bags };
+  }
+  return { known: false, bags: 0 };
 }
 
-/** Nhiệt độ ngăn đông có bắt buộc không (khi có túi đông) + câu lỗi nếu thiếu. */
-export function frozenTempError(frozenBags, frozenTempC) {
-  if (!(Number(frozenBags) > 0)) return '';
-  if (frozenTempC === '' || frozenTempC == null || !Number.isFinite(Number(frozenTempC))) {
-    return `Có ${frozenBags} túi đông: nhập nhiệt độ ngăn đông trước khi chốt.`;
-  }
-  return '';
+/** Số túi đông từ nhiều dạng payload (manifest thùng / tuyến / điểm giao). */
+export function frozenBagCount(input) {
+  return frozenBagInfo(input).bags;
+}
+
+/**
+ * Nhiệt độ ngăn đông có bắt buộc không: bắt buộc khi biết có túi đông,
+ * và cả khi payload không cho biết (known=false) — thà bắt nhập số đo
+ * ngăn đông còn hơn ghi "tùy chọn" rồi bị máy chủ chặn 422. Chỉ tùy chọn
+ * khi biết chắc không có túi đông.
+ */
+export function frozenTempState(input) {
+  const { known, bags } = frozenBagInfo(input);
+  return { known, bags, required: !known || bags > 0 };
+}
+
+/** Phần nhãn trong ngoặc của ô nhiệt độ ngăn đông. */
+export function frozenTempLabel(input) {
+  const { known, bags, required } = frozenTempState(input);
+  if (known && bags > 0) return `bắt buộc — có ${bags} túi đông`;
+  if (!required) return 'tùy chọn — không có túi đông';
+  // Chưa biết có túi đông hay không: nhãn phải khớp validate (bắt nhập),
+  // không ghi "nếu có" rồi lại chặn khi để trống.
+  return 'bắt buộc';
+}
+
+const frozenMissing = (v) => v === '' || v == null || !Number.isFinite(Number(v));
+
+/** Câu lỗi khi thiếu nhiệt độ ngăn đông (đúng trường + ngưỡng), '' nếu đủ. */
+export function frozenTempError(frozenBags, frozenTempC, { required = Number(frozenBags) > 0, max = -18, context = 'trước khi chốt' } = {}) {
+  if (!required || !frozenMissing(frozenTempC)) return '';
+  const head = Number(frozenBags) > 0 ? `Có ${frozenBags} túi đông: nhập` : 'Nhập';
+  return `${head} nhiệt độ ngăn đông (ngưỡng ≤ ${max}°C) ${context}.`;
+}
+
+/** Validate nhiệt độ ngăn đông theo payload tuyến/chuyến, trước khi gửi máy chủ. */
+export function frozenTempErrorFor(input, frozenTempC, opts = {}) {
+  const { bags, required } = frozenTempState(input);
+  return frozenTempError(bags, frozenTempC, { ...opts, required });
 }
 
 // ---------- 7. Nhật ký thao tác đọc được ----------

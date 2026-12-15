@@ -143,14 +143,14 @@
           <p v-if="r.sortedCount < r.stops.length" class="ops-error" data-testid="rb-unsorted">Tuyến này còn {{ r.stops.length - r.sortedCount }} thùng đã nằm trong tuyến nhưng chưa bấm “Chia” xác nhận vị trí kệ. Vào Chia khung/tuyến bấm Chia cho các thùng đó rồi mới xuất kho được (thùng ở tuyến/khung khác không tính vào đây).</p>
           <div class="field-grid">
             <div>
-              <label :for="`dt-${r.id}`">Nhiệt độ ngăn mát lúc xuất kho (°C)</label>
+              <label :for="`dt-${r.id}`">Nhiệt độ ngăn mát lúc xuất kho (°C, bắt buộc)</label>
               <input :id="`dt-${r.id}`" v-model="temp[r.id]" class="ops-input" type="number" step="0.1" inputmode="decimal" data-testid="rb-temp" />
               <p class="help" :class="{ 'ops-error': tempBad(temp[r.id], 'chill') }">Ngưỡng ngăn mát {{ chill.min }}–{{ chill.max }}°C. Vượt ngưỡng vẫn xuất được nhưng thành cảnh báo cho QC.</p>
             </div>
             <div>
-              <label :for="`df-${r.id}`">Nhiệt độ ngăn đông (°C{{ frozenBagsOf(r) > 0 ? `, bắt buộc — có ${frozenBagsOf(r)} túi đông` : ', tùy chọn' }})</label>
+              <label :for="`df-${r.id}`">Nhiệt độ ngăn đông (°C, {{ frozenTempLabel(r) }})</label>
               <input :id="`df-${r.id}`" v-model="tempF[r.id]" class="ops-input" type="number" step="0.1" inputmode="decimal" data-testid="rb-temp-frozen" />
-              <p class="help" :class="{ 'ops-error': tempBad(tempF[r.id], 'frozen') }">Ngưỡng ngăn đông ≤ {{ frozen.max }}°C.</p>
+              <p class="help" :class="{ 'ops-error': tempBad(tempF[r.id], 'frozen') }">Ngưỡng ngăn đông ≤ {{ frozen.max }}°C. Tuyến có hàng đông mà thiếu số đo này máy chủ sẽ chặn xuất kho.</p>
             </div>
           </div>
           <template v-if="earlyOf(s).isEarly">
@@ -190,7 +190,7 @@ import { recipientPhone } from '../phoneMask';
 import { sanitizeTechText } from '../../shared/domain/chargeLabels';
 import { serverNow, dayKey } from '../../shared/utils/time';
 import {
-  earlyCheck, earlyGateError, earlyWarningText, frozenBagCount, frozenTempError,
+  earlyCheck, earlyGateError, earlyWarningText, frozenTempErrorFor, frozenTempLabel,
   routeDisplayLabel, shelfCode, shelfConflictMessage, shelfConflicts
 } from '../improve';
 
@@ -271,7 +271,6 @@ const shelfDup = (orderId) => {
   const conflicts = shelfConflicts([...shelfEntries(orderId), { orderId, location: mine }]);
   return conflicts.length ? conflicts[0].orderIds.filter((id) => id !== orderId).join(', ') : '';
 };
-const frozenBagsOf = (r) => frozenBagCount(r);
 const dispatchFrozenTemp = (r) => r.dispatchFrozenTempC ?? r.dispatch_frozen_temp_c ?? r.frozenTempC ?? r.frozen_temp_c ?? null;
 const earlyOf = (s) => earlyCheck({ kind: 'release', now: serverNow(), scheduledAt: s.dispatchBy, windowStartAt: s.startAt });
 const hasPlanned = (s) => s.routes.some((r) => r.status === 'planned');
@@ -375,7 +374,7 @@ async function dispatch(r, s) {
     error.value = logisticsError({ code: 'TEMP_REQUIRED' });
     return;
   }
-  const frozenErr = frozenTempError(frozenBagsOf(r), tempF[r.id]);
+  const frozenErr = frozenTempErrorFor(r, tempF[r.id], { max: frozen.max, context: 'trước khi xuất kho tuyến' });
   if (frozenErr) { error.value = frozenErr; return; }
   const check = s ? earlyOf(s) : { isEarly: false };
   const gate = earlyGateError(check, { confirmEarly: earlyConfirm[r.id], earlyReason: earlyReason[r.id] });

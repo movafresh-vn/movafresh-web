@@ -15,11 +15,12 @@ describe('W6-03: nhận xe lạnh ở kho phụ cần ảnh dỡ hàng', () => {
     expect(t).toMatch(/<PhotoInput v-model="form\.photo" testid="arr-photo"/);
   });
 
-  it('W6-03: nhiệt độ cũng bắt buộc và gửi dạng số; ngăn đông để trống thì không gửi', () => {
+  it('W6-03: nhiệt độ cũng bắt buộc và gửi dạng số; ngăn đông validate trước khi gửi (15/12)', () => {
     const t = read('ops/views/hub/ArrivalView.vue');
     expect(t).toContain('tempC: Number(f.tempC)');
     expect(t).toMatch(/frozenTempC: f\.frozenC === '' \|\| !Number\.isFinite\(Number\(f\.frozenC\)\) \? null : Number\(f\.frozenC\)/);
-    expect(t).toContain('Nhập nhiệt độ ngăn mát lúc nhận.');
+    expect(t).toMatch(/Nhập nhiệt độ ngăn mát lúc nhận \(ngưỡng/);
+    expect(t).toContain('frozenTempErrorFor(cur.value, f.frozenC');
   });
 
   it('W6-03: ảnh dỡ hàng được tải lên với mục đích handover (sổ bàn giao hub_unloading) trước khi chốt, rồi gửi đường dẫn', async () => {

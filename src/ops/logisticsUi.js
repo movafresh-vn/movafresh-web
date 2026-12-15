@@ -76,7 +76,7 @@ const LOGISTICS_ERRORS = {
   ROUTE_NOT_FOUND: 'Không tìm thấy tuyến này (có thể đã được lập lại).',
   ROUTE_STATE: 'Tuyến này không còn ở trạng thái cho phép thao tác.',
   NOT_SORTED: 'Còn thùng chưa chia vào tuyến.',
-  TEMP_REQUIRED: 'Nhập nhiệt độ 0–4°C trước khi xác nhận.',
+  TEMP_REQUIRED: 'Nhập nhiệt độ ngăn mát (ngưỡng 0–4°C) trước khi xác nhận.',
   ORDER_ON_HOLD: 'Đơn đang bị giữ để QC kiểm tra chất lượng / chuỗi lạnh.',
   SHIPPER_NOT_FOUND: 'Không tìm thấy shipper.',
   SHIPPER_BUSY: 'Shipper đã nhận tuyến khác trong cùng khung giờ.',
@@ -100,12 +100,25 @@ const LOGISTICS_ERRORS = {
   EARLY_CONFIRM_REQUIRED: 'Xuất sớm hơn lịch cần tích xác nhận.',
   SEAL_MISMATCH: 'Niêm phong lúc nhận lệch với lúc xuất. Kiểm tra lại thùng xe.',
   SEAL_REQUIRED: 'Nhập số niêm phong lúc nhận để đối chiếu.',
-  FROZEN_TEMP_REQUIRED: 'Có túi đông: nhập nhiệt độ ngăn đông trước khi chốt.',
+  FROZEN_TEMP_REQUIRED: 'Có hàng đông: nhập nhiệt độ ngăn đông (ngưỡng ≤ -18°C) trước khi chốt.',
   SHELF_CONFLICT: 'Mã kệ đang trùng với thùng khác. Mỗi thùng một mã kệ riêng theo khung giờ.',
   DRIVER_REQUIRED: 'Nhập tên tài xế và biển số xe.'
 };
 
 export function logisticsError(e) {
+  // Backend dùng chung mã TEMP_REQUIRED cho cả ngăn mát lẫn ngăn đông
+  // (thiếu nhiệt độ ngăn đông khi có hàng đông: details.frozen_bag_lines,
+  // lời nhắn nhắc "ngăn đông"). Dịch theo trường thật, không báo nhầm
+  // "nhiệt độ 0–4°C" khi trường thiếu là ngăn đông (lỗi 15/12).
+  if (e && ['TEMP_REQUIRED', 'FROZEN_TEMP_REQUIRED', 'ARRIVAL_INVALID'].includes(e.code)) {
+    const lines = Number(e.details && (e.details.frozen_bag_lines ?? e.details.frozenBagLines));
+    const frozenMsg = /ngăn đông/i.test(String(e.message || ''));
+    if (e.code === 'FROZEN_TEMP_REQUIRED' || lines > 0 || frozenMsg) {
+      const head = lines > 0 ? `Có ${lines} dòng túi đông: nhập` : 'Nhập';
+      return `${head} nhiệt độ ngăn đông (ngưỡng ≤ -18°C) trước khi xác nhận.`;
+    }
+    if (e.code === 'TEMP_REQUIRED') return LOGISTICS_ERRORS.TEMP_REQUIRED;
+  }
   if (e && LOGISTICS_ERRORS[e.code] && e.code !== 'CAPACITY_BELOW_USED') return LOGISTICS_ERRORS[e.code];
   // Không hiện mã kỹ thuật thô trong lời nhắn của máy chủ.
   return sanitizeTechText(e && e.message) || 'Không thực hiện được.';

@@ -34,7 +34,7 @@
           <input id="r-kg" v-model="weight" class="ops-input" type="number" inputmode="decimal" min="0.01" step="0.1" data-testid="r-weight" @keydown="blockInvalidNumberKeys" @focus="selectInputOnFocus" />
         </div>
         <div>
-          <label for="r-temp">Nhiệt độ lúc nhận (°C)</label>
+          <label for="r-temp">Nhiệt độ lúc nhận (°C, bắt buộc)</label>
           <input id="r-temp" v-model="temp" class="ops-input" type="number" inputmode="decimal" step="0.1" data-testid="r-temp" />
         </div>
       </div>

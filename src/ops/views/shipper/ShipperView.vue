@@ -112,7 +112,7 @@
           <label>Ảnh bàn giao thùng hàng {{ photoRequired(st) ? '(bắt buộc)' : '(tùy chọn: khách dặn không cần ảnh)' }}</label>
           <PhotoInput v-model="photo" testid="sp-photo" label="Chụp ảnh bàn giao" />
 
-          <label :for="`tp-${st.orderId}`">Nhiệt độ kiểm lúc giao (°C, chuẩn 0–4°C){{ data.deliveryTempRequired ? '' : ', tùy chọn' }}</label>
+          <label :for="`tp-${st.orderId}`">Nhiệt độ thùng lúc giao ngăn mát (°C, ngưỡng 0–4°C{{ data.deliveryTempRequired ? ', bắt buộc' : ', tùy chọn' }})</label>
           <input :id="`tp-${st.orderId}`" v-model="tempC" class="ops-input" type="number" step="0.1" inputmode="decimal" data-testid="sp-temp" />
           <p v-if="tempOutOfRange" class="ops-error" role="alert" data-testid="sp-temp-alert">
             CẢNH BÁO ĐỎ: Nhiệt độ {{ tempC }}°C ngoài ngưỡng 0–4°C! Nếu xác nhận, hệ thống sẽ tự động chặn giao (Fail-Closed), giữ đơn và báo QC.
@@ -299,7 +299,7 @@ async function deliver(st) {
   }
   const t = tempC.value === '' || !Number.isFinite(Number(tempC.value)) ? null : Number(tempC.value);
   if (data.value.deliveryTempRequired && t === null) {
-    panelError.value = 'Nhập nhiệt độ thùng lúc giao (chuẩn 0–4°C).';
+    panelError.value = 'Nhập nhiệt độ thùng lúc giao ngăn mát (ngưỡng 0–4°C).';
     return;
   }
   if (handoverMode.value === 'approved_reception_cool' && (!customerConsentConfirmed.value || !hasCoolStorageConfirmed.value || !alternateReceiverName.value.trim())) {

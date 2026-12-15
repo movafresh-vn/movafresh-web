@@ -47,8 +47,14 @@
         <h2>Xuất bến</h2>
         <div class="field-row">
           <div>
-            <label for="d-temp">Nhiệt độ thùng xe (°C)</label>
+            <label for="d-temp">Nhiệt độ thùng xe ngăn mát (°C, bắt buộc)</label>
             <input id="d-temp" v-model="form.tempC" class="ops-input" type="number" inputmode="decimal" step="0.1" data-testid="d-temp" />
+            <p class="help">Ngưỡng ngăn mát {{ chillMin }}–{{ chillMax }}°C.</p>
+          </div>
+          <div>
+            <label for="d-temp-frozen">Nhiệt độ ngăn đông (°C, {{ frozenBagsLoaded > 0 ? `bắt buộc — có ${frozenBagsLoaded} túi đông đã lên xe` : 'tùy chọn — chưa có túi đông lên xe' }})</label>
+            <input id="d-temp-frozen" v-model="form.frozenTempC" class="ops-input" type="number" inputmode="decimal" step="0.1" data-testid="d-temp-frozen" />
+            <p class="help" :class="{ 'ops-error': frozenTempCheck && Number(form.frozenTempC) > frozenMax }">Ngưỡng ngăn đông ≤ {{ frozenMax }}°C.</p>
           </div>
           <div>
             <label for="d-seal">Số niêm phong</label>
@@ -75,7 +81,8 @@
         <label>Ảnh thùng xe và nhiệt kế (bắt buộc)</label>
         <PhotoInput v-model="form.photo" label="Chụp ảnh thùng xe + nhiệt kế" testid="d-photo" />
         <p class="ops-muted">Giờ xuất ghi tự động lúc bấm Xuất xe (theo đồng hồ nghiệp vụ). Thùng xe lạnh phải từ {{ chillMax }}°C trở xuống.</p>
-        <p v-if="tempCheck && (Number(form.tempC) > chillMax || Number(form.tempC) < chillMin)" class="ops-error" role="alert" data-testid="d-temp-breach">Cảnh báo nhiệt độ vượt ngưỡng: thùng xe {{ form.tempC }}°C ngoài ngưỡng ngăn mát {{ chillMin }}–{{ chillMax }}°C. Kiểm tra máy lạnh trước khi xuất; nếu vẫn xuất, hệ thống ghi cảnh báo cho QC.</p>
+        <p v-if="tempCheck && (Number(form.tempC) > chillMax || Number(form.tempC) < chillMin)" class="ops-error" role="alert" data-testid="d-temp-breach">Cảnh báo nhiệt độ vượt ngưỡng: ngăn mát {{ form.tempC }}°C ngoài ngưỡng {{ chillMin }}–{{ chillMax }}°C. Kiểm tra máy lạnh trước khi xuất; nếu vẫn xuất, hệ thống ghi cảnh báo cho QC.</p>
+        <p v-if="frozenTempCheck && Number(form.frozenTempC) > frozenMax" class="ops-error" role="alert" data-testid="d-temp-frozen-breach">Cảnh báo nhiệt độ vượt ngưỡng: ngăn đông {{ form.frozenTempC }}°C trên ngưỡng ≤ {{ frozenMax }}°C. Kiểm tra máy lạnh trước khi xuất; nếu vẫn xuất, hệ thống ghi cảnh báo cho QC.</p>
         <label v-if="missing.length" class="check-row">
           <input v-model="form.confirmMissing" type="checkbox" data-testid="confirm-missing" />
           <span>Vẫn xuất xe, thiếu {{ missing.length }} thùng</span>
@@ -146,9 +153,10 @@ import { tripForm } from '../../tripForms';
 
 const chillMax = BUSINESS.temperature.chill.max;
 const chillMin = BUSINESS.temperature.chill.min;
+const frozenMax = BUSINESS.temperature.frozen.max;
 // Biểu mẫu theo từng chuyến (scope = ngày|chuyến): đổi chuyến không mang
 // nhiệt độ / niêm phong / ảnh / xác nhận thiếu của chuyến này sang chuyến kia.
-const FORM_DEFAULTS = { scan: '', scanMsg: '', scanOk: false, tempC: '', sealNo: '', driverName: '', vehiclePlate: '', confirmEarly: false, earlyReason: '', photo: '', confirmMissing: false, error: '', manifest: false };
+const FORM_DEFAULTS = { scan: '', scanMsg: '', scanOk: false, tempC: '', frozenTempC: '', sealNo: '', driverName: '', vehiclePlate: '', confirmEarly: false, earlyReason: '', photo: '', confirmMissing: false, error: '', manifest: false };
 const forms = reactive({});
 const form = computed(() => tripForm(forms, scope.value, FORM_DEFAULTS));
 const scanEl = ref(null);
@@ -165,6 +173,8 @@ const loadedCount = computed(() => loadedRows.value.length);
 const missing = computed(() => rows.value.filter((r) => !r.loadedAt));
 const pct = computed(() => (rows.value.length ? Math.round((loadedCount.value / rows.value.length) * 100) : 0));
 const tempCheck = computed(() => form.value.tempC !== '' && Number.isFinite(Number(form.value.tempC)));
+const frozenTempCheck = computed(() => form.value.frozenTempC !== '' && form.value.frozenTempC != null && Number.isFinite(Number(form.value.frozenTempC)));
+const frozenBagsLoaded = computed(() => loadedRows.value.reduce((s, r) => s + (r.list.bagsByTemp.frozen || 0), 0));
 const sumTemp = (t) => loadedRows.value.reduce((s, r) => s + r.list.bagsByTemp[t], 0);
 // Xuất bến sớm hơn lịch quá 60 phút: chặn mềm (xác nhận + lý do bắt buộc),
 // tính theo giờ nghiệp vụ của máy chủ và giờ rời lịch của chuyến.
@@ -204,7 +214,8 @@ function scanSubmit() {
 function depart() {
   form.value.error = '';
   const bad = checkDepart({
-    tempC: form.value.tempC, sealNo: form.value.sealNo, photo: form.value.photo,
+    tempC: form.value.tempC, frozenTempC: form.value.frozenTempC, frozenBags: frozenBagsLoaded.value,
+    sealNo: form.value.sealNo, photo: form.value.photo,
     loadedCount: loadedCount.value, missingCount: missing.value.length, confirmMissing: form.value.confirmMissing,
     driverName: form.value.driverName, vehiclePlate: form.value.vehiclePlate
   });
@@ -213,7 +224,7 @@ function depart() {
   if (gate) return (form.value.error = gate);
   // Rule 7: sổ bàn giao chuỗi lạnh = nhiệt độ + ảnh + giờ. Ảnh (data URL) được hàng đợi tải lên kho trước khi gửi thao tác.
   apply('depart', departOp({
-    scope: scope.value, tempC: form.value.tempC, sealNo: form.value.sealNo, photo: form.value.photo, confirmMissing: form.value.confirmMissing,
+    scope: scope.value, tempC: form.value.tempC, frozenTempC: form.value.frozenTempC, sealNo: form.value.sealNo, photo: form.value.photo, confirmMissing: form.value.confirmMissing,
     driverName: form.value.driverName, vehiclePlate: form.value.vehiclePlate,
     confirmEarly: early.value.isEarly && form.value.confirmEarly,
     earlyReason: form.value.earlyReason,
