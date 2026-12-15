@@ -49,7 +49,7 @@ import { onMounted, ref } from 'vue';
 import { api } from '../../shared/api';
 import { ctx } from '../session';
 import {
-  auditActionLabel, auditActorLabel, auditDetailSummary, auditEntityLabel, auditTimeLabel, sortAuditItems
+  auditActionLabel, auditActorLabel, auditDetailSummary, auditEntityLabel, auditTimeLabel, filterAuditByVnDate, sortAuditItems
 } from '../improve';
 import { sanitizeTechText } from '../../shared/domain/chargeLabels';
 
@@ -71,7 +71,11 @@ async function load() {
       actor: actor.value.trim() || null,
       limit: 50
     });
-    items.value = sortAuditItems(Array.isArray(r) ? r : r.items || []);
+    const rawItems = Array.isArray(r) ? r : r.items || [];
+    items.value = sortAuditItems(filterAuditByVnDate(rawItems, date.value || null));
+    // Một nguồn nhật ký lỗi (partial) không được làm mất toàn bộ danh sách còn lại.
+    const partial = !Array.isArray(r) && (r.partial || (Array.isArray(r.errors) && r.errors.length) || (Array.isArray(r.warnings) && r.warnings.length));
+    if (partial) error.value = 'Một phần nhật ký chưa tải được — danh sách dưới đây có thể chưa đủ, hãy lọc lại sau ít phút.';
   } catch (e) {
     // Backend cũ chưa có GET /ops/audit-log: hiện lỗi rõ ràng, trang không vỡ.
     items.value = [];

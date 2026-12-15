@@ -283,7 +283,7 @@ function scanBag(b) {
   const code = st.code.trim();
   st.code = '';
   st.ok = false;
-  if (!code) return;
+  if (!code) { st.msg = 'Nhập hoặc quét mã túi/mẻ/lô trước.'; return; }
   const items = b.groups.flatMap((g) => g.items);
   const key = resolveScanCode(code, { items, batches: batchesHere.value });
   if (!key) {

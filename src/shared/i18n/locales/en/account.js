@@ -285,6 +285,7 @@ export default {
     pickOtherBtn: 'Pick Another Dish',
     uncertainErr: 'Result unconfirmed. Click confirm again here to safely reuse the same request ID.',
     networkUncertainErr: 'Connection lost. Check your network and click confirm again here; Mova Fresh will safely reuse the same request ID.',
+    dishUnavailable: 'This dish is no longer available to swap into this week — please pick another dish.',
     closeConfirm: 'Swap confirmation is still pending. Check your week schedule before retrying. Close anyway?',
     swappedToast: 'Swapped to {name}'
   },
@@ -395,14 +396,15 @@ export default {
     agreePre: 'I agree to renew for {weeks} more weeks, totaling',
     agreePost: ', with automatic weekly billing as outlined above.',
     submitBtn: 'Renew {weeks} More Weeks',
-    doneToast: 'Renewed for {weeks} more weeks'
+    doneToast: 'Renewed for {weeks} more weeks',
+    loadErr: 'Renewal could not be completed — check your connection and try again; your balance has been refreshed.'
   },
   creditTab: {
     loading: 'Loading Fresh Credit balance & history…',
     retryBtn: 'Retry',
     title: 'Fresh Credit',
     realTitle: 'Meal Balance',
-    heldNote: 'Held for upcoming delivery: {amount}',
+    heldNote: 'Money held, not yet charged for upcoming delivery: {amount}',
     realDesc: 'Prepaid balance for Mova Fresh meal kits (non-cash, non-withdrawable).',
     promoTitle: 'Promo Credit',
     promoDesc: 'Prepaid pack bonus and referral rewards. Applied automatically toward meals.',
@@ -420,9 +422,9 @@ export default {
     alertUnavailable: 'Unable to load balance alert for delivery week. Please retry.',
     flowsTitle: 'Weekly Order Cashflow',
     flowWeek: 'Week {n}',
-    flowDeliveryMeta: 'Delivery: {date} · Hold status: {state}',
-    flowHeld: 'Held: Meal {real}, Promo {promo}',
-    flowCaptured: 'Captured: Meal {real}, Promo {promo}',
+    flowDeliveryMeta: 'Delivery: {date} · Money status: {state}',
+    flowHeld: 'Money held, not yet charged: Meal {real}, Promo {promo}',
+    flowCaptured: 'Charged: Meal {real}, Promo {promo}',
     flowRefunded: 'Refunded: Meal {real}, Promo {promo}',
     flowExternal: 'Direct payment: {amount}',
     historyTitle: 'History',
@@ -438,10 +440,10 @@ export default {
     loadMoreBtn: 'Load More',
     loadErr: 'Unable to load Fresh Credit history. Please check your connection and try again.',
     holdLabels: {
-      none: 'No hold',
-      held: 'Held',
-      captured: 'Captured',
-      released: 'Released'
+      none: 'No money held',
+      held: 'Money held, not yet charged',
+      captured: 'Charged',
+      released: 'Held money released'
     }
   },
   rewardsTab: {

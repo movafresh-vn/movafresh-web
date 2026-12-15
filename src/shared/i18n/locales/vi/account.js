@@ -285,6 +285,7 @@ export default {
     pickOtherBtn: 'Chọn món khác',
     uncertainErr: 'Chưa xác nhận được kết quả. Hãy bấm xác nhận lại tại đây để dùng cùng mã yêu cầu.',
     networkUncertainErr: 'Chưa xác nhận được kết quả. Kiểm tra kết nối rồi bấm xác nhận lại tại đây; Mova Fresh sẽ dùng cùng mã yêu cầu.',
+    dishUnavailable: 'Món này không còn trong danh sách đổi được cho tuần này — hãy chọn món khác.',
     closeConfirm: 'Kết quả đổi món chưa rõ. Hãy kiểm tra tuần giao trước khi thử thao tác mới. Bạn vẫn muốn đóng?',
     swappedToast: 'Đã đổi sang {name}'
   },
@@ -395,7 +396,8 @@ export default {
     agreePre: 'Tôi đồng ý gia hạn thêm {weeks} tuần, tổng',
     agreePost: ', và để Mova Fresh trừ tiền từng tuần như trên.',
     submitBtn: 'Gia hạn thêm {weeks} tuần',
-    doneToast: 'Đã gia hạn thêm {weeks} tuần'
+    doneToast: 'Đã gia hạn thêm {weeks} tuần',
+    loadErr: 'Chưa thực hiện được gia hạn — kiểm tra kết nối và thử lại, số dư đã được tải lại.'
   },
   creditTab: {
     loading: 'Đang tải số dư và lịch sử Fresh Credit…',

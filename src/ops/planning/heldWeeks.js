@@ -114,8 +114,8 @@ export function chargeAcceptSummary(r, orderCode) {
     || ['charged', 'accepted', 'paid', 'success', 'ok'].includes(status);
   const amount = r.charged_amount_vnd ?? r.amount_vnd ?? r.chargedAmountVnd ?? null;
   if (success) {
-    const amountText = amount != null && Number(amount) > 0 ? ` Đã trừ ${vnd(amount)}.` : '';
-    return `${who}thành công — đã trừ tiền và nhận vào lô.${amountText}${cleanServerMessage(r.message, 'đã trừ tiền')}`;
+    const amountText = amount != null && Number(amount) > 0 ? ` Đã chốt trừ tiền ${vnd(amount)}.` : '';
+    return `${who}thành công — đã chốt trừ tiền và nhận vào lô.${amountText}${cleanServerMessage(r.message, 'đã trừ tiền')}`;
   }
   const reason = r.reason || r.code || r.charge_reason || r.held_reason || r.error_code
     || (r.error && (r.error.reason || r.error.code)) || status || null;

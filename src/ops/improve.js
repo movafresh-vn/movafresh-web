@@ -398,6 +398,21 @@ export function auditTimeLabel(item) {
   return fmtDeadline(new Date(at));
 }
 
+/** Ngày thao tác theo giờ Việt Nam (YYYY-MM-DD) của một dòng nhật ký. */
+export function auditVnDateKey(item) {
+  const at = auditBusinessAt(item);
+  if (!at || Number.isNaN(Date.parse(at))) return null;
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(at));
+  const get = (type) => parts.find((p) => p.type === type)?.value;
+  return `${get('year')}-${get('month')}-${get('day')}`;
+}
+
+/** Lọc lại phía giao diện theo ngày thao tác giờ VN (phòng máy chủ lọc theo UTC). */
+export function filterAuditByVnDate(items = [], date = null) {
+  if (!date) return [...items];
+  return items.filter((it) => auditVnDateKey(it) === date);
+}
+
 /** Sắp xếp nhật ký mới nhất trước theo giờ nghiệp vụ thống nhất. */
 export function sortAuditItems(items = []) {
   return [...items].sort((a, b) => (Date.parse(auditBusinessAt(b)) || 0) - (Date.parse(auditBusinessAt(a)) || 0));

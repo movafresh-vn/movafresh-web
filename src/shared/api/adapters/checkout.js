@@ -286,6 +286,23 @@ export function adaptCreated(raw, { perWeek = 1, slotId = '', paymentMethod = ''
     list_price_vnd: w.amount_vnd, discount_vnd: w.discount_vnd, amount_vnd: w.amount_vnd - w.discount_vnd + (w.delivery_fee_vnd ?? 0)
   }));
   const bal = raw.credit_balance || { real_vnd: 0, promo_vnd: 0 };
+  const groups = groupCycleWeeks(rows);
+  const week1Rows = rows.filter((r) => r.week_index === 0);
+  const week1AmountVnd = week1Rows.reduce((s, r) => s + r.amount_vnd, 0);
+  const totalAmountVnd = rows.reduce((s, r) => s + r.amount_vnd, 0);
+  const week1Fees = cw.slice(0, perWeek).map((w) => w.delivery_fee_vnd);
+  const deliveryFeePerWeekVnd = week1Fees.length && week1Fees.every((v) => v != null && Number.isFinite(Number(v)))
+    ? week1Fees.reduce((s, v) => s + Number(v), 0) : null;
+  const allFees = cw.map((w) => w.delivery_fee_vnd);
+  const totalDeliveryFeeVnd = allFees.length && allFees.every((v) => v != null && Number.isFinite(Number(v)))
+    ? allFees.reduce((s, v) => s + Number(v), 0) : null;
+  // Số tiền phải trả hôm nay theo phương thức (số máy chủ trong cycle_weeks):
+  // chuyển khoản cả gói; thẻ tuần 1; Fresh Credit đã trừ thì số đã trừ, chưa
+  // trừ thì tiền tuần 1 sắp trừ — không bao giờ hiện 0đ khi gói có tiền tuần 1.
+  const chargedVnd = Number(raw.charged_from_fresh_credit_vnd) || 0;
+  const dueTodayVnd = paymentMethod === 'bank_transfer_4w' ? totalAmountVnd
+    : paymentMethod === 'card' ? week1AmountVnd
+    : chargedVnd > 0 ? chargedVnd : week1AmountVnd;
   return {
     subscription_id: raw.subscription_id,
     status: raw.status,
@@ -297,7 +314,11 @@ export function adaptCreated(raw, { perWeek = 1, slotId = '', paymentMethod = ''
     voucher_discount_applied_week1_vnd: raw.voucher_discount_applied_week1_vnd,
     voucher_future_credits_locked_vnd: raw.voucher_future_credits_locked_vnd,
     charged_from_fresh_credit_vnd: raw.charged_from_fresh_credit_vnd,
-    paid_now_vnd: paymentMethod === 'bank_transfer_4w' ? rows.reduce((sum, row) => sum + row.amount_vnd, 0) : raw.charged_from_fresh_credit_vnd,
+    due_today_vnd: dueTodayVnd,
+    week1_amount_vnd: week1AmountVnd,
+    delivery_fee_per_week_vnd: deliveryFeePerWeekVnd,
+    total_delivery_fee_vnd: totalDeliveryFeeVnd,
+    paid_now_vnd: dueTodayVnd,
     // Tuần 1 đã trừ từ Fresh Credit chưa (0 = chưa trừ, trừ ở mốc 72 giờ trước giờ giao)
     week1_charged: (raw.charged_from_fresh_credit_vnd || 0) > 0,
     fresh_credit_balance_remaining_vnd: bal.real_vnd + bal.promo_vnd,
@@ -308,7 +329,7 @@ export function adaptCreated(raw, { perWeek = 1, slotId = '', paymentMethod = ''
     dish_customization_cutoff_at: raw.dish_customization_cutoff_at,
     next_delivery: { date: raw.next_delivery.date, slot: slotLabelOf(raw.next_delivery.slot) || raw.next_delivery.slot || slotLabelOf(slotId), dish_change_deadline: raw.next_delivery.dish_change_deadline },
     deliveries: rows,
-    cycle_weeks: groupCycleWeeks(rows)
+    cycle_weeks: groups
   };
 }
 

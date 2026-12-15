@@ -243,7 +243,7 @@ async function tickAll() {
 async function scan() {
   const c = form.value.code.trim();
   form.value.code = '';
-  if (!c) return;
+  if (!c) { form.value.scanOk = false; form.value.scanMsg = 'Nhập hoặc quét mã đơn trước.'; return; }
   const r = await act(() => api.ops.hub.scanArrival(ctx.value, { scope: cur.value.scope, code: c, state: 'ok' }));
   form.value.scanOk = Boolean(r) && r.result === 'ok';
   if (!r) form.value.scanMsg = `${c}: không ghi được.`;

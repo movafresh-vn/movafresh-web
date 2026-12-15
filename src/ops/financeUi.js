@@ -29,6 +29,34 @@ export function financeError(e) {
 }
 
 /**
+ * Báo cáo đối soát PayOS: hiện đủ mọi trường máy chủ trả (quét / đã thanh
+ * toán / lệch tiền / hết hạn / còn chờ hoặc lỗi), không bỏ sót trường thứ 5.
+ * Thiếu trường còn chờ thì suy phần còn lại chưa kết luận từ tổng đã quét.
+ */
+export function reconcileReportText(rep) {
+  const r = rep || {};
+  const num = (v) => (v != null && Number.isFinite(Number(v)) ? Number(v) : null);
+  const scanned = num(r.scanned) ?? 0;
+  const settled = num(r.settled_paid) ?? 0;
+  const mismatch = num(r.marked_mismatch) ?? 0;
+  const expired = num(r.marked_expired) ?? 0;
+  const parts = [
+    `${settled} đã thanh toán`,
+    `${mismatch} lệch tiền`,
+    `${expired} hết hạn`
+  ];
+  const pending = num(r.still_pending) ?? num(r.pending) ?? num(r.unchanged);
+  const errors = num(r.errors) ?? num(r.failed) ?? num(r.error_count);
+  if (pending != null) parts.push(`${pending} còn chờ`);
+  if (errors != null) parts.push(`${errors} lỗi khi đối soát`);
+  if (pending == null && errors == null) {
+    const rest = scanned - settled - mismatch - expired;
+    parts.push(`${Math.max(0, rest)} còn lại chưa kết luận`);
+  }
+  return `Đối soát xong ${scanned} lệnh: ${parts.join(', ')}.`;
+}
+
+/**
  * Ô "Sổ Fresh Credit" ở màn tổng quan (W8.3): xanh khi mọi khách khớp sổ, đỏ kèm số khách lệch.
  * Nhận kết quả GET /ops/finance/credit/integrity { ok, users_checked, mismatches: [...] }; null khi chưa tải được.
  */

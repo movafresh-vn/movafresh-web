@@ -50,11 +50,22 @@ onMounted(async () => {
 });
 
 async function confirm() {
+  if (busy.value) return;
   busy.value = true;
-  const r = await api.customer.skipWeek(req);
-  busy.value = false;
+  error.value = '';
+  let r;
+  try {
+    r = await api.customer.skipWeek(req);
+  } catch {
+    error.value = t('account.skipSheet.confirmErr');
+    await store.refresh();
+    return;
+  } finally {
+    busy.value = false;
+  }
   if (r.status === 'error') {
     error.value = r.error?.message || t('account.skipSheet.confirmErr');
+    if ((r.error?.status || 0) >= 500) await store.refresh();
     return;
   }
   await store.refresh();

@@ -12,9 +12,10 @@
         <div><dt>{{ t('plans.done.codeLbl') }}</dt><dd>{{ r.subscription_id }}</dd></div>
         <div v-if="r.planSummary"><dt>{{ t('plans.done.menuLbl') }}</dt><dd class="num">{{ t('plans.done.menuVal', { meals: r.planSummary.meals_per_week, size: r.planSummary.household_size }) }}</dd></div>
         <div><dt>{{ t('plans.done.valueLbl') }}</dt><dd class="num">{{ fmt(r.package_value_vnd) }}</dd></div>
-        <div v-if="r.week1_charged" data-testid="week1-charged"><dt>{{ t('plans.done.week1ChargedLbl') }}</dt><dd class="num">{{ fmt(r.paid_now_vnd) }}</dd></div>
-        <div v-else-if="r.payment_method === 'fresh_credit'" data-testid="week1-pending"><dt>{{ t('plans.done.week1PendingLbl') }}</dt><dd>{{ t('plans.done.week1PendingVal', { hours: r.auto_debit_cutoff_hours || 72 }) }}</dd></div>
-        <div v-else><dt>{{ t(r.payment_method === 'bank_transfer_4w' ? 'plans.done.transferDueLbl' : 'plans.done.paidTodayLbl') }}</dt><dd class="num">{{ fmt(r.paid_now_vnd) }}</dd></div>
+        <div v-if="r.week1_charged" data-testid="week1-charged"><dt>{{ t('plans.done.week1ChargedLbl') }}</dt><dd class="num">{{ fmt(dueTodayVnd) }}</dd></div>
+        <div v-else-if="r.payment_method === 'fresh_credit'" data-testid="week1-pending"><dt>{{ t('plans.done.week1PendingLbl') }}</dt><dd>{{ t('plans.done.week1PendingVal', { hours: r.auto_debit_cutoff_hours || 72 }) }} · <span class="num">{{ fmt(dueTodayVnd) }}</span></dd></div>
+        <div v-else data-testid="due-today"><dt>{{ t(r.payment_method === 'bank_transfer_4w' ? 'plans.done.transferDueLbl' : 'plans.done.paidTodayLbl') }}</dt><dd class="num">{{ fmt(dueTodayVnd) }}</dd></div>
+        <div v-if="r.delivery_fee_per_week_vnd != null" data-testid="delivery-fee-week"><dt>{{ t('plans.done.deliveryFeeLbl') }}</dt><dd class="num">{{ fmt(r.delivery_fee_per_week_vnd) }}</dd></div>
         <div><dt>{{ t('plans.done.methodLbl') }}</dt><dd>{{ methodLabel }}</dd></div>
         <div v-if="r.payment_method === 'bank_transfer_4w'"><dt>{{ t('plans.done.refCodeLbl') }}</dt><dd><b class="ref">{{ r.payment_ref }}</b></dd></div>
         <div v-if="r.payment_method === 'fresh_credit'"><dt>{{ t('plans.done.remainingCreditLbl') }}</dt><dd class="num">{{ fmt(r.fresh_credit_balance_remaining_vnd) }}</dd></div>
@@ -22,14 +23,14 @@
       </dl>
       <div v-if="r.payment_method === 'bank_transfer_4w'" class="bank-qr-box">
         <div class="bank-qr-img">
-          <VietQrSvg :amount="r.paid_now_vnd" :transfer-content="r.payment_ref" />
+          <VietQrSvg :amount="dueTodayVnd" :transfer-content="r.payment_ref" />
         </div>
         <div class="bank-qr-info">
           <p class="bank-qr-title">{{ t('plans.done.bankTitle') }}</p>
           <p><span>{{ t('plans.done.bankNameLbl') }}</span> <b>{{ bank.bankName }}</b></p>
           <p><span>{{ t('plans.done.bankAccLbl') }}</span> <b class="num">{{ bank.accountNo }}</b></p>
           <p><span>{{ t('plans.done.bankOwnerLbl') }}</span> <b>{{ bank.accountName }}</b></p>
-          <p><span>{{ t('plans.done.bankAmountLbl') }}</span> <b class="num">{{ fmt(r.paid_now_vnd) }}</b></p>
+          <p><span>{{ t('plans.done.bankAmountLbl') }}</span> <b class="num">{{ fmt(dueTodayVnd) }}</b></p>
           <p><span>{{ t('plans.done.bankContentLbl') }}</span> <b class="ref">{{ r.payment_ref }}</b></p>
         </div>
       </div>
@@ -51,7 +52,8 @@
       <p class="pl-lead">
         {{ t('plans.done.inviteLeadPre') }} <b class="num">{{ fmt(rewards.referrer) }}</b> {{ t('plans.done.inviteLeadMid') }} <b class="num">{{ fmt(rewards.referee) }}</b>.
       </p>
-      <button class="pl-btn" type="button" :disabled="!r.referral_code" @click="invite">{{ copied ? t('plans.done.inviteCopied') : t('plans.done.inviteBtn') }}</button>
+      <button class="pl-btn" type="button" @click="invite">{{ copied ? t('plans.done.inviteCopied') : t('plans.done.inviteBtn') }}</button>
+      <p v-if="inviteError" class="pl-error" role="alert" data-testid="invite-error">{{ inviteError }}</p>
     </section>
 
     <div class="go">
@@ -78,12 +80,20 @@ const r = computed(() => store.result);
 const bank = BUSINESS.finance.bank;
 const rewards = BUSINESS.incentives.rewards;
 const copied = ref(false);
+const inviteError = ref('');
+// Số phải trả hôm nay: ưu tiên due_today_vnd, dữ liệu cũ rơi về paid_now/tuần 1, không hiện 0đ.
+const dueTodayVnd = computed(() => {
+  const v = r.value?.due_today_vnd ?? r.value?.paid_now_vnd;
+  if (v != null && Number(v) > 0) return Number(v);
+  return Number(r.value?.week1_amount_vnd ?? r.value?.cycle_weeks?.[0]?.amount_vnd ?? v ?? 0);
+});
 
 const methodLabel = computed(() => t(`plans.done.methods.${r.value.payment_method}`, { fallback: '' }));
 
 async function invite() {
+  inviteError.value = '';
   const code = r.value.referral_code;
-  if (!code) return;
+  if (!code) { inviteError.value = t('plans.done.inviteError'); return; }
   const url = `${location.origin}/plans?${new URLSearchParams({ ref: code })}`;
   const text = t('plans.done.shareText');
   try {
@@ -93,8 +103,9 @@ async function invite() {
       await navigator.clipboard.writeText(`${text} ${url}`);
       copied.value = true;
     }
-  } catch {
+  } catch (e) {
     copied.value = false;
+    if (!e || e.name !== 'AbortError') inviteError.value = t('plans.done.inviteError');
   }
 }
 </script>

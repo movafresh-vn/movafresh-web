@@ -140,29 +140,40 @@ async function shareInvite() {
 }
 
 async function claim(req) {
-  const res = await api.customer.claimShare({ ...req });
-  if (res.status === 'error') {
-    message.value = res.error.message;
-    return;
+  try {
+    const res = await api.customer.claimShare({ ...req });
+    if (res.status === 'error') {
+      message.value = res.error.message;
+      if ((res.error?.status || 0) >= 500) await store.refresh();
+      return;
+    }
+    message.value = t('account.rewardsTab.claimSuccess', { amount: fmt(res.data.reward_vnd) });
+    await store.refresh();
+  } catch {
+    message.value = t('account.rewardsTab.connectErr');
+    await store.refresh();
   }
-  message.value = t('account.rewardsTab.claimSuccess', { amount: fmt(res.data.reward_vnd) });
-  await store.refresh();
 }
 
 async function shareMenu() {
+  if (busy.value) return;
   busy.value = true;
   message.value = '';
-  const weeks = await api.customer.myWeeks();
-  const w = weeks.status === 'success' ? weeks.data.weeks.find((x) => x.editable) || weeks.data.weeks[0] : null;
-  if (!w) {
-    message.value = t('account.rewardsTab.noMenuToShare');
+  try {
+    const weeks = await api.customer.myWeeks();
+    const w = weeks.status === 'success' ? weeks.data.weeks.find((x) => x.editable) || weeks.data.weeks[0] : null;
+    if (!w) {
+      message.value = t('account.rewardsTab.noMenuToShare');
+      return;
+    }
+    const names = w.meals.map((m) => dishName(m.dishes[0])).slice(0, 4).join(', ');
+    const done = await send(t('account.rewardsTab.menuShareText', { names }), `${location.origin}/`);
+    if (done) await claim({ kind: 'menu', ref: `week-${w.week_index}` });
+  } catch {
+    message.value = t('account.rewardsTab.connectErr');
+  } finally {
     busy.value = false;
-    return;
   }
-  const names = w.meals.map((m) => dishName(m.dishes[0])).slice(0, 4).join(', ');
-  const done = await send(t('account.rewardsTab.menuShareText', { names }), `${location.origin}/`);
-  if (done) await claim({ kind: 'menu', ref: `week-${w.week_index}` });
-  busy.value = false;
 }
 
 async function sharePhoto(e) {

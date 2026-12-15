@@ -75,7 +75,7 @@
         <label>Ảnh thùng xe và nhiệt kế (bắt buộc)</label>
         <PhotoInput v-model="form.photo" label="Chụp ảnh thùng xe + nhiệt kế" testid="d-photo" />
         <p class="ops-muted">Giờ xuất ghi tự động lúc bấm Xuất xe (theo đồng hồ nghiệp vụ). Thùng xe lạnh phải từ {{ chillMax }}°C trở xuống.</p>
-        <p v-if="tempCheck && Number(form.tempC) > chillMax" class="ops-error" role="alert">Nhiệt độ thùng xe đang cao hơn {{ chillMax }}°C. Kiểm tra máy lạnh trước khi xuất.</p>
+        <p v-if="tempCheck && (Number(form.tempC) > chillMax || Number(form.tempC) < chillMin)" class="ops-error" role="alert" data-testid="d-temp-breach">Cảnh báo nhiệt độ vượt ngưỡng: thùng xe {{ form.tempC }}°C ngoài ngưỡng ngăn mát {{ chillMin }}–{{ chillMax }}°C. Kiểm tra máy lạnh trước khi xuất; nếu vẫn xuất, hệ thống ghi cảnh báo cho QC.</p>
         <label v-if="missing.length" class="check-row">
           <input v-model="form.confirmMissing" type="checkbox" data-testid="confirm-missing" />
           <span>Vẫn xuất xe, thiếu {{ missing.length }} thùng</span>
@@ -145,6 +145,7 @@ import { earlyCheck, earlyGateError, earlyWarningText } from '../../improve';
 import { tripForm } from '../../tripForms';
 
 const chillMax = BUSINESS.temperature.chill.max;
+const chillMin = BUSINESS.temperature.chill.min;
 // Biểu mẫu theo từng chuyến (scope = ngày|chuyến): đổi chuyến không mang
 // nhiệt độ / niêm phong / ảnh / xác nhận thiếu của chuyến này sang chuyến kia.
 const FORM_DEFAULTS = { scan: '', scanMsg: '', scanOk: false, tempC: '', sealNo: '', driverName: '', vehiclePlate: '', confirmEarly: false, earlyReason: '', photo: '', confirmMissing: false, error: '', manifest: false };
@@ -186,7 +187,7 @@ const toggle = (r) => load(r.list.orderId, !r.loadedAt);
 function scanSubmit() {
   const code = form.value.scan.trim().toUpperCase().replace(/^MOVA-BOX[:/]/, '');
   form.value.scan = '';
-  if (!code) return;
+  if (!code) { form.value.scanOk = false; form.value.scanMsg = 'Nhập hoặc quét mã đơn trước.'; return; }
   const r = rows.value.find((x) => x.list.orderId.toUpperCase() === code);
   form.value.scanOk = false;
   if (!r) form.value.scanMsg = `${code}: không thuộc ${tripInfo.value.label} ngày này.`;

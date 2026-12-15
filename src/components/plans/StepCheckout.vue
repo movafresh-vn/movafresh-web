@@ -256,17 +256,23 @@ const payos = useCheckoutPayos({ store, account, preview, message, refresh, onDo
 async function pay(payKind) {
   if (busy.value) return;
   message.value = ''; packOrder.value = null; payos.packIntent.value = null; phoneNotVerified.value = false; busy.value = true;
-  if (payKind === 'buy_pack' && (await payos.createPackIntent())) { busy.value = false; return; }
-  const isBank = c.method === 'bank_transfer_4w' && payKind !== 'buy_pack';
-  const res = await executeCheckoutPay({ store, payKind, onDone: isBank ? null : () => emit('done'), autoPick: dates.autoPick, refresh });
-  if (res.done && isBank && store.result?.subscription_id) {
-    const pi = await payos.createPlanCheckoutIntent(store.result.subscription_id);
+  try {
+    if (payKind === 'buy_pack' && (await payos.createPackIntent())) return;
+    const isBank = c.method === 'bank_transfer_4w' && payKind !== 'buy_pack';
+    const res = await executeCheckoutPay({ store, payKind, onDone: isBank ? null : () => emit('done'), autoPick: dates.autoPick, refresh });
+    if (res.done) await account.refresh();
+    if (res.done && isBank && store.result?.subscription_id) {
+      const pi = await payos.createPlanCheckoutIntent(store.result.subscription_id);
+      if (!pi || pi.status === 'paid') emit('done');
+      return;
+    }
+    if (!res.done) { packOrder.value = res.packOrder; message.value = res.message; phoneNotVerified.value = res.phoneNotVerified; }
+  } catch (e) {
+    message.value = (e && e.message) || t('payment.regenerateError');
+    await account.refresh();
+  } finally {
     busy.value = false;
-    if (!pi || pi.status === 'paid') emit('done');
-    return;
   }
-  busy.value = false;
-  if (!res.done) { packOrder.value = res.packOrder; message.value = res.message; phoneNotVerified.value = res.phoneNotVerified; }
 }
 
 onMounted(async () => {

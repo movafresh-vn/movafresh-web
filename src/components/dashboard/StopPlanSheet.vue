@@ -119,6 +119,7 @@ async function confirm() {
     const r = await api.customer.cancelSubscription({ confirm: true, subscription_id: props.subscriptionId });
     if (r.status === 'error') {
       error.value = r.error?.message || t('account.stopPlan.cancelErr');
+      if ((r.error?.status || 0) >= 500) await store.refresh();
       return;
     }
     await store.refresh();
@@ -127,6 +128,7 @@ async function confirm() {
     emit('done', r.data);
   } catch (err) {
     error.value = err?.message || t('account.stopPlan.processErr');
+    await store.refresh();
   } finally {
     busy.value = false;
   }

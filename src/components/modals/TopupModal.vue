@@ -72,7 +72,14 @@ watch(choice, () => {
 });
 
 onMounted(async () => {
-  const r = await api.customer.creditSummary();
+  let r;
+  try {
+    r = await api.customer.creditSummary();
+  } catch {
+    loading.value = false;
+    error.value = t('topup.loadError');
+    return;
+  }
   loading.value = false;
   if (r.status === 'error') {
     error.value = r.error.message;
@@ -86,16 +93,23 @@ async function prepare() {
   if (busy.value) return;
   error.value = '';
   const packId = choice.value === 'need' ? alert.value?.suggested_topup?.pack_id : choice.value;
-  if (!packId) return;
+  if (!packId) { error.value = t('topup.loadError'); return; }
   busy.value = true;
-  const res = await api.customer.createPaymentIntent({
-    purpose: 'prepaid_topup',
-    pack_id: packId,
-    return_path: '/account?tab=credit',
-    cancel_path: '/account?tab=credit',
-    idempotency_key: intentKey.value || (intentKey.value = `topup-${packId}-${Date.now().toString(36)}`)
-  });
-  busy.value = false;
+  let res;
+  try {
+    res = await api.customer.createPaymentIntent({
+      purpose: 'prepaid_topup',
+      pack_id: packId,
+      return_path: '/account?tab=credit',
+      cancel_path: '/account?tab=credit',
+      idempotency_key: intentKey.value || (intentKey.value = `topup-${packId}-${Date.now().toString(36)}`)
+    });
+  } catch {
+    error.value = t('payment.regenerateError');
+    return;
+  } finally {
+    busy.value = false;
+  }
   if (res.status === 'error') {
     error.value = res.error.message;
     return;

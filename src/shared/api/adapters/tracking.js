@@ -127,6 +127,16 @@ export function adaptTracking(raw, { now = null } = {}) {
   const orderState = raw.order_state || null;
   const beforeDeliveryDay = orderState === 'DELIVERING' && isBeforeDeliveryDay(raw, now);
   let steps = normalizeSteps(raw.steps, orderState);
+  // Giờ chốt trên timeline là giờ chốt THẬT: ưu tiên locked_at của lô; bước
+  // locked còn ở tương lai so với giờ nghiệp vụ là giờ dự kiến, không hiện.
+  const lockedAt = raw.locked_at || raw.batch_locked_at || raw.lock_at || null;
+  const businessNowMs = Date.parse(raw.business_now || raw.server_now || raw.now || '');
+  steps = steps.map((step) => {
+    if (step.key !== 'locked') return step;
+    if (lockedAt) return { ...step, at: lockedAt };
+    if (step.at && Number.isFinite(businessNowMs) && Date.parse(step.at) > businessNowMs) return { ...step, at: null };
+    return step;
+  });
   if (beforeDeliveryDay) {
     // Chưa tới ngày giao: bước giao chưa bắt đầu, bước kho phụ là bước hiện tại.
     steps = steps.map((step) => {

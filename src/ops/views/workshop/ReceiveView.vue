@@ -39,6 +39,7 @@
         </div>
       </div>
       <p v-if="limitText" class="ops-muted" :class="{ 'ops-error': sku && tempChecked && !tempOk }" data-testid="temp-hint">{{ limitText }}</p>
+      <p v-if="sku && tempChecked && !tempOk" class="ops-error" role="alert" data-testid="temp-breach">Cảnh báo nhiệt độ vượt ngưỡng: {{ temp }}°C không đạt chuẩn nhận cho nguyên liệu này — không chọn được “Đạt”, chỉ ghi Không đạt kèm lý do.</p>
 
       <template v-if="sku">
         <label for="r-lot">Mã lô đang nhận (nhập hoặc quét tem)</label>

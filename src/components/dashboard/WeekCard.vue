@@ -378,6 +378,7 @@ async function submitAddMeal() {
     if (r.status === 'error') {
       extraError.value = addMealErrorMessage(r.error);
       if (r.error.status < 500) { addKey = null; extraPreview.value = null; }
+      else await store.refresh();
       return;
     }
     addKey = null;
@@ -386,6 +387,7 @@ async function submitAddMeal() {
     await store.refresh();
   } catch {
     extraError.value = t('account.weekCard.errors.connectRetry');
+    await store.refresh();
   } finally {
     extraBusy.value = false;
   }
@@ -414,6 +416,7 @@ async function submitExtra() {
     if (r.status === 'error') {
       extraError.value = r.error.message;
       if (r.error.status < 500) { extraKey = null; extraPreview.value = null; }
+      else await store.refresh();
       return;
     }
     extraKey = null;
@@ -422,6 +425,7 @@ async function submitExtra() {
     await store.refresh();
   } catch {
     extraError.value = t('account.weekCard.errors.connectRetry');
+    await store.refresh();
   } finally {
     extraBusy.value = false;
   }

@@ -147,7 +147,7 @@
           v-model.trim="webhookUrlInput"
           class="ops-input webhook-input"
           type="url"
-          placeholder="https://movafresh-backend.onrender.com/api/v2/webhooks/payos"
+          placeholder="https://<máy-chủ-backend>/api/v2/webhooks/payos"
         />
         <button class="ops-btn" type="button" :disabled="confirmWebhookBusy || !webhookUrlInput" @click="confirmWebhook">
           {{ confirmWebhookBusy ? 'Đang xác nhận…' : 'Đăng ký / Xác nhận Webhook URL' }}
@@ -318,7 +318,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import QrCode from '../../../components/common/QrCode.vue';
 import { api } from '../../../shared/api';
 import { fmt } from '../../../shared/utils/formatters';
-import { financeError } from '../../financeUi';
+import { financeError, reconcileReportText } from '../../financeUi';
 import { ctx } from '../../session';
 
 const treasury = ref(null);
@@ -385,16 +385,21 @@ async function reloadAll() {
   err.value = '';
   loading.value = true;
   try {
-    const [tr, it, ei] = await Promise.all([
+    // Một nguồn lỗi không làm mất các khối còn lại: khối nào tải được thì hiện.
+    const [tr, it, ei] = await Promise.allSettled([
       api.ops.finance.fintechTreasury(ctx.value),
       api.ops.finance.fintechIntents(ctx.value, { status: statusFilter.value || null, limit: 50 }),
       api.ops.finance.fintechEinvoices(ctx.value, { limit: 50 })
     ]);
-    treasury.value = tr;
-    intents.value = it.intents || [];
-    webhooks.value = it.webhook_events || [];
-    journals.value = it.recent_journals || [];
-    einvoices.value = ei || [];
+    const failed = [];
+    if (tr.status === 'fulfilled') treasury.value = tr.value; else failed.push('treasury');
+    if (it.status === 'fulfilled') {
+      intents.value = it.value.intents || [];
+      webhooks.value = it.value.webhook_events || [];
+      journals.value = it.value.recent_journals || [];
+    } else failed.push('phiên thanh toán/webhook/sổ cái');
+    if (ei.status === 'fulfilled') einvoices.value = ei.value || []; else failed.push('hóa đơn điện tử');
+    if (failed.length) err.value = `Chưa tải được: ${failed.join(', ')}. Các khối còn lại vẫn hiện; hãy bấm Làm mới sau ít phút.`;
   } catch (e) {
     err.value = financeError(e);
   } finally {
@@ -427,7 +432,7 @@ async function runReconcile() {
   reconcileBusy.value = true;
   try {
     const rep = await api.ops.finance.fintechReconcile(ctx.value);
-    notice.value = `Đối soát xong ${rep.scanned} lệnh: ${rep.settled_paid} đã thanh toán, ${rep.marked_mismatch} lệch tiền, ${rep.marked_expired} hết hạn.`;
+    notice.value = reconcileReportText(rep);
     await reloadAll();
   } catch (e) {
     err.value = financeError(e);

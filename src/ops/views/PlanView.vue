@@ -289,6 +289,8 @@ async function load(d = day) {
       batchDetail.value = batch.value ? await api.ops.batches.get(ctx.value, o.day) : null;
     } catch {
       batchDetail.value = null;
+      error.value = 'Chưa tải được chi tiết lô (đơn giữ/đã giao có thể chưa đủ) — số kế hoạch vẫn hiện, hãy tải lại sau ít phút.';
+      return;
     }
     error.value = '';
   } catch (e) {
