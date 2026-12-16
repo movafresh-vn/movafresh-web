@@ -83,7 +83,7 @@ const faqs = computed(() => {
   font-size: var(--text-micro);
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: var(--warm-brown, #543F18);
+  color: var(--red-orange-d, #C43A14);
   margin: 0 0 12px;
 }
 
@@ -122,6 +122,7 @@ const faqs = computed(() => {
   font-size: var(--text-body);
   line-height: 1.45;
   color: var(--warm-ink, #18201B);
+  text-wrap: pretty;
   display: flex;
   justify-content: space-between;
   align-items: center;

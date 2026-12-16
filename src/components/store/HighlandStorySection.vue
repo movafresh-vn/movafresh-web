@@ -1,27 +1,7 @@
 <template>
   <section ref="sectionRef" class="highland-warm" id="chuoi-lanh" aria-labelledby="coldchain-heading">
-    <!-- Tầng 1: Toàn màn hình Earth Brown với tuyến đường 3D đường đồng mức phát sáng -->
+    <!-- Tầng 1: Nền Cream thống nhất với khối bản đồ tuyến đường Earth Brown & các thẻ mốc 0–4°C -->
     <div ref="mapBandRef" class="highland-map-band">
-      <div class="highland-canvas-bg">
-        <HighlandRoute3D
-          v-if="enable3D && !webglFallback"
-          :progress="displayProgress"
-          @fallback="webglFallback = true"
-        />
-        <div v-else class="route-fallback">
-          <svg viewBox="0 0 960 280" class="route-topo-svg" aria-hidden="true">
-            <path d="M 40 200 Q 240 60 480 135 T 920 190" fill="none" stroke="#F89122" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="6 6" />
-            <path d="M 40 230 Q 280 110 520 165 T 920 215" fill="none" stroke="#F9F7EC" stroke-opacity="0.22" stroke-width="1.2" />
-            <path d="M 70 185 Q 290 70 500 130 T 885 182" fill="none" stroke="#F25A29" stroke-width="3.5" />
-            <circle cx="96" cy="176" r="8" fill="#F9F7EC" />
-            <circle cx="496" cy="130" r="8" fill="#F89122" />
-            <circle cx="882" cy="182" r="9" fill="#F25A29" />
-          </svg>
-          <p class="fallback-route-note num">{{ t('home.story.fallbackRoute') }}</p>
-        </div>
-        <div class="map-vignette" aria-hidden="true"></div>
-      </div>
-
       <div class="wrap map-overlay-grid">
         <header class="map-head" data-reveal>
           <p class="map-index">{{ t('home.story.eyebrow') }}</p>
@@ -29,6 +9,28 @@
             {{ t('home.story.title') }}
           </h2>
         </header>
+
+        <div class="highland-route-stage">
+          <div class="highland-canvas-bg">
+            <HighlandRoute3D
+              v-if="enable3D && !webglFallback"
+              :progress="displayProgress"
+              @fallback="webglFallback = true"
+            />
+            <div v-else class="route-fallback">
+              <svg viewBox="0 0 960 280" class="route-topo-svg" aria-hidden="true">
+                <path d="M 40 200 Q 240 60 480 135 T 920 190" fill="none" stroke="#F89122" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="6 6" />
+                <path d="M 40 230 Q 280 110 520 165 T 920 215" fill="none" stroke="#F9F7EC" stroke-opacity="0.22" stroke-width="1.2" />
+                <path d="M 70 185 Q 290 70 500 130 T 885 182" fill="none" stroke="#F25A29" stroke-width="3.5" />
+                <circle cx="96" cy="176" r="8" fill="#F9F7EC" />
+                <circle cx="496" cy="130" r="8" fill="#F89122" />
+                <circle cx="882" cy="182" r="9" fill="#F25A29" />
+              </svg>
+              <p class="fallback-route-note num">{{ t('home.story.fallbackRoute') }}</p>
+            </div>
+            <div class="map-vignette" aria-hidden="true"></div>
+          </div>
+        </div>
 
         <ol class="milestones-dock timeline-list" :aria-label="t('home.story.milestonesAria')">
           <li
@@ -58,7 +60,7 @@
                 :src="harvestImg"
                 :alt="t('home.story.harvestAlt')"
                 width="800"
-                height="1066"
+                height="1200"
                 class="story-img"
                 loading="lazy"
                 decoding="async"
@@ -117,7 +119,7 @@ const editorialBandRef = ref(null);
 const farmFrameRef = ref(null);
 const dishFrameRef = ref(null);
 useScrollReveal(sectionRef);
-useObserveChapterTheme(mapBandRef, 'brown', 'highland-map');
+useObserveChapterTheme(mapBandRef, 'cream', 'highland-map');
 useObserveChapterTheme(editorialBandRef, 'cream', 'highland-spread');
 
 const harvestImg = figmaImg('brand-farm-harvest.webp');
@@ -246,16 +248,25 @@ onBeforeUnmount(() => {
   position: relative;
 }
 
-/* Tầng 1: Bản đồ địa hình Earth Brown full-bleed */
+/* Tầng 1: Nền Cream thống nhất với khối bản đồ tuyến đường Earth Brown ở giữa */
 .highland-map-band {
+  position: relative;
+  overflow: hidden;
+  background: var(--warm-cream, #F9F7EC);
+  color: var(--warm-ink, #18201B);
+  padding: clamp(48px, 6.5vw, 88px) 0;
+  border-bottom: 1px solid var(--warm-hairline, rgba(24, 32, 27, 0.14));
+}
+
+.highland-route-stage {
   position: relative;
   overflow: hidden;
   background: var(--warm-brown, #543F18);
   color: var(--warm-cream, #F9F7EC);
-  min-height: clamp(540px, 78svh, 760px);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+  border-radius: var(--r-lg, 24px);
+  border: 1px solid rgba(84, 63, 24, 0.24);
+  box-shadow: 0 20px 48px rgba(84, 63, 24, 0.14);
+  min-height: clamp(220px, 32vw, 340px);
 }
 
 .highland-canvas-bg {
@@ -268,23 +279,20 @@ onBeforeUnmount(() => {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(
-    to bottom,
-    rgba(84, 63, 24, 0.96) 0%,
-    rgba(84, 63, 24, 0.72) 24%,
-    rgba(84, 63, 24, 0.14) 44%,
-    rgba(84, 63, 24, 0.22) 72%,
-    rgba(84, 63, 24, 0.95) 100%
+  background: radial-gradient(
+    ellipse at center,
+    rgba(84, 63, 24, 0.04) 45%,
+    rgba(84, 63, 24, 0.42) 100%
   );
 }
 
 .route-fallback {
   height: 100%;
-  min-height: 440px;
-  padding: 120px 24px 160px;
+  min-height: clamp(220px, 32vw, 340px);
+  padding: 28px 24px;
   display: grid;
   place-items: center;
-  gap: 16px;
+  gap: 12px;
 }
 
 .route-topo-svg {
@@ -298,18 +306,14 @@ onBeforeUnmount(() => {
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--warm-orange, #F89122);
+  margin: 0;
 }
 
 .map-overlay-grid {
   position: relative;
   z-index: 2;
-  flex: 1 0 auto;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: clamp(195px, 24vw, 315px);
-  padding-top: clamp(36px, 5vw, 60px);
-  padding-bottom: clamp(32px, 4.5vw, 52px);
+  display: grid;
+  gap: clamp(20px, 2.8vw, 32px);
 }
 
 .map-head {
@@ -319,16 +323,17 @@ onBeforeUnmount(() => {
 .map-index {
   font-size: var(--text-micro);
   font-weight: 700;
-  letter-spacing: 0.09em;
-  color: var(--warm-orange, #F89122);
+  letter-spacing: 0.08em;
+  color: var(--red-orange-d, #C43A14);
   margin: 0 0 10px;
 }
 
 .map-title {
   font-size: var(--text-h2);
   font-weight: 600;
-  line-height: 1.16;
-  color: var(--warm-cream, #F9F7EC);
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+  color: var(--warm-ink, #18201B);
   margin: 0;
   text-wrap: balance;
 }
@@ -343,43 +348,67 @@ onBeforeUnmount(() => {
 }
 
 .milestone-card {
-  padding: 16px 18px;
+  padding: 18px 20px;
   border-radius: var(--r-card, 16px);
-  background: rgba(24, 32, 27, 0.72);
-  border: 1px solid rgba(249, 247, 236, 0.2);
-  backdrop-filter: blur(10px);
+  background: var(--cream-card, #FFFDF8);
+  border: 1px solid var(--warm-hairline, rgba(24, 32, 27, 0.14));
+  box-shadow: 0 8px 22px rgba(84, 63, 24, 0.06);
   cursor: pointer;
-  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.milestone-card:hover {
+  border-color: rgba(84, 63, 24, 0.36);
 }
 
 .milestone-card.is-active {
-  background: var(--warm-ink, #18201B);
+  background: var(--warm-brown, #543F18);
   border-color: var(--warm-orange, #F89122);
+  box-shadow: 0 14px 32px rgba(84, 63, 24, 0.18);
   transform: translate3d(0, -3px, 0);
 }
 
 .time-stamp {
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--orange-soft, #FEEFDC);
+  color: var(--red-orange-d, #C43A14);
   font-size: var(--text-micro);
   font-weight: 700;
   letter-spacing: 0.06em;
-  color: var(--warm-orange, #F89122);
-  margin-bottom: 6px;
+  margin-bottom: 10px;
+}
+
+.milestone-card.is-active .time-stamp {
+  background: var(--warm-orange, #F89122);
+  color: var(--warm-ink, #18201B);
 }
 
 .milestone-card h3 {
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.38;
-  color: var(--warm-cream, #F9F7EC);
+  color: var(--warm-ink, #18201B);
+  text-wrap: balance;
   margin: 0 0 6px;
+}
+
+.milestone-card.is-active h3 {
+  color: var(--warm-cream, #F9F7EC);
 }
 
 .milestone-card p {
   font-size: var(--text-meta);
   line-height: 1.5;
-  color: rgba(249, 247, 236, 0.86);
+  color: var(--warm-brown, #543F18);
+  text-wrap: pretty;
   margin: 0;
+}
+
+.milestone-card.is-active p {
+  color: rgba(249, 247, 236, 0.9);
 }
 
 /* Tầng 2: Chuyển tiếp sang nền Cream ấm áp với 2 ảnh lớn */
@@ -418,7 +447,7 @@ onBeforeUnmount(() => {
 }
 
 .dish-frame {
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 4 / 3;
 }
 
 .story-img {
@@ -434,6 +463,7 @@ onBeforeUnmount(() => {
   line-height: 1.5;
   color: var(--warm-brown, #543F18);
   font-weight: 500;
+  text-wrap: pretty;
 }
 
 .chef-quote {
@@ -483,8 +513,7 @@ onBeforeUnmount(() => {
 
 @media (max-width: 960px) {
   .map-overlay-grid {
-    gap: 132px;
-    padding-bottom: 84px;
+    gap: 20px;
   }
   .milestones-dock,
   .story-pair {

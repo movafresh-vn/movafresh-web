@@ -378,6 +378,7 @@ onBeforeUnmount(() => {
   color: var(--warm-cream, #F9F7EC);
   font-size: var(--text-body);
   font-weight: 700;
+  white-space: nowrap;
   text-decoration: none;
   box-shadow: 0 12px 26px rgba(242, 90, 41, 0.28);
   transition: background-color 0.18s ease, color 0.18s ease;
@@ -433,6 +434,7 @@ onBeforeUnmount(() => {
   color: var(--warm-ink, #18201B);
   font-size: var(--text-meta);
   font-weight: 600;
+  white-space: nowrap;
   text-decoration: none;
   transition: border-color 0.16s ease, background-color 0.16s ease;
 }
@@ -498,6 +500,9 @@ onBeforeUnmount(() => {
   .medallion-ring {
     width: 186px;
     padding: 8px;
+  }
+  .hero-story-line {
+    max-width: 33ch;
   }
 }
 

@@ -64,12 +64,13 @@
         </button>
 
         <button
+          v-if="!isBottomNavActive"
           type="button"
           class="icon-btn acct-icon"
           :aria-label="t('nav.accountAria')"
           @click="openAccount"
         >
-          <User :size="18" :stroke-width="1.9" aria-hidden="true" />
+          <User :size="17" :stroke-width="1.9" aria-hidden="true" />
         </button>
 
         <button
@@ -127,6 +128,11 @@ const route = useRoute();
 const router = useRouter();
 const inMiniApp = isZaloMiniApp();
 const isHomeRoute = computed(() => route.path === '/');
+const isBottomNavActive = computed(() => {
+  if (!inMiniApp) return false;
+  if (route.path === '/plans' && (Number(route.query.step) || 1) >= 2) return false;
+  return true;
+});
 const { chapterTheme } = useHomeChapterTheme();
 const scrollBarRef = ref(null);
 let scrollTriggerCleanup = null;
@@ -174,12 +180,7 @@ onBeforeUnmount(() => {
   scrollTriggerCleanup?.();
 });
 
-const logoVariantName = computed(() => {
-  if (!isHomeRoute.value) return 'onWhite';
-  if (chapterTheme.value === 'brown') return 'onBrown';
-  if (chapterTheme.value === 'ink') return 'onBlack';
-  return 'onWhite';
-});
+const logoVariantName = computed(() => 'onWhite');
 
 const openAccount = () => {
   if (store.hasMovaSession) router.push('/account');
@@ -459,9 +460,9 @@ const userLineText = computed(() => {
 /* Mobile Web (<= 768px) */
 @media (max-width: 768px) {
   .hdr-wrap {
-    min-height: 60px;
+    min-height: 58px;
     padding-inline: 16px;
-    gap: 10px;
+    gap: 12px;
   }
   .nav-views,
   .login-hdr-btn,
@@ -469,15 +470,23 @@ const userLineText = computed(() => {
   .city-tag {
     display: none;
   }
+  .hdr-r {
+    gap: 8px;
+  }
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+  }
   .acct-icon {
     display: inline-flex;
   }
   .cartbtn {
-    padding: 0 16px;
-    font-size: var(--text-meta);
+    min-height: 36px;
+    padding: 0 13px;
+    font-size: 13px;
   }
   .logo .brand-logo {
-    width: 82px;
+    width: 76px;
   }
 }
 
@@ -492,22 +501,22 @@ const userLineText = computed(() => {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  padding-left: 12px;
+  padding-left: 14px;
   padding-right: 112px;
-  gap: 6px;
+  gap: 10px;
 }
 
 .hdr.zmp-hdr .logo .brand-logo {
-  width: 54px;
+  width: 58px;
 }
 
 .hdr.zmp-hdr .hdr-r {
-  gap: 3px;
+  gap: 8px;
 }
 
 .hdr.zmp-hdr .icon-btn {
-  width: 34px;
-  height: 44px;
+  width: 32px;
+  height: 32px;
 }
 
 .hdr.zmp-hdr .acct-icon {
@@ -520,8 +529,8 @@ const userLineText = computed(() => {
 }
 
 .hdr.zmp-hdr .cartbtn {
-  min-height: 44px;
-  padding: 0 9px;
+  min-height: 34px;
+  padding: 0 12px;
   font-size: 12px;
   letter-spacing: -0.01em;
 }
@@ -534,52 +543,14 @@ const userLineText = computed(() => {
   display: inline;
 }
 
-/* Warm Adaptive Glass Header (chỉ kích hoạt trên /) */
+/* Unified Warm Cream Header (nhất quán 1 tông nền cố định khi cuộn trên /) */
 .hdr.is-warm-home {
   position: sticky;
-  background: rgba(249, 247, 236, 0.86);
-  backdrop-filter: saturate(1.15) blur(14px);
-  -webkit-backdrop-filter: saturate(1.15) blur(14px);
-  border-bottom: 1px solid rgba(24, 32, 27, 0.1);
-  transition: background-color 0.2s ease, border-color 0.2s ease;
-}
-
-.hdr.is-warm-home.warm-theme-cream {
-  background: rgba(249, 247, 236, 0.96);
-  border-bottom-color: rgba(24, 32, 27, 0.08);
-}
-
-.hdr.is-warm-home.warm-theme-carrot {
-  background: rgba(242, 90, 41, 0.88);
-  border-bottom-color: rgba(24, 32, 27, 0.16);
-}
-
-.hdr.is-warm-home.warm-theme-green {
-  background: rgba(11, 156, 99, 0.88);
-  border-bottom-color: rgba(24, 32, 27, 0.16);
-}
-
-.hdr.is-warm-home.warm-theme-orange {
-  background: rgba(248, 145, 34, 0.88);
-  border-bottom-color: rgba(24, 32, 27, 0.16);
-}
-
-.hdr.is-warm-home.warm-theme-brown {
-  background: rgba(84, 63, 24, 0.88);
-  border-bottom-color: rgba(249, 247, 236, 0.2);
-}
-
-.hdr.is-warm-home.warm-theme-ink {
-  background: rgba(24, 32, 27, 0.86);
-  border-bottom-color: rgba(249, 247, 236, 0.18);
-}
-
-.hdr.is-warm-home.warm-theme-carrot .logo,
-.hdr.is-warm-home.warm-theme-green .logo,
-.hdr.is-warm-home.warm-theme-orange .logo {
-  padding: 4px 10px;
-  border-radius: 999px;
   background: rgba(249, 247, 236, 0.94);
+  backdrop-filter: saturate(1.15) blur(12px);
+  -webkit-backdrop-filter: saturate(1.15) blur(12px);
+  border-bottom: 1px solid rgba(24, 32, 27, 0.14);
+  box-shadow: 0 2px 12px rgba(84, 63, 24, 0.05);
 }
 
 .hdr.is-warm-home .city-tag {
@@ -589,7 +560,7 @@ const userLineText = computed(() => {
 
 .hdr.is-warm-home .nav-link {
   color: var(--warm-ink, #18201B);
-  opacity: 0.82;
+  opacity: 0.84;
 }
 
 .hdr.is-warm-home .nav-link:hover,
@@ -599,47 +570,41 @@ const userLineText = computed(() => {
 }
 
 .hdr.is-warm-home .nav-link.active::after {
-  border-bottom-color: var(--warm-carrot, #F25A29);
-}
-
-.hdr.is-warm-home.warm-theme-carrot .nav-link.active::after,
-.hdr.is-warm-home.warm-theme-green .nav-link.active::after,
-.hdr.is-warm-home.warm-theme-orange .nav-link.active::after {
-  border-bottom-color: var(--warm-ink, #18201B);
+  border-bottom-color: var(--red-orange-d, #C43A14);
 }
 
 .hdr.is-warm-home .icon-btn,
 .hdr.is-warm-home .user-btn {
-  background: rgba(249, 247, 236, 0.78);
-  border-color: rgba(24, 32, 27, 0.2);
+  background: var(--cream-card, #FFFDF8);
+  border-color: rgba(24, 32, 27, 0.16);
   color: var(--warm-ink, #18201B);
 }
 
 .hdr.is-warm-home .icon-btn:hover,
 .hdr.is-warm-home .user-btn:hover {
-  background: var(--warm-cream, #F9F7EC);
+  background: var(--sand, #EFE8DC);
   border-color: var(--warm-ink, #18201B);
 }
 
 .hdr.is-warm-home .login-hdr-btn {
   color: var(--warm-ink, #18201B);
-  border-color: rgba(24, 32, 27, 0.28);
-  background: rgba(249, 247, 236, 0.88);
+  border-color: rgba(24, 32, 27, 0.24);
+  background: var(--cream-card, #FFFDF8);
 }
 
 .hdr.is-warm-home .login-hdr-btn:hover {
-  background: var(--warm-cream, #F9F7EC);
+  background: var(--sand, #EFE8DC);
   border-color: var(--warm-ink, #18201B);
 }
 
 .hdr.is-warm-home .badge-num {
-  background: var(--warm-carrot, #F25A29);
+  background: var(--red-orange-d, #C43A14);
   color: var(--warm-cream, #F9F7EC);
   border-color: var(--warm-cream, #F9F7EC);
 }
 
 .hdr.is-warm-home .cartbtn {
-  background: var(--warm-carrot, #F25A29);
+  background: var(--red-orange-d, #C43A14);
   color: var(--warm-cream, #F9F7EC);
   font-weight: 700;
 }
@@ -647,56 +612,6 @@ const userLineText = computed(() => {
 .hdr.is-warm-home .cartbtn:hover {
   background: var(--warm-ink, #18201B);
   color: var(--warm-cream, #F9F7EC);
-}
-
-/* Nền tối ấm (Earth Brown / Ink): chữ Cream sắc nét */
-.hdr.is-warm-home.warm-theme-brown .nav-link,
-.hdr.is-warm-home.warm-theme-ink .nav-link {
-  color: var(--warm-cream, #F9F7EC);
-}
-
-.hdr.is-warm-home.warm-theme-brown .nav-link.active::after,
-.hdr.is-warm-home.warm-theme-ink .nav-link.active::after {
-  border-bottom-color: var(--warm-orange, #F89122);
-}
-
-.hdr.is-warm-home.warm-theme-brown .login-hdr-btn,
-.hdr.is-warm-home.warm-theme-ink .login-hdr-btn {
-  background: rgba(24, 32, 27, 0.42);
-  color: var(--warm-cream, #F9F7EC);
-  border-color: rgba(249, 247, 236, 0.36);
-}
-
-.hdr.is-warm-home.warm-theme-brown .login-hdr-btn:hover,
-.hdr.is-warm-home.warm-theme-ink .login-hdr-btn:hover {
-  background: var(--warm-cream, #F9F7EC);
-  color: var(--warm-ink, #18201B);
-}
-
-.hdr.is-warm-home.warm-theme-carrot .cartbtn,
-.hdr.is-warm-home.warm-theme-green .cartbtn,
-.hdr.is-warm-home.warm-theme-orange .cartbtn {
-  background: var(--warm-ink, #18201B);
-  color: var(--warm-cream, #F9F7EC);
-}
-
-.hdr.is-warm-home.warm-theme-carrot .cartbtn:hover,
-.hdr.is-warm-home.warm-theme-green .cartbtn:hover,
-.hdr.is-warm-home.warm-theme-orange .cartbtn:hover {
-  background: var(--warm-cream, #F9F7EC);
-  color: var(--warm-ink, #18201B);
-}
-
-.hdr.is-warm-home.warm-theme-brown .cartbtn,
-.hdr.is-warm-home.warm-theme-ink .cartbtn {
-  background: var(--warm-orange, #F89122);
-  color: var(--warm-ink, #18201B);
-}
-
-.hdr.is-warm-home.warm-theme-brown .cartbtn:hover,
-.hdr.is-warm-home.warm-theme-ink .cartbtn:hover {
-  background: var(--warm-cream, #F9F7EC);
-  color: var(--warm-ink, #18201B);
 }
 
 .home-scroll-progress {

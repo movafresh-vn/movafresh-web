@@ -747,7 +747,8 @@ onBeforeUnmount(() => {
 
 @media (max-width: 900px) {
   .box-webgl-stage {
-    min-height: 390px;
+    min-height: 300px;
+    height: 300px;
   }
 }
 </style>

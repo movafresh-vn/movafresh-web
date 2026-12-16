@@ -261,8 +261,8 @@ onBeforeUnmount(() => {
   min-height: 36px;
   padding: 0 12px;
   border-radius: 999px;
-  background: var(--warm-green, #0B9C63);
-  color: var(--warm-cream, #F9F7EC);
+  background: var(--green-d, #087A4D);
+  color: var(--text-on-primary, #FFFFFF);
   font-size: var(--text-micro);
   font-weight: 700;
 }
@@ -284,14 +284,15 @@ onBeforeUnmount(() => {
   color: var(--warm-cream, #F9F7EC);
   font-size: var(--text-meta);
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
 }
 
 .box-toggle-btn[aria-pressed='true'],
 .box-toggle-btn:hover {
-  background: var(--warm-carrot, #F25A29);
-  border-color: var(--warm-carrot, #F25A29);
+  background: var(--red-orange-d, #C43A14);
+  border-color: var(--red-orange-d, #C43A14);
   color: var(--warm-cream, #F9F7EC);
 }
 
@@ -311,7 +312,7 @@ onBeforeUnmount(() => {
   font-size: var(--text-micro);
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: var(--warm-brown, #543F18);
+  color: var(--red-orange-d, #C43A14);
   margin: 0 0 10px;
 }
 
@@ -388,6 +389,7 @@ onBeforeUnmount(() => {
   font-size: var(--text-body);
   font-weight: 700;
   color: var(--warm-ink, #18201B);
+  text-wrap: balance;
   margin-bottom: 2px;
 }
 
@@ -395,6 +397,7 @@ onBeforeUnmount(() => {
   font-size: var(--text-meta);
   line-height: 1.5;
   color: var(--warm-brown, #543F18);
+  text-wrap: pretty;
   margin: 0;
 }
 

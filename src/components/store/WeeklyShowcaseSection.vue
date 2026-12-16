@@ -181,7 +181,7 @@ function tileTransformStyle(idx) {
   font-size: var(--text-micro);
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: var(--warm-brown, #543F18);
+  color: var(--red-orange-d, #C43A14);
   margin: 0 0 12px;
 }
 
@@ -281,7 +281,7 @@ function tileTransformStyle(idx) {
   font-size: var(--text-micro);
   font-weight: 700;
   letter-spacing: 0.06em;
-  color: var(--warm-brown, #543F18);
+  color: var(--red-orange-d, #C43A14);
 }
 
 .tile-title {
@@ -289,6 +289,7 @@ function tileTransformStyle(idx) {
   font-weight: 600;
   line-height: 1.28;
   color: var(--warm-ink, #18201B);
+  text-wrap: balance;
   transition: color 0.16s ease;
 }
 
@@ -322,12 +323,13 @@ function tileTransformStyle(idx) {
   color: var(--warm-cream, #F9F7EC);
   font-size: var(--text-meta);
   font-weight: 600;
+  white-space: nowrap;
   text-decoration: none;
   transition: background-color 0.16s ease, color 0.16s ease;
 }
 
 .more-link:hover {
-  background: var(--warm-carrot, #F25A29);
+  background: var(--red-orange-d, #C43A14);
   color: var(--warm-cream, #F9F7EC);
 }
 
@@ -355,6 +357,16 @@ function tileTransformStyle(idx) {
   .dish-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 20px;
+  }
+}
+
+@media (max-width: 640px) {
+  .more-link {
+    width: 100%;
+    justify-content: center;
+    padding: 0 14px;
+    gap: 6px;
+    font-size: clamp(12.2px, 3.35vw, 14px);
   }
 }
 
