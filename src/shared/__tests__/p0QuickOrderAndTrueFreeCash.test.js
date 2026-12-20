@@ -37,6 +37,20 @@ describe('P0-2 & P0-3: Quick Order (<= 3 taps) & True Free Cash Ops UI', () => {
     expect(src).not.toMatch(/setInterval\s*\(/);
   });
 
+  it('QuickOrderDrawer declares pollTimer/pollingActive before immediate watch (no TDZ ReferenceError)', () => {
+    const src = readFileSync(
+      resolve(process.cwd(), 'src/components/quick-order/QuickOrderDrawer.vue'),
+      'utf8'
+    );
+    const pollTimerIdx = src.indexOf('let pollTimer = null');
+    const pollingActiveIdx = src.indexOf('let pollingActive = false');
+    const watchIdx = src.indexOf('watch(');
+    expect(pollTimerIdx).toBeGreaterThan(-1);
+    expect(pollingActiveIdx).toBeGreaterThan(-1);
+    expect(watchIdx).toBeGreaterThan(pollTimerIdx);
+    expect(watchIdx).toBeGreaterThan(pollingActiveIdx);
+  });
+
   it('QuickOrderSection tracks view_home and select_sku funnel events', () => {
     const src = readFileSync(
       resolve(process.cwd(), 'src/components/quick-order/QuickOrderSection.vue'),

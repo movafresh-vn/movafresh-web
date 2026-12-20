@@ -145,6 +145,18 @@ const form = reactive({
   consent_accepted: false
 });
 
+// Strict polling discipline: only while QR is shown and tab is visible
+let pollTimer = null;
+let pollingActive = false;
+
+function stopPolling() {
+  pollingActive = false;
+  if (pollTimer) {
+    clearTimeout(pollTimer);
+    pollTimer = null;
+  }
+}
+
 watch(
   () => props.sku,
   (next) => {
@@ -184,18 +196,6 @@ async function copyText(txt) {
     await navigator.clipboard?.writeText(String(txt || ''));
   } catch {
     // ignore clipboard errors in restricted webviews
-  }
-}
-
-// Strict polling discipline: only while QR is shown and tab is visible
-let pollTimer = null;
-let pollingActive = false;
-
-function stopPolling() {
-  pollingActive = false;
-  if (pollTimer) {
-    clearTimeout(pollTimer);
-    pollTimer = null;
   }
 }
 
