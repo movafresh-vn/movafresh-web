@@ -32,7 +32,7 @@
 
       <div class="payos-grid">
         <div v-if="current.qr_code" class="payos-qr-box">
-          <QrCode :value="current.qr_code" :label="t('payment.title')" />
+          <QrCode :value="current.qr_code" :label="t('payment.title')" :fallback-text="t('payment.qrUnavailable')" />
         </div>
         <div class="payos-details">
           <div class="payos-row">
@@ -79,6 +79,8 @@
       <p v-if="current.mode === 'manual_fallback'" class="pl-note">{{ t('payment.manualFallbackNote') }}</p>
       <p v-else class="pl-note">{{ t('payment.waitingBank') }}</p>
       <p v-if="pollError" class="pl-error" role="alert">{{ pollError }}</p>
+      <p v-if="checkNotice" class="pl-panel warn" role="status" data-testid="payos-check-notice">{{ checkNotice }}</p>
+      <p v-if="copyError" class="pl-error" role="alert" data-testid="payos-copy-error">{{ copyError }}</p>
 
       <div class="payos-actions">
         <button
@@ -149,6 +151,8 @@ const copiedKey = ref('');
 const checking = ref(false);
 const cancelling = ref(false);
 const pollError = ref('');
+const checkNotice = ref('');
+const copyError = ref('');
 const remainingSec = ref(0);
 
 // Map lỗi mạng thô của backend sang chuỗi thân thiện; lỗi khác giữ nguyên văn.
@@ -213,6 +217,7 @@ function setupPoller() {
 
 async function checkNow() {
   pollError.value = '';
+  checkNotice.value = '';
   checking.value = true;
   try {
     if (poller) {
@@ -227,6 +232,10 @@ async function checkNow() {
         pollError.value = mapPollError(r.error.message);
       }
     }
+    // Bấm kiểm tra mà tiền chưa về: nói rõ, không im lặng như chưa bấm.
+    if (!pollError.value && current.value.status === 'pending') checkNotice.value = t('payment.checkNotYet');
+  } catch (e) {
+    pollError.value = mapPollError(e && e.message) || t('payment.checkNotYet');
   } finally {
     checking.value = false;
   }
@@ -244,22 +253,26 @@ async function cancelSession() {
     } else {
       pollError.value = mapPollError(r.error.message);
     }
+  } catch (e) {
+    pollError.value = mapPollError(e && e.message) || t('payment.networkRetryNotice');
   } finally {
     cancelling.value = false;
   }
 }
 
 async function copyField(key, val) {
+  copyError.value = '';
   try {
-    if (navigator?.clipboard?.writeText) {
-      await navigator.clipboard.writeText(String(val));
-      copiedKey.value = key;
-      setTimeout(() => {
-        if (copiedKey.value === key) copiedKey.value = '';
-      }, 2000);
-    }
+    if (!navigator?.clipboard?.writeText) throw new Error('clipboard unavailable');
+    await navigator.clipboard.writeText(String(val));
+    copiedKey.value = key;
+    setTimeout(() => {
+      if (copiedKey.value === key) copiedKey.value = '';
+    }, 2000);
   } catch {
-    // ignore clipboard errors in restricted WebViews
+    // WebView chặn clipboard: báo rõ để khách chép tay, không nuốt lỗi im lặng.
+    copiedKey.value = '';
+    copyError.value = t('payment.copyFailed');
   }
 }
 

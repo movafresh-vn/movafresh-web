@@ -17,6 +17,22 @@
       </div>
     </header>
 
+    <!-- Chia sẻ vị trí khi đang giao: chỉ gửi khi tuyến đã xuất kho và chưa xong, ~10s/lần. -->
+    <section v-if="canAct && data && data.routes && data.routes.length" class="ops-card" aria-label="Chia sẻ vị trí khi đang giao" data-testid="sp-location">
+      <label class="check-row">
+        <input v-model="shareLocation" type="checkbox" data-testid="sp-location-toggle" :disabled="!activeRoute" />
+        <span><b>Chia sẻ vị trí khi đang giao</b></span>
+      </label>
+      <p v-if="!activeRoute" class="ops-muted">Chưa có tuyến đang giao — công tắc chỉ bật được khi có tuyến đã xuất kho.</p>
+      <template v-else-if="!shareLocation">
+        <p class="ops-error" role="alert" data-testid="sp-location-prompt">Tuyến đang giao mà chưa chia sẻ vị trí — khách chưa thấy vị trí shipper. Bật chia sẻ vị trí ngay trước khi rời kho.</p>
+        <button class="ops-btn ops-btn-primary" type="button" data-testid="sp-location-enable" @click="shareLocation = true">Bật chia sẻ vị trí ngay</button>
+      </template>
+      <p v-if="locationStatus" class="ops-muted" role="status" data-testid="sp-location-status">{{ locationStatus }}</p>
+      <p v-if="lastSentAt" class="ops-muted num" data-testid="sp-location-last">Lần gửi gần nhất: {{ lastSentAt }}</p>
+      <p v-if="locationError" class="ops-error" role="alert" data-testid="sp-location-error">{{ locationError }}</p>
+    </section>
+
     <p v-if="error" class="ops-error" role="alert" data-testid="sp-error">{{ error }}</p>
     <p v-if="toast" class="ops-ok sp-toast" role="status" data-testid="sp-toast">{{ toast }}</p>
 
@@ -29,13 +45,13 @@
       <div class="ops-card sp-route-head">
         <div class="head-row">
           <h2>{{ r.slotLabel }}</h2>
-          <span v-if="r.cold_deadline_at" class="ops-pill" :class="coldClock(r).over ? 'ops-pill-bad' : 'ops-pill-ok'" data-testid="sp-cold-timer">
-            {{ coldClock(r).label }}
+          <span v-if="r.cold_deadline_at" class="ops-pill" :class="coldCountdown(r.cold_deadline_at, nowMs).warn ? 'ops-pill-bad' : 'ops-pill-ok'" data-testid="sp-cold-timer">
+            {{ coldCountdown(r.cold_deadline_at, nowMs).label }}
           </span>
         </div>
         <p class="ops-muted">
           Giao {{ hhmm(r.startAt) }}–{{ hhmm(r.endAt) }} · {{ r.boxes }} điểm ({{ r.estimatedWeightKg || (r.boxes * 3.5).toFixed(1) }} kg · {{ r.gelPacksTotal || r.stops.length }} túi gel)
-          · <span class="mono" :title="r.id">{{ routeLabel(r.id) }}</span>
+          · <span class="mono" :title="r.id">{{ routeDisplayLabel(r.id, r.slotLabel) }}</span>
         </p>
         <div class="ops-bar-track"><div class="ops-bar-fill" :style="{ width: r.stops.length ? Math.round(((r.done + r.failed) / r.stops.length) * 100) + '%' : '0%' }"></div></div>
         <p data-testid="sp-progress"><b>{{ r.done }}</b> đã giao · <b :class="{ 'ops-error': r.failed }">{{ r.failed }}</b> không giao được · {{ r.stops.length - r.done - r.failed }} còn lại</p>
@@ -49,7 +65,7 @@
             <strong data-testid="sp-name">{{ st.name }}</strong>
             <span class="mono ops-muted">{{ st.orderId }} · <span data-testid="sp-gel">{{ st.recommended_gel_packs || 1 }} túi gel 500g</span></span>
           </div>
-          <span class="ops-pill" :class="STOP_PILL[st.status]">{{ STOP_STATUS[st.status] }}</span>
+          <span class="ops-pill" :class="STOP_PILL[st.status]">{{ STOP_STATUS[st.status] || 'Đang xử lý' }}</span>
         </div>
         <p class="sp-addr" data-testid="sp-address">{{ st.address }}<small v-if="st.ward"> · {{ st.ward }}</small></p>
         <p class="sp-phone">SĐT <b class="mono" data-testid="sp-phone">{{ st.phoneMasked }}</b> <small class="ops-muted">(che một phần, liên hệ qua tổng đài ẩn số)</small></p>
@@ -58,7 +74,7 @@
         </p>
         <p v-if="st.instructionWarning" class="ops-error" role="alert" data-testid="sp-no-door-warning">{{ st.instructionWarning }}</p>
         <p v-if="st.recoverExpected" class="sp-recover" data-testid="sp-recover-hint">Thu lại lần giao trước: {{ st.recoverExpected.foam }} thùng xốp, {{ st.recoverExpected.gel }} túi gel</p>
-        <p v-if="st.failReason" class="ops-error">Không giao được: {{ (data.failReasons && data.failReasons[st.failReason]) || st.failReason }}. Đem về kho mát Hub để điều phối xếp lịch giao bù.</p>
+        <p v-if="st.failReason" class="ops-error">Không giao được: {{ failReasonLabel(st) }}. Đem về kho mát Hub để điều phối xếp lịch giao bù.</p>
         <p v-if="st.recovered && (st.recovered.foam || st.recovered.gel)" class="ops-ok">Đã thu {{ st.recovered.foam }} thùng xốp, {{ st.recovered.gel }} túi gel.</p>
         <div v-if="st.status === 'delivered' && st.photo" class="sp-proof-photo" style="margin: 8px 0;">
           <PhotoThumbnail :photo="st.photo" alt="Ảnh bằng chứng giao hàng" cls="receipt-photo" />
@@ -96,7 +112,7 @@
           <label>Ảnh bàn giao thùng hàng {{ photoRequired(st) ? '(bắt buộc)' : '(tùy chọn: khách dặn không cần ảnh)' }}</label>
           <PhotoInput v-model="photo" testid="sp-photo" label="Chụp ảnh bàn giao" />
 
-          <label :for="`tp-${st.orderId}`">Nhiệt độ kiểm lúc giao (°C, chuẩn 0–4°C){{ data.deliveryTempRequired ? '' : ', tùy chọn' }}</label>
+          <label :for="`tp-${st.orderId}`">Nhiệt độ thùng lúc giao ngăn mát (°C, ngưỡng 0–4°C{{ data.deliveryTempRequired ? ', bắt buộc' : ', tùy chọn' }})</label>
           <input :id="`tp-${st.orderId}`" v-model="tempC" class="ops-input" type="number" step="0.1" inputmode="decimal" data-testid="sp-temp" />
           <p v-if="tempOutOfRange" class="ops-error" role="alert" data-testid="sp-temp-alert">
             CẢNH BÁO ĐỎ: Nhiệt độ {{ tempC }}°C ngoài ngưỡng 0–4°C! Nếu xác nhận, hệ thống sẽ tự động chặn giao (Fail-Closed), giữ đơn và báo QC.
@@ -148,11 +164,14 @@
 import { computed, reactive, ref } from 'vue';
 import { api } from '../../../shared/api';
 import { BUSINESS } from '../../../shared/config/business';
-import { fmtDay } from '../../../shared/utils/time';
+import { fmtDay, serverNow, syncServerTime } from '../../../shared/utils/time';
 import { ctx } from '../../session';
 import { useLive } from '../../useLive';
 import { hhmm } from '../../format';
-import { HANDOVER_MODE, STOP_PILL, STOP_STATUS, logisticsError, photoRequired, routeLabel } from '../../logisticsUi';
+import { useShipperLocationSharing } from '../../useShipperLocationSharing';
+import { FAIL_REASON, HANDOVER_MODE, STOP_PILL, STOP_STATUS, logisticsError, photoRequired } from '../../logisticsUi';
+import { coldCountdown, defaultHandoverMode, routeDisplayLabel } from '../../improve';
+import { sanitizeTechText } from '../../../shared/domain/chargeLabels';
 import PhotoInput from '../../components/PhotoInput.vue';
 import BrandLogo from '../../../components/common/BrandLogo.vue';
 import PhotoThumbnail from '../../components/PhotoThumbnail.vue';
@@ -176,6 +195,10 @@ const note = ref('');
 const busy = ref(false);
 const nowMs = ref(Date.now());
 
+// Chia sẻ vị trí khi đang giao (composable riêng để SFC giữ dưới 400 dòng).
+const { shareLocation, locationStatus, locationError, lastSentAt, activeRoute, stopSharing } = useShipperLocationSharing({ data, ctx });
+
+
 const chill = BUSINESS.temperature.chill;
 const isShipper = computed(() => Boolean(ctx.value && ctx.value.role === 'shipper'));
 const canAct = computed(() => Boolean(ctx.value && ['shipper', 'admin'].includes(ctx.value.role)));
@@ -186,18 +209,16 @@ const tempOutOfRange = computed(() => {
 });
 
 function instructionText(st) {
-  const mode = st.delivery_instruction && st.delivery_instruction.mode;
-  const base = mode === 'hand_to_customer' ? HANDOVER_MODE.direct_customer : HANDOVER_MODE.approved_reception_cool;
+  const base = HANDOVER_MODE[defaultHandoverMode(st)];
   const extra = st.delivery_instruction && st.delivery_instruction.note ? ` · ${st.delivery_instruction.note}` : '';
   return `${base}${extra}`;
 }
 
-function coldClock(r) {
-  if (!r.cold_deadline_at) return { over: false, label: 'Giới hạn 120 phút' };
-  const diffMin = Math.round((Date.parse(r.cold_deadline_at) - nowMs.value) / 60_000);
-  if (diffMin <= 0) return { over: true, label: `QUÁ HẠN LẠNH ${Math.abs(diffMin)}p` };
-  return { over: diffMin <= 20, label: `Còn ${diffMin}p giữ lạnh` };
-}
+const failReasonLabel = (st) =>
+  (data.value && data.value.failReasons && data.value.failReasons[st.failReason])
+  || FAIL_REASON[st.failReason]
+  || sanitizeTechText(st.failReason)
+  || 'lý do chưa rõ';
 
 function needMoreCalls(st) {
   if (!reason.value || reason.value === 'technical_issue' || reason.value === 'temp_breach') return false;
@@ -208,19 +229,25 @@ function needMoreCalls(st) {
 
 async function load() {
   try {
-    nowMs.value = Date.now();
+    nowMs.value = serverNow().getTime();
     data.value = await api.ops.shipper.board(ctx.value, { asShipperId: asId.value || null });
     if (!isShipper.value && !asId.value && data.value.shippers.length) {
       asId.value = data.value.shippers[0].id;
       data.value = await api.ops.shipper.board(ctx.value, { asShipperId: asId.value });
     }
+    if (data.value && (data.value.now || data.value.server_now || data.value.business_now)) {
+      syncServerTime(data.value.now || data.value.server_now || data.value.business_now);
+      nowMs.value = serverNow().getTime();
+    }
+    // Tuyến xong thì tự dừng chia sẻ vị trí (không gửi tiếp sau khi giao xong).
+    if (shareLocation.value && !activeRoute.value) stopSharing('Tuyến đã xong — đã dừng chia sẻ vị trí.');
   } catch (e) {
     error.value = logisticsError(e);
   }
 }
 useLive(() => {
   if (!active.orderId) load();
-  else nowMs.value = Date.now();
+  else nowMs.value = serverNow().getTime();
 }, { every: 6000 });
 
 const nextOf = (r) => (r.stops.find((s) => s.status === 'pending') || {}).orderId;
@@ -231,7 +258,8 @@ function open(st, mode) {
   active.mode = mode;
   photo.value = '';
   tempC.value = '';
-  handoverMode.value = 'direct_customer';
+  // Mặc định theo hướng dẫn của đơn (gửi bảo vệ thì mở sẵn gửi bảo vệ).
+  handoverMode.value = defaultHandoverMode(st);
   alternateReceiverName.value = '';
   hasCoolStorageConfirmed.value = false;
   customerConsentConfirmed.value = false;
@@ -271,7 +299,7 @@ async function deliver(st) {
   }
   const t = tempC.value === '' || !Number.isFinite(Number(tempC.value)) ? null : Number(tempC.value);
   if (data.value.deliveryTempRequired && t === null) {
-    panelError.value = 'Nhập nhiệt độ thùng lúc giao (chuẩn 0–4°C).';
+    panelError.value = 'Nhập nhiệt độ thùng lúc giao ngăn mát (ngưỡng 0–4°C).';
     return;
   }
   if (handoverMode.value === 'approved_reception_cool' && (!customerConsentConfirmed.value || !hasCoolStorageConfirmed.value || !alternateReceiverName.value.trim())) {
@@ -294,7 +322,11 @@ async function deliver(st) {
     if (r && r.temp_breach) {
       toast.value = `Đã chặn giao ${st.orderId} do nhiệt độ ${t}°C ngoài 0–4°C; đơn đã chuyển QC giữ lạnh.`;
     } else {
-      toast.value = `Đã giao ${st.orderId}${photo.value ? ' kèm ảnh' : ''}.${r && r.recovered && (r.recovered.foam || r.recovered.gel) ? ` Đã thu ${r.recovered.foam} thùng xốp, ${r.recovered.gel} túi gel.` : ''}`;
+      const modeText = HANDOVER_MODE[handoverMode.value];
+      const receiverText = handoverMode.value === 'approved_reception_cool' && alternateReceiverName.value.trim()
+        ? ` Người nhận thay: ${alternateReceiverName.value.trim()}.` : '';
+      const tempText = t != null ? ` Nhiệt độ lúc giao ${t}°C.` : '';
+      toast.value = `Đã giao thành công ${st.orderId} (${modeText})${photo.value ? ' kèm ảnh' : ''}.${receiverText}${tempText}${r && r.recovered && (r.recovered.foam || r.recovered.gel) ? ` Đã thu ${r.recovered.foam} thùng xốp, ${r.recovered.gel} túi gel.` : ''}`;
     }
     await close();
   } catch (e) {

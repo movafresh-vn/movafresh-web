@@ -44,6 +44,7 @@
               <label :for="`t-${l.sku}`">Nhiệt độ lúc nhận (°C)</label>
               <input :id="`t-${l.sku}`" v-model="f[l.sku].temp" type="number" step="0.1" inputmode="decimal" class="ops-input" :data-testid="`temp-${l.sku}`" />
               <p class="help" :class="{ 'ops-error': tempBad(l) }">{{ tempHint(l) }}</p>
+              <p v-if="tempBad(l)" class="ops-error" role="alert" :data-testid="`temp-breach-${l.sku}`">Cảnh báo nhiệt độ vượt ngưỡng lúc nhận: {{ f[l.sku].temp }}°C — phần nhận đạt có thể bị máy chủ chặn, kiểm tra lại số đo trước khi lập phiếu.</p>
             </div>
             <div v-if="Number(f[l.sku].rejected) > 0">
               <label :for="`w-${l.sku}`">Lý do không đạt</label>
@@ -124,7 +125,7 @@ function tempHint(l) {
 }
 const tempBad = (l) => {
   const v = f[l.sku] && f[l.sku].temp;
-  return v !== '' && v != null && !isTempOk(l.sku, Number(v), BUSINESS) && Number(f[l.sku].accepted) > 0;
+  return v !== '' && v != null && Number.isFinite(Number(v)) && !isTempOk(l.sku, Number(v), BUSINESS);
 };
 
 async function load() {

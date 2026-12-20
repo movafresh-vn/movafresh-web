@@ -3,6 +3,7 @@
     <rect :width="box" :height="box" fill="#fff" />
     <path :d="path" fill="#000" />
   </svg>
+  <p v-else class="qr-fallback" role="alert" data-testid="qr-unavailable">{{ fallbackText }}</p>
 </template>
 
 <script setup>
@@ -12,7 +13,8 @@ import { encodeQr, qrPath } from '../../shared/utils/qr';
 const props = defineProps({
   value: { type: String, required: true },
   quiet: { type: Number, default: 2 },
-  label: { type: String, default: 'Mã QR' }
+  label: { type: String, default: 'Mã QR' },
+  fallbackText: { type: String, default: 'Không tạo được mã QR — dùng thông tin chữ bên cạnh.' }
 });
 
 const qr = computed(() => {

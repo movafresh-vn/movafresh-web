@@ -57,6 +57,7 @@ export function useCheckoutPayos({ store, account, preview, message, refresh, on
 
   function onCheckoutIntentPaid() {
     verifyingReturn.value = false;
+    if (typeof account.refresh === 'function') void account.refresh();
     setTimeout(() => onDone(), 800);
   }
 
@@ -65,14 +66,24 @@ export function useCheckoutPayos({ store, account, preview, message, refresh, on
     const ret = parsePayosReturnParams(window.location.search);
     if (!ret.isReturn || !ret.intentId) return;
     verifyingReturn.value = true;
-    const pi = await api.customer.getPaymentIntent(ret.intentId, { sync: true });
-    if (pi.status === 'success' && pi.data) {
-      // Intent nạp gói trả về /plans?step=3 phải do CreditTab/TopupModal xử lý,
-      // không gán vào checkoutIntent của gói 4 tuần.
-      if (pi.data.purpose === 'prepaid_topup') { checkoutIntent.value = null; return; }
-      c.method = 'bank_transfer_4w';
-      checkoutIntent.value = pi.data;
-      if (pi.data.status === 'paid') onCheckoutIntentPaid();
+    try {
+      const pi = await api.customer.getPaymentIntent(ret.intentId, { sync: true });
+      if (pi.status === 'success' && pi.data) {
+        // Intent nạp gói trả về /plans?step=3 phải do CreditTab/TopupModal xử lý,
+        // không gán vào checkoutIntent của gói 4 tuần.
+        if (pi.data.purpose === 'prepaid_topup') { checkoutIntent.value = null; return; }
+        c.method = 'bank_transfer_4w';
+        checkoutIntent.value = pi.data;
+        if (pi.data.status === 'paid') onCheckoutIntentPaid();
+        else if (pi.data.status === 'pending') message.value = t('payment.checkNotYet');
+      } else {
+        message.value = pi.error?.message || t('payment.checkNotYet');
+      }
+    } catch {
+      message.value = t('payment.checkNotYet');
+    } finally {
+      // Không kẹt banner "đang xác nhận" khi tiền chưa về / lỗi / intent nạp gói.
+      verifyingReturn.value = false;
     }
   }
 

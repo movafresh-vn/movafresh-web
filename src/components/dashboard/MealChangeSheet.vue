@@ -260,6 +260,7 @@ function chooseFromDetail(dish) {
   const o = options.value.find((x) => x.dish_id === dish.id);
   selectedDishDetail.value = null;
   if (o) choose(o);
+  else error.value = t('account.mealChange.dishUnavailable');
 }
 
 async function confirm() {
@@ -270,6 +271,7 @@ async function confirm() {
     const r = await api.customer.changeMeal({ ...base, dish_id: picked.dish_id, key: requestKey, expected_quote_hash: preview.value.quote_hash });
     if (r.status === 'error') {
       if (r.error.code === 'BAD_RESPONSE' || r.error.status >= 500) uncertain.value = true;
+      if (uncertain.value) await store.refresh();
       error.value = uncertain.value
         ? t('account.mealChange.uncertainErr')
         : r.error.details?.reason === 'PRICE_CHANGED'
@@ -284,6 +286,7 @@ async function confirm() {
   } catch {
     uncertain.value = true;
     error.value = t('account.mealChange.networkUncertainErr');
+    await store.refresh();
   } finally {
     busy.value = false;
   }

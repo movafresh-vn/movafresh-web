@@ -50,7 +50,7 @@ describe('W4-08: xuất xe cần nhiệt độ + ảnh', () => {
 
   it('W4-08: LoadView dùng checkDepart + PhotoInput bắt buộc và không còn đường gửi depart không ảnh', () => {
     const v = read('ops/views/workshop/LoadView.vue');
-    expect(v).toMatch(/PhotoInput v-model="photo"[^>]*testid="d-photo"/);
+    expect(v).toMatch(/PhotoInput v-model="form\.photo"[^>]*testid="d-photo"/);
     expect(v).toMatch(/checkDepart\(/);
     expect(v).toMatch(/apply\('depart', departOp\(/);
     expect(v).not.toMatch(/apply\('depart', \{/);

@@ -92,7 +92,25 @@ export default defineConfig(({ mode }) => {
         },
     test: {
       environment: 'node',
-      include: ['src/shared/**/*.test.js']
+      include: ['src/shared/**/*.test.js'],
+      // Ổn định trên Windows (lỗi 15/12: 9 ca timeout 5000ms + 2 worker
+      // "Timeout calling onTaskUpdate" khi chạy song song mặc định, chạy
+      // tuần tự thì chỉ còn 1 fail thật). Nguyên nhân đo được 15/12 tại
+      // máy Muse: 71 file, collect+transform+prepare chiếm phần lớn
+      // (collect ~47s cộng dồn, tests ~10s), ca chậm nhất thật là
+      // i18nBilingual quét mọi .vue ~2,8s, ca thứ hai ~1,4s, còn lại
+      // <0,5s. Mặc định Vitest mở worker theo số lõi: máy nhiều lõi +
+      // quét đĩa/antivirus làm các worker tranh CPU, ca 2,8s bị đẩy qua
+      // 5s và RPC onTaskUpdate hết hạn. Giới hạn 2 worker (đo tại máy
+      // Muse: 33,7s so với 37,7s mặc định và 35,2s với 4 worker) giảm
+      // tranh CPU mà không chậm hơn. testTimeout 15s ≈ 5 lần ca chậm
+      // nhất đo được: đủ đệm cho máy Windows bận, vẫn bắt được test treo
+      // thật (không nới lên 120s như lần chạy tuần tự chẩn đoán).
+      pool: 'forks',
+      maxWorkers: 2,
+      minWorkers: 1,
+      testTimeout: 15000,
+      hookTimeout: 15000
     }
   }
 })

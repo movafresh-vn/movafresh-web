@@ -390,22 +390,22 @@ describe('Hotfix Demo 21h30: Nhận diện Quận 2 / Quận 9 -> Thủ Đức (
     expect(accountVi).toContain('Có số dư lịch sử chưa đủ bằng chứng nguồn thanh toán');
   });
 
-  it('WeekCard.vue hiển thị "Tạm giữ · Chốt trừ lúc" khi paid/held có mốc charge_at ở tương lai và "Đã trừ tiền lúc" khi ở quá khứ', async () => {
+  it('WeekCard.vue hiển thị "Đang giữ tiền, chưa chốt trừ · Chốt trừ lúc" khi paid/held có mốc charge_at ở tương lai và "Đã chốt trừ tiền lúc" khi ở quá khứ', async () => {
     const future = await mountWeekCard({
       charge: { state: 'paid', at: '2027-01-01T00:00:00.000Z', reason: '' }
     });
-    expect(future.html).toContain('Tạm giữ · Chốt trừ lúc');
-    expect(future.html).not.toContain('Đã trừ tiền lúc');
+    expect(future.html).toContain('Đang giữ tiền, chưa chốt trừ · Chốt trừ lúc');
+    expect(future.html).not.toContain('Đã chốt trừ tiền lúc');
 
     const heldFuture = await mountWeekCard({
       charge: { state: 'held', at: '2027-01-01T00:00:00.000Z', reason: '' }
     });
-    expect(heldFuture.html).toContain('Tạm giữ · Chốt trừ lúc');
+    expect(heldFuture.html).toContain('Đang giữ tiền, chưa chốt trừ · Chốt trừ lúc');
 
     const past = await mountWeekCard({
       charge: { state: 'paid', at: '2026-11-30T00:00:00.000Z', reason: '' }
     });
-    expect(past.html).toContain('Đã trừ tiền lúc');
-    expect(past.html).not.toContain('Tạm giữ · Chốt trừ lúc');
+    expect(past.html).toContain('Đã chốt trừ tiền lúc');
+    expect(past.html).not.toContain('Đang giữ tiền, chưa chốt trừ · Chốt trừ lúc');
   });
 });

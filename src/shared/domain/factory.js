@@ -415,6 +415,9 @@ const HANDLERS = {
     if (missing.length && !op.confirmMissing) return bad('BOXES_MISSING', `Còn ${missing.length} thùng chưa lên xe`, { missing });
     l.tempC = op.tempC;
     l.sealNo = op.sealNo.trim();
+    l.driverName = String(op.driver_name || op.driverName || '').trim() || null;
+    l.vehiclePlate = String(op.vehicle_plate || op.vehiclePlate || '').trim() || null;
+    l.earlyReason = op.confirm_early || op.confirmEarly ? String(op.early_reason || op.earlyReason || '').trim() || null : null;
     l.departedAt = op.at;
     l.missing = missing;
     l.tempOk = op.tempC <= cfg.temperature.chill.max;

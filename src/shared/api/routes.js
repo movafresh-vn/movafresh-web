@@ -1,6 +1,7 @@
 // Bảng đường gọi của app khách: một dòng cho mỗi hàm của api.customer. Cột: [HTTP, đường dẫn sau /api/v2].
 // Đường có tham số viết dạng /x/:name; hàm `path()` thay giá trị. Bài test w1Routes đối chiếu từng dòng với mã nguồn
-// movafresh-platform/backend/src/routes và docs/api-contract.json, nên thêm một đường ở đây mà backend chưa có thì test đỏ.
+// movafresh-platform/backend/src/routes + backend/src/dev (đường /dev/* khai ở dev/routes.ts) và docs/api-contract.json,
+// nên thêm một đường ở đây mà backend chưa có thì test đỏ.
 export const CUSTOMER_ROUTES = {
   // Công khai (không cần đăng nhập)
   checkArea: ['GET', '/delivery/check-area', { auth: false }],
@@ -31,6 +32,10 @@ export const CUSTOMER_ROUTES = {
   supportRequest: ['POST', '/account/support-requests'],
   listSupportRequests: ['GET', '/account/support-requests'],
   myWeeks: ['GET', '/subscription/weeks'],
+  // Theo dõi đơn: backend trả order_state + các bước + vị trí shipper (nếu có).
+  getTracking: ['GET', '/subscription/weeks/:week_id/tracking'],
+  // Mô phỏng DEV-ONLY (POST /dev/tracking/simulate): máy chủ chỉ gắn khi DEV_TOOLS_ENABLED=true.
+  simulateTracking: ['POST', '/dev/tracking/simulate'],
   mealOptions: ['GET', '/subscription/weeks/:week_index/meals/:meal_index/options'],
   extraMealSuggestions: ['GET', '/subscription/weeks/:week_index/extra-meal-suggestions'],
   changeMeal: ['POST', '/subscription/meal-change'],

@@ -136,8 +136,14 @@ export function createOpsApi({ http = sharedHttp, fetchImpl } = {}) {
       lock: (_ctx, { date, force = false, reason = '' }) => call('batchLock', { params: { date }, body: force ? { force: true, reason } : {} }),
       startPrep: (_ctx, date) => call('batchStartPrep', { params: { date }, body: {} }),
       purchaseOrdersCsv: (_ctx, date) => call('batchPoCsv', { params: { date }, as: 'text' }),
-      labels: (_ctx, date) => call('batchLabels', { params: { date } })
+      labels: (_ctx, date) => call('batchLabels', { params: { date } }),
+      /** Trừ tiền ngay và nhận đơn tạm hoãn vào lô (409 khi lô đã PREPPING). */
+      chargeAndAccept: (_ctx, { date, weekId }) => call('batchChargeAndAccept', { params: { date, weekId }, body: {} })
     },
+
+    /** Nhật ký thao tác admin: lọc theo ngày / đơn / người thao tác. */
+    auditLog: (_ctx, { date = null, order = null, actor = null, limit = 50 } = {}) =>
+      call('auditLog', { query: { date, order, actor, limit } }),
 
     /** Thanh toán đến sau khi lô đã khóa: admin nhận vào lô hoặc từ chối (dời ngày / hoàn Fresh Credit). */
     paymentExceptions: {
@@ -340,7 +346,13 @@ export function createOpsApi({ http = sharedHttp, fetchImpl } = {}) {
         });
       },
       fail: (_ctx, { orderId, reason, note = '', asShipperId = null }) =>
-        callShipper('fail', { params: { ref: orderId }, body: compact({ reason, ...(note ? { note } : {}), as_shipper_id: asShipperId }) })
+        callShipper('fail', { params: { ref: orderId }, body: compact({ reason, ...(note ? { note } : {}), as_shipper_id: asShipperId }) }),
+      /**
+       * Chia sẻ vị trí khi đang giao: POST /shipper/location { route_id, lat, lng, accuracy_m? }.
+       * ShipperView gọi tối đa ~10s/lần và chỉ khi tuyến đã xuất kho, chưa xong.
+       */
+      postLocation: (_ctx, { routeId, lat, lng, accuracyM = null }) =>
+        callShipper('location', { body: compact({ route_id: routeId, lat, lng, accuracy_m: accuracyM }) })
     },
 
     /** Kho phụ: nhận hàng theo PO, tồn kho FEFO, truy xuất, thu hồi (C14/C15); nhận xe, ghép hải sản, chia tuyến, xuất kho (C16). */
@@ -348,16 +360,34 @@ export function createOpsApi({ http = sharedHttp, fetchImpl } = {}) {
       // ---- Nhận xe lạnh (C16). Đóng chuyến luôn cần ảnh dỡ hàng (sổ bàn giao bất biến hub_unloading).
       arrivals: (_ctx, day = null) => call('hubArrivals', { query: { day } }),
       scanArrival: (_ctx, { scope, code, state = 'ok' }) => call('hubArrivalScan', { body: { scope, code, state } }),
-      async closeArrival(_ctx, { scope, tempC, frozenTempC = null, photo = null, note = '' }) {
+      async closeArrival(_ctx, { scope, tempC, frozenTempC = null, photo = null, note = '', receivedSealNo = null, sealMismatchConfirmed = false, tempBreachConfirmed = false }) {
         const p = await photoPath(photo, 'handover');
-        return call('hubArrivalClose', { body: compact({ scope, tempC, frozenTempC, photo: p, ...(note ? { note } : {}) }) });
+        return call('hubArrivalClose', {
+          body: compact({
+            scope, tempC, frozenTempC, photo: p,
+            ...(note ? { note } : {}),
+            // Niêm phong nhập lúc nhận để máy chủ tự so khớp với lúc xuất.
+            ...(receivedSealNo ? { received_seal_no: String(receivedSealNo).trim(), seal_received: String(receivedSealNo).trim() } : {}),
+            ...(sealMismatchConfirmed ? { seal_mismatch_confirmed: true } : {}),
+            ...(tempBreachConfirmed ? { temp_breach_confirmed: true } : {})
+          })
+        });
       },
       seafood: (_ctx, day = null) => call('hubSeafood', { query: { day } }),
       tickSeafood: (_ctx, { orderId, key, count }) => call('hubSeafoodTick', { body: { orderId, key, count } }),
       closeSeafood: (_ctx, { orderId }) => call('hubSeafoodClose', { body: { orderId } }),
       sortBox: (_ctx, { routeId, orderId, location = '', clear = false }) =>
         call('hubSort', { params: { id: routeId }, body: { orderId, ...(location ? { location } : {}), ...(clear ? { clear: true } : {}) } }),
-      dispatchRoute: (_ctx, { routeId, tempC, frozenTempC = null }) => call('hubDispatch', { params: { id: routeId }, body: compact({ tempC, frozenTempC }) }),
+      dispatchRoute: (_ctx, { routeId, tempC, frozenTempC = null, earlyReason = null, confirmEarly = false }) =>
+        call('hubDispatch', {
+          params: { id: routeId },
+          body: compact({
+            tempC, frozenTempC,
+            // Xuất kho sớm hơn lịch: lý do bắt buộc + cờ xác nhận (chặn mềm).
+            ...(earlyReason ? { early_reason: String(earlyReason).trim() } : {}),
+            ...(confirmEarly ? { confirm_early: true } : {})
+          })
+        }),
       routeSheet: (_ctx, routeId) => call('hubRouteSheet', { params: { id: routeId } }),
 
       receivable: () => call('hubReceivable'),

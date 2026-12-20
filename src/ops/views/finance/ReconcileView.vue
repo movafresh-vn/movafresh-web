@@ -228,7 +228,7 @@ const match = (q) =>
   );
 const ignore = (q) => run(() => api.ops.finance.ignoreBankTxn(ctx.value, { bankId: q.id, note: note[q.id] || '' }), () => `Đã loại giao dịch ${q.txnId}.`);
 async function confirmRefund(r) {
-  if (!window.confirm('Xác nhận đã đối soát và hoàn TOÀN BỘ yêu cầu này bên ngoài hệ thống?')) return;
+  if (!window.confirm('Xác nhận đã đối soát và hoàn TOÀN BỘ yêu cầu này bên ngoài hệ thống?')) { msg.value = `Yêu cầu ${r.id}: đã hủy xác nhận, chưa ghi nhận hoàn tiền.`; return; }
   refundBusy[r.id] = true;
   try {
     await run(

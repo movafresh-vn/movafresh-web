@@ -11,6 +11,7 @@
       <rect :width="qr.viewSize" :height="qr.viewSize" fill="#FFFFFF" />
       <path :d="qr.d" fill="#18201B" />
     </svg>
+    <p v-else class="qr-fallback" role="alert" data-testid="qr-unavailable">Không tạo được mã QR — hãy chuyển khoản tay theo thông tin bên cạnh.</p>
   </div>
 </template>
 

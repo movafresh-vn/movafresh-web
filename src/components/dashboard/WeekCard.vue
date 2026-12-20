@@ -17,6 +17,8 @@
       <b>{{ t('account.weekCard.latePaymentTitle') }}</b><br />{{ week.late_payment.label }}
     </p>
 
+    <p v-if="heldText" class="pl-panel note" data-testid="week-held" :data-held="week.held_reason">{{ heldText }}</p>
+
     <p v-if="week.postponed_to_week != null" class="pl-panel note">
       {{ t('account.weekCard.postponedNoticePre') }} <b>{{ t('account.weekCard.weekTitle', { n: week.postponed_to_week + 1 }) }}</b>{{ t('account.weekCard.postponedNoticePost') }}
     </p>
@@ -170,6 +172,12 @@
         </button>
       </form>
     </footer>
+
+    <div v-if="week.status !== 'postponed' && week.status !== 'cancelled'" class="track-row">
+      <router-link class="pl-btn sm" :to="`/don-hang/${week.number}/theo-doi`" data-testid="track-order-btn">
+        {{ t('account.weekCard.trackBtn') }}
+      </router-link>
+    </div>
   </article>
 </template>
 
@@ -184,6 +192,7 @@ import { fmt } from '../../shared/utils/formatters';
 import { fmtDay, fmtDeadline, serverNow } from '../../shared/utils/time';
 import { useMovaStore } from '../../stores/useMovaStore';
 import PaymentBreakdown from '../shared/PaymentBreakdown.vue';
+import { chargeDisplay, reasonCodeOf } from '../../shared/domain/chargeLabels';
 
 const { t, dishName, sauceDisplayName } = useI18n();
 const props = defineProps({ week: { type: Object, required: true } });
@@ -369,6 +378,7 @@ async function submitAddMeal() {
     if (r.status === 'error') {
       extraError.value = addMealErrorMessage(r.error);
       if (r.error.status < 500) { addKey = null; extraPreview.value = null; }
+      else await store.refresh();
       return;
     }
     addKey = null;
@@ -377,6 +387,7 @@ async function submitAddMeal() {
     await store.refresh();
   } catch {
     extraError.value = t('account.weekCard.errors.connectRetry');
+    await store.refresh();
   } finally {
     extraBusy.value = false;
   }
@@ -405,6 +416,7 @@ async function submitExtra() {
     if (r.status === 'error') {
       extraError.value = r.error.message;
       if (r.error.status < 500) { extraKey = null; extraPreview.value = null; }
+      else await store.refresh();
       return;
     }
     extraKey = null;
@@ -413,6 +425,7 @@ async function submitExtra() {
     await store.refresh();
   } catch {
     extraError.value = t('account.weekCard.errors.connectRetry');
+    await store.refresh();
   } finally {
     extraBusy.value = false;
   }
@@ -424,20 +437,54 @@ const onImgError = (id) => {
   imgFailed[id] = true;
 };
 
+// Thông điệp theo held_reason (backend cũ chưa có field thì null, giữ hiển thị cũ).
+// Chưa tới mốc trừ tiền thì không báo thiếu số dư.
+const heldText = computed(() => {
+  // Đã chốt trừ tiền thì không hiện ghi chú giữ lại nữa (tránh mâu thuẫn nhãn).
+  if (chargeDisplay(props.week, serverNow())?.kind === 'charged') return null;
+  const reason = reasonCodeOf(props.week.held_reason) || props.week.held_reason;
+  if (!reason) return null;
+  const chargeAt = props.week.charge_at ? fmtDeadline(new Date(props.week.charge_at)) : null;
+  switch (reason) {
+    case 'not_yet_charged':
+    case 'awaiting_charge':
+    case 'charge_scheduled':
+      return chargeAt ? t('account.weekCard.heldNotYetCharged', { time: chargeAt }) : t('account.weekCard.heldNotYetChargedNoTime');
+    case 'insufficient_credit':
+    case 'insufficient_balance':
+    case 'insufficient_funds':
+    case 'insufficient':
+      return props.week.amount_needed_vnd != null
+        ? t('account.weekCard.heldInsufficient', { amount: fmt(props.week.amount_needed_vnd) })
+        : t('account.weekCard.heldInsufficientNoAmount');
+    case 'bank_transfer_pending':
+    case 'awaiting_bank_transfer':
+    case 'awaiting_payment':
+    case 'payment_pending':
+      return t('account.weekCard.heldBankTransferPending');
+    case 'no_active_token':
+    case 'card_declined':
+    case 'card_expired':
+      return t('account.weekCard.heldNoToken');
+    case 'batch_locked_unpaid':
+      return t('account.weekCard.heldBatchLocked');
+    default:
+      return t('account.weekCard.heldGeneric');
+  }
+});
+
+// Nhãn tiền không mâu thuẫn: đã trừ thật thì hiện charged_at thật, không
+// hiện dòng "Tạm giữ · Chốt trừ lúc <mốc dự kiến>" nữa (xem chargeDisplay).
 const chargeText = computed(() => {
-  const c = props.week.charge;
-  if (!c) return null;
-  const atDate = c.at ? new Date(c.at) : null;
-  const atMs = atDate ? atDate.getTime() : NaN;
-  const at = Number.isFinite(atMs) ? fmtDeadline(atDate) : '';
-  const isFuture = Number.isFinite(atMs) && atMs > serverNow().getTime();
-  switch (c.state) {
+  const d = chargeDisplay(props.week, serverNow());
+  if (!d) return null;
+  const at = d.atIso && Number.isFinite(Date.parse(d.atIso)) ? fmtDeadline(new Date(d.atIso)) : '';
+  switch (d.kind) {
     case 'scheduled': return { label: t('account.weekCard.chargeScheduled'), value: at };
-    case 'paid':
-    case 'held':
-      return { label: isFuture ? t('account.weekCard.chargeHeldFuture') : t('account.weekCard.chargeCaptured'), value: at };
+    case 'held': return { label: t('account.weekCard.chargeHeldFuture'), value: at };
+    case 'charged': return { label: at ? t('account.weekCard.chargeCaptured') : t('account.weekCard.chargeCapturedNoTime'), value: at };
     case 'prepaid': return { label: t('account.weekCard.chargePrepaid'), value: at };
-    case 'failed': return { label: t('account.weekCard.chargeFailed'), value: c.reason };
+    case 'failed': return { label: t('account.weekCard.chargeFailed'), value: d.reasonLabel };
     default: return null;
   }
 });
@@ -554,6 +601,8 @@ const skipHint = computed(() => (props.week.editable && props.week.skip?.code ==
 .late[data-tone="wait"] { background: var(--orange-soft); border-color: var(--red-line); }
 .late[data-tone="info"] { background: var(--blue-soft); }
 .foot { display: grid; gap: 10px; }
+.track-row { display: flex; }
+.track-row .pl-btn { text-decoration: none; }
 .foot-actions {
   display: flex;
   flex-wrap: wrap;

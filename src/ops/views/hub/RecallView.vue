@@ -104,7 +104,7 @@
                     <span v-if="o.notifiedAt" class="ops-pill ops-pill-ok">đã báo khách</span>
                     <span v-if="o.compensation" class="ops-pill ops-pill-ok">bù {{ fmt(o.compensation.amountVnd) }}</span>
                   </td>
-                  <td><template v-if="o.recipient">{{ o.recipient.name }}<small>{{ o.recipient.address }} · {{ o.recipient.phone }}</small></template><span v-else class="ops-muted">Ẩn</span></td>
+                  <td><template v-if="o.recipient">{{ o.recipient.name }}<small>{{ o.recipient.address }} · {{ recipientPhone(o.recipient) }}</small></template><span v-else class="ops-muted">Ẩn</span></td>
                 </tr>
                 <tr v-if="!shown.length"><td colspan="6" class="ops-muted">Không có đơn nào.</td></tr>
               </tbody>
@@ -174,6 +174,7 @@
 </template>
 
 <script setup>
+import { recipientPhone } from '../../phoneMask';
 import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { api } from '../../../shared/api';

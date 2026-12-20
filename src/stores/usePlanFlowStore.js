@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import { api } from '../shared/api';
 import { errorKind, withGiftCard } from '../shared/api/requests';
-import { DEFAULT_INSTRUCTION, normalizeInstruction } from '../shared/api/adapters/checkout';
+import { DEFAULT_INSTRUCTION, normalizeInstruction, payTodayInfo } from '../shared/api/adapters/checkout';
 import { BUSINESS } from '../shared/config/business';
 import { normalizeContact } from '../shared/domain/leads';
 import { resolveZoneAlias } from '../shared/domain/delivery';
@@ -580,7 +580,16 @@ export const usePlanFlowStore = defineStore('planFlow', {
           }
           return { ok: false, kind, message: checkoutErrorMessage(kind, res.error.message), details: res.error };
         }
-        this.result = { ...res.data, planSummary: this.summary() };
+        // Màn Hoàn tất hiện đúng số phải trả hôm nay như thanh thanh toán đã hiện
+        // (buy_pack: chỉ giá gói trả trước, không cộng phí giao — D-09 chưa đổi).
+        const payInfo = payTodayInfo(this.preview, req.payment_method, { packPayVnd: this.selectedTopupPay() });
+        this.result = {
+          ...res.data,
+          due_today_vnd: payInfo.amount_vnd > 0 ? payInfo.amount_vnd : res.data.due_today_vnd,
+          paid_now_vnd: payInfo.amount_vnd > 0 ? payInfo.amount_vnd : res.data.paid_now_vnd,
+          delivery_fee_per_week_vnd: res.data.delivery_fee_per_week_vnd ?? this.preview?.delivery_fee_per_week_vnd ?? null,
+          planSummary: this.summary()
+        };
         this.persist();
         return { ok: true };
       } catch (e) {

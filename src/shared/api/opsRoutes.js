@@ -20,6 +20,10 @@ export const OPS_ROUTES = {
   batchStartPrep: ['POST', '/ops/batches/:date/start-prep'],
   batchPoCsv: ['GET', '/ops/batches/:date/purchase-orders.csv'],
   batchLabels: ['GET', '/ops/batches/:date/labels'],
+  batchChargeAndAccept: ['POST', '/ops/batches/:date/weeks/:weekId/charge-and-accept'],
+
+  // Nhật ký thao tác (audit log) cho admin
+  auditLog: ['GET', '/ops/audit-log'],
 
   // Thanh toán muộn
   exceptionList: ['GET', '/ops/payment-exceptions'],
@@ -205,6 +209,7 @@ export const SUPPLIER_ROUTES = {
 // App shipper: nằm ngoài /ops. Shipper thật bị ép về chính mình; điều phối / admin xem thử bằng as_shipper_id.
 export const SHIPPER_ROUTES = {
   board: ['GET', '/shipper/board'],
+  location: ['POST', '/shipper/location'],
   call: ['POST', '/shipper/stops/:ref/call'],
   deliver: ['POST', '/shipper/stops/:ref/deliver'],
   fail: ['POST', '/shipper/stops/:ref/fail']

@@ -76,7 +76,8 @@ async function load(next = null) {
 
 async function sendReply(r) {
   const d = drafts[r.id];
-  if (!d || !d.reply_message || saving[r.id]) return;
+  if (saving[r.id]) return;
+  if (!d || !d.reply_message) { rowErrors[r.id] = 'Nhập nội dung phản hồi trước khi gửi.'; return; }
   saving[r.id] = true;
   rowErrors[r.id] = '';
   rowOk[r.id] = '';

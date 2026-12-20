@@ -34,11 +34,12 @@
           <input id="r-kg" v-model="weight" class="ops-input" type="number" inputmode="decimal" min="0.01" step="0.1" data-testid="r-weight" @keydown="blockInvalidNumberKeys" @focus="selectInputOnFocus" />
         </div>
         <div>
-          <label for="r-temp">Nhiệt độ lúc nhận (°C)</label>
+          <label for="r-temp">Nhiệt độ lúc nhận (°C, bắt buộc)</label>
           <input id="r-temp" v-model="temp" class="ops-input" type="number" inputmode="decimal" step="0.1" data-testid="r-temp" />
         </div>
       </div>
       <p v-if="limitText" class="ops-muted" :class="{ 'ops-error': sku && tempChecked && !tempOk }" data-testid="temp-hint">{{ limitText }}</p>
+      <p v-if="sku && tempChecked && !tempOk" class="ops-error" role="alert" data-testid="temp-breach">Cảnh báo nhiệt độ vượt ngưỡng: {{ temp }}°C không đạt chuẩn nhận cho nguyên liệu này — không chọn được “Đạt”, chỉ ghi Không đạt kèm lý do.</p>
 
       <template v-if="sku">
         <label for="r-lot">Mã lô đang nhận (nhập hoặc quét tem)</label>

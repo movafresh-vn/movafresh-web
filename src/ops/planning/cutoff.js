@@ -2,20 +2,26 @@
 // Trạng thái lô lấy từ máy chủ (DRAFT -> LOCKED -> PREPPING ...); giờ chốt cấu hình ở máy chủ (mặc định 08:00 ngày D-2).
 // Chốt TRƯỚC giờ chốt cần xác nhận (force) và lý do; máy chủ ghi nhật ký. Web không tự quyết định ai được chốt: chỉ ẩn nút theo quyền.
 
-export const BATCH_PHASE = { open: 'open', locked: 'locked', prepping: 'prepping', closed: 'closed' };
+export const BATCH_PHASE = { open: 'open', locked: 'locked', prepping: 'prepping', delivered: 'delivered', closed: 'closed' };
 
 /** Trạng thái lô + hành động còn làm được. `batch` có thể null (ngày chưa có lô = chưa ai chốt). */
-export function cutoffState({ batch, cutoffAt, now }) {
+export function cutoffState({ batch, cutoffAt, now, phase: payloadPhase = null }) {
   const status = batch ? batch.status : 'DRAFT';
+  // Máy chủ có thể báo phase 'DELIVERED' (đã giao hết) riêng khỏi status lô:
+  // khi đó màn Kế hoạch không còn ghi "ĐANG SƠ CHẾ" nữa.
+  const delivered = String(payloadPhase || (batch && batch.phase) || '').toUpperCase() === 'DELIVERED' || status === 'DELIVERED';
   const cutoffMs = cutoffAt ? Date.parse(cutoffAt) : NaN;
   const nowMs = now instanceof Date ? now.getTime() : Date.parse(now);
   const early = Number.isFinite(cutoffMs) && Number.isFinite(nowMs) ? nowMs < cutoffMs : false;
-  const phase = status === 'DRAFT' ? BATCH_PHASE.open : status === 'LOCKED' ? BATCH_PHASE.locked : status === 'PREPPING' ? BATCH_PHASE.prepping : BATCH_PHASE.closed;
+  const phase = delivered ? BATCH_PHASE.delivered : status === 'DRAFT' ? BATCH_PHASE.open : status === 'LOCKED' ? BATCH_PHASE.locked : status === 'PREPPING' ? BATCH_PHASE.prepping : BATCH_PHASE.closed;
   return {
     phase,
     status,
     early,
     canLock: phase === BATCH_PHASE.open,
+    // Lô đã chốt/đang sơ chế vẫn bấm lại được để ĐỒNG BỘ LẠI: máy chủ chuyển các đơn
+    // đã trả còn kẹt DRAFT theo trạng thái lô (idempotent, không chuyển đơn chưa trả).
+    canRepairLock: phase === BATCH_PHASE.locked || phase === BATCH_PHASE.prepping,
     canStartPrep: phase === BATCH_PHASE.locked,
     // Chốt sớm: bắt buộc nhập lý do, gửi kèm force
     needsReason: phase === BATCH_PHASE.open && early,
@@ -45,8 +51,18 @@ export const lockErrorMessage = (e) => (e && MESSAGES[e.code]) || (e && e.messag
 /** Kết quả chốt thành câu ngắn cho người vận hành. */
 export function lockSummary(r) {
   if (!r) return '';
-  if (r.already_locked) return 'Ngày này đã được chốt trước đó.';
+  if (r.already_locked && r.locked_weeks) {
+    const parts = [`Đã đồng bộ lại ${r.locked_weeks} đơn đã trả tiền theo trạng thái lô`];
+    if (r.unpaid_weeks) parts.push(`${r.unpaid_weeks} đơn chưa trả tiền vẫn được giữ lại`);
+    return `${parts.join(', ')}.`;
+  }
+  if (r.already_locked) return 'Ngày này đã được chốt trước đó, không còn đơn đã trả nào bị kẹt.';
   const parts = [`Đã chốt ${r.locked_weeks} đơn`];
   if (r.unpaid_weeks) parts.push(`${r.unpaid_weeks} đơn chưa trả tiền được giữ lại`);
   return `${parts.join(', ')}.`;
+}
+
+/** Thân yêu cầu đồng bộ lại lô đã chốt: không phải chốt sớm nên không cần lý do của người vận hành. */
+export function repairLockRequest({ date }) {
+  return { date, force: true, reason: 'Đồng bộ lại trạng thái chốt sổ' };
 }

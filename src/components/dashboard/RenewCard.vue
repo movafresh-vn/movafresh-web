@@ -56,17 +56,32 @@ const error = ref('');
 const busy = ref(false);
 
 async function loadOffer() {
-  const res = await api.customer.renewalOffer(props.subscriptionId);
-  if (res.status === 'success') offer.value = res.data;
-  else error.value = res.error.message;
+  try {
+    const res = await api.customer.renewalOffer(props.subscriptionId);
+    if (res.status === 'success') offer.value = res.data;
+    else error.value = res.error.message;
+  } catch {
+    error.value = t('account.renew.loadErr');
+  }
 }
 onMounted(loadOffer);
 
 async function renew() {
+  if (busy.value) return;
   busy.value = true;
-  const r = await api.customer.renewSubscription({ consent: agree.value, subscription_id: props.subscriptionId, expected_quote_hash: offer.value.quote_hash });
-  busy.value = false;
+  error.value = '';
+  let r;
+  try {
+    r = await api.customer.renewSubscription({ consent: agree.value, subscription_id: props.subscriptionId, expected_quote_hash: offer.value.quote_hash });
+  } catch {
+    error.value = t('account.renew.loadErr');
+    await store.refresh();
+    return;
+  } finally {
+    busy.value = false;
+  }
   if (r.status === 'error') {
+    if ((r.error?.status || 0) >= 500) await store.refresh();
     if (r.error.details?.reason === 'PRICE_CHANGED') {
       agree.value = false;
       await loadOffer();
