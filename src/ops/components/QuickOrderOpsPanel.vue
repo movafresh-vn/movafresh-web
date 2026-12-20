@@ -5,7 +5,7 @@
         <h2>Đặt nhanh 3 chạm (Quick SKUs) &amp; Phễu chuyển đổi (7 ngày)</h2>
         <p class="ops-muted">Chỉnh sửa trực tiếp tên, giá, trạng thái bán của các Set đặt nhanh trên Trang chủ.</p>
       </div>
-      <button type="button" class="ops-btn" :disabled="loading" @click="load">
+      <button type="button" class="ops-btn" :disabled="loading" @click="reloadAll">
         {{ loading ? 'Đang tải…' : 'Tải lại' }}
       </button>
     </div>
@@ -49,6 +49,8 @@
       </table>
     </div>
 
+    <QuickOrdersListPanel ref="ordersListRef" :skus="skus" />
+
     <div v-if="funnel?.flows?.length" class="qo-funnel-box">
       <h3>Phễu Drop-off {{ funnel.days }} ngày gần nhất</h3>
       <div v-for="f in funnel.flows" :key="f.flow" class="qo-funnel-flow">
@@ -68,6 +70,7 @@
 
 <script setup>
 import { onMounted, ref } from 'vue';
+import QuickOrdersListPanel from './QuickOrdersListPanel.vue';
 import { getOpsFunnelSummary, getOpsQuickSkus, patchOpsQuickSku } from '../../shared/api/quickOrderApi.js';
 
 const loading = ref(false);
@@ -76,6 +79,7 @@ const skus = ref([]);
 const funnel = ref(null);
 const errorMsg = ref('');
 const noticeMsg = ref('');
+const ordersListRef = ref(null);
 
 async function load() {
   loading.value = true;
@@ -120,6 +124,10 @@ async function saveSku(s) {
   } finally {
     savingId.value = null;
   }
+}
+
+async function reloadAll() {
+  await Promise.all([load(), ordersListRef.value?.reload?.()]);
 }
 
 onMounted(load);

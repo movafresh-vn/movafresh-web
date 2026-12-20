@@ -45,6 +45,14 @@ export function trackFunnelStep({ flow = 'quick_order', step, channel = 'web', s
 }
 
 // Ops Admin endpoints (attach Supabase Bearer token via sharedHttp, matching opsApi.js)
+export function getOpsQuickOrders(query = {}) {
+  return client().request('GET', '/ops/quick-orders', { query });
+}
+
+export function exportOpsQuickOrdersCsv(query = {}) {
+  return client().request('GET', '/ops/quick-orders/export', { query, as: 'download' });
+}
+
 export function getOpsQuickSkus() {
   return client().request('GET', '/ops/quick-skus');
 }

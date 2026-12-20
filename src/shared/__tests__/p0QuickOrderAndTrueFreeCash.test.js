@@ -4,7 +4,9 @@ import { resolve } from 'node:path';
 import {
   createOpsQuickSku,
   createQuickOrder,
+  exportOpsQuickOrdersCsv,
   getOpsFunnelSummary,
+  getOpsQuickOrders,
   getOpsQuickSkus,
   getPublicQuickSkus,
   getQuickOrderStatus,
@@ -14,6 +16,7 @@ import {
   postOpsKitchenPayableSettle,
   trackFunnelStep
 } from '../api/quickOrderApi.js';
+import { withBom } from '../../ops/download.js';
 
 describe('P0-2 & P0-3: Quick Order (<= 3 taps) & True Free Cash Ops UI', () => {
   afterEach(() => {
@@ -76,6 +79,28 @@ describe('P0-2 & P0-3: Quick Order (<= 3 taps) & True Free Cash Ops UI', () => {
     );
     expect(src).toContain('data-testid="qo-ops-error"');
     expect(src).toContain('Promise.allSettled');
+    expect(src).toContain('<QuickOrdersListPanel');
+  });
+
+  it('QuickOrdersListPanel provides summary counts, filters, Fail-Closed kitchen & reconcile CSV download buttons, and TDZ-safe declaration order', () => {
+    const src = readFileSync(
+      resolve(process.cwd(), 'src/ops/components/QuickOrdersListPanel.vue'),
+      'utf8'
+    );
+    expect(src).toContain('data-testid="qo-orders-summary"');
+    expect(src).toContain('data-testid="qo-orders-table"');
+    expect(src).toContain('data-testid="qo-export-kitchen-btn"');
+    expect(src).toContain('data-testid="qo-export-reconcile-btn"');
+    expect(src).toContain('data-testid="qo-orders-error"');
+    expect(src).toContain('downloadText(');
+    expect(src).toContain('withBom(');
+    expect(src).not.toMatch(/setInterval\s*\(/);
+
+    const scriptPart = src.match(/<script setup>([\s\S]*?)<\/script>/)?.[1] || '';
+    const onMountedIdx = scriptPart.indexOf('onMounted(');
+    const loadFnIdx = scriptPart.indexOf('async function loadOrders(');
+    expect(loadFnIdx).toBeGreaterThan(-1);
+    expect(onMountedIdx).toBeGreaterThan(loadFnIdx);
   });
 
   it('TrueFreeCashCard shows neutral empty state when ledger is empty and Kill-Switch only when depleted/negative/suspense', () => {
@@ -150,5 +175,55 @@ describe('P0-2 & P0-3: Quick Order (<= 3 taps) & True Free Cash Ops UI', () => {
 
     expect(calls[10]).toMatchObject({ method: 'POST' });
     expect(calls[10].url).toContain('/api/v2/ops/fintech/kitchen-payable/settle');
+  });
+
+  it('getOpsQuickOrders and exportOpsQuickOrdersCsv call REAL http.js for JSON list and text/csv download', async () => {
+    const calls = [];
+    const csvPayload = '\uFEFFSTT,Mã đơn\r\n1,qo-1\r\n';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url, init) => {
+        const urlStr = String(url);
+        calls.push({ url: urlStr, method: init?.method, headers: init?.headers || {} });
+        if (urlStr.includes('/ops/quick-orders/export')) {
+          return new Response(csvPayload, {
+            status: 200,
+            headers: {
+              'Content-Type': 'text/csv; charset=utf-8',
+              'X-Request-Id': 'req-csv-1'
+            }
+          });
+        }
+        return new Response(
+          JSON.stringify({
+            status: 'success',
+            data: {
+              counts: { total: 1, paid: 1, mismatch: 0, pending_payment: 0, cancelled: 0, expired: 0, paid_amount_vnd: 890000 },
+              orders: [{ id: 'qo-1', status: 'paid' }]
+            }
+          }),
+          {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+          }
+        );
+      })
+    );
+
+    const listRes = await getOpsQuickOrders({ status: 'paid', delivery_date: '2026-12-24' });
+    expect(listRes.counts.paid).toBe(1);
+    expect(listRes.orders).toHaveLength(1);
+
+    const csvRes = await exportOpsQuickOrdersCsv({ scope: 'kitchen', delivery_date: '2026-12-24' });
+    // WHATWG Response.text() strips leading UTF-8 BOM; withBom() re-attaches it once for Excel
+    expect(csvRes.text).toContain('STT,Mã đơn\r\n1,qo-1\r\n');
+    expect(withBom(csvRes.text)).toBe(csvPayload);
+    expect(csvRes.headers.get('X-Request-Id')).toBe('req-csv-1');
+
+    expect(calls[0]).toMatchObject({ method: 'GET' });
+    expect(calls[0].url).toContain('/api/v2/ops/quick-orders?status=paid&delivery_date=2026-12-24');
+
+    expect(calls[1]).toMatchObject({ method: 'GET' });
+    expect(calls[1].url).toContain('/api/v2/ops/quick-orders/export?scope=kitchen&delivery_date=2026-12-24');
   });
 });
