@@ -1,6 +1,4 @@
-import { createHttp } from './http.js';
-
-const http = createHttp();
+import { http as sharedHttp } from './http.js';
 
 function getOrCreateSessionId() {
   try {
@@ -16,20 +14,24 @@ function getOrCreateSessionId() {
   }
 }
 
+const client = () => sharedHttp();
+
+// Public Quick Order endpoints (/api/v2/public/*, /api/v2/quick-orders/*, /api/v2/analytics/*)
 export function getPublicQuickSkus() {
-  return http('GET', '/public/quick-skus');
+  return client().request('GET', '/public/quick-skus', { auth: false });
 }
 
 export function createQuickOrder(payload) {
-  return http('POST', '/quick-orders', { body: payload });
+  return client().request('POST', '/quick-orders', { body: payload });
 }
 
 export function getQuickOrderStatus(orderId) {
-  return http('GET', `/quick-orders/${encodeURIComponent(orderId)}/status`);
+  return client().request('GET', `/quick-orders/${encodeURIComponent(orderId)}/status`, { auth: false });
 }
 
 export function trackFunnelStep({ flow = 'quick_order', step, channel = 'web', skuCode = null, orderId = null, metadata = {} }) {
-  return http('POST', '/analytics/funnel', {
+  return client().request('POST', '/analytics/funnel', {
+    auth: false,
     body: {
       session_id: getOrCreateSessionId(),
       channel,
@@ -42,19 +44,31 @@ export function trackFunnelStep({ flow = 'quick_order', step, channel = 'web', s
   }).catch(() => null);
 }
 
-// Ops Admin endpoints
+// Ops Admin endpoints (attach Supabase Bearer token via sharedHttp, matching opsApi.js)
 export function getOpsQuickSkus() {
-  return http('GET', '/ops/quick-skus');
+  return client().request('GET', '/ops/quick-skus');
+}
+
+export function createOpsQuickSku(body) {
+  return client().request('POST', '/ops/quick-skus', { body });
 }
 
 export function patchOpsQuickSku(id, body) {
-  return http('PATCH', `/ops/quick-skus/${encodeURIComponent(id)}`, { body });
+  return client().request('PATCH', `/ops/quick-skus/${encodeURIComponent(id)}`, { body });
 }
 
 export function getOpsFunnelSummary(days = 7) {
-  return http('GET', '/ops/analytics/funnel', { query: { days } });
+  return client().request('GET', '/ops/analytics/funnel', { query: { days } });
 }
 
 export function patchOpsFintechConfig(body) {
-  return http('PATCH', '/ops/fintech/config', { body });
+  return client().request('PATCH', '/ops/fintech/config', { body });
+}
+
+export function postOpsB2bDeposit(body) {
+  return client().request('POST', '/ops/fintech/b2b-deposit', { body });
+}
+
+export function postOpsKitchenPayableSettle(body) {
+  return client().request('POST', '/ops/fintech/kitchen-payable/settle', { body });
 }

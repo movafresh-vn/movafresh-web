@@ -13,16 +13,26 @@
       </div>
     </div>
 
+    <!-- EMPTY LEDGER STATE -->
+    <div
+      v-if="isLedgerEmpty && !hasSuspense"
+      class="tfc-empty"
+      role="status"
+      data-testid="tfc-empty-state"
+    >
+      Chưa phát sinh giao dịch trên Sổ cái — sẵn sàng ghi nhận đơn đầu tiên.
+    </div>
+
     <!-- KILL-SWITCH BANNER -->
     <div
-      v-if="fiveFunds.true_free_cash_vnd <= 0 || hasSuspense"
+      v-else-if="showKillSwitch"
       class="ops-alert ops-alert-err tfc-killswitch"
       role="alert"
       data-testid="tfc-kill-switch"
     >
       <b>KILL-SWITCH CẢNH BÁO DÒNG TIỀN!</b>
-      <span v-if="fiveFunds.true_free_cash_vnd <= 0">
-        True Free Cash đang ở mức {{ fmt(fiveFunds.true_free_cash_vnd) }} (≤ 0đ). Tạm dừng mọi khoản chi không thiết yếu ngay lập tức.
+      <span v-if="isCashDepleted">
+        True Free Cash đang ở mức {{ fmt(fiveFunds.true_free_cash_vnd) }}. Tạm dừng mọi khoản chi không thiết yếu ngay lập tức.
       </span>
       <span v-if="hasSuspense">
         Đang có giao dịch treo đối soát 3388 ({{ fmt(suspenseVnd) }}) chưa xử lý.
@@ -111,7 +121,15 @@ watch(
 );
 
 const hasSuspense = computed(() => Number(props.suspenseVnd || 0) > 0);
-const denom = computed(() => Math.max(1, Number(props.fiveFunds?.bank_cash_vnd || 0), Number(props.fiveFunds?.total_locked_vnd || 0)));
+const bankCash = computed(() => Number(props.fiveFunds?.bank_cash_vnd || 0));
+const totalLocked = computed(() => Number(props.fiveFunds?.total_locked_vnd || 0));
+const trueFreeCash = computed(() => Number(props.fiveFunds?.true_free_cash_vnd || 0));
+const isLedgerEmpty = computed(() => bankCash.value === 0 && totalLocked.value === 0);
+const isCashDepleted = computed(
+  () => trueFreeCash.value < 0 || (bankCash.value > 0 && trueFreeCash.value === 0)
+);
+const showKillSwitch = computed(() => isCashDepleted.value || hasSuspense.value);
+const denom = computed(() => Math.max(1, bankCash.value, totalLocked.value));
 const pct = (v) => Math.max(0, Math.min(100, Math.round((Number(v || 0) / denom.value) * 1000) / 10));
 const freePct = computed(() => Math.max(0, pct(props.fiveFunds?.true_free_cash_vnd || 0)));
 
@@ -164,6 +182,14 @@ async function saveConfig() {
 }
 .tfc-kpi.negative b {
   color: #b91c1c;
+}
+.tfc-empty {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #f3f4f6;
+  color: #4b5563;
+  font-size: 13px;
 }
 .tfc-bar {
   display: flex;

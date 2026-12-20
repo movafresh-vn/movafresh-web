@@ -10,6 +10,13 @@
       </button>
     </div>
 
+    <div v-if="errorMsg" class="ops-alert ops-alert-err" role="alert" data-testid="qo-ops-error">
+      {{ errorMsg }}
+    </div>
+    <div v-if="noticeMsg" class="ops-alert ops-alert-ok" role="status">
+      {{ noticeMsg }}
+    </div>
+
     <div v-if="skus.length > 0" class="qo-ops-table-wrap">
       <table class="qo-ops-table">
         <thead>
@@ -67,16 +74,31 @@ const loading = ref(false);
 const savingId = ref(null);
 const skus = ref([]);
 const funnel = ref(null);
+const errorMsg = ref('');
+const noticeMsg = ref('');
 
 async function load() {
   loading.value = true;
+  errorMsg.value = '';
   try {
-    const [skuRes, funnelRes] = await Promise.all([
-      getOpsQuickSkus().catch(() => null),
-      getOpsFunnelSummary(7).catch(() => null)
+    const [skuRes, funnelRes] = await Promise.allSettled([
+      getOpsQuickSkus(),
+      getOpsFunnelSummary(7)
     ]);
-    if (Array.isArray(skuRes?.skus)) skus.value = skuRes.skus;
-    if (funnelRes) funnel.value = funnelRes;
+    const errs = [];
+    if (skuRes.status === 'fulfilled' && Array.isArray(skuRes.value?.skus)) {
+      skus.value = skuRes.value.skus;
+    } else if (skuRes.status === 'rejected') {
+      errs.push(skuRes.reason?.message || 'Không tải được danh sách Quick SKUs.');
+    }
+    if (funnelRes.status === 'fulfilled' && funnelRes.value) {
+      funnel.value = funnelRes.value;
+    } else if (funnelRes.status === 'rejected') {
+      errs.push(funnelRes.reason?.message || 'Không tải được báo cáo phễu chuyển đổi.');
+    }
+    if (errs.length > 0) {
+      errorMsg.value = errs.join(' · ');
+    }
   } finally {
     loading.value = false;
   }
@@ -84,12 +106,17 @@ async function load() {
 
 async function saveSku(s) {
   savingId.value = s.id;
+  errorMsg.value = '';
+  noticeMsg.value = '';
   try {
     await patchOpsQuickSku(s.id, {
       name_vi: s.name_vi,
       price_vnd: Number(s.price_vnd),
       is_active: Boolean(s.is_active)
     });
+    noticeMsg.value = `Đã lưu SKU ${s.code}.`;
+  } catch (e) {
+    errorMsg.value = e?.message || `Không thể lưu SKU ${s.code}.`;
   } finally {
     savingId.value = null;
   }
