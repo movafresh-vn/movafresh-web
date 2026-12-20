@@ -34,3 +34,6 @@ www/
 *.njsproj
 *.sln
 *.sw?
+
+# Gemini Hands MCP backups
+.gemini-hands-backups/
