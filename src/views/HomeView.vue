@@ -1,6 +1,7 @@
 <template>
   <div class="home">
     <HeroSection />
+    <QuickOrderSection />
     <MealPhilosophySection />
     <HighlandStorySection />
     <BoxInsideSection />
@@ -13,6 +14,7 @@
 <script setup>
 import { onBeforeUnmount, onMounted } from 'vue';
 import HeroSection from '../components/store/HeroSection.vue';
+import QuickOrderSection from '../components/quick-order/QuickOrderSection.vue';
 import MealPhilosophySection from '../components/store/MealPhilosophySection.vue';
 import HighlandStorySection from '../components/store/HighlandStorySection.vue';
 import BoxInsideSection from '../components/store/BoxInsideSection.vue';
