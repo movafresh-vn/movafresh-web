@@ -63,7 +63,7 @@
             <span>{{ t('account.weeksTab.unlinkBtn') }}</span>
           </button>
           <button
-            v-if="data.subscription.payment_method !== 'card'"
+            v-if="ENABLE_CARD_PAYMENT && data.subscription.payment_method !== 'card'"
             class="pl-btn outline"
             type="button"
             data-testid="link-card-open"
@@ -88,7 +88,7 @@
 
     <MealChangeSheet v-if="changing" :week="changing.week" :target="changing.target" @close="changing = null" @done="changing = null" />
     <SkipSheet v-if="skipping" :week="skipping" @close="skipping = null" @done="afterSkip" />
-    <LinkCardSheet v-if="linking && data && data.subscription" :linked="data.subscription.payment_method === 'card'" @close="linking = false" @linked="afterLink" @unlinked="afterUnlink" />
+    <LinkCardSheet v-if="ENABLE_CARD_PAYMENT && linking && data && data.subscription" :linked="data.subscription.payment_method === 'card'" @close="linking = false" @linked="afterLink" @unlinked="afterUnlink" />
     <StopPlanSheet v-if="stopping && data?.subscription" :subscription-id="data.subscription.id" @close="stopping = false" @done="afterStop" @skip="skipFromStop" />
   </div>
 </template>
@@ -98,6 +98,7 @@ import { computed, ref, watch, onMounted, nextTick } from 'vue';
 import { useRoute } from 'vue-router';
 import { CircleSlash, CreditCard, PauseCircle, ShieldCheck } from 'lucide-vue-next';
 import { api } from '../../shared/api';
+import { ENABLE_CARD_PAYMENT } from '../../shared/featureFlags.js';
 import { useI18n } from '../../shared/i18n';
 import { parseDayKey } from '../../shared/utils/time';
 import { useMovaStore } from '../../stores/useMovaStore';

@@ -112,8 +112,8 @@
         </div>
       </div>
 
-      <!-- c. Liên kết thẻ -->
-      <div class="method" :class="{ on: c.method === 'card' }">
+      <!-- c. Liên kết thẻ (ẩn mặc định Phase 1 theo ENABLE_CARD_PAYMENT) -->
+      <div v-if="ENABLE_CARD_PAYMENT" class="method" :class="{ on: c.method === 'card' }">
         <button type="button" role="radio" :aria-checked="c.method === 'card'" class="m-head" @click="emit('set-method', 'card')">
           <span class="radio" :class="{ on: c.method === 'card' }"></span>
           <span class="m-title">{{ t('plans.checkout.payment.cardTitle') }}</span>
@@ -158,6 +158,7 @@
 
 <script setup>
 import { computed } from 'vue';
+import { ENABLE_CARD_PAYMENT } from '../../../shared/featureFlags.js';
 import { Check, ShieldCheck } from 'lucide-vue-next';
 import PayOsQrPanel from '../../common/PayOsQrPanel.vue';
 import VietQrPreview from '../VietQrPreview.vue';

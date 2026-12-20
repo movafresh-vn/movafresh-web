@@ -3,6 +3,13 @@
     <div v-if="err" class="ops-alert ops-alert-err" role="alert">{{ err }}</div>
     <div v-if="notice" class="ops-alert ops-alert-ok" role="status">{{ notice }}</div>
 
+    <TrueFreeCashCard
+      :five-funds="treasury?.five_funds"
+      :config="treasury?.fintech_config"
+      :suspense-vnd="treasury?.suspense_unreconciled_vnd ?? 0"
+      @updated="reloadAll"
+    />
+
     <!-- KHỐI 1: TREASURY & QUẢN TRỊ DÒNG TIỀN FLOAT (50 / 30 / 20) -->
     <section class="ops-card">
       <div class="fin-head">
@@ -310,12 +317,16 @@
         </table>
       </div>
     </section>
+
+    <QuickOrderOpsPanel />
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import QrCode from '../../../components/common/QrCode.vue';
+import TrueFreeCashCard from '../../components/TrueFreeCashCard.vue';
+import QuickOrderOpsPanel from '../../components/QuickOrderOpsPanel.vue';
 import { api } from '../../../shared/api';
 import { fmt } from '../../../shared/utils/formatters';
 import { financeError } from '../../financeUi';
