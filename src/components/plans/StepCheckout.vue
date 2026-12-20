@@ -123,7 +123,7 @@
       @pay="pay"
     />
 
-    <LinkCardSheet v-if="linkOpen" :linked="Boolean(preview) && !store.cardLinkNeeded && c.method === 'card'" @close="linkOpen = false" @linked="onCardLinked" @unlinked="onCardUnlinked" />
+    <LinkCardSheet v-if="ENABLE_CARD_PAYMENT && linkOpen" :linked="Boolean(preview) && !store.cardLinkNeeded && c.method === 'card'" @close="linkOpen = false" @linked="onCardLinked" @unlinked="onCardUnlinked" />
   </div>
 </template>
 
@@ -131,6 +131,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import ExpressPanel from './ExpressPanel.vue';
 import LinkCardSheet from '../dashboard/LinkCardSheet.vue';
+import { ENABLE_CARD_PAYMENT } from '../../shared/featureFlags.js';
 import CheckoutDeliverySection from './checkout/CheckoutDeliverySection.vue';
 import CheckoutFaqSection from './checkout/CheckoutFaqSection.vue';
 import CheckoutPayBar from './checkout/CheckoutPayBar.vue';
@@ -162,6 +163,9 @@ const store = usePlanFlowStore();
 const account = useMovaStore();
 const inMiniApp = isZaloMiniApp();
 const c = store.checkout;
+if (!ENABLE_CARD_PAYMENT && c.method === 'card') {
+  c.method = 'bank_transfer_4w';
+}
 const options = computed(() => store.options);
 const preview = computed(() => store.preview);
 const busy = ref(false);
@@ -227,7 +231,7 @@ const problems = computed(() =>
 );
 
 async function setMethod(m) {
-  c.method = m;
+  c.method = !ENABLE_CARD_PAYMENT && m === 'card' ? 'bank_transfer_4w' : m;
   await refresh();
 }
 
