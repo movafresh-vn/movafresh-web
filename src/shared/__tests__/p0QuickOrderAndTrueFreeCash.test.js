@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { createSSRApp, defineComponent, h } from 'vue';
+import { renderToString } from 'vue/server-renderer';
 import {
   createOpsQuickSku,
   createQuickOrder,
@@ -17,9 +19,12 @@ import {
   trackFunnelStep
 } from '../api/quickOrderApi.js';
 import { withBom } from '../../ops/download.js';
+import { setLocale } from '../i18n';
+import QuickOrderDrawer from '../../components/quick-order/QuickOrderDrawer.vue';
 
 describe('P0-2 & P0-3: Quick Order (<= 3 taps) & True Free Cash Ops UI', () => {
   afterEach(() => {
+    setLocale('vi');
     vi.restoreAllMocks();
   });
 
@@ -225,5 +230,72 @@ describe('P0-2 & P0-3: Quick Order (<= 3 taps) & True Free Cash Ops UI', () => {
 
     expect(calls[1]).toMatchObject({ method: 'GET' });
     expect(calls[1].url).toContain('/api/v2/ops/quick-orders/export?scope=kitchen&delivery_date=2026-12-24');
+  });
+
+  it('QuickOrderDrawer renders bilingual VI/EN copy via SSR without leftover Vietnamese in EN mode', async () => {
+    const sampleSku = {
+      id: 'sku-test-1',
+      code: 'HERO_STD_2P',
+      name_vi: 'Set Tiêu Chuẩn 2 Người',
+      name_en: 'Standard Set for 2',
+      people_count: 2,
+      servings_count: 6,
+      price_vnd: 890000,
+      next_delivery_dates: ['2026-12-24']
+    };
+
+    const renderDrawer = async () => {
+      const app = createSSRApp(
+        defineComponent({
+          render() {
+            return h(QuickOrderDrawer, { sku: sampleSku, initialProfile: {} });
+          }
+        })
+      );
+      return renderToString(app);
+    };
+
+    setLocale('vi');
+    const viHtml = await renderDrawer();
+    expect(viHtml).toContain('Đặt nhanh trong 3 chạm · VietQR');
+    expect(viHtml).toContain('Set Tiêu Chuẩn 2 Người');
+    expect(viHtml).toContain('890.000đ');
+    expect(viHtml).toContain('Họ tên người nhận *');
+    expect(viHtml).toContain('Thanh toán VietQR · 890.000đ');
+
+    setLocale('en');
+    const enHtml = await renderDrawer();
+    expect(enHtml).toContain('3-Tap Quick Order · VietQR');
+    expect(enHtml).toContain('Standard Set for 2');
+    expect(enHtml).toContain('890,000₫');
+    expect(enHtml).toContain('Recipient name *');
+    expect(enHtml).toContain('Pay via VietQR · 890,000₫');
+    expect(enHtml).not.toContain('Đặt nhanh');
+    expect(enHtml).not.toContain('Họ tên người nhận');
+    expect(enHtml).not.toContain('Set Tiêu Chuẩn');
+  });
+
+  it('QuickOrderSection uses useI18n and formatMoney with no hardcoded VI template strings', () => {
+    const src = readFileSync(
+      resolve(process.cwd(), 'src/components/quick-order/QuickOrderSection.vue'),
+      'utf8'
+    );
+    expect(src).toContain('useI18n');
+    expect(src).toContain("t('home.quickOrder.");
+    expect(src).toContain('formatMoney');
+    expect(src).not.toContain('ĐẶT NHANH TRONG 3 CHẠM');
+    expect(src).not.toContain('Chọn đặt nhanh');
+    const templatePart = src.match(/<template>([\s\S]*?)<\/template>/)?.[1] || '';
+    expect(templatePart).not.toContain('sku.name_vi');
+  });
+
+  it('QuickOrderOpsPanel exposes input for s.name_en and sends name_en in patchOpsQuickSku', () => {
+    const src = readFileSync(
+      resolve(process.cwd(), 'src/ops/components/QuickOrderOpsPanel.vue'),
+      'utf8'
+    );
+    expect(src).toContain('Tên hiển thị (EN)');
+    expect(src).toContain('v-model="s.name_en"');
+    expect(src).toMatch(/patchOpsQuickSku\([\s\S]*?name_en:\s*s\.name_en/);
   });
 });

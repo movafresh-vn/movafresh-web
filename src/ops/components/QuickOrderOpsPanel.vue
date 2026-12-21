@@ -23,6 +23,7 @@
           <tr>
             <th>Mã SKU</th>
             <th>Tên hiển thị (VI)</th>
+            <th>Tên hiển thị (EN)</th>
             <th>Giá bán (VND)</th>
             <th>Trạng thái</th>
             <th>Thao tác</th>
@@ -32,6 +33,7 @@
           <tr v-for="s in skus" :key="s.id">
             <td><code>{{ s.code }}</code></td>
             <td><input v-model="s.name_vi" type="text" class="qo-inp" /></td>
+            <td><input v-model="s.name_en" type="text" class="qo-inp" /></td>
             <td><input v-model.number="s.price_vnd" type="number" step="10000" min="10000" class="qo-inp num" /></td>
             <td>
               <label class="qo-toggle">
@@ -115,6 +117,7 @@ async function saveSku(s) {
   try {
     await patchOpsQuickSku(s.id, {
       name_vi: s.name_vi,
+      name_en: s.name_en,
       price_vnd: Number(s.price_vnd),
       is_active: Boolean(s.is_active)
     });

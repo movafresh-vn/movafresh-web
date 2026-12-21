@@ -1,55 +1,55 @@
 <template>
-  <div v-if="sku" class="qo-backdrop" role="dialog" aria-modal="true" :aria-label="sku.name_vi" @click.self="closeDrawer">
+  <div v-if="sku" class="qo-backdrop" role="dialog" aria-modal="true" :aria-label="skuName" @click.self="closeDrawer">
     <div class="qo-sheet">
       <header class="qo-head">
         <div>
-          <span class="qo-eyebrow">Đặt nhanh trong 3 chạm · VietQR</span>
-          <h3>{{ sku.name_vi }}</h3>
+          <span class="qo-eyebrow">{{ t('home.quickOrder.drawer.eyebrow') }}</span>
+          <h3>{{ skuName }}</h3>
         </div>
-        <button type="button" class="qo-close" aria-label="Đóng" @click="closeDrawer">✕</button>
+        <button type="button" class="qo-close" :aria-label="t('home.quickOrder.drawer.closeAria')" @click="closeDrawer">✕</button>
       </header>
 
       <!-- STEP 2: Single-screen compact checkout form -->
       <form v-if="!paymentIntent" class="qo-body" @submit.prevent="submitOrder">
         <div class="qo-summary">
           <div>
-            <b>{{ fmtVnd(sku.price_vnd) }}</b>
-            <small>{{ sku.people_count }} người · {{ sku.servings_count }} bữa</small>
+            <b>{{ formatMoney(sku.price_vnd) }}</b>
+            <small>{{ t('home.quickOrder.meta', { people: sku.people_count, servings: sku.servings_count }) }}</small>
           </div>
           <label class="qo-date-pick">
-            <span>Ngày giao gần nhất</span>
+            <span>{{ t('home.quickOrder.drawer.deliveryDateLabel') }}</span>
             <select v-model="form.delivery_date" required>
-              <option v-for="d in deliveryDates" :key="d" :value="d">{{ d }}</option>
+              <option v-for="d in deliveryDates" :key="d" :value="d">{{ formatWeekdayDate(d) || d }}</option>
             </select>
           </label>
         </div>
 
         <div class="qo-grid">
           <label class="qo-field">
-            <span>Họ tên người nhận *</span>
-            <input v-model.trim="form.recipient_name" type="text" required placeholder="Nguyễn Văn A" />
+            <span>{{ t('home.quickOrder.drawer.nameLabel') }}</span>
+            <input v-model.trim="form.recipient_name" type="text" required :placeholder="t('home.quickOrder.drawer.namePlaceholder')" />
           </label>
           <label class="qo-field">
-            <span>Số điện thoại *</span>
-            <input v-model.trim="form.phone" type="tel" required placeholder="0901234567" />
+            <span>{{ t('home.quickOrder.drawer.phoneLabel') }}</span>
+            <input v-model.trim="form.phone" type="tel" required :placeholder="t('home.quickOrder.drawer.phonePlaceholder')" />
           </label>
         </div>
 
         <label class="qo-field">
-          <span>Địa chỉ giao hàng *</span>
-          <input v-model.trim="form.address" type="text" required placeholder="Số nhà, đường, phường/xã, quận/huyện" />
+          <span>{{ t('home.quickOrder.drawer.addressLabel') }}</span>
+          <input v-model.trim="form.address" type="text" required :placeholder="t('home.quickOrder.drawer.addressPlaceholder')" />
         </label>
 
         <label class="qo-field">
-          <span>Ghi chú giao hàng (tuỳ chọn)</span>
-          <input v-model.trim="form.note" type="text" placeholder="Giao giờ hành chính, gọi trước khi đến..." />
+          <span>{{ t('home.quickOrder.drawer.noteLabel') }}</span>
+          <input v-model.trim="form.note" type="text" :placeholder="t('home.quickOrder.drawer.notePlaceholder')" />
         </label>
 
         <!-- Single unchecked-by-default consent checkbox (A05) -->
         <label class="qo-consent">
           <input v-model="form.consent_accepted" type="checkbox" data-testid="qo-consent-checkbox" />
           <span>
-            Tôi đồng ý với Điều khoản sử dụng và Chính sách bảo vệ dữ liệu cá nhân của MOVA Fresh (100% thanh toán trước qua VietQR).
+            {{ t('home.quickOrder.drawer.consentText') }}
           </span>
         </label>
 
@@ -61,39 +61,43 @@
           data-testid="qo-submit-vietqr"
           :disabled="submitting || !form.consent_accepted"
         >
-          {{ submitting ? 'Đang tạo mã VietQR…' : `Thanh toán VietQR · ${fmtVnd(sku.price_vnd)}` }}
+          {{ submitting ? t('home.quickOrder.drawer.submitting') : t('home.quickOrder.drawer.submitCta', { amount: formatMoney(sku.price_vnd) }) }}
         </button>
       </form>
 
       <!-- STEP 3: VietQR Payment Display with strict visibility-aware polling -->
       <div v-else class="qo-qr-wrap" data-testid="qo-qr-panel">
         <div v-if="orderStatus === 'paid'" class="qo-paid-box">
-          <h4>Thanh toán thành công!</h4>
-          <p>Đơn <b>{{ quickOrder?.sku_code }}</b> giao ngày <b>{{ quickOrder?.delivery_date }}</b> đã được xác nhận.</p>
-          <button type="button" class="qo-submit" @click="closeDrawer">Hoàn tất</button>
+          <h4>{{ t('home.quickOrder.drawer.paidTitle') }}</h4>
+          <p>{{ t('home.quickOrder.drawer.paidBody', { sku: skuName || quickOrder?.sku_code || '', date: formatWeekdayDate(quickOrder?.delivery_date) || quickOrder?.delivery_date || '' }) }}</p>
+          <button type="button" class="qo-submit" @click="closeDrawer">{{ t('home.quickOrder.drawer.doneBtn') }}</button>
         </div>
 
         <template v-else>
-          <p class="qo-qr-hint">Quét mã VietQR bằng ứng dụng ngân hàng để hoàn tất đơn ngay:</p>
+          <p class="qo-qr-hint">{{ t('home.quickOrder.drawer.qrHint') }}</p>
           <div class="qo-qr-box">
-            <img v-if="qrImgUrl" :src="qrImgUrl" alt="Mã VietQR thanh toán" class="qo-qr-img" />
+            <img v-if="qrImgUrl" :src="qrImgUrl" :alt="t('home.quickOrder.drawer.qrAlt')" class="qo-qr-img" />
             <code v-else class="qo-qr-raw">{{ paymentIntent.qr_code || paymentIntent.transfer_description }}</code>
           </div>
           <div class="qo-bank-info">
-            <div><span>Số tiền:</span><b>{{ fmtVnd(paymentIntent.expected_amount_vnd) }}</b></div>
+            <div><span>{{ t('home.quickOrder.drawer.amountLabel') }}</span><b>{{ formatMoney(paymentIntent.expected_amount_vnd) }}</b></div>
             <div v-if="paymentIntent.account_number">
-              <span>Số tài khoản:</span>
+              <span>{{ t('home.quickOrder.drawer.accountLabel') }}</span>
               <b>{{ paymentIntent.account_number }}</b>
-              <button type="button" class="qo-copy" @click="copyText(paymentIntent.account_number)">Chép</button>
+              <button type="button" class="qo-copy" @click="copyText(paymentIntent.account_number, 'account')">
+                {{ copiedField === 'account' ? t('home.quickOrder.drawer.copiedBtn') : t('home.quickOrder.drawer.copyBtn') }}
+              </button>
             </div>
             <div>
-              <span>Nội dung CK:</span>
+              <span>{{ t('home.quickOrder.drawer.transferLabel') }}</span>
               <b>{{ paymentIntent.transfer_description }}</b>
-              <button type="button" class="qo-copy" @click="copyText(paymentIntent.transfer_description)">Chép</button>
+              <button type="button" class="qo-copy" @click="copyText(paymentIntent.transfer_description, 'transfer')">
+                {{ copiedField === 'transfer' ? t('home.quickOrder.drawer.copiedBtn') : t('home.quickOrder.drawer.copyBtn') }}
+              </button>
             </div>
           </div>
           <p class="qo-poll-status">
-            {{ orderStatus === 'expired' ? 'Mã QR đã hết hạn.' : 'Đang tự động kiểm tra giao dịch...' }}
+            {{ pollStatusText }}
           </p>
           <a
             v-if="paymentIntent.checkout_url"
@@ -102,7 +106,7 @@
             rel="noopener"
             class="qo-link"
           >
-            Mở trang thanh toán PayOS ↗
+            {{ t('home.quickOrder.drawer.openPayos') }}
           </a>
         </template>
       </div>
@@ -114,6 +118,7 @@
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { createQuickOrder, getQuickOrderStatus, trackFunnelStep } from '../../shared/api/quickOrderApi.js';
 import { isZaloMiniApp } from '../../services/zaloMiniApp.js';
+import { useI18n } from '../../shared/i18n';
 
 const props = defineProps({
   sku: { type: Object, default: null },
@@ -122,12 +127,28 @@ const props = defineProps({
 
 const emit = defineEmits(['close']);
 
+const { locale, t, formatMoney, formatWeekdayDate } = useI18n();
 const channel = isZaloMiniApp() ? 'zmp' : 'web';
 const submitting = ref(false);
 const errorMsg = ref('');
 const quickOrder = ref(null);
 const paymentIntent = ref(null);
 const orderStatus = ref('pending_payment');
+
+const skuName = computed(() => {
+  if (!props.sku) return '';
+  if (locale.value === 'en') {
+    return props.sku.name_en?.trim() || props.sku.name_vi?.trim() || '';
+  }
+  return props.sku.name_vi?.trim() || props.sku.name_en?.trim() || '';
+});
+
+const pollStatusText = computed(() => {
+  if (orderStatus.value === 'expired') return t('home.quickOrder.drawer.statusExpired');
+  if (orderStatus.value === 'cancelled') return t('home.quickOrder.drawer.statusCancelled');
+  if (orderStatus.value === 'mismatch') return t('home.quickOrder.drawer.statusMismatch');
+  return t('home.quickOrder.drawer.statusChecking');
+});
 
 const deliveryDates = computed(() => {
   const list = props.sku?.next_delivery_dates;
@@ -148,6 +169,7 @@ const form = reactive({
 // Strict polling discipline: only while QR is shown and tab is visible
 let pollTimer = null;
 let pollingActive = false;
+const copiedField = ref('');
 
 function stopPolling() {
   pollingActive = false;
@@ -161,6 +183,7 @@ watch(
   () => props.sku,
   (next) => {
     stopPolling();
+    copiedField.value = '';
     quickOrder.value = null;
     paymentIntent.value = null;
     orderStatus.value = 'pending_payment';
@@ -187,13 +210,10 @@ const qrImgUrl = computed(() => {
   return '';
 });
 
-function fmtVnd(v) {
-  return `${Number(v || 0).toLocaleString('vi-VN')}đ`;
-}
-
-async function copyText(txt) {
+async function copyText(txt, field) {
   try {
     await navigator.clipboard?.writeText(String(txt || ''));
+    copiedField.value = field || '';
   } catch {
     // ignore clipboard errors in restricted webviews
   }
@@ -250,7 +270,7 @@ onBeforeUnmount(() => {
 async function submitOrder() {
   if (!props.sku || submitting.value) return;
   if (!form.consent_accepted) {
-    errorMsg.value = 'Vui lòng đồng ý điều khoản trước khi thanh toán.';
+    errorMsg.value = t('home.quickOrder.drawer.consentRequiredErr');
     return;
   }
   errorMsg.value = '';
@@ -282,7 +302,7 @@ async function submitOrder() {
       startPolling();
     }
   } catch (e) {
-    errorMsg.value = e?.message || 'Không thể tạo đơn đặt nhanh. Vui lòng thử lại.';
+    errorMsg.value = e?.message || t('home.quickOrder.drawer.createErr');
   } finally {
     submitting.value = false;
   }
@@ -290,6 +310,7 @@ async function submitOrder() {
 
 function closeDrawer() {
   stopPolling();
+  copiedField.value = '';
   emit('close');
 }
 </script>

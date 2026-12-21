@@ -2,20 +2,20 @@
   <section v-if="skus.length > 0" class="qo-section" data-testid="quick-order-section">
     <div class="qo-container">
       <div class="qo-header">
-        <span class="qo-kicker">ĐẶT NHANH TRONG 3 CHẠM</span>
-        <h2>Chọn Set chuẩn đầu bếp — Nhận mã VietQR ngay</h2>
-        <p>Không cần khảo sát dài. Chọn set, xác nhận địa chỉ và thanh toán VietQR chỉ trong 30 giây.</p>
+        <span class="qo-kicker">{{ t('home.quickOrder.kicker') }}</span>
+        <h2>{{ t('home.quickOrder.title') }}</h2>
+        <p>{{ t('home.quickOrder.subtitle') }}</p>
       </div>
 
       <div class="qo-cards">
         <article v-for="sku in skus" :key="sku.id" class="qo-card" data-testid="quick-sku-card">
-          <span v-if="sku.badge_vi" class="qo-badge">{{ sku.badge_vi }}</span>
-          <h3>{{ sku.name_vi }}</h3>
-          <p class="qo-sub">{{ sku.subtitle_vi }}</p>
-          <p class="qo-desc">{{ sku.description_vi }}</p>
+          <span v-if="skuText(sku, 'badge')" class="qo-badge">{{ skuText(sku, 'badge') }}</span>
+          <h3>{{ skuText(sku, 'name') }}</h3>
+          <p class="qo-sub">{{ skuText(sku, 'subtitle') }}</p>
+          <p class="qo-desc">{{ skuText(sku, 'description') }}</p>
           <div class="qo-meta">
-            <span>{{ sku.people_count }} người · {{ sku.servings_count }} bữa</span>
-            <b class="qo-price">{{ fmtVnd(sku.price_vnd) }}</b>
+            <span>{{ t('home.quickOrder.meta', { people: sku.people_count, servings: sku.servings_count }) }}</span>
+            <b class="qo-price">{{ formatMoney(sku.price_vnd) }}</b>
           </div>
           <button
             type="button"
@@ -23,7 +23,7 @@
             :data-testid="`quick-sku-select-${sku.code}`"
             @click="selectSku(sku)"
           >
-            Chọn đặt nhanh
+            {{ t('home.quickOrder.cta') }}
           </button>
         </article>
       </div>
@@ -43,7 +43,9 @@ import QuickOrderDrawer from './QuickOrderDrawer.vue';
 import { getPublicQuickSkus, trackFunnelStep } from '../../shared/api/quickOrderApi.js';
 import { isZaloMiniApp } from '../../services/zaloMiniApp.js';
 import { useMovaStore } from '../../stores/useMovaStore.js';
+import { useI18n } from '../../shared/i18n';
 
+const { locale, t, formatMoney } = useI18n();
 const skus = ref([]);
 const selectedSku = ref(null);
 const channel = isZaloMiniApp() ? 'zmp' : 'web';
@@ -55,8 +57,12 @@ const profile = computed(() => ({
   address: account.profile?.address || ''
 }));
 
-function fmtVnd(v) {
-  return `${Number(v || 0).toLocaleString('vi-VN')}đ`;
+function skuText(sku, field) {
+  if (!sku) return '';
+  if (locale.value === 'en') {
+    return sku[`${field}_en`]?.trim() || sku[`${field}_vi`]?.trim() || '';
+  }
+  return sku[`${field}_vi`]?.trim() || sku[`${field}_en`]?.trim() || '';
 }
 
 function selectSku(sku) {

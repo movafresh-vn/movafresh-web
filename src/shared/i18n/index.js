@@ -29,6 +29,12 @@ export function readStoredLocale() {
     if (typeof location !== 'undefined' && /\/ops\.html(?:$|[?#])/.test(location.pathname)) {
       return 'vi';
     }
+    if (typeof location !== 'undefined' && location.search) {
+      const langParam = new URLSearchParams(location.search).get('lang')?.trim().toLowerCase();
+      if (langParam === 'en' || langParam === 'vi') {
+        return langParam;
+      }
+    }
     const ls = typeof globalThis !== 'undefined' ? globalThis.localStorage : null;
     if (!ls) return 'vi';
     const saved = ls.getItem(LOCALE_STORAGE_KEY);
