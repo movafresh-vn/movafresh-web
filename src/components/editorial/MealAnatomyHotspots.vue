@@ -1,5 +1,11 @@
 <template>
-  <section class="mah-section" data-testid="meal-anatomy-hotspots" aria-labelledby="mah-heading">
+  <section
+    ref="sectionRef"
+    class="mah-section"
+    :class="{ 'is-zmp': inMiniApp }"
+    data-testid="meal-anatomy-hotspots"
+    aria-labelledby="mah-heading"
+  >
     <!-- Part 1: Warm Pull-Quote Banner -->
     <div class="mah-quote-banner">
       <img
@@ -14,7 +20,7 @@
       />
       <div class="mah-quote-scrim" aria-hidden="true"></div>
 
-      <div class="mah-quote-inner">
+      <div class="mah-quote-inner" data-reveal>
         <span class="mah-quote-eyebrow">{{ t('home.editorial.anatomy.quoteEyebrow') }}</span>
         <blockquote class="mah-quote-text">
           {{ t('home.editorial.anatomy.quoteText') }}
@@ -25,7 +31,7 @@
 
     <!-- Part 2: 5-Point Interactive Meal Anatomy -->
     <div class="mah-anatomy-wrap">
-      <header class="mah-header">
+      <header class="mah-header" data-reveal>
         <span class="mah-kicker">{{ t('home.editorial.anatomy.kicker') }}</span>
         <h2 id="mah-heading" class="mah-title">{{ t('home.editorial.anatomy.title') }}</h2>
         <p class="mah-subtitle">{{ t('home.editorial.anatomy.subtitle') }}</p>
@@ -33,7 +39,7 @@
 
       <div class="mah-two-col">
         <!-- Left column: Top-down tray image + 5 numbered pins + 5 mobile pills -->
-        <div class="mah-visual-col">
+        <div class="mah-visual-col" data-reveal>
           <div class="mah-tray-frame">
             <img
               :src="trayImage"
@@ -81,25 +87,29 @@
         </div>
 
         <!-- Right column: Story card & 5-row quick switcher -->
-        <div class="mah-story-card" aria-live="polite">
-          <span class="mah-step-kicker" data-testid="anatomy-active-step">
-            {{ t('home.editorial.anatomy.stepKicker', { number: activeHotspot.number }) }}
-          </span>
+        <div class="mah-story-card" data-reveal aria-live="polite">
+          <Transition name="anatomy-swap" mode="out-in">
+            <div :key="activeHotspot.id" class="mah-story-active-pane">
+              <span class="mah-step-kicker" data-testid="anatomy-active-step">
+                {{ t('home.editorial.anatomy.stepKicker', { number: activeHotspot.number }) }}
+              </span>
 
-          <h3 class="mah-active-title" data-testid="anatomy-active-title">
-            {{ field(activeHotspot, 'title') }}
-          </h3>
+              <h3 class="mah-active-title" data-testid="anatomy-active-title">
+                {{ field(activeHotspot, 'title') }}
+              </h3>
 
-          <p class="mah-active-tagline">{{ field(activeHotspot, 'tagline') }}</p>
-          <p class="mah-active-story">{{ field(activeHotspot, 'story') }}</p>
+              <p class="mah-active-tagline">{{ field(activeHotspot, 'tagline') }}</p>
+              <p class="mah-active-story">{{ field(activeHotspot, 'story') }}</p>
 
-          <div class="mah-note-box">
-            <Sparkles :size="16" :stroke-width="2" aria-hidden="true" />
-            <p>
-              <strong>{{ t('home.editorial.anatomy.chefNotePrefix') }}</strong>
-              {{ field(activeHotspot, 'note') }}
-            </p>
-          </div>
+              <div class="mah-note-box">
+                <Sparkles :size="16" :stroke-width="2" aria-hidden="true" />
+                <p>
+                  <strong>{{ t('home.editorial.anatomy.chefNotePrefix') }}</strong>
+                  {{ field(activeHotspot, 'note') }}
+                </p>
+              </div>
+            </div>
+          </Transition>
 
           <div class="mah-quick-list">
             <span class="mah-quick-heading">{{ t('home.editorial.anatomy.quickListLabel') }}</span>
@@ -137,11 +147,17 @@ import {
   STORY_QUOTE_SLOT,
   resolveCulinarySlotImage
 } from '../../shared/data/culinaryShowcaseManifest.js';
+import { isZaloMiniApp } from '../../services/zaloMiniApp';
+import { useScrollReveal } from '../../composables/useScrollReveal';
 import { useI18n } from '../../shared/i18n';
 
 const { locale, t } = useI18n();
+const inMiniApp = isZaloMiniApp();
+const sectionRef = ref(null);
 const hotspots = MEAL_ANATOMY_HOTSPOTS;
 const activeIdx = ref(0);
+
+useScrollReveal(sectionRef);
 
 const quoteImage = computed(() => resolveCulinarySlotImage(STORY_QUOTE_SLOT));
 const trayImage = computed(() => resolveCulinarySlotImage(MEAL_ANATOMY_TRAY_SLOT));
@@ -170,7 +186,7 @@ function selectHotspot(idx) {
 .mah-quote-banner {
   position: relative;
   padding: 68px 20px;
-  background: #173628;
+  background: var(--editorial-forest, #173628);
   color: var(--text-on-dark, #FFFFFF);
   overflow: hidden;
   text-align: center;
@@ -182,14 +198,19 @@ function selectHotspot(idx) {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.28;
+  opacity: 0.26;
   pointer-events: none;
+  transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mah-quote-banner:hover .mah-quote-img {
+  transform: scale(1.03);
 }
 
 .mah-quote-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(23, 54, 40, 0.86) 0%, rgba(18, 36, 27, 0.92) 100%);
+  background: linear-gradient(180deg, rgba(23, 54, 40, 0.86) 0%, rgba(17, 38, 28, 0.94) 100%);
   pointer-events: none;
 }
 
@@ -209,7 +230,7 @@ function selectHotspot(idx) {
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--harvest-gold, #D9AF08);
+  color: var(--editorial-mint-glow, #6EE7B7);
 }
 
 .mah-quote-text {
@@ -219,13 +240,14 @@ function selectHotspot(idx) {
   font-style: italic;
   line-height: 1.38;
   color: var(--text-on-dark, #FFFFFF);
+  text-wrap: balance;
 }
 
 .mah-quote-attr {
   margin: 0;
   font-size: var(--text-sm, 0.875rem);
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.82);
+  color: rgba(249, 247, 236, 0.84);
 }
 
 /* 5-Point Anatomy Block */
@@ -236,7 +258,7 @@ function selectHotspot(idx) {
 }
 
 .mah-header {
-  max-width: 720px;
+  max-width: 820px;
   margin: 0 auto 36px;
   text-align: center;
   display: flex;
@@ -250,7 +272,7 @@ function selectHotspot(idx) {
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--green-d, #087A4D);
+  color: var(--editorial-emerald, #087A4D);
 }
 
 .mah-title {
@@ -259,13 +281,16 @@ function selectHotspot(idx) {
   font-size: var(--text-h2, clamp(1.75rem, 1.35rem + 1.4vw, 2.5rem));
   line-height: 1.18;
   color: var(--ink, #18201B);
+  text-wrap: balance;
 }
 
 .mah-subtitle {
   margin: 0;
+  max-width: 660px;
   font-size: var(--text-sm, 0.875rem);
   line-height: 1.6;
-  color: var(--muted, #5A5344);
+  color: var(--editorial-sage, #3E5247);
+  text-wrap: pretty;
 }
 
 .mah-two-col {
@@ -287,9 +312,9 @@ function selectHotspot(idx) {
   aspect-ratio: 4 / 3;
   border-radius: var(--r-lg, 24px);
   overflow: hidden;
-  background: #173628;
-  border: 1px solid var(--border, rgba(24, 32, 27, 0.1));
-  box-shadow: var(--shadow-md, 0 8px 24px rgba(44, 34, 22, 0.1));
+  background: var(--editorial-forest, #173628);
+  border: 1px solid rgba(23, 54, 40, 0.14);
+  box-shadow: 0 12px 30px rgba(17, 38, 28, 0.12);
 }
 
 .mah-tray-img {
@@ -302,7 +327,7 @@ function selectHotspot(idx) {
 .mah-tray-vignette {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at center, transparent 42%, rgba(18, 23, 19, 0.34) 100%);
+  background: radial-gradient(circle at center, transparent 42%, rgba(17, 38, 28, 0.36) 100%);
   pointer-events: none;
 }
 
@@ -315,7 +340,7 @@ function selectHotspot(idx) {
   height: 44px;
   border-radius: 50%;
   border: 2.5px solid #FFFDF8;
-  background: rgba(23, 54, 40, 0.9);
+  background: rgba(23, 54, 40, 0.92);
   color: var(--text-on-dark, #FFFFFF);
   font-size: var(--text-xs, 0.75rem);
   font-weight: 800;
@@ -325,8 +350,18 @@ function selectHotspot(idx) {
   justify-content: center;
   cursor: pointer;
   touch-action: manipulation;
-  box-shadow: 0 6px 18px rgba(18, 23, 19, 0.34);
-  transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 6px 18px rgba(17, 38, 28, 0.34);
+  transition: transform 0.22s ease, background-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.mah-hotspot-pin::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid var(--editorial-mint-glow, #6EE7B7);
+  opacity: 0;
+  pointer-events: none;
 }
 
 .mah-hotspot-pin:hover {
@@ -334,18 +369,29 @@ function selectHotspot(idx) {
 }
 
 .mah-hotspot-pin.is-active {
-  background: var(--green-d, #087A4D);
+  background: var(--editorial-emerald, #087A4D);
   border-color: var(--warm-cream, #F9F7EC);
-  box-shadow: 0 0 0 6px rgba(249, 247, 236, 0.42), 0 10px 22px rgba(8, 122, 77, 0.4);
+  box-shadow: 0 0 0 6px rgba(249, 247, 236, 0.42), 0 10px 24px rgba(8, 122, 77, 0.44);
   transform: translate(-50%, -50%) scale(1.12);
 }
 
 .mah-hotspot-pin:focus-visible {
-  outline: 3px solid var(--harvest-gold, #D9AF08);
+  outline: 3px solid var(--editorial-mint-glow, #6EE7B7);
   outline-offset: 2px;
 }
 
-/* Dải 5 nút pill bên dưới ảnh */
+@keyframes anatomyPulse {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.68);
+    opacity: 0;
+  }
+}
+
+/* 5 pill buttons below image */
 .mah-pill-bar {
   display: flex;
   flex-wrap: wrap;
@@ -356,7 +402,7 @@ function selectHotspot(idx) {
   min-height: 44px;
   padding: 8px 13px;
   border-radius: var(--r-pill, 9999px);
-  border: 1px solid var(--line, rgba(24, 32, 27, 0.12));
+  border: 1px solid rgba(23, 54, 40, 0.14);
   background: var(--cream-card, #FFFDF8);
   color: var(--ink, #18201B);
   font-size: var(--text-xs, 0.75rem);
@@ -366,41 +412,47 @@ function selectHotspot(idx) {
   gap: 6px;
   cursor: pointer;
   touch-action: manipulation;
-  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 
 .mah-pill-btn:hover {
-  border-color: var(--green-d, #087A4D);
+  border-color: var(--editorial-emerald, #087A4D);
 }
 
 .mah-pill-btn.is-active {
-  background: #173628;
-  border-color: #173628;
+  background: var(--editorial-forest, #173628);
+  border-color: var(--editorial-forest, #173628);
   color: var(--text-on-dark, #FFFFFF);
 }
 
 .mah-pill-btn:focus-visible {
-  outline: 2px solid var(--green-d, #087A4D);
+  outline: 2px solid var(--editorial-emerald, #087A4D);
   outline-offset: 2px;
 }
 
 .mah-pill-num {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  color: var(--green-d, #087A4D);
+  color: var(--editorial-emerald, #087A4D);
 }
 
 .mah-pill-btn.is-active .mah-pill-num {
-  color: var(--harvest-gold, #D9AF08);
+  color: var(--editorial-mint-glow, #6EE7B7);
 }
 
-/* Cột phải: Thẻ kể chuyện sắc nét */
+/* Right storytelling card */
 .mah-story-card {
   padding: 28px;
   border-radius: var(--r-lg, 24px);
   background: var(--white, #FFFFFF);
-  border: 1px solid var(--border, rgba(24, 32, 27, 0.1));
-  box-shadow: var(--shadow-1);
+  border: 1px solid rgba(23, 54, 40, 0.12);
+  box-shadow: 0 10px 28px rgba(17, 38, 28, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mah-story-active-pane {
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -411,8 +463,8 @@ function selectHotspot(idx) {
   align-self: flex-start;
   padding: 4px 11px;
   border-radius: var(--r-pill, 9999px);
-  background: var(--green-soft, #E3F4EC);
-  color: var(--green-d, #087A4D);
+  background: var(--editorial-mint-soft, #E6F4EC);
+  color: var(--editorial-emerald, #087A4D);
   font-size: var(--text-xs, 0.75rem);
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -426,6 +478,7 @@ function selectHotspot(idx) {
   font-size: clamp(1.45rem, 2.2vw, 1.9rem);
   line-height: 1.2;
   color: var(--ink, #18201B);
+  text-wrap: balance;
 }
 
 .mah-active-tagline {
@@ -433,21 +486,22 @@ function selectHotspot(idx) {
   font-size: var(--text-sm, 0.875rem);
   font-weight: 700;
   line-height: 1.45;
-  color: #173628;
+  color: var(--editorial-forest, #173628);
 }
 
 .mah-active-story {
   margin: 0;
   font-size: var(--text-sm, 0.875rem);
   line-height: 1.65;
-  color: var(--muted, #5A5344);
+  color: var(--editorial-sage, #3E5247);
+  text-wrap: pretty;
 }
 
 .mah-note-box {
   padding: 12px 14px;
   border-radius: var(--r-md, 12px);
-  background: var(--cream, #F9F7EC);
-  border: 1px solid var(--line-2, #EAE3D4);
+  background: var(--editorial-mint-soft, #E6F4EC);
+  border: 1px solid rgba(8, 122, 77, 0.16);
   display: flex;
   align-items: flex-start;
   gap: 10px;
@@ -456,21 +510,21 @@ function selectHotspot(idx) {
 .mah-note-box :deep(svg) {
   flex-shrink: 0;
   margin-top: 2px;
-  color: var(--brown, #543F18);
+  color: var(--editorial-emerald, #087A4D);
 }
 
 .mah-note-box p {
   margin: 0;
   font-size: 0.8125rem;
   line-height: 1.5;
-  color: var(--ink-dark, #28251F);
+  color: var(--ink, #18201B);
 }
 
-/* Danh sách 5 dòng chuyển nhanh Đang xem / Chọn */
+/* 5-row quick switcher */
 .mah-quick-list {
   margin-top: 4px;
   padding-top: 14px;
-  border-top: 1px solid var(--line-2, #EAE3D4);
+  border-top: 1px solid rgba(23, 54, 40, 0.1);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -481,7 +535,7 @@ function selectHotspot(idx) {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--muted, #5A5344);
+  color: var(--editorial-sage, #3E5247);
   margin-bottom: 4px;
 }
 
@@ -506,12 +560,12 @@ function selectHotspot(idx) {
 }
 
 .mah-quick-row.is-active {
-  background: var(--green-tint, #F1F9F4);
-  border-color: var(--green-line, #B9DFCC);
+  background: var(--editorial-mint-soft, #E6F4EC);
+  border-color: rgba(8, 122, 77, 0.24);
 }
 
 .mah-quick-row:focus-visible {
-  outline: 2px solid var(--green-d, #087A4D);
+  outline: 2px solid var(--editorial-emerald, #087A4D);
   outline-offset: 2px;
 }
 
@@ -525,7 +579,7 @@ function selectHotspot(idx) {
 .mah-row-num {
   font-size: var(--text-xs, 0.75rem);
   font-weight: 800;
-  color: var(--green-d, #087A4D);
+  color: var(--editorial-emerald, #087A4D);
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
@@ -541,14 +595,44 @@ function selectHotspot(idx) {
   border-radius: var(--r-pill, 9999px);
   font-size: var(--text-xs, 0.75rem);
   font-weight: 700;
-  color: var(--muted, #5A5344);
+  color: var(--editorial-sage, #3E5247);
   background: var(--cream, #F9F7EC);
   flex-shrink: 0;
 }
 
 .mah-quick-row.is-active .mah-row-status {
-  background: var(--green-d, #087A4D);
+  background: var(--editorial-emerald, #087A4D);
   color: var(--text-on-primary, #FFFFFF);
+}
+
+[data-reveal].reveal-pending {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0);
+  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.46s ease;
+}
+
+[data-reveal].is-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mah-section:not(.is-zmp) .mah-hotspot-pin.is-active::after {
+    animation: anatomyPulse 2.4s ease-out infinite;
+  }
+
+  .anatomy-swap-enter-active,
+  .anatomy-swap-leave-active {
+    transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .anatomy-swap-enter-from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  .anatomy-swap-leave-to {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0);
+  }
 }
 
 @media (max-width: 960px) {
@@ -570,10 +654,20 @@ function selectHotspot(idx) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .mah-quote-img,
   .mah-hotspot-pin,
+  .mah-hotspot-pin::after,
   .mah-pill-btn,
-  .mah-quick-row {
+  .mah-quick-row,
+  .anatomy-swap-enter-active,
+  .anatomy-swap-leave-active,
+  [data-reveal].reveal-pending {
     transition: none;
+    animation: none;
+    opacity: 1;
+  }
+  .mah-quote-banner:hover .mah-quote-img {
+    transform: none;
   }
 }
 </style>

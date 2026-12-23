@@ -109,8 +109,8 @@ onMounted(async () => {
 <style scoped>
 .qo-section {
   padding: 56px 20px;
-  background: #f7f4ec;
-  color: #1c241b;
+  background: var(--warm-cream, #F9F7EC);
+  color: var(--ink, #18201B);
 }
 .qo-container {
   max-width: 1120px;
@@ -118,24 +118,28 @@ onMounted(async () => {
 }
 .qo-header {
   text-align: center;
-  max-width: 640px;
+  max-width: 680px;
   margin: 0 auto 32px;
 }
 .qo-kicker {
   display: inline-block;
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #2f6b3c;
+  letter-spacing: 0.09em;
+  color: var(--editorial-emerald, #087A4D);
   margin-bottom: 8px;
 }
 .qo-header h2 {
-  margin: 0 0 8px;
+  margin: 0 0 10px;
+  font-family: var(--font-display, 'Fraunces', Georgia, serif);
   font-size: clamp(24px, 3vw, 34px);
+  color: var(--ink, #18201B);
+  text-wrap: balance;
 }
 .qo-header p {
   margin: 0;
-  color: #536153;
+  color: var(--editorial-sage, #3E5247);
+  line-height: 1.55;
 }
 .qo-cards {
   display: grid;
@@ -144,19 +148,25 @@ onMounted(async () => {
 }
 .qo-card {
   position: relative;
-  background: #fffdf9;
-  border: 1px solid #e4e8de;
+  background: var(--cream-card, #FFFDF8);
+  border: 1px solid rgba(23, 54, 40, 0.12);
   border-radius: 18px;
   padding: 22px;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  box-shadow: 0 8px 24px rgba(28, 36, 27, 0.05);
+  box-shadow: 0 8px 24px rgba(23, 54, 40, 0.06);
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.qo-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(8, 122, 77, 0.34);
+  box-shadow: 0 16px 36px rgba(23, 54, 40, 0.11);
 }
 .qo-badge {
   align-self: flex-start;
-  background: #e6f2e8;
-  color: #1f5c34;
+  background: var(--editorial-mint-soft, #E6F4EC);
+  color: var(--editorial-forest, #173628);
   font-size: 12px;
   font-weight: 700;
   padding: 4px 10px;
@@ -165,39 +175,61 @@ onMounted(async () => {
 .qo-card h3 {
   margin: 0;
   font-size: 19px;
+  color: var(--ink, #18201B);
 }
 .qo-sub {
   margin: 0;
   font-size: 13px;
   font-weight: 600;
-  color: #2f6b3c;
+  color: var(--editorial-emerald, #087A4D);
 }
 .qo-desc {
   margin: 0;
   font-size: 13px;
-  color: #556355;
+  color: var(--editorial-sage, #3E5247);
+  line-height: 1.5;
   flex: 1;
 }
 .qo-meta {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  padding-top: 8px;
-  border-top: 1px solid #eef1ea;
+  padding-top: 10px;
+  border-top: 1px solid rgba(23, 54, 40, 0.1);
   font-size: 13px;
+  color: var(--editorial-sage, #3E5247);
 }
 .qo-price {
   font-size: 20px;
-  color: #1f4d2b;
+  color: var(--editorial-forest, #173628);
+  font-variant-numeric: tabular-nums;
 }
 .qo-cta {
   margin-top: 4px;
+  min-height: 44px;
   padding: 12px 16px;
   border: 0;
   border-radius: 12px;
-  background: #1f5c34;
-  color: #fff;
+  background: var(--editorial-emerald, #087A4D);
+  color: #FFFFFF;
   font-weight: 700;
   cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+.qo-cta:hover {
+  background: var(--editorial-forest, #173628);
+}
+.qo-cta:focus-visible {
+  outline: 2px solid var(--editorial-forest, #173628);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .qo-card,
+  .qo-cta {
+    transition: none;
+  }
+  .qo-card:hover {
+    transform: none;
+  }
 }
 </style>

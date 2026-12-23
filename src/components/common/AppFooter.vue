@@ -643,22 +643,22 @@ function submitNewsletter() {
   }
 }
 
-/* Warm Storytelling Footer trên / (Cream -> Ink) */
+/* Warm Storytelling Footer trên / (Botanical Forest Deep & Warm Cream) */
 .site-footer.is-warm-home {
-  background: var(--warm-ink, #18201B);
-  border-top: 1px solid rgba(24, 32, 27, 0.14);
+  background: var(--editorial-forest-deep, #11261C);
+  border-top: 1px solid rgba(23, 54, 40, 0.16);
   color: var(--warm-cream, #F9F7EC);
 }
 
 .site-footer.is-warm-home .newsletter-strip {
   background: var(--warm-cream, #F9F7EC);
-  border-bottom: 1px solid rgba(24, 32, 27, 0.14);
+  border-bottom: 1px solid rgba(23, 54, 40, 0.14);
 }
 
 .site-footer.is-warm-home .nl-icon {
-  background: var(--warm-ink, #18201B);
-  border-color: var(--warm-ink, #18201B);
-  color: var(--warm-orange, #F89122);
+  background: var(--editorial-forest, #173628);
+  border-color: var(--editorial-forest, #173628);
+  color: var(--editorial-mint-glow, #6EE7B7);
 }
 
 .site-footer.is-warm-home .nl-title {
@@ -666,7 +666,7 @@ function submitNewsletter() {
 }
 
 .site-footer.is-warm-home .nl-desc {
-  color: var(--warm-brown, #543F18);
+  color: var(--editorial-sage, #3E5247);
 }
 
 .site-footer.is-warm-home .nl-input {
@@ -676,27 +676,27 @@ function submitNewsletter() {
 }
 
 .site-footer.is-warm-home .nl-input:focus {
-  border-color: var(--warm-carrot, #F25A29);
+  border-color: var(--editorial-emerald, #087A4D);
 }
 
 .site-footer.is-warm-home .nl-btn {
-  background: var(--warm-carrot, #F25A29);
+  background: var(--editorial-emerald, #087A4D);
   color: var(--warm-cream, #F9F7EC);
   font-weight: 700;
 }
 
 .site-footer.is-warm-home .nl-btn:hover:not(:disabled) {
-  background: var(--warm-ink, #18201B);
+  background: var(--editorial-forest, #173628);
   color: var(--warm-cream, #F9F7EC);
 }
 
 .site-footer.is-warm-home .nl-btn:disabled {
-  background: var(--warm-green, #0B9C63);
+  background: var(--editorial-emerald-bright, #0B9C63);
   color: var(--warm-cream, #F9F7EC);
 }
 
 .site-footer.is-warm-home .nl-success-msg {
-  color: var(--warm-ink, #18201B);
+  color: var(--editorial-emerald, #087A4D);
 }
 
 .site-footer.is-warm-home .f-col-title,
@@ -715,17 +715,17 @@ function submitNewsletter() {
 .site-footer.is-warm-home .f-tagline,
 .site-footer.is-warm-home .c-ico,
 .site-footer.is-warm-home .hotline-link {
-  color: var(--warm-orange, #F89122);
+  color: var(--editorial-mint-glow, #6EE7B7);
 }
 
 .site-footer.is-warm-home .f-city-tag {
-  background: var(--warm-green, #0B9C63);
-  color: var(--warm-ink, #18201B);
+  background: var(--editorial-emerald, #087A4D);
+  color: var(--warm-cream, #F9F7EC);
 }
 
 .site-footer.is-warm-home .f-links a:hover,
 .site-footer.is-warm-home .bottom-quick-links a:hover {
-  color: var(--warm-orange, #F89122);
+  color: var(--editorial-mint-glow, #6EE7B7);
 }
 
 .site-footer.is-warm-home .footer-bottom {

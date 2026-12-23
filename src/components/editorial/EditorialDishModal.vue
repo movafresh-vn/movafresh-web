@@ -261,7 +261,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: var(--overlay-dark, rgba(40, 37, 31, 0.56));
+  background: rgba(17, 38, 28, 0.62);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   overscroll-behavior: contain;
@@ -275,9 +275,38 @@ onBeforeUnmount(() => {
   overscroll-behavior: contain;
   border-radius: var(--r-lg, 24px);
   background: var(--cream-card, #FFFDF8);
-  border: 1px solid var(--line, rgba(24, 32, 27, 0.12));
-  box-shadow: var(--shadow-sheet, 0 24px 64px rgba(40, 37, 22, 0.22));
+  border: 1px solid rgba(23, 54, 40, 0.14);
+  box-shadow: 0 28px 68px rgba(17, 38, 28, 0.28);
   color: var(--ink-dark, #28251F);
+}
+
+@keyframes modalBackdropFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modalCardPop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .edm-backdrop {
+    animation: modalBackdropFade 0.22s ease both;
+  }
+  .edm-dialog {
+    animation: modalCardPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
 }
 
 .edm-close {
@@ -342,6 +371,7 @@ onBeforeUnmount(() => {
   line-height: 1.2;
   color: var(--ink, #18201B);
   padding-right: 28px;
+  text-wrap: balance;
 }
 
 .edm-plate-wrap {
@@ -391,14 +421,14 @@ onBeforeUnmount(() => {
   margin: 0;
   font-size: var(--text-sm, 0.875rem);
   line-height: 1.6;
-  color: var(--muted, #5A5344);
+  color: var(--editorial-sage, #3E5247);
 }
 
 .edm-chef-box {
   padding: 12px 14px;
   border-radius: var(--r-md, 12px);
-  background: var(--cream, #F9F7EC);
-  border: 1px solid var(--line-2, #EAE3D4);
+  background: var(--editorial-mint-soft, #E6F4EC);
+  border: 1px solid rgba(8, 122, 77, 0.16);
 }
 
 .edm-chef-label {
@@ -407,12 +437,13 @@ onBeforeUnmount(() => {
   gap: 6px;
   font-size: var(--text-xs, 0.75rem);
   font-weight: 700;
-  color: var(--brown, #543F18);
+  color: var(--editorial-forest, #173628);
   margin-bottom: 4px;
 }
 
 .edm-chef-label :deep(svg) {
   flex-shrink: 0;
+  color: var(--editorial-emerald, #087A4D);
 }
 
 .edm-chef-copy {
@@ -470,9 +501,9 @@ onBeforeUnmount(() => {
   align-items: center;
   padding: 3px 9px;
   border-radius: var(--r-pill, 9999px);
-  background: var(--amber-soft, #FFF7E8);
-  border: 1px solid var(--amber-line, #F0D8A7);
-  color: var(--amber-ink, #7A4A00);
+  background: var(--editorial-mint-soft, #E6F4EC);
+  border: 1px solid rgba(23, 54, 40, 0.18);
+  color: var(--editorial-forest, #173628);
   font-size: var(--text-xs, 0.75rem);
   font-weight: 600;
 }
@@ -505,8 +536,8 @@ onBeforeUnmount(() => {
 .edm-kcal-card {
   padding: 16px 18px;
   border-radius: var(--r-card, 16px);
-  background: rgba(255, 255, 255, 0.09);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(110, 231, 183, 0.1);
+  border: 1px solid rgba(110, 231, 183, 0.24);
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -516,7 +547,7 @@ onBeforeUnmount(() => {
 .edm-kcal-label {
   font-size: var(--text-sm, 0.875rem);
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.88);
+  color: rgba(249, 247, 236, 0.9);
 }
 
 .edm-kcal-value {
@@ -536,7 +567,7 @@ onBeforeUnmount(() => {
 .edm-kcal-value span {
   font-size: var(--text-sm, 0.875rem);
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--editorial-mint-glow, #6EE7B7);
 }
 
 .edm-nutri-list {
@@ -581,6 +612,7 @@ onBeforeUnmount(() => {
   font-size: 1.25rem;
   color: var(--ink, #18201B);
   padding-right: 36px;
+  text-wrap: balance;
 }
 
 .edm-scale-label {
@@ -588,7 +620,7 @@ onBeforeUnmount(() => {
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--muted, #5A5344);
+  color: var(--editorial-sage, #3E5247);
 }
 
 .edm-scale-group {
@@ -650,7 +682,7 @@ onBeforeUnmount(() => {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--forest, #52652B);
+  color: var(--editorial-pine, #234F3A);
 }
 
 .edm-craft-items {
@@ -730,10 +762,13 @@ onBeforeUnmount(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .edm-backdrop,
+  .edm-dialog,
   .edm-close,
   .edm-scale-btn,
   .edm-order-cta {
     transition: none;
+    animation: none;
   }
 }
 </style>

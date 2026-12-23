@@ -54,17 +54,23 @@ useMagneticHover(inviteCtaRef, 6);
 .invite-card {
   position: relative;
   overflow: hidden;
-  background: var(--warm-carrot, #F25A29);
-  color: var(--warm-ink, #18201B);
+  background: linear-gradient(145deg, #173628 0%, #11261C 100%);
+  color: var(--warm-cream, #F9F7EC);
   border-radius: var(--r-lg, 24px);
+  border: 1px solid rgba(110, 231, 183, 0.18);
   padding: clamp(44px, 6.5vw, 84px) clamp(24px, 5vw, 56px);
-  box-shadow: 0 20px 48px rgba(84, 63, 24, 0.14);
+  box-shadow: 0 24px 56px rgba(17, 38, 28, 0.24);
 }
 
 .closing-aura {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at 50% 42%, rgba(248, 145, 34, 0.45) 0%, rgba(242, 90, 41, 0) 68%);
+  background: radial-gradient(
+    ellipse at 50% 42%,
+    rgba(52, 211, 153, 0.26) 0%,
+    rgba(11, 156, 99, 0.08) 42%,
+    rgba(23, 54, 40, 0) 70%
+  );
   pointer-events: none;
   transform-origin: center 44%;
 }
@@ -101,7 +107,7 @@ useMagneticHover(inviteCtaRef, 6);
   font-size: var(--text-micro);
   font-weight: 700;
   letter-spacing: 0.09em;
-  color: var(--warm-ink, #18201B);
+  color: var(--editorial-mint-glow, #6EE7B7);
   margin: 0 0 14px;
 }
 
@@ -119,7 +125,7 @@ useMagneticHover(inviteCtaRef, 6);
   font-size: var(--text-lead);
   font-weight: 500;
   line-height: 1.58;
-  color: var(--warm-ink, #18201B);
+  color: rgba(249, 247, 236, 0.86);
   margin: 0 0 32px;
   max-width: 52ch;
   text-wrap: pretty;
@@ -140,14 +146,14 @@ useMagneticHover(inviteCtaRef, 6);
   min-height: 52px;
   padding: 0 30px;
   border-radius: 999px;
-  background: var(--warm-ink, #18201B);
-  color: var(--warm-cream, #F9F7EC);
+  background: var(--warm-cream, #F9F7EC);
+  color: var(--editorial-forest, #173628);
   font-size: var(--text-body);
   font-weight: 700;
   white-space: nowrap;
   text-decoration: none;
-  box-shadow: 0 14px 32px rgba(24, 32, 27, 0.28);
-  transition: background-color 0.18s ease, color 0.18s ease;
+  box-shadow: 0 14px 32px rgba(9, 22, 16, 0.32);
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .invite-primary::after {
@@ -155,15 +161,20 @@ useMagneticHover(inviteCtaRef, 6);
   position: absolute;
   inset: 0 auto 0 -35%;
   width: 34%;
-  background: linear-gradient(90deg, rgba(248, 145, 34, 0) 0%, rgba(248, 145, 34, 0.32) 50%, rgba(248, 145, 34, 0) 100%);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.42) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
   transform: translate3d(-160%, 0, 0) skewX(-22deg);
   pointer-events: none;
   opacity: 0;
 }
 
 .invite-primary:hover {
-  background: var(--warm-cream, #F9F7EC);
-  color: var(--warm-ink, #18201B);
+  background: var(--editorial-emerald-bright, #0B9C63);
+  color: #FFFFFF;
 }
 
 @media (prefers-reduced-motion: no-preference) {

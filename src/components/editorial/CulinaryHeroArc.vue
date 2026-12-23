@@ -1,5 +1,10 @@
 <template>
-  <section class="cha-hero" data-testid="culinary-hero-arc" aria-labelledby="cha-brand-heading">
+  <section
+    class="cha-hero"
+    :class="{ 'is-zmp': inMiniApp }"
+    data-testid="culinary-hero-arc"
+    aria-labelledby="cha-brand-heading"
+  >
     <!-- Deep forest green canopy #173628 + subtle backdrop + SVG arch -->
     <div class="cha-canopy">
       <img
@@ -15,9 +20,11 @@
       <div class="cha-canopy-scrim" aria-hidden="true"></div>
 
       <div class="cha-canopy-inner">
-        <span class="cha-kicker">{{ t('home.editorial.hero.kicker') }}</span>
-        <h1 id="cha-brand-heading" class="cha-brand-title">{{ t('home.editorial.hero.brandTitle') }}</h1>
-        <p class="cha-tagline">{{ t('home.editorial.hero.tagline') }}</p>
+        <span class="cha-kicker cha-stagger-1">{{ t('home.editorial.hero.kicker') }}</span>
+        <h1 id="cha-brand-heading" class="cha-brand-title cha-stagger-2">
+          {{ t('home.editorial.hero.brandTitle') }}
+        </h1>
+        <p class="cha-tagline cha-stagger-3">{{ t('home.editorial.hero.tagline') }}</p>
       </div>
 
       <svg
@@ -35,7 +42,7 @@
 
     <!-- 7-plate revolving arc stage -->
     <div
-      class="arc-stage"
+      class="arc-stage cha-stagger-4"
       role="region"
       :aria-label="t('home.editorial.hero.regionAria')"
       tabindex="0"
@@ -60,6 +67,7 @@
           :aria-label="t('home.editorial.hero.plateAria', { index: idx + 1, total: dishes.length, name: field(dish, 'name') })"
           @click="onPlateClick(idx)"
         >
+          <span class="arc-plate-aura" aria-hidden="true"></span>
           <span class="arc-plate-frame">
             <img
               :src="resolveCulinarySlotImage(dish)"
@@ -76,7 +84,7 @@
     </div>
 
     <!-- Center dish caption & navigation controls -->
-    <div class="arc-caption-bar">
+    <div class="arc-caption-bar cha-stagger-5">
       <div class="arc-nav-row">
         <button
           type="button"
@@ -88,19 +96,23 @@
           <ChevronLeft :size="20" :stroke-width="2.1" aria-hidden="true" />
         </button>
 
-        <div class="arc-title-block" aria-live="polite">
-          <div class="arc-meta-pills">
-            <span class="arc-origin-tag">{{ field(activeDish, 'originTag') }}</span>
-            <span class="arc-prep-badge">
-              <Clock :size="14" :stroke-width="2.1" aria-hidden="true" />
-              <span>{{ t('home.editorial.hero.prepBadge', { minutes: activeDish.prepMinutes }) }}</span>
-            </span>
-          </div>
+        <div class="arc-title-shell" aria-live="polite">
+          <Transition name="arc-caption-swap" mode="out-in">
+            <div :key="activeDish.id" class="arc-title-block">
+              <div class="arc-meta-pills">
+                <span class="arc-origin-tag">{{ field(activeDish, 'originTag') }}</span>
+                <span class="arc-prep-badge">
+                  <Clock :size="14" :stroke-width="2.1" aria-hidden="true" />
+                  <span>{{ t('home.editorial.hero.prepBadge', { minutes: activeDish.prepMinutes }) }}</span>
+                </span>
+              </div>
 
-          <h2 class="arc-active-title" data-testid="arc-active-title">
-            {{ field(activeDish, 'name') }}
-          </h2>
-          <p class="arc-active-sub">{{ field(activeDish, 'subtitle') }}</p>
+              <h2 class="arc-active-title arc-title" data-testid="arc-active-title">
+                {{ field(activeDish, 'name') }}
+              </h2>
+              <p class="arc-active-sub">{{ field(activeDish, 'subtitle') }}</p>
+            </div>
+          </Transition>
         </div>
 
         <button
@@ -176,11 +188,13 @@ import {
   HERO_BACKDROP_SLOT,
   resolveCulinarySlotImage
 } from '../../shared/data/culinaryShowcaseManifest.js';
+import { isZaloMiniApp } from '../../services/zaloMiniApp';
 import { useI18n } from '../../shared/i18n';
 
 const emit = defineEmits(['select-set']);
 
 const { locale, t } = useI18n();
+const inMiniApp = isZaloMiniApp();
 const dishes = ARC_DISH_SLOTS;
 const activeIndex = ref(0);
 const modalOpen = ref(false);
@@ -274,7 +288,7 @@ function onModalSelectSet(payload) {
 
 .cha-canopy {
   position: relative;
-  background: #173628;
+  background: var(--editorial-forest, #173628);
   color: var(--text-on-dark, #FFFFFF);
   padding: 44px 20px 148px;
   text-align: center;
@@ -294,7 +308,11 @@ function onModalSelectSet(payload) {
 .cha-canopy-scrim {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 50% 24%, rgba(23, 54, 40, 0.56) 0%, rgba(16, 39, 29, 0.94) 76%);
+  background: radial-gradient(
+    circle at 50% 24%,
+    rgba(23, 54, 40, 0.54) 0%,
+    rgba(17, 38, 28, 0.94) 76%
+  );
   pointer-events: none;
 }
 
@@ -313,13 +331,13 @@ function onModalSelectSet(payload) {
   display: inline-block;
   padding: 5px 14px;
   border-radius: var(--r-pill, 9999px);
-  background: rgba(255, 255, 255, 0.11);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(110, 231, 183, 0.12);
+  border: 1px solid rgba(110, 231, 183, 0.28);
   font-size: var(--text-xs, 0.75rem);
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--text-on-dark, #FFFFFF);
+  color: var(--editorial-mint-glow, #6EE7B7);
 }
 
 .cha-brand-title {
@@ -330,6 +348,7 @@ function onModalSelectSet(payload) {
   line-height: 1.08;
   letter-spacing: -0.02em;
   color: var(--text-on-dark, #FFFFFF);
+  text-wrap: balance;
 }
 
 .cha-tagline {
@@ -337,7 +356,8 @@ function onModalSelectSet(payload) {
   max-width: 620px;
   font-size: clamp(0.9375rem, 1.4vw, 1.0625rem);
   line-height: 1.55;
-  color: rgba(255, 255, 255, 0.88);
+  color: rgba(249, 247, 236, 0.88);
+  text-wrap: pretty;
 }
 
 .hero-arch-svg {
@@ -352,7 +372,7 @@ function onModalSelectSet(payload) {
   pointer-events: none;
 }
 
-/* Sân khấu vòng cung 7 đĩa */
+/* 7-plate revolving arc stage */
 .arc-stage {
   position: relative;
   z-index: 3;
@@ -363,7 +383,7 @@ function onModalSelectSet(payload) {
 }
 
 .arc-stage:focus-visible {
-  outline: 2px solid var(--green-d, #087A4D);
+  outline: 2px solid var(--editorial-emerald, #087A4D);
   outline-offset: 4px;
   border-radius: var(--r-md, 12px);
 }
@@ -386,15 +406,34 @@ function onModalSelectSet(payload) {
   background: transparent;
   cursor: pointer;
   touch-action: manipulation;
-  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease;
+  transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.34s ease;
 }
 
 .arc-plate-slot:focus-visible .arc-plate-frame {
-  outline: 3px solid var(--green-d, #087A4D);
+  outline: 3px solid var(--editorial-emerald, #087A4D);
   outline-offset: 4px;
 }
 
-/* Tọa độ đường cung & tỉ lệ thu nhỏ 1 -> 0.78 -> 0.62 -> 0.48 */
+.arc-plate-aura {
+  position: absolute;
+  inset: -20px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(52, 211, 153, 0.28) 0%,
+    rgba(11, 156, 99, 0.08) 48%,
+    rgba(249, 247, 236, 0) 72%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+.arc-plate-slot.is-active .arc-plate-aura {
+  opacity: 1;
+}
+
+/* Arc coordinates & scale 1 -> 0.78 -> 0.62 -> 0.48 */
 .arc-plate-slot[data-offset="0"] {
   z-index: 10;
   opacity: 1;
@@ -438,6 +477,8 @@ function onModalSelectSet(payload) {
 }
 
 .arc-plate-frame {
+  position: relative;
+  z-index: 1;
   display: block;
   width: 100%;
   height: 100%;
@@ -445,15 +486,15 @@ function onModalSelectSet(payload) {
   border-radius: 50%;
   padding: 9px;
   background: #FFFDF8;
-  border: 2px solid rgba(32, 54, 43, 0.16);
-  box-shadow: 0 18px 36px rgba(24, 32, 27, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.9);
+  border: 2px solid rgba(23, 54, 40, 0.16);
+  box-shadow: 0 18px 36px rgba(17, 38, 28, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.92);
   overflow: hidden;
   transition: box-shadow 0.25s ease, border-color 0.25s ease;
 }
 
 .arc-plate-slot.is-active .arc-plate-frame {
-  border-color: #20362B;
-  box-shadow: 0 24px 48px rgba(23, 54, 40, 0.24), 0 0 0 4px rgba(255, 253, 248, 0.92);
+  border-color: var(--editorial-forest, #173628);
+  box-shadow: 0 24px 48px rgba(23, 54, 40, 0.25), 0 0 0 4px rgba(255, 253, 248, 0.95);
 }
 
 .arc-plate-img {
@@ -479,9 +520,9 @@ function onModalSelectSet(payload) {
   filter: drop-shadow(0 18px 28px rgba(23, 54, 40, 0.26));
 }
 
-/* Khối thông tin trung tâm */
+/* Center caption block */
 .arc-caption-bar {
-  max-width: 820px;
+  max-width: 840px;
   margin: 14px auto 0;
   padding: 0 20px;
   text-align: center;
@@ -505,26 +546,35 @@ function onModalSelectSet(payload) {
   width: 48px;
   height: 48px;
   border-radius: var(--r-pill, 9999px);
-  border: 1.5px solid var(--line-strong, #857B6B);
+  border: 1.5px solid rgba(23, 54, 40, 0.24);
   background: var(--cream-card, #FFFDF8);
-  color: var(--ink, #18201B);
+  color: var(--editorial-forest, #173628);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   touch-action: manipulation;
-  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
 }
 
 .arc-arrow-btn:hover {
-  background: #173628;
-  border-color: #173628;
+  background: var(--editorial-forest, #173628);
+  border-color: var(--editorial-forest, #173628);
   color: var(--text-on-dark, #FFFFFF);
+  transform: scale(1.04);
 }
 
 .arc-arrow-btn:focus-visible {
-  outline: 2px solid var(--green-d, #087A4D);
+  outline: 2px solid var(--editorial-emerald, #087A4D);
   outline-offset: 2px;
+}
+
+.arc-title-shell {
+  min-width: 0;
+  min-height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .arc-title-block {
@@ -532,6 +582,7 @@ function onModalSelectSet(payload) {
   flex-direction: column;
   align-items: center;
   gap: 8px;
+  width: 100%;
 }
 
 .arc-meta-pills {
@@ -547,7 +598,7 @@ function onModalSelectSet(payload) {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--forest, #52652B);
+  color: var(--editorial-pine, #234F3A);
 }
 
 .arc-prep-badge {
@@ -556,8 +607,8 @@ function onModalSelectSet(payload) {
   gap: 6px;
   padding: 4px 10px;
   border-radius: var(--r-pill, 9999px);
-  background: var(--green-soft, #E3F4EC);
-  color: var(--green-d, #087A4D);
+  background: var(--editorial-mint-soft, #E6F4EC);
+  color: var(--editorial-emerald, #087A4D);
   font-size: var(--text-xs, 0.75rem);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -573,17 +624,19 @@ function onModalSelectSet(payload) {
   font-size: clamp(1.55rem, 3vw, 2.35rem);
   line-height: 1.18;
   color: var(--ink, #18201B);
+  text-wrap: balance;
 }
 
 .arc-active-sub {
   margin: 0;
-  max-width: 560px;
+  max-width: 580px;
   font-size: var(--text-sm, 0.875rem);
   line-height: 1.55;
-  color: var(--muted, #5A5344);
+  color: var(--editorial-sage, #3E5247);
+  text-wrap: pretty;
 }
 
-/* Chấm chỉ báo đạt vùng chạm */
+/* Dot indicators */
 .arc-dots {
   display: flex;
   align-items: center;
@@ -607,21 +660,21 @@ function onModalSelectSet(payload) {
   width: 8px;
   height: 8px;
   border-radius: var(--r-pill, 9999px);
-  background: rgba(24, 32, 27, 0.24);
-  transition: width 0.2s ease, background-color 0.2s ease;
+  background: rgba(23, 54, 40, 0.22);
+  transition: width 0.22s ease, background-color 0.22s ease;
 }
 
 .arc-dot-btn.is-active .arc-dot-pip {
-  width: 22px;
-  background: var(--green-d, #087A4D);
+  width: 24px;
+  background: var(--editorial-emerald, #087A4D);
 }
 
 .arc-dot-btn:focus-visible {
-  outline: 2px solid var(--green-d, #087A4D);
+  outline: 2px solid var(--editorial-emerald, #087A4D);
   border-radius: var(--r-pill, 9999px);
 }
 
-/* Hàng nút hành động */
+/* Action buttons */
 .arc-actions {
   display: flex;
   flex-wrap: wrap;
@@ -643,7 +696,7 @@ function onModalSelectSet(payload) {
   gap: 8px;
   cursor: pointer;
   touch-action: manipulation;
-  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
 }
 
 .arc-btn :deep(svg) {
@@ -652,39 +705,97 @@ function onModalSelectSet(payload) {
 
 .arc-btn-primary {
   border: 0;
-  background: var(--green-d, #087A4D);
+  background: var(--editorial-emerald, #087A4D);
   color: var(--text-on-primary, #FFFFFF);
-  box-shadow: var(--shadow-1);
+  box-shadow: 0 10px 24px rgba(8, 122, 77, 0.2);
 }
 
 .arc-btn-primary:hover {
-  background: var(--green-dd, #065F3C);
+  background: var(--editorial-forest, #173628);
+  transform: translateY(-1px);
 }
 
 .arc-btn-outline {
-  border: 1.5px solid #173628;
+  border: 1.5px solid var(--editorial-forest, #173628);
   background: var(--cream-card, #FFFDF8);
-  color: #173628;
+  color: var(--editorial-forest, #173628);
 }
 
 .arc-btn-outline:hover {
-  background: var(--sand, #EFE8DC);
+  background: var(--editorial-mint-soft, #E6F4EC);
+  border-color: var(--editorial-emerald, #087A4D);
 }
 
 .arc-btn-ghost {
   border: 1px solid transparent;
   background: transparent;
-  color: var(--ink-2, #543F18);
+  color: var(--editorial-pine, #234F3A);
   font-weight: 600;
 }
 
 .arc-btn-ghost:hover {
-  background: rgba(84, 63, 24, 0.08);
+  background: var(--editorial-mint-soft, #E6F4EC);
+  color: var(--editorial-forest, #173628);
 }
 
 .arc-btn:focus-visible {
-  outline: 2px solid var(--green-d, #087A4D);
+  outline: 2px solid var(--editorial-emerald, #087A4D);
   outline-offset: 2px;
+}
+
+/* Editorial GPU Motions (only when prefers-reduced-motion: no-preference) */
+@keyframes heroFadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes arcPlateFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cha-hero:not(.is-zmp) .cha-stagger-1 {
+    animation: heroFadeUp 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .cha-hero:not(.is-zmp) .cha-stagger-2 {
+    animation: heroFadeUp 0.56s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+  }
+  .cha-hero:not(.is-zmp) .cha-stagger-3 {
+    animation: heroFadeUp 0.58s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+  }
+  .cha-hero:not(.is-zmp) .cha-stagger-4 {
+    animation: heroFadeUp 0.62s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+  }
+  .cha-hero:not(.is-zmp) .cha-stagger-5 {
+    animation: heroFadeUp 0.62s cubic-bezier(0.22, 1, 0.36, 1) 0.22s both;
+  }
+  .cha-hero:not(.is-zmp) .arc-plate-slot.is-active .arc-plate-frame {
+    animation: arcPlateFloat 5.5s ease-in-out infinite;
+  }
+
+  .arc-caption-swap-enter-active,
+  .arc-caption-swap-leave-active {
+    transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .arc-caption-swap-enter-from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  .arc-caption-swap-leave-to {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0);
+  }
 }
 
 @media (max-width: 1120px) {
@@ -713,7 +824,7 @@ function onModalSelectSet(payload) {
   }
 }
 
-/* Mobile <= 768px: ẩn các đĩa rìa xa (Math.abs(offset) > 1), chỉ hiện 3 đĩa gọn gàng không tràn ngang */
+/* Mobile <= 768px: show 3 neat plates without horizontal overflow */
 @media (max-width: 768px) {
   .cha-hero {
     padding-bottom: 32px;
@@ -760,10 +871,18 @@ function onModalSelectSet(payload) {
 @media (prefers-reduced-motion: reduce) {
   .arc-plate-slot,
   .arc-plate-frame,
+  .arc-plate-aura,
   .arc-arrow-btn,
   .arc-dot-pip,
-  .arc-btn {
+  .arc-btn,
+  .arc-caption-swap-enter-active,
+  .arc-caption-swap-leave-active {
     transition: none;
+    animation: none;
+  }
+  .arc-arrow-btn:hover,
+  .arc-btn-primary:hover {
+    transform: none;
   }
 }
 </style>

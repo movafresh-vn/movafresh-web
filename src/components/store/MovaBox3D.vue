@@ -118,18 +118,18 @@
           </div>
         </div>
 
-        <!-- Thân thùng bảo ôn nâu đậm isometric 2.5D -->
+        <!-- Thân thùng bảo ôn xanh rừng đậm isometric 2.5D -->
         <div class="iso-body-wrap">
           <div class="iso-shadow" aria-hidden="true"></div>
           <svg viewBox="0 0 320 124" class="iso-body-svg" aria-hidden="true">
             <defs>
               <linearGradient id="movaShellFront" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#352A1D" />
-                <stop offset="100%" stop-color="#261E14" />
+                <stop offset="0%" stop-color="#173628" />
+                <stop offset="100%" stop-color="#0F261C" />
               </linearGradient>
               <linearGradient id="movaShellInner" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#DFD8CA" />
-                <stop offset="100%" stop-color="#C8BFA9" />
+                <stop offset="0%" stop-color="#E6EFE9" />
+                <stop offset="100%" stop-color="#CDDDD3" />
               </linearGradient>
             </defs>
 
@@ -137,22 +137,22 @@
             <polygon
               points="46,6 274,6 296,24 24,24"
               fill="url(#movaShellInner)"
-              stroke="#543F18"
+              stroke="#234F3A"
               stroke-width="1.6"
               stroke-linejoin="round"
             />
             <!-- Đường vân ô trám cách nhiệt -->
             <path
               d="M66,9 L50,22 M106,9 L90,22 M146,9 L130,22 M186,9 L170,22 M226,9 L210,22 M266,9 L250,22"
-              stroke="rgba(84,63,24,0.22)"
+              stroke="rgba(23,54,40,0.24)"
               stroke-width="1"
             />
 
             <!-- Quai xách hai bên -->
-            <rect x="12" y="42" width="12" height="32" rx="5" fill="#543F18" stroke="#18201B" stroke-width="1.5" />
-            <rect x="296" y="42" width="12" height="32" rx="5" fill="#543F18" stroke="#18201B" stroke-width="1.5" />
+            <rect x="12" y="42" width="12" height="32" rx="5" fill="#234F3A" stroke="#0F261C" stroke-width="1.5" />
+            <rect x="296" y="42" width="12" height="32" rx="5" fill="#234F3A" stroke="#0F261C" stroke-width="1.5" />
 
-            <!-- Thân hộp nâu đậm -->
+            <!-- Thân hộp xanh rừng đậm -->
             <rect
               x="22"
               y="22"
@@ -160,15 +160,15 @@
               height="92"
               rx="10"
               fill="url(#movaShellFront)"
-              stroke="#18201B"
+              stroke="#0F261C"
               stroke-width="2"
             />
             <!-- Viền miệng hộp -->
-            <rect x="20" y="20" width="280" height="8" rx="4" fill="#543F18" />
+            <rect x="20" y="20" width="280" height="8" rx="4" fill="#234F3A" />
 
-            <!-- Chốt gài kim loại -->
-            <rect x="82" y="20" width="16" height="14" rx="3" fill="#D9AF08" stroke="#18201B" stroke-width="1.2" />
-            <rect x="222" y="20" width="16" height="14" rx="3" fill="#D9AF08" stroke="#18201B" stroke-width="1.2" />
+            <!-- Chốt gài kim loại ánh ngọc -->
+            <rect x="82" y="20" width="16" height="14" rx="3" fill="#6EE7B7" stroke="#0F261C" stroke-width="1.2" />
+            <rect x="222" y="20" width="16" height="14" rx="3" fill="#6EE7B7" stroke="#0F261C" stroke-width="1.2" />
           </svg>
 
           <!-- Tem mặt trước sắc nét, thẳng trục, không bao giờ lật ngược -->
@@ -329,7 +329,7 @@ onUnmounted(() => {
 
 .hint-text {
   font-size: var(--text-meta);
-  color: var(--warm-brown, #543F18);
+  color: var(--editorial-sage, #3E5247);
   font-weight: 500;
 }
 
@@ -343,8 +343,8 @@ onUnmounted(() => {
   min-height: var(--touch-min-h, 44px);
   padding: 8px var(--btn-pad-x, 16px);
   border-radius: var(--r-pill, 999px);
-  border: 1px solid var(--warm-ink, #18201B);
-  background: var(--warm-ink, #18201B);
+  border: 1px solid var(--editorial-forest, #173628);
+  background: var(--editorial-forest, #173628);
   color: var(--warm-cream, #F9F7EC);
   font-size: var(--text-meta);
   font-weight: 600;
@@ -354,20 +354,20 @@ onUnmounted(() => {
 }
 
 .box-ctrl-btn:hover {
-  background: var(--red-orange-d, #C43A14);
-  border-color: var(--red-orange-d, #C43A14);
+  background: var(--editorial-emerald, #087A4D);
+  border-color: var(--editorial-emerald, #087A4D);
   color: var(--warm-cream, #F9F7EC);
 }
 
 .box-ctrl-btn.ghost {
   background: transparent;
-  color: var(--warm-ink, #18201B);
-  border-color: rgba(24, 32, 27, 0.24);
+  color: var(--editorial-forest, #173628);
+  border-color: rgba(23, 54, 40, 0.24);
 }
 
 .box-ctrl-btn.ghost:hover {
-  background: rgba(248, 145, 34, 0.2);
-  color: var(--warm-ink, #18201B);
+  background: var(--editorial-mint-soft, #E6F4EC);
+  color: var(--editorial-forest, #173628);
 }
 
 /* Isometric 2.5D Viewport */
@@ -378,8 +378,8 @@ onUnmounted(() => {
   place-items: center;
   overflow: hidden;
   border-radius: 16px;
-  background: radial-gradient(circle at 50% 42%, rgba(248, 145, 34, 0.2) 0%, #F4EFE0 68%, #EAE3CF 100%);
-  border: 1px solid rgba(24, 32, 27, 0.14);
+  background: radial-gradient(circle at 50% 42%, rgba(52, 211, 153, 0.18) 0%, #EFF6F1 68%, #E4EFE8 100%);
+  border: 1px solid rgba(23, 54, 40, 0.14);
   padding: 20px 16px;
   cursor: pointer;
   transition: min-height 0.35s ease, padding 0.35s ease;
@@ -465,10 +465,10 @@ onUnmounted(() => {
   box-shadow: 0 6px 14px rgba(38, 30, 20, 0.1);
 }
 
-.iso-layer-card.layer-0 { border-left: 4px solid #F25A29; }
+.iso-layer-card.layer-0 { border-left: 4px solid #173628; }
 .iso-layer-card.layer-1 { border-left: 4px solid #0B9C63; }
-.iso-layer-card.layer-2 { border-left: 4px solid #F89122; }
-.iso-layer-card.layer-3 { border-left: 4px solid #1D6FA5; }
+.iso-layer-card.layer-2 { border-left: 4px solid #234F3A; }
+.iso-layer-card.layer-3 { border-left: 4px solid #087A4D; }
 
 .layer-tray-chip {
   width: 14px;
@@ -477,10 +477,10 @@ onUnmounted(() => {
   flex-shrink: 0;
 }
 
-.layer-tray-chip.tray-0 { background: #F25A29; }
+.layer-tray-chip.tray-0 { background: #173628; }
 .layer-tray-chip.tray-1 { background: #0B9C63; }
-.layer-tray-chip.tray-2 { background: #F89122; }
-.layer-tray-chip.tray-3 { background: #1D6FA5; }
+.layer-tray-chip.tray-2 { background: #234F3A; }
+.layer-tray-chip.tray-3 { background: #087A4D; }
 
 .layer-copy {
   min-width: 0;
@@ -499,7 +499,7 @@ onUnmounted(() => {
   font-size: 10px;
   font-weight: 700;
   color: var(--warm-cream, #F9F7EC);
-  background: var(--warm-ink, #18201B);
+  background: var(--editorial-forest, #173628);
   padding: 1px 6px;
   border-radius: 999px;
   white-space: nowrap;
@@ -515,7 +515,7 @@ onUnmounted(() => {
 .layer-copy small {
   font-size: 11px;
   line-height: 1.3;
-  color: var(--warm-brown, #543F18);
+  color: var(--editorial-sage, #3E5247);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -572,9 +572,9 @@ onUnmounted(() => {
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.05em;
-  color: #F89122;
-  background: rgba(24, 32, 27, 0.65);
-  border: 1px solid rgba(248, 145, 34, 0.36);
+  color: #6EE7B7;
+  background: rgba(17, 38, 28, 0.78);
+  border: 1px solid rgba(110, 231, 183, 0.36);
   padding: 2px 8px;
   border-radius: 999px;
   white-space: nowrap;

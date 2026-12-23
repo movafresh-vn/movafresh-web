@@ -144,13 +144,13 @@ onMounted(async () => {
     studioEnv = setupStudioEnvironment(THREE, RoomEnvironment, renderer, scene, {
       envIntensity: 0.78,
       keyIntensity: 2.15,
-      keyColor: 0xFFE8C6,
-      rimColor: props.flavors[props.modelValue]?.rimHex || 0xF89122,
+      keyColor: 0xF5FFF9,
+      rimColor: props.flavors[props.modelValue]?.rimHex || 0x34D399,
       rimIntensity: 1.45,
-      fillColor: 0x543F18,
+      fillColor: 0x173628,
       hemiSkyColor: 0xF9F7EC,
-      bottomColor: 0xF89122,
-      bottomIntensity: 0.34,
+      bottomColor: 0x0B9C63,
+      bottomIntensity: 0.30,
     });
 
     const cutoutFilesToLoad = [

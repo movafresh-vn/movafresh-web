@@ -19,12 +19,12 @@
             />
             <div v-else class="route-fallback">
               <svg viewBox="0 0 960 280" class="route-topo-svg" aria-hidden="true">
-                <path d="M 40 200 Q 240 60 480 135 T 920 190" fill="none" stroke="#F89122" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="6 6" />
-                <path d="M 40 230 Q 280 110 520 165 T 920 215" fill="none" stroke="#F9F7EC" stroke-opacity="0.22" stroke-width="1.2" />
-                <path d="M 70 185 Q 290 70 500 130 T 885 182" fill="none" stroke="#F25A29" stroke-width="3.5" />
-                <circle cx="96" cy="176" r="8" fill="#F9F7EC" />
-                <circle cx="496" cy="130" r="8" fill="#F89122" />
-                <circle cx="882" cy="182" r="9" fill="#F25A29" />
+                <path d="M 40 200 Q 240 60 480 135 T 920 190" fill="none" stroke="#6EE7B7" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="6 6" />
+                <path d="M 40 230 Q 280 110 520 165 T 920 215" fill="none" stroke="#E6F4EC" stroke-opacity="0.24" stroke-width="1.2" />
+                <path d="M 70 185 Q 290 70 500 130 T 885 182" fill="none" stroke="#34D399" stroke-width="3.5" />
+                <circle cx="96" cy="176" r="8" fill="#E6F4EC" />
+                <circle cx="496" cy="130" r="8" fill="#0B9C63" />
+                <circle cx="882" cy="182" r="9" fill="#34D399" />
               </svg>
               <p class="fallback-route-note num">{{ t('home.story.fallbackRoute') }}</p>
             </div>
@@ -261,11 +261,11 @@ onBeforeUnmount(() => {
 .highland-route-stage {
   position: relative;
   overflow: hidden;
-  background: var(--warm-brown, #543F18);
+  background: var(--editorial-forest-deep, #11261C);
   color: var(--warm-cream, #F9F7EC);
   border-radius: var(--r-lg, 24px);
-  border: 1px solid rgba(84, 63, 24, 0.24);
-  box-shadow: 0 20px 48px rgba(84, 63, 24, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.22);
+  box-shadow: 0 20px 48px rgba(17, 38, 28, 0.2);
   min-height: clamp(220px, 32vw, 340px);
 }
 
@@ -281,8 +281,8 @@ onBeforeUnmount(() => {
   pointer-events: none;
   background: radial-gradient(
     ellipse at center,
-    rgba(84, 63, 24, 0.04) 45%,
-    rgba(84, 63, 24, 0.42) 100%
+    rgba(17, 38, 28, 0.04) 45%,
+    rgba(17, 38, 28, 0.45) 100%
   );
 }
 
@@ -305,7 +305,7 @@ onBeforeUnmount(() => {
   font-size: var(--text-micro);
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: var(--warm-orange, #F89122);
+  color: var(--editorial-mint-glow, #6EE7B7);
   margin: 0;
 }
 
@@ -324,7 +324,7 @@ onBeforeUnmount(() => {
   font-size: var(--text-micro);
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: var(--red-orange-d, #C43A14);
+  color: var(--editorial-emerald, #087A4D);
   margin: 0 0 10px;
 }
 
@@ -351,20 +351,21 @@ onBeforeUnmount(() => {
   padding: 18px 20px;
   border-radius: var(--r-card, 16px);
   background: var(--cream-card, #FFFDF8);
-  border: 1px solid var(--warm-hairline, rgba(24, 32, 27, 0.14));
-  box-shadow: 0 8px 22px rgba(84, 63, 24, 0.06);
+  border: 1px solid rgba(23, 54, 40, 0.14);
+  box-shadow: 0 8px 22px rgba(23, 54, 40, 0.06);
   cursor: pointer;
   transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .milestone-card:hover {
-  border-color: rgba(84, 63, 24, 0.36);
+  border-color: rgba(8, 122, 77, 0.36);
+  transform: translate3d(0, -2px, 0);
 }
 
 .milestone-card.is-active {
-  background: var(--warm-brown, #543F18);
-  border-color: var(--warm-orange, #F89122);
-  box-shadow: 0 14px 32px rgba(84, 63, 24, 0.18);
+  background: var(--editorial-forest, #173628);
+  border-color: var(--editorial-mint, #34D399);
+  box-shadow: 0 14px 32px rgba(23, 54, 40, 0.22);
   transform: translate3d(0, -3px, 0);
 }
 
@@ -373,8 +374,8 @@ onBeforeUnmount(() => {
   align-items: center;
   padding: 3px 10px;
   border-radius: 999px;
-  background: var(--orange-soft, #FEEFDC);
-  color: var(--red-orange-d, #C43A14);
+  background: var(--editorial-mint-soft, #E6F4EC);
+  color: var(--editorial-emerald, #087A4D);
   font-size: var(--text-micro);
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -382,8 +383,8 @@ onBeforeUnmount(() => {
 }
 
 .milestone-card.is-active .time-stamp {
-  background: var(--warm-orange, #F89122);
-  color: var(--warm-ink, #18201B);
+  background: var(--editorial-mint, #34D399);
+  color: #0F261C;
 }
 
 .milestone-card h3 {
@@ -402,7 +403,7 @@ onBeforeUnmount(() => {
 .milestone-card p {
   font-size: var(--text-meta);
   line-height: 1.5;
-  color: var(--warm-brown, #543F18);
+  color: var(--editorial-sage, #3E5247);
   text-wrap: pretty;
   margin: 0;
 }
@@ -436,9 +437,9 @@ onBeforeUnmount(() => {
   position: relative;
   border-radius: var(--r-lg, 20px);
   overflow: hidden;
-  border: 1px solid var(--warm-hairline, rgba(24, 32, 27, 0.12));
-  background: #EAE5D3;
-  box-shadow: 0 24px 52px rgba(84, 63, 24, 0.12);
+  border: 1px solid rgba(23, 54, 40, 0.12);
+  background: #E6EFE9;
+  box-shadow: 0 24px 52px rgba(23, 54, 40, 0.12);
   transition: transform 0.18s ease-out;
 }
 
@@ -461,7 +462,7 @@ onBeforeUnmount(() => {
   margin-top: 12px;
   font-size: var(--text-meta);
   line-height: 1.5;
-  color: var(--warm-brown, #543F18);
+  color: var(--editorial-sage, #3E5247);
   font-weight: 500;
   text-wrap: pretty;
 }
@@ -476,7 +477,7 @@ onBeforeUnmount(() => {
   font-size: var(--text-micro);
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: var(--warm-brown, #543F18);
+  color: var(--editorial-emerald, #087A4D);
   margin: 0;
 }
 
@@ -492,7 +493,7 @@ onBeforeUnmount(() => {
 
 .quote-meta {
   font-size: var(--text-meta);
-  color: var(--warm-brown, #543F18);
+  color: var(--editorial-sage, #3E5247);
 }
 
 .quote-meta b {

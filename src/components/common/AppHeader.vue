@@ -554,7 +554,7 @@ const userLineText = computed(() => {
 }
 
 .hdr.is-warm-home .city-tag {
-  background: var(--warm-ink, #18201B);
+  background: var(--editorial-forest, #173628);
   color: var(--warm-cream, #F9F7EC);
 }
 
@@ -570,7 +570,7 @@ const userLineText = computed(() => {
 }
 
 .hdr.is-warm-home .nav-link.active::after {
-  border-bottom-color: var(--red-orange-d, #C43A14);
+  border-bottom-color: var(--editorial-emerald, #087A4D);
 }
 
 .hdr.is-warm-home .icon-btn,
@@ -582,8 +582,8 @@ const userLineText = computed(() => {
 
 .hdr.is-warm-home .icon-btn:hover,
 .hdr.is-warm-home .user-btn:hover {
-  background: var(--sand, #EFE8DC);
-  border-color: var(--warm-ink, #18201B);
+  background: var(--editorial-mint-soft, #E6F4EC);
+  border-color: var(--editorial-forest, #173628);
 }
 
 .hdr.is-warm-home .login-hdr-btn {
@@ -593,25 +593,32 @@ const userLineText = computed(() => {
 }
 
 .hdr.is-warm-home .login-hdr-btn:hover {
-  background: var(--sand, #EFE8DC);
-  border-color: var(--warm-ink, #18201B);
+  background: var(--editorial-mint-soft, #E6F4EC);
+  border-color: var(--editorial-forest, #173628);
+}
+
+.hdr.is-warm-home .badge-dot {
+  background: var(--editorial-emerald, #087A4D);
 }
 
 .hdr.is-warm-home .badge-num {
-  background: var(--red-orange-d, #C43A14);
+  background: var(--editorial-emerald, #087A4D);
   color: var(--warm-cream, #F9F7EC);
   border-color: var(--warm-cream, #F9F7EC);
 }
 
 .hdr.is-warm-home .cartbtn {
-  background: var(--red-orange-d, #C43A14);
+  background: var(--editorial-emerald, #087A4D);
   color: var(--warm-cream, #F9F7EC);
   font-weight: 700;
+  transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .hdr.is-warm-home .cartbtn:hover {
-  background: var(--warm-ink, #18201B);
+  background: var(--editorial-forest, #173628);
   color: var(--warm-cream, #F9F7EC);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(23, 54, 40, 0.2);
 }
 
 .home-scroll-progress {
@@ -620,7 +627,12 @@ const userLineText = computed(() => {
   right: 0;
   bottom: -1px;
   height: 2px;
-  background: linear-gradient(90deg, var(--warm-orange, #F89122) 0%, var(--warm-carrot, #F25A29) 100%);
+  background: linear-gradient(
+    90deg,
+    var(--editorial-forest, #173628) 0%,
+    var(--editorial-emerald-bright, #0B9C63) 55%,
+    var(--editorial-mint, #34D399) 100%
+  );
   transform-origin: 0 50%;
   transform: scaleX(0);
   pointer-events: none;
@@ -643,6 +655,12 @@ const userLineText = computed(() => {
 @media (prefers-reduced-motion: reduce) {
   .home-scroll-progress {
     display: none;
+  }
+  .hdr.is-warm-home .cartbtn {
+    transition: none;
+  }
+  .hdr.is-warm-home .cartbtn:hover {
+    transform: none;
   }
 }
 </style>

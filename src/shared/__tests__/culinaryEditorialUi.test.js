@@ -94,9 +94,20 @@ describe('004 Culinary Editorial + Food Storytelling Home UI', () => {
       expect(spot.story_en.trim().length).toBeGreaterThan(20);
     }
 
+    for (let i = 0; i < ARC_DISH_SLOTS.length; i += 1) {
+      const current = ARC_DISH_SLOTS[i];
+      const next = ARC_DISH_SLOTS[(i + 1) % ARC_DISH_SLOTS.length];
+      expect(
+        current.fallbackFigma,
+        `Adjacent arc slots ${current.id} and ${next.id} share duplicate fallbackFigma ${current.fallbackFigma}`
+      ).not.toBe(next.fallbackFigma);
+    }
+    expect(new Set(ARC_DISH_SLOTS.map((d) => d.fallbackFigma)).size).toBe(ARC_DISH_SLOTS.length);
+
     for (const fav of FEATURED_ACCORDION_SLOTS) {
       expect(ARC_DISH_SLOTS.some((d) => d.id === fav.arcDishId)).toBe(true);
-      expect(['#173628', '#52652B', '#C43A14', '#543F18']).toContain(fav.spineColor);
+      expect(['#173628', '#234F3A', '#2F6349', '#4A6B46']).toContain(fav.spineColor);
+      expect(['#C43A14', '#543F18', '#F25A29', '#F89122']).not.toContain(fav.spineColor);
     }
 
     const allImageSlots = [
@@ -221,5 +232,125 @@ describe('004 Culinary Editorial + Food Storytelling Home UI', () => {
     expect(modalRaw).toContain('removeEventListener');
     const modalScript = modalRaw.match(/<script setup>([\s\S]*?)<\/script>/)?.[1] || '';
     expect(modalScript.indexOf('const selectedScale = ref(')).toBeLessThan(modalScript.indexOf('watch('));
+  });
+
+  it('005 Botanical Forest & Warm Cream harmony + GPU editorial motion across Home sections and 3D stages', () => {
+    const tokensRaw = readRoot('src/assets/styles/tokens.css');
+    for (const tokenPair of [
+      '--editorial-forest-deep: #11261C',
+      '--editorial-forest: #173628',
+      '--editorial-pine: #234F3A',
+      '--editorial-emerald: #087A4D',
+      '--editorial-emerald-bright: #0B9C63',
+      '--editorial-mint: #34D399',
+      '--editorial-mint-glow: #6EE7B7',
+      '--editorial-mint-soft: #E6F4EC',
+      '--editorial-sage: #3E5247',
+      '--editorial-olive: #4A6B46'
+    ]) {
+      expect(tokensRaw).toContain(tokenPair);
+    }
+
+    // ClosingInviteSection: botanical forest card, zero carrot-red background
+    const closingRaw = readRoot('src/components/store/ClosingInviteSection.vue');
+    expect(closingRaw).toContain('#173628');
+    expect(closingRaw).toContain('#11261C');
+    expect(closingRaw).toContain('#6EE7B7');
+    expect(closingRaw).not.toMatch(/#F25A29|--warm-carrot/i);
+
+    // HighlandRoute3D & HighlandStorySection: botanical cold-chain terrain, zero brown #423011 / carrot #F25A29
+    const route3dRaw = readRoot('src/components/store/HighlandRoute3D.vue');
+    expect(route3dRaw).toContain('#0F261C');
+    expect(route3dRaw).toContain('#1E4A36');
+    expect(route3dRaw).toContain('#34D399');
+    expect(route3dRaw).toContain('0x34D399');
+    expect(route3dRaw).toContain('0x0B9C63');
+    expect(route3dRaw).not.toMatch(/#423011|#543F18|#F25A29|0xF25A29/i);
+
+    const highlandStoryRaw = readRoot('src/components/store/HighlandStorySection.vue');
+    expect(highlandStoryRaw).toContain('--editorial-forest-deep');
+    expect(highlandStoryRaw).toContain('--editorial-emerald');
+    expect(highlandStoryRaw).toContain('#34D399');
+    expect(highlandStoryRaw).not.toMatch(/#543F18|#F25A29|#F89122/i);
+
+    // MovaBoxWebGL, MovaBox3D & BoxInsideSection: botanical forest cooler shell + mint accents
+    const boxWebglRaw = readRoot('src/components/store/MovaBoxWebGL.vue');
+    expect(boxWebglRaw).toContain('#173628');
+    expect(boxWebglRaw).toContain('#11261C');
+    expect(boxWebglRaw).toContain('#34D399');
+    expect(boxWebglRaw).toContain('0x173628');
+    expect(boxWebglRaw).not.toMatch(/#F89122|0xF89122|#F25A29|0xF25A29/i);
+
+    const box25dRaw = readRoot('src/components/store/MovaBox3D.vue');
+    expect(box25dRaw).toContain('#173628');
+    expect(box25dRaw).toContain('#6EE7B7');
+    expect(box25dRaw).not.toMatch(/#352A1D|#D9AF08|#F25A29/i);
+
+    const boxInsideRaw = readRoot('src/components/store/BoxInsideSection.vue');
+    expect(boxInsideRaw).toContain('--editorial-forest');
+    expect(boxInsideRaw).toContain('--editorial-emerald');
+    expect(boxInsideRaw).not.toMatch(/#543F18|#F25A29|#F89122/i);
+
+    // MealPhilosophySection, FiveFlavorFlood3D & FaqSection
+    const philosophyRaw = readRoot('src/components/store/MealPhilosophySection.vue');
+    expect(philosophyRaw).toContain('--editorial-forest');
+    expect(philosophyRaw).toContain('0x34D399');
+    expect(philosophyRaw).not.toMatch(/#F25A29|#F89122/i);
+
+    const flood3dRaw = readRoot('src/components/store/FiveFlavorFlood3D.vue');
+    expect(flood3dRaw).toContain('0x34D399');
+    expect(flood3dRaw).toContain('0x173628');
+
+    const faqRaw = readRoot('src/components/store/FaqSection.vue');
+    expect(faqRaw).toContain('--editorial-emerald');
+    expect(faqRaw).toContain('--editorial-sage');
+
+    // Header (.is-warm-home), LangSwitcher, AppFooter, FloatingZaloBtn, QuickOrderSection
+    const headerRaw = readRoot('src/components/common/AppHeader.vue');
+    const warmHeaderBlock = headerRaw.slice(headerRaw.indexOf('.hdr.is-warm-home'));
+    expect(warmHeaderBlock).toContain('--editorial-forest');
+    expect(warmHeaderBlock).toContain('--editorial-emerald');
+    expect(warmHeaderBlock).toContain('--editorial-mint');
+    expect(warmHeaderBlock).not.toMatch(/#C43A14|#F25A29|#F89122/i);
+
+    const zaloRaw = readRoot('src/components/common/FloatingZaloBtn.vue');
+    const warmZaloBlock = zaloRaw.slice(zaloRaw.indexOf('.float-help.is-warm-home'));
+    expect(warmZaloBlock).toContain('--editorial-forest');
+    expect(warmZaloBlock).toContain('--editorial-emerald');
+    expect(warmZaloBlock).toContain('--editorial-mint-glow');
+    expect(warmZaloBlock).not.toMatch(/#F89122|#F25A29/i);
+
+    const footerRaw = readRoot('src/components/common/AppFooter.vue');
+    const warmFooterBlock = footerRaw.slice(footerRaw.indexOf('.site-footer.is-warm-home'));
+    expect(warmFooterBlock).toContain('--editorial-forest-deep');
+    expect(warmFooterBlock).toContain('--editorial-mint-glow');
+    expect(warmFooterBlock).not.toMatch(/#F89122|#F25A29|#543F18/i);
+
+    const quickOrderRaw = readRoot('src/components/quick-order/QuickOrderSection.vue');
+    expect(quickOrderRaw).toContain('--editorial-emerald');
+    expect(quickOrderRaw).toContain('--editorial-forest');
+    expect(quickOrderRaw).toContain('text-wrap: balance');
+    expect(quickOrderRaw).toContain('prefers-reduced-motion');
+
+    // Editorial motion (<Transition>, radar pulse, balanced headings, reduced-motion safety)
+    const heroArcRaw = readRoot('src/components/editorial/CulinaryHeroArc.vue');
+    const setExplorerRaw = readRoot('src/components/editorial/EditorialSetExplorer.vue');
+    const anatomyRaw = readRoot('src/components/editorial/MealAnatomyHotspots.vue');
+    const accordionRaw = readRoot('src/components/editorial/FeaturedDishAccordion.vue');
+    const dishModalRaw = readRoot('src/components/editorial/EditorialDishModal.vue');
+
+    expect(heroArcRaw).toContain('<Transition name="arc-caption-swap" mode="out-in">');
+    expect(heroArcRaw).toContain('arcPlateFloat');
+    expect(anatomyRaw).toContain('<Transition name="anatomy-swap" mode="out-in">');
+    expect(anatomyRaw).toContain('anatomyPulse');
+    expect(anatomyRaw).toContain('max-width: 820px');
+    expect(accordionRaw).toContain('<Transition');
+    expect(accordionRaw).toContain('name="fda-panel-fade"');
+    expect(dishModalRaw).toContain('modalCardPop');
+
+    for (const raw of [heroArcRaw, setExplorerRaw, anatomyRaw, accordionRaw, dishModalRaw]) {
+      expect(raw).toContain('text-wrap: balance');
+      expect(raw).toContain('prefers-reduced-motion');
+    }
   });
 });

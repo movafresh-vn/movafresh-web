@@ -1,7 +1,12 @@
 <template>
-  <section class="ese-section" data-testid="editorial-set-explorer" aria-labelledby="ese-heading">
+  <section
+    ref="sectionRef"
+    class="ese-section"
+    data-testid="editorial-set-explorer"
+    aria-labelledby="ese-heading"
+  >
     <div class="ese-container">
-      <header class="ese-header">
+      <header class="ese-header" data-reveal>
         <span class="ese-kicker">{{ t('home.editorial.sets.kicker') }}</span>
         <h2 id="ese-heading" class="ese-title">{{ t('home.editorial.sets.title') }}</h2>
         <p class="ese-subtitle">{{ t('home.editorial.sets.subtitle') }}</p>
@@ -9,9 +14,11 @@
 
       <div class="ese-grid">
         <article
-          v-for="set in sets"
+          v-for="(set, idx) in sets"
           :key="set.id"
           class="ese-card"
+          data-reveal
+          :style="{ '--ese-delay': `${idx * 90}ms` }"
           :data-testid="`editorial-set-card-${set.id}`"
         >
           <img
@@ -64,17 +71,22 @@
 </template>
 
 <script setup>
+import { ref } from 'vue';
 import { ArrowRight, Users } from 'lucide-vue-next';
 import {
   EDITORIAL_SET_SLOTS,
   resolveCulinarySlotImage
 } from '../../shared/data/culinaryShowcaseManifest.js';
+import { useScrollReveal } from '../../composables/useScrollReveal';
 import { useI18n } from '../../shared/i18n';
 
 const emit = defineEmits(['select-set']);
 
 const { locale, t } = useI18n();
+const sectionRef = ref(null);
 const sets = EDITORIAL_SET_SLOTS;
+
+useScrollReveal(sectionRef);
 
 function pad2(n) {
   return String(n).padStart(2, '0');
@@ -117,7 +129,7 @@ function selectSet(set) {
 }
 
 .ese-header {
-  max-width: 720px;
+  max-width: 760px;
   margin: 0 auto 36px;
   text-align: center;
   display: flex;
@@ -131,7 +143,7 @@ function selectSet(set) {
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--green-d, #087A4D);
+  color: var(--editorial-emerald, #087A4D);
 }
 
 .ese-title {
@@ -140,13 +152,15 @@ function selectSet(set) {
   font-size: var(--text-h2, clamp(1.75rem, 1.35rem + 1.4vw, 2.5rem));
   line-height: 1.16;
   color: var(--ink, #18201B);
+  text-wrap: balance;
 }
 
 .ese-subtitle {
   margin: 0;
   font-size: var(--text-sm, 0.875rem);
   line-height: 1.6;
-  color: var(--muted, #5A5344);
+  color: var(--editorial-sage, #3E5247);
+  text-wrap: pretty;
 }
 
 .ese-grid {
@@ -161,13 +175,24 @@ function selectSet(set) {
   min-height: 540px;
   border-radius: var(--r-lg, 24px);
   overflow: hidden;
-  background: #173628;
+  background: var(--editorial-forest, #173628);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   color: var(--text-on-dark, #FFFFFF);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   padding: 22px;
-  box-shadow: var(--shadow-md, 0 8px 24px rgba(44, 34, 22, 0.1));
+  box-shadow: 0 12px 30px rgba(17, 38, 28, 0.12);
+  transition:
+    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.36s ease,
+    border-color 0.36s ease;
+}
+
+.ese-card:hover {
+  transform: translate3d(0, -6px, 0);
+  border-color: rgba(110, 231, 183, 0.35);
+  box-shadow: 0 22px 48px rgba(17, 38, 28, 0.24);
 }
 
 .ese-card-img {
@@ -176,11 +201,11 @@ function selectSet(set) {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ese-card:hover .ese-card-img {
-  transform: scale(1.035);
+  transform: scale(1.06);
 }
 
 .ese-card-scrim {
@@ -188,10 +213,10 @@ function selectSet(set) {
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(18, 23, 19, 0.36) 0%,
-    rgba(18, 23, 19, 0.12) 26%,
-    rgba(18, 23, 19, 0.72) 52%,
-    rgba(18, 23, 19, 0.96) 100%
+    rgba(17, 38, 28, 0.38) 0%,
+    rgba(17, 38, 28, 0.12) 26%,
+    rgba(17, 38, 28, 0.74) 52%,
+    rgba(17, 38, 28, 0.96) 100%
   );
   pointer-events: none;
 }
@@ -211,8 +236,8 @@ function selectSet(set) {
   align-items: center;
   padding: 5px 11px;
   border-radius: var(--r-pill, 9999px);
-  background: rgba(23, 54, 40, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(23, 54, 40, 0.9);
+  border: 1px solid rgba(110, 231, 183, 0.3);
   font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.07em;
@@ -226,14 +251,15 @@ function selectSet(set) {
   gap: 6px;
   padding: 4px 10px;
   border-radius: var(--r-pill, 9999px);
-  background: rgba(18, 23, 19, 0.66);
+  background: rgba(17, 38, 28, 0.68);
   font-size: var(--text-xs, 0.75rem);
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.92);
+  color: rgba(249, 247, 236, 0.92);
 }
 
 .ese-audience :deep(svg) {
   flex-shrink: 0;
+  color: var(--editorial-mint-glow, #6EE7B7);
 }
 
 .ese-card-body {
@@ -250,13 +276,15 @@ function selectSet(set) {
   font-size: clamp(1.4rem, 2vw, 1.75rem);
   line-height: 1.18;
   color: var(--text-on-dark, #FFFFFF);
+  text-wrap: balance;
 }
 
 .ese-card-story {
   margin: 0;
   font-size: 0.84375rem;
   line-height: 1.52;
-  color: rgba(255, 255, 255, 0.88);
+  color: rgba(249, 247, 236, 0.88);
+  text-wrap: pretty;
 }
 
 .ese-menu-box {
@@ -272,7 +300,7 @@ function selectSet(set) {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--editorial-mint-glow, #6EE7B7);
 }
 
 .ese-dish-list {
@@ -296,7 +324,7 @@ function selectSet(set) {
 .ese-dish-num {
   font-size: 0.6875rem;
   font-weight: 700;
-  color: var(--harvest-gold, #D9AF08);
+  color: var(--editorial-mint-glow, #6EE7B7);
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
@@ -311,7 +339,7 @@ function selectSet(set) {
   padding: 11px 16px;
   border-radius: var(--r-md, 12px);
   border: 0;
-  background: var(--green-d, #087A4D);
+  background: var(--editorial-emerald, #087A4D);
   color: var(--text-on-primary, #FFFFFF);
   font-size: var(--text-sm, 0.875rem);
   font-weight: 700;
@@ -321,20 +349,39 @@ function selectSet(set) {
   gap: 8px;
   cursor: pointer;
   touch-action: manipulation;
-  transition: background-color 0.16s ease;
+  transition: background-color 0.18s ease;
 }
 
 .ese-order-btn :deep(svg) {
   flex-shrink: 0;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ese-order-btn:hover {
-  background: var(--green-dd, #065F3C);
+  background: var(--editorial-emerald-bright, #0B9C63);
+}
+
+.ese-card:hover .ese-order-btn :deep(svg),
+.ese-order-btn:hover :deep(svg) {
+  transform: translate3d(4px, 0, 0);
 }
 
 .ese-order-btn:focus-visible {
   outline: 2px solid var(--cream, #F9F7EC);
   outline-offset: 2px;
+}
+
+[data-reveal].reveal-pending {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+  transition:
+    transform 0.54s cubic-bezier(0.22, 1, 0.36, 1) var(--ese-delay, 0ms),
+    opacity 0.48s ease var(--ese-delay, 0ms);
+}
+
+[data-reveal].is-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
 }
 
 @media (max-width: 960px) {
@@ -362,11 +409,19 @@ function selectSet(set) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ese-card,
   .ese-card-img,
-  .ese-order-btn {
+  .ese-order-btn,
+  .ese-order-btn :deep(svg),
+  [data-reveal].reveal-pending {
     transition: none;
+    transform: none;
+    opacity: 1;
   }
-  .ese-card:hover .ese-card-img {
+  .ese-card:hover,
+  .ese-card:hover .ese-card-img,
+  .ese-card:hover .ese-order-btn :deep(svg),
+  .ese-order-btn:hover :deep(svg) {
     transform: none;
   }
 }

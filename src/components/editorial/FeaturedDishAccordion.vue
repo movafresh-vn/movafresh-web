@@ -1,7 +1,12 @@
 <template>
-  <section class="fda-section" data-testid="featured-dish-accordion" aria-labelledby="fda-heading">
+  <section
+    ref="sectionRef"
+    class="fda-section"
+    data-testid="featured-dish-accordion"
+    aria-labelledby="fda-heading"
+  >
     <div class="fda-container">
-      <header class="fda-header">
+      <header class="fda-header" data-reveal>
         <span class="fda-kicker">{{ t('home.editorial.accordion.kicker') }}</span>
         <h2 id="fda-heading" class="fda-title">{{ t('home.editorial.accordion.title') }}</h2>
         <p class="fda-subtitle">{{ t('home.editorial.accordion.subtitle') }}</p>
@@ -25,7 +30,7 @@
       </div>
 
       <!-- Desktop Horizontal Accordion (>= 900px) & Mobile Active Card (< 900px) -->
-      <div class="fda-stage">
+      <div class="fda-stage" data-reveal>
         <div
           v-for="(item, idx) in items"
           :key="item.id"
@@ -47,47 +52,49 @@
           </button>
 
           <!-- Expanded panel: Dish photo left + #173628 story panel right -->
-          <article
-            v-else
-            class="fda-expanded-card"
-            :data-testid="`accordion-expanded-${item.number}`"
-          >
-            <div class="fda-media">
-              <img
-                :src="resolveCulinarySlotImage(item)"
-                :alt="field(item, 'title')"
-                width="1000"
-                height="750"
-                class="fda-img"
-                loading="lazy"
-                decoding="async"
-              />
-              <span class="fda-media-num" :style="{ backgroundColor: item.spineColor }">
-                {{ item.number }}
-              </span>
-            </div>
-
-            <div class="fda-content">
-              <span class="fda-category">{{ field(item, 'category') }}</span>
-              <h3 class="fda-dish-title">{{ field(item, 'title') }}</h3>
-              <p class="fda-summary">{{ field(item, 'summary') }}</p>
-
-              <div class="fda-meta">
-                <Flame :size="15" :stroke-width="2" aria-hidden="true" />
-                <span>{{ t('home.editorial.accordion.metaLine', { calories: item.calories, minutes: item.prepMinutes }) }}</span>
+          <Transition v-else name="fda-panel-fade" mode="out-in" appear>
+            <article
+              :key="item.id"
+              class="fda-expanded-card"
+              :data-testid="`accordion-expanded-${item.number}`"
+            >
+              <div class="fda-media">
+                <img
+                  :src="resolveCulinarySlotImage(item)"
+                  :alt="field(item, 'title')"
+                  width="1000"
+                  height="750"
+                  class="fda-img"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <span class="fda-media-num" :style="{ backgroundColor: item.spineColor }">
+                  {{ item.number }}
+                </span>
               </div>
 
-              <button
-                type="button"
-                class="fda-story-btn"
-                :data-testid="`accordion-story-btn-${item.number}`"
-                @click="openDishModal(item.arcDishId)"
-              >
-                <span>{{ t('home.editorial.accordion.storyNutritionCta') }}</span>
-                <ArrowRight :size="17" :stroke-width="2.2" aria-hidden="true" />
-              </button>
-            </div>
-          </article>
+              <div class="fda-content">
+                <span class="fda-category">{{ field(item, 'category') }}</span>
+                <h3 class="fda-dish-title">{{ field(item, 'title') }}</h3>
+                <p class="fda-summary">{{ field(item, 'summary') }}</p>
+
+                <div class="fda-meta">
+                  <Flame :size="15" :stroke-width="2" aria-hidden="true" />
+                  <span>{{ t('home.editorial.accordion.metaLine', { calories: item.calories, minutes: item.prepMinutes }) }}</span>
+                </div>
+
+                <button
+                  type="button"
+                  class="fda-story-btn"
+                  :data-testid="`accordion-story-btn-${item.number}`"
+                  @click="openDishModal(item.arcDishId)"
+                >
+                  <span>{{ t('home.editorial.accordion.storyNutritionCta') }}</span>
+                  <ArrowRight :size="17" :stroke-width="2.2" aria-hidden="true" />
+                </button>
+              </div>
+            </article>
+          </Transition>
         </div>
       </div>
 
@@ -138,14 +145,18 @@ import {
   FEATURED_ACCORDION_SLOTS,
   resolveCulinarySlotImage
 } from '../../shared/data/culinaryShowcaseManifest.js';
+import { useScrollReveal } from '../../composables/useScrollReveal';
 import { useI18n } from '../../shared/i18n';
 
 const emit = defineEmits(['select-set']);
 
 const { locale, t } = useI18n();
+const sectionRef = ref(null);
 const items = FEATURED_ACCORDION_SLOTS;
 const activeIdx = ref(0);
 const modalDishId = ref(null);
+
+useScrollReveal(sectionRef);
 
 const activeItem = computed(() => items[activeIdx.value] || items[0]);
 const totalFormatted = computed(() => String(items.length).padStart(2, '0'));
@@ -193,7 +204,7 @@ function onModalSelectSet(payload) {
 }
 
 .fda-header {
-  max-width: 680px;
+  max-width: 720px;
   margin: 0 auto 32px;
   text-align: center;
   display: flex;
@@ -207,7 +218,7 @@ function onModalSelectSet(payload) {
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--green-d, #087A4D);
+  color: var(--editorial-emerald, #087A4D);
 }
 
 .fda-title {
@@ -216,13 +227,15 @@ function onModalSelectSet(payload) {
   font-size: var(--text-h2, clamp(1.75rem, 1.35rem + 1.4vw, 2.5rem));
   line-height: 1.18;
   color: var(--ink, #18201B);
+  text-wrap: balance;
 }
 
 .fda-subtitle {
   margin: 0;
   font-size: var(--text-sm, 0.875rem);
   line-height: 1.6;
-  color: var(--muted, #5A5344);
+  color: var(--editorial-sage, #3E5247);
+  text-wrap: pretty;
 }
 
 /* Mobile number tabs hidden on Desktop >= 900px */
@@ -243,7 +256,7 @@ function onModalSelectSet(payload) {
   flex: 0 0 68px;
   border-radius: var(--r-lg, 24px);
   overflow: hidden;
-  box-shadow: var(--shadow-1);
+  box-shadow: 0 10px 26px rgba(17, 38, 28, 0.1);
 }
 
 .fda-panel.is-expanded {
@@ -264,21 +277,26 @@ function onModalSelectSet(payload) {
   gap: 16px;
   cursor: pointer;
   touch-action: manipulation;
-  transition: filter 0.16s ease;
+  transition: filter 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .fda-spine:hover {
-  filter: brightness(1.08);
+  filter: brightness(1.1);
+  transform: translate3d(0, -3px, 0);
 }
 
 .fda-spine:focus-visible {
-  outline: 3px solid var(--green-d, #087A4D);
+  outline: 3px solid var(--editorial-mint, #34D399);
   outline-offset: -3px;
 }
 
 .fda-spine-num {
+  padding: 4px 10px;
+  border-radius: var(--r-pill, 9999px);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background: rgba(255, 255, 255, 0.08);
   font-family: var(--font-display, 'Fraunces', Georgia, serif);
-  font-size: 1.125rem;
+  font-size: 1rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -292,7 +310,7 @@ function onModalSelectSet(payload) {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-height: 320px;
+  max-height: 300px;
 }
 
 /* Expanded item */
@@ -300,7 +318,7 @@ function onModalSelectSet(payload) {
   width: 100%;
   display: grid;
   grid-template-columns: 1.1fr 0.9fr;
-  background: #173628;
+  background: var(--editorial-forest, #173628);
   color: var(--text-on-dark, #FFFFFF);
 }
 
@@ -333,12 +351,12 @@ function onModalSelectSet(payload) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  border: 1.5px solid rgba(110, 231, 183, 0.42);
 }
 
 .fda-content {
   padding: 36px 32px;
-  background: #173628;
+  background: var(--editorial-forest, #173628);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -350,7 +368,7 @@ function onModalSelectSet(payload) {
   font-weight: 700;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: var(--harvest-gold, #D9AF08);
+  color: var(--editorial-mint-glow, #6EE7B7);
 }
 
 .fda-dish-title {
@@ -359,13 +377,15 @@ function onModalSelectSet(payload) {
   font-size: clamp(1.45rem, 2.2vw, 1.95rem);
   line-height: 1.2;
   color: var(--text-on-dark, #FFFFFF);
+  text-wrap: balance;
 }
 
 .fda-summary {
   margin: 0;
   font-size: var(--text-sm, 0.875rem);
   line-height: 1.6;
-  color: rgba(255, 255, 255, 0.86);
+  color: rgba(249, 247, 236, 0.88);
+  text-wrap: pretty;
 }
 
 .fda-meta {
@@ -374,13 +394,13 @@ function onModalSelectSet(payload) {
   gap: 7px;
   font-size: var(--text-sm, 0.875rem);
   font-weight: 700;
-  color: var(--text-on-dark, #FFFFFF);
+  color: #A7F3D0;
   font-variant-numeric: tabular-nums;
 }
 
 .fda-meta :deep(svg) {
   flex-shrink: 0;
-  color: var(--orange, #F89122);
+  color: var(--editorial-mint-glow, #6EE7B7);
 }
 
 .fda-story-btn {
@@ -390,7 +410,7 @@ function onModalSelectSet(payload) {
   padding: 11px 18px;
   border-radius: var(--r-pill, 9999px);
   border: 0;
-  background: var(--green-d, #087A4D);
+  background: var(--editorial-emerald, #087A4D);
   color: var(--text-on-primary, #FFFFFF);
   font-size: var(--text-sm, 0.875rem);
   font-weight: 700;
@@ -399,15 +419,20 @@ function onModalSelectSet(payload) {
   gap: 8px;
   cursor: pointer;
   touch-action: manipulation;
-  transition: background-color 0.16s ease;
+  transition: background-color 0.18s ease, transform 0.18s ease;
 }
 
 .fda-story-btn :deep(svg) {
   flex-shrink: 0;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .fda-story-btn:hover {
-  background: var(--green-dd, #065F3C);
+  background: var(--editorial-emerald-bright, #0B9C63);
+}
+
+.fda-story-btn:hover :deep(svg) {
+  transform: translate3d(3px, 0, 0);
 }
 
 .fda-story-btn:focus-visible {
@@ -434,25 +459,25 @@ function onModalSelectSet(payload) {
   width: 44px;
   height: 44px;
   border-radius: var(--r-pill, 9999px);
-  border: 1.5px solid var(--line-strong, #857B6B);
+  border: 1.5px solid rgba(23, 54, 40, 0.26);
   background: var(--cream-card, #FFFDF8);
-  color: var(--ink, #18201B);
+  color: var(--editorial-forest, #173628);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   touch-action: manipulation;
-  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
 }
 
 .fda-nav-btn:hover {
-  background: #173628;
-  border-color: #173628;
+  background: var(--editorial-forest, #173628);
+  border-color: var(--editorial-forest, #173628);
   color: var(--text-on-dark, #FFFFFF);
 }
 
 .fda-nav-btn:focus-visible {
-  outline: 2px solid var(--green-d, #087A4D);
+  outline: 2px solid var(--editorial-emerald, #087A4D);
   outline-offset: 2px;
 }
 
@@ -461,11 +486,59 @@ function onModalSelectSet(payload) {
   text-align: center;
   font-size: var(--text-sm, 0.875rem);
   font-weight: 700;
-  color: var(--ink, #18201B);
+  color: var(--editorial-forest, #173628);
   font-variant-numeric: tabular-nums;
 }
 
-/* Mobile (< 900px): Thanh 4 nút số ngang + 1 thẻ đơn */
+@keyframes fdaRevealImg {
+  from {
+    transform: scale(1.04);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes fdaRevealContent {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+[data-reveal].reveal-pending {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0);
+  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.46s ease;
+}
+
+[data-reveal].is-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fda-expanded-card .fda-img {
+    animation: fdaRevealImg 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .fda-expanded-card .fda-content {
+    animation: fdaRevealContent 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .fda-panel-fade-enter-active,
+  .fda-panel-fade-leave-active {
+    transition: opacity 0.22s ease;
+  }
+  .fda-panel-fade-enter-from,
+  .fda-panel-fade-leave-to {
+    opacity: 0;
+  }
+}
+
+/* Mobile (< 900px): 4 horizontal number tabs + 1 card */
 @media (max-width: 899px) {
   .fda-mobile-tabs {
     display: grid;
@@ -477,9 +550,9 @@ function onModalSelectSet(payload) {
   .fda-mob-tab {
     min-height: 44px;
     border-radius: var(--r-md, 12px);
-    border: 1.5px solid var(--line-strong, #857B6B);
+    border: 1.5px solid rgba(23, 54, 40, 0.24);
     background: var(--cream-card, #FFFDF8);
-    color: var(--ink, #18201B);
+    color: var(--editorial-forest, #173628);
     font-family: var(--font-display, 'Fraunces', Georgia, serif);
     font-size: 1rem;
     font-weight: 700;
@@ -531,8 +604,20 @@ function onModalSelectSet(payload) {
 @media (prefers-reduced-motion: reduce) {
   .fda-spine,
   .fda-story-btn,
-  .fda-nav-btn {
+  .fda-story-btn :deep(svg),
+  .fda-nav-btn,
+  .fda-expanded-card .fda-img,
+  .fda-expanded-card .fda-content,
+  .fda-panel-fade-enter-active,
+  .fda-panel-fade-leave-active,
+  [data-reveal].reveal-pending {
     transition: none;
+    animation: none;
+    opacity: 1;
+  }
+  .fda-spine:hover,
+  .fda-story-btn:hover :deep(svg) {
+    transform: none;
   }
 }
 </style>
