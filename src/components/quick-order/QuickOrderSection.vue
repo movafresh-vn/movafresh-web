@@ -1,5 +1,5 @@
 <template>
-  <section v-if="skus.length > 0" class="qo-section" data-testid="quick-order-section">
+  <section v-if="skus.length > 0" id="quick-order" class="qo-section" data-testid="quick-order-section">
     <div class="qo-container">
       <div class="qo-header">
         <span class="qo-kicker">{{ t('home.quickOrder.kicker') }}</span>
@@ -69,6 +69,28 @@ function selectSku(sku) {
   selectedSku.value = sku;
   trackFunnelStep({ flow: 'quick_order', step: 'select_sku', channel, skuCode: sku.code });
 }
+
+function openSkuByCodeOrIndex({ skuCode, skuIndex } = {}) {
+  if (skus.value.length > 0) {
+    const fallbackIdx = Number.isInteger(skuIndex) && skuIndex >= 0 ? skuIndex : 0;
+    const target = skus.value.find((s) => s.code === skuCode) || skus.value[fallbackIdx] || skus.value[0];
+    if (target) {
+      selectSku(target);
+      return true;
+    }
+  }
+  if (typeof document !== 'undefined') {
+    const el = document.getElementById('quick-order');
+    if (el && typeof el.scrollIntoView === 'function') {
+      const reduced =
+        typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+      el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    }
+  }
+  return false;
+}
+
+defineExpose({ openSkuByCodeOrIndex });
 
 onMounted(async () => {
   trackFunnelStep({ flow: 'quick_order', step: 'view_home', channel });

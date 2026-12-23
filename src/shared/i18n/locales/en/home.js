@@ -256,5 +256,88 @@ export default {
       statusMismatch: 'Transfer amount did not match — please contact Mova Fresh support for reconciliation.',
       openPayos: 'Open PayOS payment page ↗'
     }
+  },
+  editorial: {
+    hero: {
+      regionAria: 'Mova Fresh 7-plate revolving culinary arc',
+      kicker: 'CHEF-CURATED WEEKNIGHT COLLECTION',
+      brandTitle: 'Mova Fresh',
+      tagline: 'Restaurant-grade dinner in 15 minutes — clean prepped ingredients and precision-portioned Mova Fresh chef sauces.',
+      prevAria: 'Previous dish on culinary arc',
+      nextAria: 'Next dish on culinary arc',
+      plateAria: 'Plate {index} of {total}: {name}',
+      prepBadge: '{minutes} min · 1 pan',
+      quickOrderCta: 'Quick order',
+      storyNutritionCta: 'Story & Nutrition',
+      viewMenuCta: 'Explore menu'
+    },
+    modal: {
+      closeAria: 'Close dish story and nutrition dialog',
+      storyHeading: 'Flavor Story',
+      chefNoteLabel: 'Mova Fresh Chef Note',
+      prepLabel: 'Active cook time',
+      prepValue: '{minutes} min · 1 pan',
+      allergensLabel: 'Allergen notes',
+      allergenNone: 'Free from 6 common allergen groups',
+      allergens: {
+        soy: 'Soy',
+        fish: 'Fish',
+        dairy: 'Dairy / Butter',
+        gluten: 'Gluten',
+        shellfish: 'Shellfish',
+        sesame: 'Sesame'
+      },
+      nutritionHeading: 'Nutrition Facts',
+      perServingNote: 'Estimated per standard single serving',
+      caloriesLabel: 'Calories',
+      caloriesUnit: 'kcal',
+      proteinLabel: 'Protein',
+      fatLabel: 'Total Fat',
+      carbsLabel: 'Carbohydrates',
+      fiberLabel: 'Dietary Fiber',
+      sodiumLabel: 'Sodium',
+      orderHeading: 'Choose Quick-Order Set Size',
+      scaleLabel: 'Household table size',
+      scale2p: '2 people',
+      scale2pSub: 'Tailored portions for couples & small homes',
+      scale4p: '4 people',
+      scale4pSub: 'Generous portions for shared family tables',
+      craftTitle: 'Mova Fresh Craft Standard',
+      craftItem1: '100% clean prepped, boneless, and sliced for uniform cooking',
+      craftItem2: 'Small-batch Mova Fresh chef sauces weighed to the gram',
+      craftItem3: 'Finish a piping-hot dinner in one skillet within 15 minutes',
+      orderVietQrCta: 'Quick Order (VietQR)'
+    },
+    sets: {
+      kicker: 'THREE SIGNATURE PALATES',
+      title: 'Explore 3 Signature Sets (Asian – Vietnamese – Western)',
+      subtitle: 'Three distinct culinary moods balanced by Mova Fresh Chefs — pick in one tap for 0–4°C cold-chain delivery straight to your kitchen.',
+      menuLabel: '5 Featured Dishes Included',
+      orderSetCta: 'Quick order this Set'
+    },
+    anatomy: {
+      quoteEyebrow: 'STORYTELLING DINNER PHILOSOPHY',
+      quoteText: '“Every memorable dinner begins with an honest story — where crisp ingredients and signature Mova Fresh sauces keep your home kitchen glowing.”',
+      quoteAttribution: 'Mova Fresh Culinary Team · 0–4°C Cold-Chain HCMC',
+      kicker: '5-POINT MEAL ANATOMY',
+      title: 'The Flavor Architecture of a Mova Fresh Meal',
+      subtitle: 'Select numbered points 01–05 on the tray to discover how five culinary elements come together effortlessly in 15 minutes.',
+      trayAlt: 'Top-down Mova Fresh meal tray with 5 interactive culinary hotspots numbered 01 to 05',
+      hotspotAria: 'Element {number}: {title}',
+      stepKicker: 'Element {number} / 05',
+      chefNotePrefix: 'Mova Fresh Kitchen Note:',
+      quickListLabel: 'Quick-switch 5 elements',
+      viewingBadge: 'Viewing',
+      selectAction: 'Select'
+    },
+    accordion: {
+      kicker: 'MOST-LOVED PLATES',
+      title: 'Customer Favorites',
+      subtitle: 'Four signature plates loved by busy households for their balanced flavor and effortless 15-minute pan-searing.',
+      metaLine: '{calories} kcal · {minutes} min',
+      storyNutritionCta: 'Story & Nutrition',
+      prevAria: 'Previous favorite dish',
+      nextAria: 'Next favorite dish'
+    }
   }
 };

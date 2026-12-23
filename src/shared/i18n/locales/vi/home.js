@@ -256,5 +256,88 @@ export default {
       statusMismatch: 'Số tiền chuyển khoản chưa khớp — vui lòng liên hệ hỗ trợ Mova Fresh để đối soát.',
       openPayos: 'Mở trang thanh toán PayOS ↗'
     }
+  },
+  editorial: {
+    hero: {
+      regionAria: 'Vòng cung 7 đĩa món tuyển chọn Mova Fresh',
+      kicker: 'TUYỂN TẬP BỮA TỐI ĐẦU BẾP TUYỂN CHỌN',
+      brandTitle: 'Mova Fresh',
+      tagline: 'Bữa tối chuẩn vị nhà hàng trong 15 phút — nguyên liệu tươi sơ chế sạch và gói xốt Mova Fresh cân chuẩn từng gram.',
+      prevAria: 'Xem món trước trên vòng cung',
+      nextAria: 'Xem món tiếp theo trên vòng cung',
+      plateAria: 'Đĩa {index} trên {total}: {name}',
+      prepBadge: '{minutes} phút · 1 chảo',
+      quickOrderCta: 'Chọn đặt nhanh',
+      storyNutritionCta: 'Câu chuyện & Dinh dưỡng',
+      viewMenuCta: 'Xem thực đơn'
+    },
+    modal: {
+      closeAria: 'Đóng hộp thoại chi tiết món',
+      storyHeading: 'Câu chuyện vị giác',
+      chefNoteLabel: 'Ghi chú từ bếp Mova Fresh',
+      prepLabel: 'Thời gian nấu',
+      prepValue: '{minutes} phút · 1 chảo',
+      allergensLabel: 'Lưu ý dị ứng',
+      allergenNone: 'Không chứa 6 nhóm dị ứng phổ biến',
+      allergens: {
+        soy: 'Đậu nành',
+        fish: 'Cá',
+        dairy: 'Sữa / Bơ',
+        gluten: 'Gluten',
+        shellfish: 'Giáp xác',
+        sesame: 'Mè (Vừng)'
+      },
+      nutritionHeading: 'Thông tin dinh dưỡng',
+      perServingNote: 'Ước tính trên 1 khẩu phần tiêu chuẩn',
+      caloriesLabel: 'Năng lượng',
+      caloriesUnit: 'kcal',
+      proteinLabel: 'Chất đạm',
+      fatLabel: 'Chất béo',
+      carbsLabel: 'Tinh bột',
+      fiberLabel: 'Chất xơ',
+      sodiumLabel: 'Natri',
+      orderHeading: 'Chọn quy mô Set đặt nhanh',
+      scaleLabel: 'Quy mô bàn ăn',
+      scale2p: '2 người',
+      scale2pSub: 'Khẩu phần tinh gọn cho cặp đôi & hộ nhỏ',
+      scale4p: '4 người',
+      scale4pSub: 'Đầy đặn cho bàn ăn gia đình sum vầy',
+      craftTitle: 'Quy cách chuẩn Mova Fresh',
+      craftItem1: 'Sơ chế sạch 100%, lọc xương và cắt thái chuẩn độ chín',
+      craftItem2: 'Gói xốt Mova Fresh ninh mẻ nhỏ, cân sẵn từng gram',
+      craftItem3: 'Hoàn tất bữa tối nóng hổi trên 1 chiếc chảo trong 15 phút',
+      orderVietQrCta: 'Chọn đặt nhanh (VietQR)'
+    },
+    sets: {
+      kicker: 'BA PHONG VỊ CHỦ ĐẠO',
+      title: 'Khám phá 3 Set Tết (Á – Việt – Âu)',
+      subtitle: 'Ba cá tính ẩm thực được Đầu bếp Mova Fresh cân chỉnh trọn vẹn — chọn nhanh 1 chạm để nhận hộp nguyên liệu giao lạnh 0–4°C tận bếp.',
+      menuLabel: 'Thực đơn 5 món tiêu biểu',
+      orderSetCta: 'Đặt nhanh Set này'
+    },
+    anatomy: {
+      quoteEyebrow: 'TRIẾT LÝ BỮA TỐI KỂ CHUYỆN',
+      quoteText: '“Mỗi bữa tối ngon bắt đầu từ một câu chuyện lành — nơi nguyên liệu tươi và gói xốt Mova Fresh chuẩn vị thay bạn giữ lửa căn bếp.”',
+      quoteAttribution: 'Đội ngũ Đầu bếp Mova Fresh · Chuỗi lạnh 0–4°C TP.HCM',
+      kicker: 'GIẢI PHẪU BỮA ĂN 5 ĐIỂM',
+      title: 'Cấu trúc hòa vị của một bữa ăn Mova Fresh',
+      subtitle: 'Chạm vào từng điểm đánh số 01–05 trên mâm ăn để khám phá cách 5 thành phần phối hợp nhịp nhàng trong 15 phút.',
+      trayAlt: 'Mâm ăn Mova Fresh chụp từ trên xuống với 5 điểm thành phần tương tác từ 01 đến 05',
+      hotspotAria: 'Thành phần {number}: {title}',
+      stepKicker: 'Thành phần {number} / 05',
+      chefNotePrefix: 'Bí quyết bếp Mova Fresh:',
+      quickListLabel: 'Chuyển nhanh 5 thành phần',
+      viewingBadge: 'Đang xem',
+      selectAction: 'Chọn'
+    },
+    accordion: {
+      kicker: 'ĐĨA MÓN CHINH PHỤC VỊ GIÁC',
+      title: 'Món được yêu thích',
+      subtitle: 'Bốn lựa chọn được các gia đình bận rộn yêu thích nhất nhờ hương vị cân bằng và nhịp áp chảo gọn nhẹ.',
+      metaLine: '{calories} kcal · {minutes} phút',
+      storyNutritionCta: 'Câu chuyện & Dinh dưỡng',
+      prevAria: 'Xem món yêu thích trước',
+      nextAria: 'Xem món yêu thích tiếp theo'
+    }
   }
 };

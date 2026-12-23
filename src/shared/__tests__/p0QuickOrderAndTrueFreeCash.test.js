@@ -28,9 +28,9 @@ describe('P0-2 & P0-3: Quick Order (<= 3 taps) & True Free Cash Ops UI', () => {
     vi.restoreAllMocks();
   });
 
-  it('HomeView mounts QuickOrderSection immediately below HeroSection', () => {
+  it('HomeView mounts QuickOrderSection immediately below CulinaryHeroArc', () => {
     const src = readFileSync(resolve(process.cwd(), 'src/views/HomeView.vue'), 'utf8');
-    expect(src).toMatch(/<HeroSection\s*\/>\s*<QuickOrderSection\s*\/>\s*<MealPhilosophySection\s*\/>/);
+    expect(src).toMatch(/<CulinaryHeroArc[^>]*\/>\s*<QuickOrderSection[^>]*\/>/);
   });
 
   it('QuickOrderDrawer has unchecked-by-default consent checkbox and visibility-aware polling', () => {
