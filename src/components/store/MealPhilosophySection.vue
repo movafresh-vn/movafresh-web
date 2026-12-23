@@ -180,18 +180,18 @@ function onFlavorEnter(el) {
 
 const waveState = ref({
   active: false,
-  color: FIGMA_WARM_HEX.carrot,
+  color: '#173628',
   x: 50,
   y: 78,
 });
 let waveTimer = null;
 
 const trayVessels = [
-  { id: 'protein', image: cutoutImg('dish-dam-kho.webp'), rimHex: 0xF89122 },
-  { id: 'veg', image: cutoutImg('dish-rau-xao.webp'), rimHex: 0xF9F7EC },
-  { id: 'soup', image: cutoutImg('dish-canh-bi-do.webp'), rimHex: 0xF9F7EC },
-  { id: 'carb', image: cutoutImg('dish-com-st25.webp'), rimHex: 0xF89122 },
-  { id: 'dessert', image: cutoutImg('dish-vai-thieu.webp'), rimHex: 0xF25A29 },
+  { id: 'protein', image: cutoutImg('dish-dam-kho.webp'), rimHex: 0x34D399 },
+  { id: 'veg', image: cutoutImg('dish-rau-xao.webp'), rimHex: 0x6EE7B7 },
+  { id: 'soup', image: cutoutImg('dish-canh-bi-do.webp'), rimHex: 0xA7F3D0 },
+  { id: 'carb', image: cutoutImg('dish-com-st25.webp'), rimHex: 0x0B9C63 },
+  { id: 'dessert', image: cutoutImg('dish-vai-thieu.webp'), rimHex: 0xE6F4EC },
 ];
 
 const trayParts = computed(() => [
@@ -201,8 +201,8 @@ const trayParts = computed(() => [
     shortLabel: t('home.philosophy.parts.protein.shortLabel'),
     tabTitle: t('home.philosophy.parts.protein.tabTitle'),
     theme: 'carrot',
-    bgHex: FIGMA_WARM_HEX.carrot,
-    swatchHex: FIGMA_WARM_HEX.carrot,
+    bgHex: '#173628',
+    swatchHex: '#173628',
     roleTitle: t('home.philosophy.parts.protein.roleTitle'),
     roleCopy: t('home.philosophy.parts.protein.roleCopy'),
     featuredDish: DISHES['D-PRT-001'],
@@ -216,8 +216,8 @@ const trayParts = computed(() => [
     shortLabel: t('home.philosophy.parts.veg.shortLabel'),
     tabTitle: t('home.philosophy.parts.veg.tabTitle'),
     theme: 'green',
-    bgHex: FIGMA_WARM_HEX.green,
-    swatchHex: FIGMA_WARM_HEX.green,
+    bgHex: '#087A4D',
+    swatchHex: '#087A4D',
     roleTitle: t('home.philosophy.parts.veg.roleTitle'),
     roleCopy: t('home.philosophy.parts.veg.roleCopy'),
     featuredDish: DISHES['D-VEG-001'],
@@ -231,8 +231,8 @@ const trayParts = computed(() => [
     shortLabel: t('home.philosophy.parts.soup.shortLabel'),
     tabTitle: t('home.philosophy.parts.soup.tabTitle'),
     theme: 'orange',
-    bgHex: FIGMA_WARM_HEX.orange,
-    swatchHex: FIGMA_WARM_HEX.orange,
+    bgHex: '#2E6F56',
+    swatchHex: '#2E6F56',
     roleTitle: t('home.philosophy.parts.soup.roleTitle'),
     roleCopy: t('home.philosophy.parts.soup.roleCopy'),
     featuredDish: DISHES['D-SUP-001'],
@@ -246,8 +246,8 @@ const trayParts = computed(() => [
     shortLabel: t('home.philosophy.parts.carb.shortLabel'),
     tabTitle: t('home.philosophy.parts.carb.tabTitle'),
     theme: 'brown',
-    bgHex: FIGMA_WARM_HEX.brown,
-    swatchHex: FIGMA_WARM_HEX.brown,
+    bgHex: '#4A6B46',
+    swatchHex: '#4A6B46',
     roleTitle: t('home.philosophy.parts.carb.roleTitle'),
     roleCopy: t('home.philosophy.parts.carb.roleCopy'),
     featuredDish: DISHES['D-CRB-001'],
@@ -261,8 +261,8 @@ const trayParts = computed(() => [
     shortLabel: t('home.philosophy.parts.dessert.shortLabel'),
     tabTitle: t('home.philosophy.parts.dessert.tabTitle'),
     theme: 'cream',
-    bgHex: FIGMA_WARM_HEX.cream,
-    swatchHex: '#D97882',
+    bgHex: '#6FA083',
+    swatchHex: '#6FA083',
     roleTitle: t('home.philosophy.parts.dessert.roleTitle'),
     roleCopy: t('home.philosophy.parts.dessert.roleCopy'),
     featuredDish: DISHES['D-DST-003'],
@@ -435,10 +435,10 @@ onBeforeUnmount(() => {
   position: relative;
   overflow: hidden;
   min-width: 0;
-  background: var(--cream-card, #FFFDF8);
-  border: 1px solid var(--warm-hairline, rgba(24, 32, 27, 0.12));
+  background: linear-gradient(160deg, #FFFDF8 0%, #EFF6F1 100%);
+  border: 1px solid rgba(23, 54, 40, 0.14);
   border-radius: var(--r-lg, 24px);
-  box-shadow: 0 18px 44px rgba(84, 63, 24, 0.08);
+  box-shadow: 0 18px 44px rgba(23, 54, 40, 0.08);
   padding: clamp(16px, 2.5vw, 28px);
 }
 
@@ -451,8 +451,8 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   background: radial-gradient(
     circle at center,
-    rgba(248, 145, 34, 0.16) 0%,
-    rgba(248, 145, 34, 0.05) 48%,
+    rgba(11, 156, 99, 0.16) 0%,
+    rgba(52, 211, 153, 0.05) 48%,
     rgba(255, 253, 248, 0) 74%
   );
   pointer-events: none;
@@ -481,7 +481,7 @@ onBeforeUnmount(() => {
   font-size: var(--text-micro);
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: var(--red-orange-d, #C43A14);
+  color: var(--editorial-emerald, #087A4D);
   margin: 0;
 }
 
@@ -518,7 +518,7 @@ onBeforeUnmount(() => {
   height: auto;
   object-fit: contain;
   display: block;
-  filter: drop-shadow(0 14px 24px rgba(84, 63, 24, 0.18));
+  filter: drop-shadow(0 14px 24px rgba(23, 54, 40, 0.18));
 }
 
 .flood-panel {
@@ -545,8 +545,8 @@ onBeforeUnmount(() => {
   font-size: var(--text-micro);
   font-weight: 700;
   letter-spacing: 0.08em;
-  background: var(--red-orange-d, #C43A14);
-  color: var(--warm-cream, #F9F7EC);
+  background: var(--editorial-forest, #173628);
+  color: #F9F7EC;
 }
 
 .flavor-role-title {
@@ -563,23 +563,23 @@ onBeforeUnmount(() => {
   font-size: var(--text-lead);
   font-weight: 450;
   line-height: 1.66;
-  color: var(--warm-brown, #543F18);
+  color: var(--editorial-sage, #3E5247);
   margin: 0;
   max-width: 44ch;
   text-wrap: pretty;
 }
 
-/* Thẻ món & xốt nền kem trắng sạch, viền nhấn cam đất chuẩn WCAG AA */
+/* Botanical Forest dish & sauce plaque */
 .flavor-dish-plaque {
   border-radius: var(--r-card, 16px);
   padding: 16px 18px;
   background: var(--cream-card, #FFFDF8);
   color: var(--warm-ink, #18201B);
-  border: 1px solid var(--warm-hairline, rgba(24, 32, 27, 0.14));
-  border-left: 4px solid var(--red-orange-d, #C43A14);
+  border: 1px solid rgba(23, 54, 40, 0.14);
+  border-left: 4px solid var(--editorial-emerald, #087A4D);
   display: grid;
   gap: 10px;
-  box-shadow: 0 10px 26px rgba(84, 63, 24, 0.07);
+  box-shadow: 0 10px 26px rgba(23, 54, 40, 0.07);
 }
 
 .plaque-top {
@@ -597,7 +597,7 @@ onBeforeUnmount(() => {
 .plaque-meta {
   font-size: var(--text-micro);
   font-weight: 600;
-  color: var(--warm-brown, #543F18);
+  color: var(--editorial-sage, #3E5247);
 }
 
 .plaque-sauce {
@@ -606,19 +606,19 @@ onBeforeUnmount(() => {
   gap: 8px;
   margin: 0;
   padding-top: 10px;
-  border-top: 1px solid var(--warm-hairline, rgba(24, 32, 27, 0.12));
+  border-top: 1px solid rgba(23, 54, 40, 0.12);
   font-size: var(--text-meta);
   font-weight: 600;
   color: var(--warm-ink, #18201B);
 }
 
 .plaque-sauce :deep(svg) {
-  color: var(--red-orange-d, #C43A14);
+  color: var(--editorial-emerald, #087A4D);
   flex-shrink: 0;
   display: block;
 }
 
-/* Bộ chuyển 5 nút màu tròn/pill trên nền kem thống nhất */
+/* 5-flavor tab switcher on harmonious sage-tinted track */
 .flood-switcher-dock {
   display: flex;
   justify-content: flex-start;
@@ -634,9 +634,9 @@ onBeforeUnmount(() => {
   gap: 8px;
   padding: 6px;
   border-radius: 999px;
-  background: var(--sand, #EFE8DC);
-  border: 1px solid var(--warm-hairline, rgba(24, 32, 27, 0.14));
-  box-shadow: 0 8px 24px rgba(84, 63, 24, 0.08);
+  background: #EAF1EC;
+  border: 1px solid rgba(23, 54, 40, 0.12);
+  box-shadow: 0 8px 24px rgba(23, 54, 40, 0.08);
   max-width: 100%;
   min-width: 0;
 }
@@ -646,8 +646,8 @@ onBeforeUnmount(() => {
   top: 0;
   left: 0;
   border-radius: 999px;
-  background: var(--warm-brown, #543F18);
-  box-shadow: 0 6px 16px rgba(84, 63, 24, 0.22);
+  background: var(--editorial-forest, #173628);
+  box-shadow: 0 6px 16px rgba(23, 54, 40, 0.24);
   pointer-events: none;
   z-index: 0;
   transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), width 0.34s cubic-bezier(0.22, 1, 0.36, 1);
@@ -661,7 +661,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   border: 1px solid transparent;
   background: transparent;
-  color: var(--warm-brown, #543F18);
+  color: #2E4438;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -673,19 +673,19 @@ onBeforeUnmount(() => {
 }
 
 .flood-tab-pill:hover {
-  background: rgba(84, 63, 24, 0.08);
+  background: rgba(23, 54, 40, 0.08);
   color: var(--warm-ink, #18201B);
 }
 
 .flood-tab-pill.is-selected {
-  background: var(--warm-brown, #543F18);
-  color: var(--warm-cream, #F9F7EC);
+  background: var(--editorial-forest, #173628);
+  color: #F9F7EC;
   transform: translate3d(0, -1px, 0);
 }
 
 .flood-tablist.has-floating-pill .flood-tab-pill.is-selected {
   background: transparent;
-  color: var(--warm-cream, #F9F7EC);
+  color: #F9F7EC;
   transform: none;
 }
 

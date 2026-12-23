@@ -83,7 +83,7 @@ const faqs = computed(() => {
   font-size: var(--text-micro);
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: var(--red-orange-d, #C43A14);
+  color: var(--editorial-emerald, #087A4D);
   margin: 0 0 12px;
 }
 
@@ -127,23 +127,28 @@ const faqs = computed(() => {
   justify-content: space-between;
   align-items: center;
   gap: 16px;
+  transition: color 0.18s ease;
+}
+
+.faq-trigger:hover {
+  color: var(--editorial-emerald, #087A4D);
 }
 
 .faq-trigger:focus-visible {
-  outline: 2px solid var(--warm-ink, #18201B);
+  outline: 2px solid var(--editorial-emerald, #087A4D);
   outline-offset: 2px;
   border-radius: 6px;
 }
 
 .faq-chev {
-  color: var(--warm-brown, #543F18);
+  color: var(--editorial-sage, #3E5247);
   flex-shrink: 0;
   display: block;
 }
 
 .faq-item.is-open .faq-chev {
   transform: rotate(180deg);
-  color: var(--warm-carrot, #F25A29);
+  color: var(--editorial-emerald, #087A4D);
 }
 
 .faq-answer-grid {
@@ -167,7 +172,7 @@ const faqs = computed(() => {
 .faq-answer-inner p {
   margin: 0;
   padding: 0 28px 22px 0;
-  color: var(--warm-brown, #543F18);
+  color: var(--editorial-sage, #3E5247);
   max-width: 66ch;
   font-size: var(--text-body);
   line-height: 1.65;

@@ -62,10 +62,10 @@ function buildProceduralTerrain(THREE) {
     transparent: true,
     depthWrite: true,
     uniforms: {
-      uBaseColor: { value: new THREE.Color('#423011') },     // Earth Brown đậm
-      uSlopeColor: { value: new THREE.Color('#6F5422') },    // Sườn địa hình nâu đất ấm
-      uContourColor: { value: new THREE.Color('#F89122') },  // Harvest Orange
-      uCreamColor: { value: new THREE.Color('#F9F7EC') },    // Cream
+      uBaseColor: { value: new THREE.Color('#0F261C') },     // Deep Botanical Forest
+      uSlopeColor: { value: new THREE.Color('#1E4A36') },    // Emerald Pine Slope
+      uContourColor: { value: new THREE.Color('#34D399') },  // Glowing Cold-Chain Mint
+      uCreamColor: { value: new THREE.Color('#E6F4EC') },    // Frosted Mint Cream
       uTime: { value: 0 },
     },
     vertexShader: /* glsl */ `
@@ -93,7 +93,7 @@ function buildProceduralTerrain(THREE) {
 
         vec3 base = mix(uBaseColor, uSlopeColor, 0.25 + 0.62 * ndl + 0.3 * elev);
 
-        // Đường đồng mức phát sáng màu Harvest Orange và Cream
+        // Đường đồng mức phát sáng màu Botanical Mint và Cream
         float hScaled = vLocalPos.y * 14.0;
         float lineDist = abs(fract(hScaled - 0.5) - 0.5) / max(fwidth(hScaled), 0.001);
         float majorDist = abs(fract(vLocalPos.y * 4.67 - 0.5) - 0.5) / max(fwidth(vLocalPos.y * 4.67), 0.001);
@@ -118,7 +118,7 @@ function buildProceduralTerrain(THREE) {
   const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
   group.add(terrainMesh);
 
-  // Tuyến chuỗi lạnh Carrot Red (#F25A29) nổi bật từ nông trại -> bếp nhà
+  // Tuyến chuỗi lạnh Botanical Mint (#34D399 / #0B9C63) phát sáng từ nông trại -> bếp nhà
   const routeWaypoints = [
     new THREE.Vector3(-2.45, sampleElevation(-2.45, -0.3) + 0.1, -0.3),
     new THREE.Vector3(-1.35, sampleElevation(-1.35, 0.25) + 0.1, 0.25),
@@ -130,9 +130,9 @@ function buildProceduralTerrain(THREE) {
 
   const tubeGeo = new THREE.TubeGeometry(routeCurve, 108, 0.038, 10, false);
   const tubeMat = new THREE.MeshStandardMaterial({
-    color: 0xF25A29,
-    emissive: 0xF25A29,
-    emissiveIntensity: 0.72,
+    color: 0x34D399,
+    emissive: 0x0B9C63,
+    emissiveIntensity: 0.92,
     roughness: 0.28,
     metalness: 0.35,
     transparent: true,
@@ -144,9 +144,9 @@ function buildProceduralTerrain(THREE) {
   // Vệt sáng đuổi nhẹ dọc tuyến chuỗi lạnh đồng bộ tiến độ cuộn
   const trailOrbGeo = new THREE.SphereGeometry(0.056, 16, 16);
   const trailOrbMat = new THREE.MeshBasicMaterial({
-    color: 0xF89122,
+    color: 0x6EE7B7,
     transparent: true,
-    opacity: 0.72,
+    opacity: 0.78,
   });
   disposables.push(trailOrbGeo, trailOrbMat);
   const trailOrbs = [0.06, 0.12, 0.18].map((lag, idx) => {
@@ -167,12 +167,12 @@ function buildProceduralTerrain(THREE) {
     const pt = routeWaypoints[idx];
     const pinMat = new THREE.MeshStandardMaterial({
       color: 0xF9F7EC,
-      emissive: 0xF89122,
+      emissive: 0x34D399,
       emissiveIntensity: 0.85,
       roughness: 0.22,
     });
     const ringMat = new THREE.MeshBasicMaterial({
-      color: 0xF9F7EC,
+      color: 0xE6F4EC,
       transparent: true,
       opacity: 0.72,
       side: THREE.DoubleSide,
@@ -191,16 +191,16 @@ function buildProceduralTerrain(THREE) {
   const carrierGeo = new THREE.SphereGeometry(0.092, 24, 24);
   const carrierMat = new THREE.MeshStandardMaterial({
     color: 0xF9F7EC,
-    emissive: 0xF25A29,
-    emissiveIntensity: 1.65,
+    emissive: 0x34D399,
+    emissiveIntensity: 1.55,
     roughness: 0.18,
   });
   const carrierHaloGeo = new THREE.RingGeometry(0.13, 0.185, 36);
   carrierHaloGeo.rotateX(-Math.PI / 2);
   const carrierHaloMat = new THREE.MeshBasicMaterial({
-    color: 0xF89122,
+    color: 0x6EE7B7,
     transparent: true,
-    opacity: 0.85,
+    opacity: 0.88,
     side: THREE.DoubleSide,
   });
   disposables.push(carrierGeo, carrierMat, carrierHaloGeo, carrierHaloMat);
@@ -209,7 +209,7 @@ function buildProceduralTerrain(THREE) {
   const carrierHalo = new THREE.Mesh(carrierHaloGeo, carrierHaloMat);
   group.add(carrierOrb, carrierHalo);
 
-  // Làn sương lạnh 0–4°C tông Cream ấm lướt dọc chuỗi bảo ôn
+  // Làn sương lạnh 0–4°C ánh mint dịu lướt dọc chuỗi bảo ôn
   const mistCount = 68;
   const mistPos = new Float32Array(mistCount * 3);
   const mistSeed = new Float32Array(mistCount);
@@ -225,10 +225,10 @@ function buildProceduralTerrain(THREE) {
   const mistGeo = new THREE.BufferGeometry();
   mistGeo.setAttribute('position', new THREE.BufferAttribute(mistPos, 3));
   const mistMat = new THREE.PointsMaterial({
-    color: 0xF9F7EC,
+    color: 0xD1FAE5,
     size: 0.048,
     transparent: true,
-    opacity: 0.48,
+    opacity: 0.5,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   });
@@ -307,13 +307,13 @@ onMounted(async () => {
     const envCleanup = setupStudioEnvironment(THREE, RoomEnvironment, renderer, scene, {
       envIntensity: 0.72,
       keyIntensity: 2.2,
-      keyColor: 0xFFE6C2,
-      rimColor: 0xF89122,
-      rimIntensity: 2.1,
-      fillColor: 0x543F18,
-      hemiSkyColor: 0xF9F7EC,
-      bottomColor: 0xF25A29,
-      bottomIntensity: 0.38,
+      keyColor: 0xF0FDF4,
+      rimColor: 0x34D399,
+      rimIntensity: 2.0,
+      fillColor: 0x173628,
+      hemiSkyColor: 0xE6F4EC,
+      bottomColor: 0x0B9C63,
+      bottomIntensity: 0.34,
     });
 
     const slot = MODEL_SLOTS.highlandTerrain;

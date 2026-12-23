@@ -74,22 +74,33 @@ const openZaloHelp = () => {
   display: block;
 }
 
-/* Nút gọn Ink + Cream đồng bộ bảng màu Figma trên / (không xanh dương gắt) */
+/* Nút gọn Botanical Forest + Mint đồng bộ bảng màu trên / */
 .float-help.is-warm-home {
-  background: var(--warm-ink, #18201B);
+  background: var(--editorial-forest, #173628);
   color: var(--warm-cream, #F9F7EC);
-  border: 1px solid rgba(249, 247, 236, 0.28);
-  box-shadow: 0 12px 28px rgba(24, 32, 27, 0.28);
+  border: 1px solid rgba(110, 231, 183, 0.28);
+  box-shadow: 0 12px 28px rgba(17, 38, 28, 0.28);
   font-weight: 600;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
 
 .float-help.is-warm-home svg {
-  color: var(--warm-orange, #F89122);
+  color: var(--editorial-mint-glow, #6EE7B7);
 }
 
 .float-help.is-warm-home:hover {
-  background: var(--warm-brown, #543F18);
-  border-color: var(--warm-orange, #F89122);
+  background: var(--editorial-emerald, #087A4D);
+  border-color: var(--editorial-mint-glow, #6EE7B7);
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .float-help.is-warm-home {
+    transition: none;
+  }
+  .float-help.is-warm-home:hover {
+    transform: none;
+  }
 }
 
 @media (max-width: 980px) {

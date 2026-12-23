@@ -117,7 +117,7 @@ function createQuiltedFoilMaps(THREE) {
 function createMovaBrandTexture(
   THREE,
   maxAniso = 8,
-  { subtitle = 'CHUỖI LẠNH TẬN BẾP · 0–4°C', bgHex = '#18201B' } = {},
+  { subtitle = 'CHUỖI LẠNH TẬN BẾP · 0–4°C', bgHex = '#11261C' } = {},
 ) {
   const w = 1536;
   const h = 768;
@@ -129,7 +129,7 @@ function createMovaBrandTexture(
   ctx.fillStyle = bgHex;
   ctx.fillRect(0, 0, w, h);
 
-  ctx.strokeStyle = '#F89122';
+  ctx.strokeStyle = '#34D399';
   ctx.lineWidth = 6;
   ctx.strokeRect(52, 52, w - 104, h - 104);
 
@@ -151,13 +151,13 @@ function createMovaBrandTexture(
     const cx = curX + cw * 0.5;
     if (ch === 'O') {
       ctx.lineWidth = 20;
-      ctx.strokeStyle = '#F89122';
+      ctx.strokeStyle = '#34D399';
       ctx.beginPath();
       ctx.arc(cx, wordY - 2, 54, 0, Math.PI * 2);
       ctx.stroke();
 
       ctx.lineWidth = 11;
-      ctx.strokeStyle = '#F25A29';
+      ctx.strokeStyle = '#0B9C63';
       ctx.beginPath();
       ctx.arc(cx, wordY - 2, 30, 0, Math.PI * 2);
       ctx.stroke();
@@ -168,16 +168,16 @@ function createMovaBrandTexture(
   });
 
   ctx.font = '700 84px "Be Vietnam Pro", system-ui, sans-serif';
-  ctx.fillStyle = '#0B9C63';
+  ctx.fillStyle = '#6EE7B7';
   ctx.fillText('F R E S H', w * 0.5, h * 0.53);
 
   const subBoxX = w * 0.1;
   const subBoxY = h * 0.67;
   const subBoxW = w * 0.8;
   const subBoxH = 114;
-  ctx.fillStyle = '#543F18';
+  ctx.fillStyle = '#087A4D';
   ctx.fillRect(subBoxX, subBoxY, subBoxW, subBoxH);
-  ctx.strokeStyle = '#F89122';
+  ctx.strokeStyle = '#A7F3D0';
   ctx.lineWidth = 3;
   ctx.strokeRect(subBoxX, subBoxY, subBoxW, subBoxH);
 
@@ -201,7 +201,7 @@ function createMovaBrandTexture(
 function createPackLabelTexture(
   THREE,
   maxAniso = 8,
-  { title, sub = '', bg = '#0B9C63', fg = '#18201B', subColor = '#18201B', accent = '#F89122' } = {},
+  { title, sub = '', bg = '#173628', fg = '#F9F7EC', subColor = '#A7F3D0', accent = '#34D399' } = {},
 ) {
   const w = 1024;
   const h = 512;
@@ -246,7 +246,7 @@ function buildProductGradeMovaBox(THREE, RoundedBoxGeometry, maxAniso) {
   const root = new THREE.Group();
   const disposables = [];
 
-  const shellTex = createGrainTexture(THREE, { base: '#543F18', grain: '#6B5021', size: 256, lines: 120 });
+  const shellTex = createGrainTexture(THREE, { base: '#173628', grain: '#224A38', size: 256, lines: 120 });
   const { map: foilMap, bumpMap: foilBump } = createQuiltedFoilMaps(THREE);
   const frontLogoTex = createMovaBrandTexture(THREE, maxAniso, { subtitle: t('home.box.box3d.frontStamp') });
   const lidLogoTex = createMovaBrandTexture(THREE, maxAniso, { subtitle: t('home.box.box3d.webglLidSub') });
@@ -254,33 +254,33 @@ function buildProductGradeMovaBox(THREE, RoundedBoxGeometry, maxAniso) {
   const proteinLabelTex = createPackLabelTexture(THREE, maxAniso, {
     title: t('home.box.box3d.webglProteinTitle'),
     sub: t('home.box.box3d.webglProteinSub'),
-    bg: '#F25A29',
-    fg: '#18201B',
-    subColor: '#18201B',
-    accent: '#F9F7EC',
+    bg: '#173628',
+    fg: '#F9F7EC',
+    subColor: '#A7F3D0',
+    accent: '#34D399',
   });
   const vegLabelTex = createPackLabelTexture(THREE, maxAniso, {
     title: t('home.box.box3d.webglVegTitle'),
     sub: t('home.box.box3d.webglVegSub'),
-    bg: '#0B9C63',
-    fg: '#18201B',
-    subColor: '#18201B',
-    accent: '#F9F7EC',
+    bg: '#087A4D',
+    fg: '#F9F7EC',
+    subColor: '#E6F4EC',
+    accent: '#6EE7B7',
   });
   const sauceLabelTex = createPackLabelTexture(THREE, maxAniso, {
     title: t('home.box.box3d.webglSauceTag'),
     sub: t('home.box.box3d.webglSauceSub'),
-    bg: '#F89122',
-    fg: '#18201B',
-    subColor: '#543F18',
-    accent: '#18201B',
+    bg: '#234F3A',
+    fg: '#F9F7EC',
+    subColor: '#D1FAE5',
+    accent: '#34D399',
   });
   const gelLabelTex = createPackLabelTexture(THREE, maxAniso, {
     title: t('home.box.box3d.webglGelTitle'),
     sub: t('home.box.box3d.webglGelSub'),
-    bg: '#18201B',
+    bg: '#0F261C',
     fg: '#F9F7EC',
-    subColor: '#F89122',
+    subColor: '#6EE7B7',
     accent: '#0B9C63',
   });
 
@@ -296,17 +296,17 @@ function buildProductGradeMovaBox(THREE, RoundedBoxGeometry, maxAniso) {
     gelLabelTex,
   );
 
-  // Vỏ thùng Earth Brown ấm phối viền Ink và chốt Harvest Orange
+  // Vỏ thùng Botanical Forest cao cấp phối viền xanh đêm và chốt champagne bạc
   const outerMat = new THREE.MeshStandardMaterial({
-    color: 0x543F18,
+    color: 0x173628,
     map: shellTex,
-    roughness: 0.64,
-    metalness: 0.05,
+    roughness: 0.58,
+    metalness: 0.08,
   });
   const rimTrimMat = new THREE.MeshStandardMaterial({
-    color: 0x18201B,
-    roughness: 0.48,
-    metalness: 0.14,
+    color: 0x0D2017,
+    roughness: 0.46,
+    metalness: 0.16,
   });
   const foilMat = new THREE.MeshStandardMaterial({
     map: foilMap,
@@ -321,12 +321,12 @@ function buildProductGradeMovaBox(THREE, RoundedBoxGeometry, maxAniso) {
     metalness: 0.85,
   });
   const brassMat = new THREE.MeshStandardMaterial({
-    color: 0xF89122,
-    roughness: 0.26,
-    metalness: 0.78,
+    color: 0xD5CEB8,
+    roughness: 0.24,
+    metalness: 0.82,
   });
   const trayDarkMat = new THREE.MeshStandardMaterial({
-    color: 0x18201B,
+    color: 0x11261C,
     roughness: 0.56,
     metalness: 0.08,
   });
@@ -343,7 +343,7 @@ function buildProductGradeMovaBox(THREE, RoundedBoxGeometry, maxAniso) {
   const iceGelMat = new THREE.MeshPhysicalMaterial({
     color: 0x62C9BE,
     emissive: 0x0B9C63,
-    emissiveIntensity: 0.24,
+    emissiveIntensity: 0.28,
     roughness: 0.24,
     metalness: 0.04,
     transmission: 0.54,
@@ -353,9 +353,9 @@ function buildProductGradeMovaBox(THREE, RoundedBoxGeometry, maxAniso) {
     thickness: 0.38,
   });
   const saucePouchMat = new THREE.MeshStandardMaterial({
-    color: 0xF89122,
+    color: 0x0B9C63,
     roughness: 0.28,
-    metalness: 0.62,
+    metalness: 0.58,
   });
 
   const makeMatteLabelMat = (tex) => {
@@ -456,11 +456,11 @@ function buildProductGradeMovaBox(THREE, RoundedBoxGeometry, maxAniso) {
   lidPivot.add(lidTopLogo);
   root.add(lidPivot);
 
-  // 4 TẦNG ĐÓNG GÓI ĐỒNG BỘ MÀU FIGMA
+  // 4 TẦNG ĐÓNG GÓI ĐỒNG BỘ MÀU BOTANICAL FOREST
   const trayLayers = [];
   const createHighlightFrame = (fw, fd, yPos) => {
     const ringMat = new THREE.MeshBasicMaterial({
-      color: 0xF89122,
+      color: 0x34D399,
       transparent: true,
       opacity: 0,
       side: THREE.DoubleSide,
@@ -523,8 +523,8 @@ function buildProductGradeMovaBox(THREE, RoundedBoxGeometry, maxAniso) {
   const trayW = 1.44;
   const trayD = 0.96;
   const vegLeafMat = new THREE.MeshStandardMaterial({ color: 0x0B9C63, roughness: 0.62 });
-  const vegTomatoMat = new THREE.MeshStandardMaterial({ color: 0xF25A29, roughness: 0.48 });
-  const fruitGoldMat = new THREE.MeshStandardMaterial({ color: 0xF89122, roughness: 0.52 });
+  const vegTomatoMat = new THREE.MeshStandardMaterial({ color: 0x34D399, roughness: 0.48 });
+  const fruitGoldMat = new THREE.MeshStandardMaterial({ color: 0xA7F3D0, roughness: 0.52 });
   disposables.push(vegLeafMat, vegTomatoMat, fruitGoldMat);
 
   addRounded(trayW, 0.085, trayD, 0.032, 0, 0.07, 0, trayDarkMat, vegLayer);
@@ -545,10 +545,10 @@ function buildProductGradeMovaBox(THREE, RoundedBoxGeometry, maxAniso) {
   root.add(vegLayer);
   trayLayers[1] = { group: vegLayer, baseLift: 1.24, highlightRing: vegHighlight.ring, highlightMat: vegHighlight.ringMat };
 
-  // [0] Tầng 1: Khay đạm tươi hút chân không tem Carrot Red
+  // [0] Tầng 1: Khay đạm tươi hút chân không tem Botanical Forest
   const proteinLayer = new THREE.Group();
-  const porkMat = new THREE.MeshStandardMaterial({ color: 0xF25A29, roughness: 0.54, metalness: 0.04 });
-  const beefMat = new THREE.MeshStandardMaterial({ color: 0x543F18, roughness: 0.6, metalness: 0.04 });
+  const porkMat = new THREE.MeshStandardMaterial({ color: 0x2F6349, roughness: 0.54, metalness: 0.04 });
+  const beefMat = new THREE.MeshStandardMaterial({ color: 0x173628, roughness: 0.6, metalness: 0.04 });
   disposables.push(porkMat, beefMat);
 
   addRounded(trayW, 0.09, trayD, 0.032, 0, 0.26, 0, trayDarkMat, proteinLayer);
@@ -638,13 +638,13 @@ onMounted(async () => {
     const envCleanup = setupStudioEnvironment(THREE, RoomEnvironment, renderer, scene, {
       envIntensity: 0.68,
       keyIntensity: 2.1,
-      keyColor: 0xFFE9CA,
-      rimColor: 0xF89122,
+      keyColor: 0xF5FFF9,
+      rimColor: 0x34D399,
       rimIntensity: 1.75,
-      fillColor: 0x543F18,
+      fillColor: 0x173628,
       hemiSkyColor: 0xF9F7EC,
-      bottomColor: 0xF89122,
-      bottomIntensity: 0.35,
+      bottomColor: 0x0B9C63,
+      bottomIntensity: 0.32,
     });
 
     // Mặt sàn ảo nhận bóng đổ mềm ShadowMaterial trên nền Cream

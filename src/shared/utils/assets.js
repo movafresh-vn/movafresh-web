@@ -33,6 +33,13 @@ export function cutoutImg(fileName, baseUrl) {
   return `${normalizedBase}images/cutouts/${cleanName}`;
 }
 
+export function culinaryImg(fileName, baseUrl) {
+  const rawBase = baseUrl ?? (import.meta.env?.BASE_URL || '/');
+  const normalizedBase = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+  const cleanName = String(fileName || '').replace(/^\/+/, '');
+  return `${normalizedBase}images/culinary/${cleanName}`;
+}
+
 const DISH_IMAGE_BY_ID = {
   'D-PRT-001': 'meal-mam-com-viet.webp',
   'D-PRT-002': 'meal-ga-nuong-mat-ong.webp',
