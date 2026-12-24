@@ -1,16 +1,18 @@
 <template>
   <div class="tracking-map">
-    <div ref="mapEl" class="map" role="img" :aria-label="mapAria" />
-    <p v-if="mode === 'long-haul'" class="pl-note map-note">
+    <!-- Chỉ vẽ khi API trả tọa độ thật; thiếu tọa độ thì hiện text, không vẽ tuyến giả. -->
+    <div v-if="hasMap" ref="mapEl" class="map" role="img" :aria-label="mapAria" />
+    <p v-else class="pl-note map-note" data-testid="tracking-map-fallback">{{ t('account.tracking.mapFallback') }}</p>
+    <p v-if="mode === 'long-haul' && points.canDrawLongHaul" class="pl-note map-note">
       {{ t('account.tracking.map.longHaulNote') }}<template v-if="departedAt"> {{ t('account.tracking.map.longHaulDepartedAt', { time: departedAt }) }}</template>
     </p>
-    <p v-else-if="mode === 'last-mile'" class="pl-note map-note">
+    <p v-else-if="mode === 'last-mile' && hasMap" class="pl-note map-note">
       {{ osrmUsed ? t('account.tracking.map.lastMileOsrmNote') : t('account.tracking.map.lastMileNote') }}
     </p>
     <p v-if="mode === 'last-mile' && !tracking.shipper_location" class="pl-note map-note">
       {{ t('account.tracking.map.noLocationYet') }}
     </p>
-    <p v-if="mode === 'last-mile' && !customerPoint" class="pl-note map-note">
+    <p v-if="mode === 'last-mile' && !points.customer" class="pl-note map-note">
       {{ t('account.tracking.map.noCustomerCoords') }}
     </p>
   </div>
@@ -21,7 +23,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useI18n } from '../../shared/i18n';
-import { fetchOsrmRoute } from '../../shared/api/adapters/tracking';
+import { fetchOsrmRoute, trackingMapPoints } from '../../shared/api/adapters/tracking';
 import { fmtDeadline } from '../../shared/utils/time';
 
 const { t } = useI18n();
@@ -30,17 +32,10 @@ const props = defineProps({
   tracking: { type: Object, required: true }
 });
 
-// Tọa độ CỐ ĐỊNH của hai đầu chặng dài (nhà máy Buôn Ma Thuột, hub Thủ Đức).
-// Tuyến là tóm tắt dọc QL14 qua Gia Nghĩa – Đồng Xoài rồi QL13, KHÔNG phải
-// vị trí xe trực tiếp: xe chành không có GPS nên không có chấm xe live.
-const FACTORY = [12.667, 108.05];
-const HUB = [10.849, 106.78];
-const LONG_HAUL_WAYPOINTS = [
-  FACTORY,
-  [11.984, 107.684], // Gia Nghĩa, Đắk Nông (QL14)
-  [11.529, 106.898], // Đồng Xoài, Bình Phước (QL14)
-  HUB
-];
+// Tọa độ nhà máy/điểm gom CHỈ lấy từ locations của API (KCN Hiệp Phước /
+// điểm gom Quận 7 khi backend cấu hình). Không còn tọa độ/nhãn cứng cũ:
+// lat/lng null thì không vẽ tuyến/bản đồ giả, hiện timeline/text fallback.
+const points = computed(() => trackingMapPoints(props.tracking));
 
 const mode = computed(() => {
   const s = props.tracking.order_state;
@@ -49,25 +44,25 @@ const mode = computed(() => {
   return 'none';
 });
 
-// Giờ xuất bến thực tế từ bước in_transit (không ghi khung giờ chung).
+const hasMap = computed(() => (mode.value === 'long-haul'
+  ? points.value.canDrawLongHaul
+  : mode.value === 'last-mile' && points.value.canDrawLastMile));
+
+// Giờ xuất bến thực tế từ bước in_transit / sự kiện factory_departed.
 const departedAt = computed(() => {
+  const event = (props.tracking.substeps || []).find((x) => x.type === 'factory_departed' && x.at);
   const step = (props.tracking.steps || []).find((x) => x.key === 'in_transit');
-  if (!step || !step.at) return null;
-  const d = new Date(step.at);
+  const at = (event && event.at) || (step && step.at);
+  if (!at) return null;
+  const d = new Date(at);
   return Number.isNaN(d.getTime()) ? null : fmtDeadline(d);
 });
 
-const customerPoint = computed(() => {
-  const loc = props.tracking.delivery_location;
-  if (loc && Number.isFinite(loc.lat) && Number.isFinite(loc.lng)) return [loc.lat, loc.lng];
-  const stop = props.tracking.stop;
-  if (stop && Number.isFinite(stop.lat) && Number.isFinite(stop.lng)) return [stop.lat, stop.lng];
-  return null;
-});
-
+const factoryLabel = computed(() => props.tracking.locations?.factory?.name || t('account.tracking.map.factoryLabel'));
+const collectionLabel = computed(() => props.tracking.locations?.collection_point?.name || t('account.tracking.map.hubLabel'));
 const mapAria = computed(() => (mode.value === 'long-haul'
-  ? 'Bản đồ tuyến tóm tắt Buôn Ma Thuột đi Thủ Đức'
-  : 'Bản đồ giao chặng cuối tại TP.HCM'));
+  ? `${factoryLabel.value} → ${collectionLabel.value}`
+  : t('account.tracking.map.hubLabel')));
 
 const mapEl = ref(null);
 const osrmUsed = ref(false);
@@ -75,9 +70,10 @@ let map = null;
 let layers = null;
 
 function dotIcon(cls, label) {
+  const safe = String(label || '').replace(/[<>"']/g, '');
   return L.divIcon({
     className: 'tracking-dot-wrap',
-    html: `<span class="tracking-dot ${cls}" title="${label}"></span>`,
+    html: `<span class="tracking-dot ${cls}" title="${safe}"></span>`,
     iconSize: [18, 18],
     iconAnchor: [9, 9]
   });
@@ -91,34 +87,40 @@ async function renderLayers() {
   if (!map || !layers) return;
   clearLayers();
   osrmUsed.value = false;
+  const p = points.value;
   if (mode.value === 'long-haul') {
-    L.polyline(LONG_HAUL_WAYPOINTS, { color: '#2e7d32', weight: 4 }).addTo(layers);
-    L.marker(FACTORY, { icon: dotIcon('factory', t('account.tracking.map.factoryLabel')) })
-      .addTo(layers).bindPopup(t('account.tracking.map.factoryLabel'));
-    L.marker(HUB, { icon: dotIcon('hub', t('account.tracking.map.hubLabel')) })
-      .addTo(layers).bindPopup(t('account.tracking.map.hubLabel'));
-    map.fitBounds(L.latLngBounds(LONG_HAUL_WAYPOINTS).pad(0.15));
+    if (!p.canDrawLongHaul) return;
+    const line = [p.factory, p.collectionPoint];
+    L.polyline(line, { color: '#2e7d32', weight: 4, dashArray: '6 6' }).addTo(layers);
+    L.marker(p.factory, { icon: dotIcon('factory', factoryLabel.value) })
+      .addTo(layers).bindPopup(factoryLabel.value);
+    L.marker(p.collectionPoint, { icon: dotIcon('hub', collectionLabel.value) })
+      .addTo(layers).bindPopup(collectionLabel.value);
+    map.fitBounds(L.latLngBounds(line).pad(0.15));
     return;
   }
   if (mode.value === 'last-mile') {
-    const shipper = props.tracking.shipper_location
-      ? [props.tracking.shipper_location.lat, props.tracking.shipper_location.lng]
-      : null;
-    L.marker(HUB, { icon: dotIcon('hub', t('account.tracking.map.hubLabel')) })
-      .addTo(layers).bindPopup(t('account.tracking.map.hubLabel'));
-    if (customerPoint.value) {
-      L.marker(customerPoint.value, { icon: dotIcon('customer', t('account.tracking.map.customerLabel')) })
+    const markers = [];
+    if (p.collectionPoint) {
+      L.marker(p.collectionPoint, { icon: dotIcon('hub', collectionLabel.value) })
+        .addTo(layers).bindPopup(collectionLabel.value);
+      markers.push(p.collectionPoint);
+    }
+    if (p.customer) {
+      L.marker(p.customer, { icon: dotIcon('customer', t('account.tracking.map.customerLabel')) })
         .addTo(layers).bindPopup(t('account.tracking.map.customerLabel'));
+      markers.push(p.customer);
     }
-    if (shipper) {
-      L.marker(shipper, { icon: dotIcon('shipper', t('account.tracking.map.shipperLabel')) })
+    if (p.shipper) {
+      L.marker(p.shipper, { icon: dotIcon('shipper', t('account.tracking.map.shipperLabel')) })
         .addTo(layers).bindPopup(t('account.tracking.map.shipperLabel'));
+      markers.push(p.shipper);
     }
-    // Đường gợi ý hub → shipper → điểm giao (thẳng, hoặc đường bộ OSRM khi lấy được).
-    const points = [HUB, ...(shipper ? [shipper] : []), ...(customerPoint.value ? [customerPoint.value] : [])];
-    const distinct = points.filter((p, i) => points.findIndex((q) => q[0] === p[0] && q[1] === p[1]) === i);
+    if (!markers.length) return;
+    // Đường gợi ý điểm gom → shipper → điểm giao, chỉ giữa các điểm thật.
+    const routePoints = [p.collectionPoint, p.shipper, p.customer].filter(Boolean);
+    const distinct = routePoints.filter((pt, i) => routePoints.findIndex((q) => q[0] === pt[0] && q[1] === pt[1]) === i);
     if (distinct.length >= 2) {
-      // TEST-ONLY: thử OSRM demo, hỏng thì lặng lẽ dùng đường thẳng.
       const osrm = await fetchOsrmRoute(distinct);
       if (osrm && osrm.length >= 2) {
         osrmUsed.value = true;
@@ -127,27 +129,32 @@ async function renderLayers() {
         L.polyline(distinct, { color: '#1565c0', weight: 3, dashArray: '6 6' }).addTo(layers);
       }
     }
-    map.fitBounds(L.latLngBounds(distinct).pad(0.3));
+    map.fitBounds(L.latLngBounds(markers).pad(0.3));
   }
 }
 
-onMounted(async () => {
-  if (typeof window === 'undefined' || !mapEl.value || mode.value === 'none') return;
-  // OpenStreetMap: miễn phí, không cần key — lựa chọn CHỈ ĐỂ TEST (xem ghi chú ở TrackingMap).
-  map = L.map(mapEl.value, { scrollWheelZoom: false });
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-  }).addTo(map);
-  layers = L.layerGroup().addTo(map);
+async function ensureMap() {
+  if (typeof window === 'undefined' || !hasMap.value) return;
   await nextTick();
+  if (!mapEl.value) return;
+  if (!map) {
+    map = L.map(mapEl.value, { scrollWheelZoom: false });
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+    layers = L.layerGroup().addTo(map);
+  }
   map.invalidateSize();
   await renderLayers();
-});
+}
+
+onMounted(() => { void ensureMap(); });
 
 watch(
-  () => [props.tracking.order_state, props.tracking.shipper_location, props.tracking.stop, props.tracking.delivery_location],
-  async () => { await renderLayers(); },
+  () => [props.tracking.order_state, props.tracking.shipper_location, props.tracking.stop,
+    props.tracking.delivery_location, props.tracking.locations],
+  async () => { await ensureMap(); },
   { deep: true }
 );
 
@@ -167,7 +174,6 @@ onBeforeUnmount(() => {
 </style>
 
 <style>
-/* Chấm bản đồ: divIcon tự vẽ, tránh lỗi icon mặc định của Leaflet khi đóng gói bằng Vite. */
 .tracking-dot-wrap { background: transparent; border: 0; }
 .tracking-dot { display: block; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.35); }
 .tracking-dot.factory { background: #2e7d32; }

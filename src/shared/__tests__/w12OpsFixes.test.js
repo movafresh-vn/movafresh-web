@@ -175,12 +175,12 @@ describe('h/i/l: phía khách', () => {
     expect(cleanNote('không có giờ')).toBe('không có giờ');
   });
 
-  it('chú thích bản đồ không còn km/QL14B/khung giờ chung; có giờ xuất thực tế', () => {
+  it('chú thích bản đồ không còn tuyến/nhãn cứng cũ; có giờ xuất thực tế', () => {
     for (const f of ['shared/i18n/locales/vi/account.js', 'shared/i18n/locales/en/account.js']) {
       const v = read(f);
       expect(v, f).not.toMatch(/535/);
-      expect(v, f).not.toMatch(/QL14–QL14B/);
-      expect(v, f).toMatch(/QL14 → Chơn Thành → QL13/);
+      expect(v, f).not.toMatch(/QL14/);
+      expect(v, f).not.toMatch(/Buôn Ma Thuột|Thủ Đức|Đắk Lắk/);
     }
     expect(read('components/tracking/TrackingMap.vue')).toMatch(/longHaulDepartedAt/);
   });

@@ -121,6 +121,249 @@ export function isBeforeDeliveryDay(raw, now = null) {
   return dayKey(nowDate) < String(raw.delivery_date).slice(0, 10);
 }
 
+// ---- Hybrid manual tracking (KCN Hiệp Phước → điểm gom Quận 7 → carrier) ----
+// Contract backend (feat/hybrid-manual-tracking): tracking thêm substeps &
+// shipment_events (cùng mảng [{type,label,at,location_name}]), carrier
+// {name,external_tracking_code,tracking_url,handed_over_at,last_status}|null,
+// locations {factory,collection_point} (field nullable), delivery_issue
+// {failed_at,failed_reason_code,returned_at,return_location_name,
+//  redelivery{day,slot_id,status}|null}|null. Cờ tắt: []/[]/null/nulls/null.
+// Adapter chịu field thiếu/null (backend cũ) và KHÔNG bịa địa chỉ/tọa độ/mã.
+
+const textOrNull = (v) => {
+  const s = v == null ? '' : String(v).trim();
+  return s ? sanitizeTechText(s) : null;
+};
+/** Mã/id kỹ thuật (type, status, UUID, mã vận đơn): chỉ trim, KHÔNG sanitize
+ *  (sanitizeTechText biến mã snake_case/UUID thành nhãn tiếng Việt). */
+const codeOrNull = (v) => {
+  const s = v == null ? '' : String(v).trim();
+  return s || null;
+};
+
+/** Tọa độ chỉ giữ khi là số hữu hạn trong miền hợp lệ; còn lại null. */
+export function coordOrNull(lat, lng) {
+  const la = lat == null || lat === '' ? NaN : Number(lat);
+  const ln = lng == null || lng === '' ? NaN : Number(lng);
+  if (!Number.isFinite(la) || !Number.isFinite(ln)) return { lat: null, lng: null };
+  if (la < -90 || la > 90 || ln < -180 || ln > 180) return { lat: null, lng: null };
+  return { lat: la, lng: ln };
+}
+
+/** Link tracking carrier: chỉ https, không localhost/IP/credentials. */
+export function safeCarrierTrackingUrl(value) {
+  const s = value == null ? '' : String(value).trim();
+  if (!s) return null;
+  let u;
+  try { u = new URL(s); } catch { return null; }
+  if (u.protocol !== 'https:' || u.username || u.password) return null;
+  const host = u.hostname.toLowerCase();
+  if (!host || host === 'localhost' || host.endsWith('.localhost')) return null;
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(':')) return null;
+  return u.toString();
+}
+
+export function normalizeFulfillmentLocation(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const { lat, lng } = coordOrNull(raw.lat, raw.lng);
+  return {
+    id: raw.id != null ? String(raw.id) : null,
+    kind: codeOrNull(raw.kind),
+    name: textOrNull(raw.name),
+    address: textOrNull(raw.address),
+    lat,
+    lng,
+    active: raw.active == null ? null : Boolean(raw.active)
+  };
+}
+
+/** locations {factory, collection_point} — chịu cả mảng fulfillment_locations. */
+export function normalizeTrackingLocations(raw) {
+  const empty = { factory: null, collection_point: null };
+  if (!raw || typeof raw !== 'object') return empty;
+  if (Array.isArray(raw)) {
+    const byKind = (kind) => normalizeFulfillmentLocation(raw.find((x) => x && x.kind === kind));
+    return { factory: byKind('factory'), collection_point: byKind('collection_point') };
+  }
+  return {
+    factory: normalizeFulfillmentLocation(raw.factory),
+    collection_point: normalizeFulfillmentLocation(raw.collection_point || raw.collectionPoint)
+  };
+}
+
+export function normalizeCarrier(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const carrier = {
+    name: textOrNull(raw.name),
+    external_tracking_code: codeOrNull(raw.external_tracking_code),
+    tracking_url: safeCarrierTrackingUrl(raw.tracking_url),
+    handed_over_at: raw.handed_over_at || null,
+    last_status: codeOrNull(raw.last_status)
+  };
+  return Object.values(carrier).some((v) => v != null) ? carrier : null;
+}
+
+export const SHIPMENT_EVENT_TYPES = [
+  'batch_locked', 'production_started', 'production_finished', 'packed',
+  'qc_temp_pass', 'qc_temp_fail', 'factory_departed', 'collection_arrived',
+  'carrier_handed_over', 'route_dispatched', 'carrier_status',
+  'delivery_failed', 'return_received', 'redelivery_scheduled',
+  'redelivery_dispatched', 'delivered', 'cancelled', 'compensated',
+  'temp_exception', 'qc_discard'
+];
+
+/** substeps/shipment_events → mảng sự kiện đã chuẩn hoá, xếp theo thời gian. */
+export function normalizeShipmentEvents(raw) {
+  const list = Array.isArray(raw) ? raw : [];
+  return list
+    .filter((e) => e && typeof e === 'object' && (e.type || e.event_type || e.label))
+    .map((e) => ({
+      type: codeOrNull(e.type || e.event_type),
+      label: textOrNull(e.label),
+      at: e.at || e.created_at || null,
+      location_name: textOrNull(e.location_name || e.locationName)
+    }))
+    .sort((a, b) => {
+      const ta = Date.parse(a.at || '');
+      const tb = Date.parse(b.at || '');
+      if (Number.isFinite(ta) && Number.isFinite(tb)) return ta - tb;
+      return 0;
+    });
+}
+
+export function normalizeDeliveryIssue(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const rd = raw.redelivery && typeof raw.redelivery === 'object' ? raw.redelivery : null;
+  const issue = {
+    failed_at: raw.failed_at || null,
+    failed_reason_code: codeOrNull(raw.failed_reason_code),
+    returned_at: raw.returned_at || null,
+    return_location_name: textOrNull(raw.return_location_name),
+    redelivery: rd
+      ? { day: codeOrNull(rd.day), slot_id: codeOrNull(rd.slot_id), status: codeOrNull(rd.status) }
+      : null
+  };
+  const has = issue.failed_at || issue.failed_reason_code || issue.returned_at
+    || issue.return_location_name || (issue.redelivery && (issue.redelivery.day || issue.redelivery.slot_id || issue.redelivery.status));
+  return has ? issue : null;
+}
+
+/**
+ * Điểm bản đồ CHỈ từ tọa độ API trả. Thiếu tọa độ nhà máy/điểm gom thì
+ * canDrawLongHaul=false (không vẽ tuyến giả); chặng cuối chỉ vẽ khi có
+ * ít nhất một điểm thật (shipper/khách/điểm gom).
+ */
+export function trackingMapPoints(tracking) {
+  const t = tracking || {};
+  const point = (loc) => {
+    if (!loc) return null;
+    const { lat, lng } = coordOrNull(loc.lat, loc.lng);
+    return lat == null ? null : [lat, lng];
+  };
+  const factory = point(t.locations && t.locations.factory);
+  const collectionPoint = point(t.locations && t.locations.collection_point);
+  const shipper = point(t.shipper_location);
+  const customer = point(t.delivery_location) || point(t.stop);
+  return {
+    factory,
+    collectionPoint,
+    shipper,
+    customer,
+    canDrawLongHaul: Boolean(factory && collectionPoint),
+    canDrawLastMile: Boolean(shipper || customer || collectionPoint)
+  };
+}
+
+// ---- Ops manual: payload builders (body strict snake_case, đúng contract) ----
+// Idempotency-Key đi ở HEADER (8–128 ký tự), KHÔNG nằm trong body.
+export const MANUAL_EVENT_TYPES = ['return_received', 'carrier_status', 'redelivery_scheduled'];
+export const CARRIER_MANUAL_STATUSES = ['in_transit', 'out_for_delivery', 'delivered', 'delivery_failed', 'returned'];
+export const EXTERNAL_TRACKING_CODE_RE = /^[A-Za-z0-9._/-]{3,64}$/;
+
+const orderRefOf = (input) => {
+  const orderRef = codeOrNull(input && input.order_ref);
+  const weekId = codeOrNull(input && input.week_id);
+  if (Boolean(orderRef) === Boolean(weekId)) return null; // đúng một trong hai
+  return orderRef ? { order_ref: orderRef } : { week_id: weekId };
+};
+
+/** POST /ops/logistics/carrier-handover body; {ok:false,error} khi sai. */
+export function buildCarrierHandoverPayload(input = {}) {
+  const ref = orderRefOf(input);
+  if (!ref) return { ok: false, error: 'order_ref_or_week_id' };
+  const carrierId = codeOrNull(input.carrier_id);
+  const carrierName = textOrNull(input.carrier_name);
+  if (Boolean(carrierId) === Boolean(carrierName)) return { ok: false, error: 'carrier_id_or_carrier_name' };
+  const body = { ...ref, ...(carrierId ? { carrier_id: carrierId } : { carrier_name: carrierName }) };
+  const code = codeOrNull(input.external_tracking_code);
+  if (code) {
+    if (!EXTERNAL_TRACKING_CODE_RE.test(code)) return { ok: false, error: 'external_tracking_code' };
+    body.external_tracking_code = code;
+  }
+  if (input.tracking_url != null && String(input.tracking_url).trim()) {
+    const url = safeCarrierTrackingUrl(input.tracking_url);
+    if (!url) return { ok: false, error: 'tracking_url' };
+    body.tracking_url = url;
+  }
+  const locationId = codeOrNull(input.location_id);
+  if (locationId) body.location_id = locationId;
+  return { ok: true, body };
+}
+
+/** POST /ops/logistics/shipment-events/manual body; {ok:false,error} khi sai. */
+export function buildManualShipmentEventPayload(input = {}) {
+  const ref = orderRefOf(input);
+  if (!ref) return { ok: false, error: 'order_ref_or_week_id' };
+  const eventType = codeOrNull(input.event_type);
+  if (!MANUAL_EVENT_TYPES.includes(eventType)) return { ok: false, error: 'event_type' };
+  const body = { ...ref, event_type: eventType };
+  if (eventType === 'carrier_status') {
+    const status = codeOrNull(input.status);
+    if (!CARRIER_MANUAL_STATUSES.includes(status)) return { ok: false, error: 'status' };
+    body.status = status;
+  }
+  if (eventType === 'return_received') {
+    const locationId = codeOrNull(input.location_id);
+    if (locationId) body.location_id = locationId;
+  }
+  if (eventType === 'redelivery_scheduled') {
+    const day = codeOrNull(input.day);
+    const slotId = codeOrNull(input.slot_id);
+    if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return { ok: false, error: 'day' };
+    if (!slotId) return { ok: false, error: 'slot_id' };
+    body.day = day;
+    body.slot_id = slotId;
+  }
+  return { ok: true, body };
+}
+
+/** GET fulfillment-locations → {enabled, locations[]} chịu field thiếu. */
+export function normalizeFulfillmentLocationsResponse(raw) {
+  const data = raw && typeof raw === 'object' ? raw : {};
+  const list = Array.isArray(data.locations) ? data.locations : (Array.isArray(raw) ? raw : []);
+  return {
+    enabled: data.enabled == null ? list.length > 0 : Boolean(data.enabled),
+    locations: list.map(normalizeFulfillmentLocation).filter(Boolean)
+  };
+}
+
+/** GET carriers → {enabled, carriers[]} chịu field thiếu. */
+export function normalizeCarriersResponse(raw) {
+  const data = raw && typeof raw === 'object' ? raw : {};
+  const list = Array.isArray(data.carriers) ? data.carriers : (Array.isArray(raw) ? raw : []);
+  return {
+    enabled: data.enabled == null ? list.length > 0 : Boolean(data.enabled),
+    carriers: list
+      .filter((c) => c && typeof c === 'object' && c.id != null && textOrNull(c.name))
+      .map((c) => ({
+        id: String(c.id),
+        name: textOrNull(c.name),
+        api_mode: codeOrNull(c.api_mode) || 'manual',
+        active: c.active == null ? true : Boolean(c.active)
+      }))
+  };
+}
+
 /** GET /subscription/weeks/:week_id/tracking → hình dạng màn theo dõi dùng. */
 export function adaptTracking(raw, { now = null } = {}) {
   if (!raw || typeof raw !== 'object') return null;
@@ -145,8 +388,17 @@ export function adaptTracking(raw, { now = null } = {}) {
       return step;
     });
   }
+  const shipmentEvents = normalizeShipmentEvents(
+    Array.isArray(raw.shipment_events) && raw.shipment_events.length ? raw.shipment_events : raw.substeps
+  );
   return {
     week_id: raw.week_id ?? null,
+    // Hybrid manual tracking: thiếu field (backend cũ/cờ tắt) → rỗng/null.
+    substeps: shipmentEvents,
+    shipment_events: shipmentEvents,
+    carrier: normalizeCarrier(raw.carrier),
+    locations: normalizeTrackingLocations(raw.locations),
+    delivery_issue: normalizeDeliveryIssue(raw.delivery_issue),
     order_code: raw.order_code || null,
     order_state: orderState,
     delivery_date: raw.delivery_date || null,

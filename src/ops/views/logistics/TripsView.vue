@@ -2,7 +2,7 @@
   <section>
     <h1>Chuyến xe chặng dài</h1>
     <p class="ops-muted proc-note">
-      Xe lạnh Đắk Lắk → kho phụ TP.HCM. Lập chuyến (nhà xe, biển số, sức chứa, chi phí); bảng kê thùng do xưởng quét lên xe; nhiệt độ ghi ở bốn mốc (xuất xưởng, nhận kho phụ, xuất kho phụ, lúc giao).
+      Xe lạnh từ nhà máy tới điểm gom. Lập chuyến (nhà xe, biển số, sức chứa, chi phí); bảng kê thùng do xưởng quét lên xe; nhiệt độ ghi ở bốn mốc (xuất xưởng, nhận điểm gom, xuất điểm gom, lúc giao).
     </p>
     <p v-if="error" class="ops-error" role="alert" data-testid="trip-error">{{ error }}</p>
     <p v-if="ok" class="ops-ok" role="status" data-testid="trip-ok">{{ ok }}</p>
@@ -91,6 +91,7 @@
         </div>
       </details>
     </section>
+    <ManualCarrierPanel mode="handover" />
   </section>
 </template>
 
@@ -103,6 +104,7 @@ import { useLive } from '../../useLive';
 import { hhmm, shortDay } from '../../format';
 import { dt, logisticsError, tempText } from '../../logisticsUi';
 import { slotLabel, zoneName } from '../../factoryStore';
+import ManualCarrierPanel from '../../components/ManualCarrierPanel.vue';
 
 const departDriver = (t) => {
   const d = (t && t.depart) || {};

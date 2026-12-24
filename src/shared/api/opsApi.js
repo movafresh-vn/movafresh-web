@@ -7,6 +7,12 @@ import { fillPath } from './routes';
 import { OPS_ROUTES, SHIPPER_ROUTES, SUPPLIER_ROUTES } from './opsRoutes';
 import { syncServerTime } from '../utils/time';
 import { PHOTO_PURPOSE, isDataUrl, uploadPhoto } from './uploads';
+import {
+  buildCarrierHandoverPayload,
+  buildManualShipmentEventPayload,
+  normalizeCarriersResponse,
+  normalizeFulfillmentLocationsResponse
+} from './adapters/tracking';
 
 /** Bỏ khóa null / undefined (máy chủ chỉ nhận "vắng mặt", không nhận null) của một đối tượng nông. */
 export const compact = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined)) : o);
@@ -279,7 +285,25 @@ export function createOpsApi({ http = sharedHttp, fetchImpl } = {}) {
       lastMileMonitor: (_ctx, day = null) => call('logLastMileMonitor', { query: { day } }),
       simulate: (_ctx, body) => call('logSimulate', { body: compact(body) }),
       planConfig: () => call('logPlanConfig'),
-      savePlanConfig: (_ctx, body) => call('logSavePlanConfig', { body: compact(body) })
+      savePlanConfig: (_ctx, body) => call('logSavePlanConfig', { body: compact(body) }),
+      // Hybrid manual tracking: body strict snake_case (builder kiểm tra trước),
+      // Idempotency-Key bắt buộc ở header (8–128 ký tự), không nằm trong body.
+      async fulfillmentLocations() {
+        return normalizeFulfillmentLocationsResponse(await call('logFulfillmentLocations'));
+      },
+      async carriers() {
+        return normalizeCarriersResponse(await call('logCarriers'));
+      },
+      carrierHandover: (_ctx, input, idempotencyKey) => {
+        const built = buildCarrierHandoverPayload(input || {});
+        if (!built.ok) throw Object.assign(new Error(built.error), { code: 'VALIDATION_ERROR', status: 400 });
+        return call('logCarrierHandover', { body: built.body, key: idempotencyKey });
+      },
+      manualShipmentEvent: (_ctx, input, idempotencyKey) => {
+        const built = buildManualShipmentEventPayload(input || {});
+        if (!built.ok) throw Object.assign(new Error(built.error), { code: 'VALIDATION_ERROR', status: 400 });
+        return call('logManualShipmentEvent', { body: built.body, key: idempotencyKey });
+      }
     },
 
     /**

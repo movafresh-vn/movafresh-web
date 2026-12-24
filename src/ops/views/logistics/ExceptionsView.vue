@@ -82,6 +82,7 @@
         <li v-for="e in data.resolved" :key="e.id"><span class="mono">{{ e.orderId }}</span> · {{ EXCEPTION_KIND[e.kind] || 'Ngoại lệ vận hành' }} → <b>{{ RES[e.resolution.kind] }}</b><template v-if="e.resolution.kind === 'compensate'"> {{ fmt(e.resolution.compensationVnd) }}</template><template v-if="e.resolution.day"> ({{ fmtDay(e.resolution.day) }})</template> · {{ dt(e.resolution.at) }}</li>
       </ul>
     </section>
+    <ManualCarrierPanel mode="event" />
   </section>
 </template>
 
@@ -95,6 +96,7 @@ import { useLive } from '../../useLive';
 import { EXCEPTION_KIND, ROUTE_STATUS, dt, logisticsError } from '../../logisticsUi';
 import { routeDisplayLabel } from '../../improve';
 import { sanitizeTechText } from '../../../shared/domain/chargeLabels';
+import ManualCarrierPanel from '../../components/ManualCarrierPanel.vue';
 
 const RES = { redeliver: 'Giao lại khung sau', hold_cold: 'Giữ lạnh', compensate: 'Bù Fresh Credit' };
 const data = ref(null);

@@ -4,6 +4,13 @@
 // xong, khi tắt công tắc, hoặc khi rời trang. Vị trí lấy từ
 // navigator.geolocation của máy shipper — không bịa tọa độ.
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
+
+/** GPS stale: đang chia sẻ mà hơn 3 phút chưa gửi được vị trí mới. */
+export const LOCATION_STALE_MS = 3 * 60 * 1000;
+export function isLocationStale(lastSentAtMs, nowMs, staleMs = LOCATION_STALE_MS) {
+  if (!lastSentAtMs || !Number.isFinite(lastSentAtMs)) return false;
+  return Number(nowMs) - lastSentAtMs > staleMs;
+}
 import { api } from '../shared/api';
 
 export function useShipperLocationSharing({ data, ctx }) {
@@ -11,6 +18,9 @@ export function useShipperLocationSharing({ data, ctx }) {
   const locationStatus = ref('');
   const locationError = ref('');
   const lastSentAt = ref('');
+  const lastSentAtMs = ref(null);
+  const nowMs = ref(Date.now());
+  const staleTimer = setInterval(() => { nowMs.value = Date.now(); }, 30_000);
   const lastPos = ref(null);
   let watchId = null;
   let sendTimer = null;
@@ -48,6 +58,8 @@ export function useShipperLocationSharing({ data, ctx }) {
         accuracyM: lastPos.value.accuracy ?? null
       });
       lastSentAt.value = new Date().toLocaleTimeString('vi-VN');
+      lastSentAtMs.value = Date.now();
+      nowMs.value = lastSentAtMs.value;
       locationError.value = '';
       locationStatus.value = 'Đang chia sẻ vị trí với khách (cập nhật ~10 giây/lần).';
     } catch {
@@ -92,7 +104,8 @@ export function useShipperLocationSharing({ data, ctx }) {
     if (on) startSharing();
     else stopSharing('Đã dừng chia sẻ vị trí.');
   });
-  onBeforeUnmount(() => { stopSharing(); });
+  const locationStale = computed(() => shareLocation.value && isLocationStale(lastSentAtMs.value, nowMs.value));
+  onBeforeUnmount(() => { clearInterval(staleTimer); stopSharing(); });
 
-  return { shareLocation, locationStatus, locationError, lastSentAt, activeRoute, stopSharing };
+  return { shareLocation, locationStatus, locationError, lastSentAt, lastSentAtMs, locationStale, activeRoute, stopSharing };
 }

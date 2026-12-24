@@ -122,6 +122,12 @@ export const OPS_ROUTES = {
   logSimulate: ['POST', '/ops/logistics/simulate'],
   logPlanConfig: ['GET', '/ops/logistics/plan-config'],
   logSavePlanConfig: ['PATCH', '/ops/logistics/plan-config'],
+  // Hybrid manual tracking (KCN Hiệp Phước → điểm gom Quận 7 → carrier thủ công).
+  // Quyền hub/dispatch/admin; cờ tắt → 409 SHIPMENT_EVENTS_DISABLED.
+  logFulfillmentLocations: ['GET', '/ops/logistics/fulfillment-locations'],
+  logCarriers: ['GET', '/ops/logistics/carriers'],
+  logCarrierHandover: ['POST', '/ops/logistics/carrier-handover'],
+  logManualShipmentEvent: ['POST', '/ops/logistics/shipment-events/manual'],
 
   // Giao nhanh 24-36 giờ (ĐỀ XUẤT 2.4.0, mặc định tắt): cài đặt/chính sách, báo giá, so sánh, kịch bản, chặng cuối thủ công, QA lô, đơn giao nhanh
   expSettings: ['GET', '/ops/logistics/express/settings'],

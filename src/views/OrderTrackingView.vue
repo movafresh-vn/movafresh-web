@@ -45,7 +45,7 @@
         </header>
 
         <section class="pl-card" aria-label="Tiến trình đơn hàng">
-          <TrackingTimeline :steps="displaySteps" :failed="tracking.order_state === 'FAILED'" />
+          <TrackingTimeline :steps="displaySteps" :substeps="tracking.substeps || []" :failed="tracking.order_state === 'FAILED'" />
           <p v-if="heldMessage" class="pl-panel note" data-testid="held-message" :data-held="tracking.held_reason">
             <b>{{ heldMessage.title }}</b><br />{{ heldMessage.note }}
           </p>
@@ -69,23 +69,57 @@
           </div>
         </section>
 
+        <section v-if="tracking.carrier" class="pl-card" data-testid="tracking-carrier">
+          <h2 class="pl-h2">{{ t('account.tracking.carrierTitle') }}</h2>
+          <p v-if="tracking.carrier.name"><b>{{ tracking.carrier.name }}</b></p>
+          <p v-if="tracking.carrier.external_tracking_code" class="num">
+            {{ t('account.tracking.carrierCodeLabel') }} <b>{{ tracking.carrier.external_tracking_code }}</b>
+          </p>
+          <p v-if="tracking.carrier.last_status">{{ t('account.tracking.carrierStatusLabel') }} {{ carrierStatusText }}</p>
+          <p v-if="tracking.carrier.handed_over_at" class="num">
+            {{ t('account.tracking.carrierHandedOverAt', { time: fmtDeadline(new Date(tracking.carrier.handed_over_at)) }) }}
+          </p>
+          <a v-if="tracking.carrier.tracking_url" class="pl-btn primary" :href="tracking.carrier.tracking_url" target="_blank" rel="noopener noreferrer">
+            {{ t('account.tracking.carrierTrackBtn') }}
+          </a>
+        </section>
+
+        <section v-if="locationRows.length" class="pl-card" data-testid="tracking-locations">
+          <h2 class="pl-h2">{{ t('account.tracking.locationsTitle') }}</h2>
+          <dl class="facts">
+            <div v-for="row in locationRows" :key="row.key">
+              <dt>{{ row.label }}</dt>
+              <dd>{{ row.name }}<template v-if="row.address"> · {{ row.address }}</template></dd>
+            </div>
+          </dl>
+        </section>
+
+        <section v-if="tracking.delivery_issue" class="pl-card" data-testid="tracking-delivery-issue" role="status">
+          <h2 class="pl-h2">{{ t('account.tracking.issueTitle') }}</h2>
+          <p v-if="tracking.delivery_issue.failed_at" class="num">
+            {{ t('account.tracking.issueFailedAt', { time: fmtDeadline(new Date(tracking.delivery_issue.failed_at)) }) }}
+          </p>
+          <p v-if="tracking.delivery_issue.returned_at" class="num">
+            {{ t('account.tracking.issueReturnedAt', { place: tracking.delivery_issue.return_location_name || t('account.tracking.collectionLocationLabel'), time: fmtDeadline(new Date(tracking.delivery_issue.returned_at)) }) }}
+          </p>
+          <p v-else-if="tracking.delivery_issue.return_location_name">{{ t('account.tracking.issueReturned') }}</p>
+          <p v-if="tracking.delivery_issue.redelivery && tracking.delivery_issue.redelivery.day" class="num">
+            {{ t('account.tracking.issueRedelivery', { day: fmtDay(tracking.delivery_issue.redelivery.day) }) }}
+          </p>
+        </section>
+
         <section v-if="showMap" class="pl-card" aria-label="Bản đồ theo dõi">
           <TrackingMap :key="tracking.order_state" :tracking="tracking" />
         </section>
 
-        <section v-if="tracking.shipper || tracking.switchboard_phone !== null" class="pl-card contact">
+        <!-- Không lộ SĐT shipper; nút gọi chỉ hiện khi API có số tổng đài thật. -->
+        <section v-if="tracking.shipper || tracking.switchboard_phone" class="pl-card contact">
           <p v-if="tracking.shipper">
             {{ t('account.tracking.shipperLabel') }} <b>{{ tracking.shipper.name }}</b>
           </p>
           <a v-if="tracking.switchboard_phone" class="pl-btn primary" :href="`tel:${tracking.switchboard_phone}`">
             {{ t('account.tracking.callSwitchboardBtn') }}
           </a>
-          <template v-else>
-            <button class="pl-btn primary" type="button" @click="showSwitchboardNote = !showSwitchboardNote">
-              {{ t('account.tracking.callSwitchboardBtn') }}
-            </button>
-            <p v-if="showSwitchboardNote" class="pl-note">{{ t('account.tracking.callSwitchboardNote') }}</p>
-          </template>
         </section>
 
         <!-- Chỉ ở bản dev (import.meta.env.DEV): mô phỏng đơn test. -->
@@ -116,7 +150,6 @@ const tracking = ref(null);
 const loading = ref(true);
 const refreshing = ref(false);
 const loadError = ref('');
-const showSwitchboardNote = ref(false);
 
 // Trước ngày giao, bước cuối chưa bắt đầu: nhãn không được nói "đang giao".
 const displaySteps = computed(() => {
@@ -130,6 +163,20 @@ const showMap = computed(() => ['IN_TRANSIT', 'CROSS_DOCK', 'DELIVERING'].includ
 const lockedStepReached = computed(() => {
   const step = tracking.value?.steps?.find((s) => s.key === 'locked');
   return !!step && step.state !== 'upcoming';
+});
+
+const carrierStatusText = computed(() => {
+  const status = tracking.value?.carrier?.last_status;
+  if (!status) return '';
+  return t(`account.tracking.events.${status}`) || status;
+});
+const locationRows = computed(() => {
+  const locs = tracking.value?.locations || {};
+  return [
+    { key: 'factory', label: t('account.tracking.factoryLocationLabel'), loc: locs.factory },
+    { key: 'collection_point', label: t('account.tracking.collectionLocationLabel'), loc: locs.collection_point }
+  ].filter((r) => r.loc && (r.loc.name || r.loc.address))
+    .map((r) => ({ key: r.key, label: r.label, name: r.loc.name || r.label, address: r.loc.address }));
 });
 
 // Thông điệp theo held_reason: chưa tới mốc trừ thì KHÔNG báo kiểm tra số dư.

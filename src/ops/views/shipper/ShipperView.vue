@@ -30,6 +30,7 @@
       </template>
       <p v-if="locationStatus" class="ops-muted" role="status" data-testid="sp-location-status">{{ locationStatus }}</p>
       <p v-if="lastSentAt" class="ops-muted num" data-testid="sp-location-last">Lần gửi gần nhất: {{ lastSentAt }}</p>
+      <p v-if="locationStale" class="ops-error" role="alert" data-testid="sp-location-stale">Vị trí chưa cập nhật hơn 3 phút — kiểm tra GPS/quyền vị trí, khách đang thấy vị trí cũ.</p>
       <p v-if="locationError" class="ops-error" role="alert" data-testid="sp-location-error">{{ locationError }}</p>
     </section>
 
@@ -196,7 +197,7 @@ const busy = ref(false);
 const nowMs = ref(Date.now());
 
 // Chia sẻ vị trí khi đang giao (composable riêng để SFC giữ dưới 400 dòng).
-const { shareLocation, locationStatus, locationError, lastSentAt, activeRoute, stopSharing } = useShipperLocationSharing({ data, ctx });
+const { shareLocation, locationStatus, locationError, lastSentAt, locationStale, activeRoute, stopSharing } = useShipperLocationSharing({ data, ctx });
 
 
 const chill = BUSINESS.temperature.chill;

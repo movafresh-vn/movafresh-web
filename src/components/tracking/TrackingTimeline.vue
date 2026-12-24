@@ -14,6 +14,14 @@
         <p v-if="step.note" class="tl-note">{{ step.note }}</p>
       </div>
     </li>
+    <li v-for="(event, i) in substeps" :key="`${event.type || 'event'}-${event.at || i}`" class="tl-step substep" data-testid="tracking-substep">
+      <span class="tl-dot small" aria-hidden="true">·</span>
+      <div class="tl-body">
+        <p class="tl-label"><b>{{ eventLabel(event) }}</b></p>
+        <p v-if="event.at" class="tl-time num">{{ fmtTime(event.at) }}</p>
+        <p v-if="event.location_name" class="tl-note">{{ event.location_name }}</p>
+      </div>
+    </li>
     <li v-if="failed" class="tl-step failed" data-state="failed">
       <span class="tl-dot" aria-hidden="true">!</span>
       <div class="tl-body">
@@ -34,10 +42,15 @@ const { t } = useI18n();
 
 const props = defineProps({
   steps: { type: Array, required: true },
+  // Mốc chi tiết hybrid (đóng hộp/QC, rời nhà máy, tới điểm gom, bàn giao
+  // carrier, thất bại/giao lại/hoàn) từ substeps/shipment_events của API.
+  substeps: { type: Array, default: () => [] },
   failed: { type: Boolean, default: false }
 });
 
 const stepLabel = (step) => step.label || t(`account.tracking.steps.${step.key}`) || step.key;
+// Nhãn sự kiện: ưu tiên i18n theo type, thiếu thì dùng label API trả.
+const eventLabel = (event) => (event.type && t(`account.tracking.events.${event.type}`)) || event.label || event.type || '';
 const fmtTime = (at) => {
   try {
     return fmtDeadline(new Date(at));
@@ -64,6 +77,7 @@ const fmtTime = (at) => {
 .tl-step[data-state="done"] .tl-dot { background: var(--green-d); border-color: var(--green-d); color: var(--white); }
 .tl-step[data-state="current"] .tl-dot { border-color: var(--orange); color: var(--orange-ink); background: var(--orange-soft); }
 .tl-step.failed .tl-dot { background: var(--red); border-color: var(--red); color: var(--white); }
+.tl-dot.small { width: 32px; height: 32px; font-size: 20px; }
 .tl-body { display: grid; gap: 2px; min-width: 0; }
 .tl-label { margin: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; font-size: 16px; }
 .tl-state { font-size: 14px; font-weight: 400; color: var(--muted); }
