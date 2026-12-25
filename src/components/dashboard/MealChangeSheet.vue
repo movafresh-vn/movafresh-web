@@ -156,6 +156,7 @@ import { useI18n } from '../../shared/i18n';
 import { useMovaStore } from '../../stores/useMovaStore';
 import { DISHES, SKUS } from '../../shared/data/catalog';
 import { recipeFor } from '../../shared/data/recipes';
+import { crossIngredientOptions as crossOptions } from '../../shared/domain/dishOptions';
 import FactoryMenuModal from '../modals/FactoryMenuModal.vue';
 import DishDetailModal from '../modals/DishDetailModal.vue';
 import PaymentBreakdown from '../shared/PaymentBreakdown.vue';
@@ -199,21 +200,7 @@ async function onFactorySelect(dish) {
 
 const deltaText = (v) => (v === 0 ? t('account.mealChange.samePrice') : `${v > 0 ? '+' : '−'}${fmt(Math.abs(v))}`);
 
-const crossSuggestions = computed(() => {
-  const curDish = DISHES[props.target.dish.dish_id];
-  if (!curDish) return [];
-  const curSku = curDish.bom?.[0]?.sku;
-  const curTag = curDish.tags?.[0];
-
-  return options.value
-    .filter((o) => {
-      if (o.dish_id === props.target.dish.dish_id) return false;
-      const d = DISHES[o.dish_id];
-      if (!d) return true;
-      return d.bom?.[0]?.sku !== curSku && d.tags?.[0] !== curTag;
-    })
-    .slice(0, 4);
-});
+const crossSuggestions = computed(() => crossOptions(options.value, props.target.dish.dish_id, DISHES));
 
 const filteredOptions = computed(() => {
   if (!searchQuery.value.trim()) return options.value;

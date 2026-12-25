@@ -36,7 +36,7 @@
       </li>
       <!-- Tuần dời vì nghỉ lễ Tết: máy chủ trả shifted_from (ngày khách chọn ban đầu) -->
       <li v-for="w in preview.shifted_weeks" :key="'sh' + w.week_index" data-testid="shifted-notice">
-        <b>{{ t('plans.checkout.terms.shiftedWeekPre', { n: w.week_index + 1 }) }}</b> {{ t('plans.checkout.terms.shiftedWeekMid') }} <b>{{ fmtDay(w.delivery_date) }}</b> {{ t('plans.checkout.terms.shiftedWeekMid2') }} {{ fmtDay(w.shifted_from) }} {{ t('plans.checkout.terms.shiftedWeekPost') }}
+        <b>{{ t('plans.checkout.terms.shiftedWeekPre', { n: w.week_index + 1 }) }}</b> {{ t('plans.checkout.terms.shiftedWeekMid') }} <b>{{ fmtDay(w.delivery_date) }}</b> {{ t('plans.checkout.terms.shiftedWeekMid2') }} {{ fmtDay(w.shifted_from) }} {{ t('plans.checkout.terms.shiftedWeekPost') }}<template v-if="w.shifted_reason"> {{ t('account.weekCard.shiftedReason', { reason: w.shifted_reason }) }}</template>
       </li>
     </ul>
     <div class="checkbox-stack">

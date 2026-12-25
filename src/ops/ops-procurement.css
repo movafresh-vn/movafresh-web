@@ -17,14 +17,15 @@
 .ops .tight { margin: 0; }
 .ops .gap-top { margin-top: 12px; }
 .ops .inline-form { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; }
-.ops .inline-form .ops-input { width: auto; min-width: 140px; margin: 6px 0 0; }
-.ops .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 14px; }
-.ops .field-grid.two { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.ops .inline-form > * { min-width: 0; max-width: 100%; }
+.ops .inline-form .ops-input { width: auto; max-width: 100%; min-width: min(140px, 100%); margin: 6px 0 0; }
+.ops .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 0 14px; }
+.ops .field-grid.two { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
 .ops .ops-input.narrow { max-width: 120px; }
 .ops .ops-input.mid { max-width: 200px; }
 .ops .ops-input-sm { min-height: 44px; font-size: 16px; margin: 0; }
 .ops .help { font-size: 15px; color: var(--muted); margin: -6px 0 10px; }
-.ops .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px 16px; margin: 8px 0; }
+.ops .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 8px 16px; margin: 8px 0; }
 .ops .kv dt { font-size: 13px; color: var(--muted); }
 .ops .kv dd { margin: 0; font-weight: 700; word-break: break-word; }
 .ops .head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
@@ -32,7 +33,7 @@
 .ops .scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 
 /* PO */
-.ops .po-grid { display: grid; grid-template-columns: minmax(340px, 400px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.ops .po-grid { display: grid; grid-template-columns: minmax(min(340px, 100%), 400px) minmax(0, 1fr); gap: 16px; align-items: start; }
 .ops .po-list .ops-table td, .ops .po-list .ops-table th { padding: 8px 8px; }
 .ops .po-id { font-weight: 800; font-size: 14px; display: block; word-break: normal; overflow-wrap: anywhere; }
 .ops .impact-group > summary { cursor: pointer; padding: 8px 0; font-size: 16px; }

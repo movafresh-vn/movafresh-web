@@ -54,7 +54,9 @@ export function adaptSubscription(s) {
     created_at: s.created_at,
     cancelled_at: s.cancelled_at,
     first_delivery_date: s.first_delivery_date,
-    delivery_instruction: s.delivery_instruction || null
+    delivery_instruction: s.delivery_instruction || null,
+    activation_notice: s.activation_notice || s.activation_message || null,
+    activated_at: s.activated_at || null
   };
 }
 
@@ -78,6 +80,7 @@ export function adaptOverview(o) {
     subscriptions: (o.subscriptions || (o.subscription ? [o.subscription] : [])).map(adaptSubscription),
     credit: balanceOut(o.credit),
     alert: adaptAlert(o.alert),
+    activation_notice: o.activation_notice || o.activation_message || o.notice || o.subscription?.activation_notice || c.activation_notice || null,
     unread_notifications: o.unread_notifications,
     renewal: o.renewal ? { due: o.renewal.due, remaining_weeks: o.renewal.remaining_weeks } : null
   };
@@ -168,6 +171,7 @@ export function adaptWeeks(r) {
       postponed_to_week: toViewIndex(w.postponed_to_week),
       moved_from_week: toViewIndex(w.moved_from_week),
       shifted_from: w.shifted_from || null, // tuần dời vì nghỉ lễ Tết: ngày giao khách chọn ban đầu
+      shifted_reason: w.shifted_reason || w.shift_reason_vi || w.shift_reason || w.delivery_day_reason || w.schedule_reason || w.holiday_name || null,
       skip: w.skip,
       order_code: w.order_code || null,
       route_id: w.route_id || null,

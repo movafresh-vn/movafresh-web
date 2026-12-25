@@ -24,9 +24,9 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { session, ctx, logoutStaff } from './session';
+import { session, ctx, logoutStaff, serverTimeVersion } from './session';
 import { modulesFor } from './modules';
 import { api } from '../shared/api';
 import { fmtDeadline } from '../shared/utils/time';
@@ -52,6 +52,7 @@ async function refresh() {
   }
 }
 useLive(refresh, { every: 15000 });
+watch(serverTimeVersion, () => { refresh(); });
 
 async function logout() {
   await logoutStaff();

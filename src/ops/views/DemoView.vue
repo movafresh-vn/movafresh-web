@@ -86,7 +86,8 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { api } from '../../shared/api';
-import { fmtDeadline } from '../../shared/utils/time';
+import { fmtDeadline, syncServerTime } from '../../shared/utils/time';
+import { notifyServerTimeChanged } from '../session';
 import { demoSummary, bankSummary } from './demoText';
 
 const status = ref('checking'); // 'checking' | 'on' | 'off'
@@ -110,7 +111,7 @@ async function reload() {
   st.value = await api.demo.state();
 }
 
-async function run(fn, okText) {
+async function run(fn, okText, clockChanged = false) {
   if (busy.value) return;
   busy.value = true;
   msg.value = '';
@@ -118,6 +119,10 @@ async function run(fn, okText) {
   try {
     msg.value = okText(await fn());
     await reload();
+    if (clockChanged) {
+      if (st.value && st.value.now) syncServerTime(st.value.now);
+      notifyServerTimeChanged(); // header cập nhật ngay, không chờ 15 giây
+    }
   } catch (e) {
     err.value = e && e.code === 'DEV_SCENARIO_FAILED' ? `${e.message} (bước ${(e.details && e.details.step) || '?'})` : (e && e.message) || 'Không thực hiện được.';
   } finally {
@@ -125,9 +130,9 @@ async function run(fn, okText) {
   }
 }
 
-const jump = (kind) => run(() => api.demo.jumpTo(kind), (r) => demoSummary(r));
-const setNow = () => run(() => api.demo.setNow(new Date(at.value), { allowBackward: allowBackward.value }), (r) => demoSummary(r));
-const resetClock = () => run(() => api.demo.resetClock(), () => 'Đã về giờ thật.');
+const jump = (kind) => run(() => api.demo.jumpTo(kind), (r) => demoSummary(r), true);
+const setNow = () => run(() => api.demo.setNow(new Date(at.value), { allowBackward: allowBackward.value }), (r) => demoSummary(r), true);
+const resetClock = () => run(() => api.demo.resetClock(), () => 'Đã về giờ thật.', true);
 const runJobs = () => run(() => api.demo.runJobs(), (r) => demoSummary(r));
 const seedTrace = () =>
   run(

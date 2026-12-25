@@ -466,7 +466,12 @@ export function filterAuditByVnDate(items = [], date = null) {
 
 /** Sắp xếp nhật ký mới nhất trước theo giờ nghiệp vụ thống nhất. */
 export function sortAuditItems(items = []) {
-  return [...items].sort((a, b) => (Date.parse(auditBusinessAt(b)) || 0) - (Date.parse(auditBusinessAt(a)) || 0));
+  return [...items].sort((a, b) => {
+    const byTime = (Date.parse(auditBusinessAt(b)) || 0) - (Date.parse(auditBusinessAt(a)) || 0);
+    if (byTime) return byTime;
+    // Cùng mốc giờ: bản ghi tạo sau (id lớn hơn) đứng trước, ổn định giữa các lần tải.
+    return String(b.id ?? '').localeCompare(String(a.id ?? ''), undefined, { numeric: true });
+  });
 }
 
 // ---------- 8/9. Lô kết thúc + lô gần nhất ----------

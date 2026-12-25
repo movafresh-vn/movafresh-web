@@ -1,5 +1,9 @@
 <template>
-  <section v-if="snapshot && snapshot.days.length" class="today">
+  <section v-if="!snapshot || !snapshot.days.length" class="ops-card" data-testid="today-empty">
+    <h1>Hôm nay làm</h1>
+    <p class="ops-muted">Chưa có chuyến/ngày giao nào để sản xuất hôm nay. Khi có đơn chốt sổ, danh sách túi và thùng cần làm sẽ hiện tại đây.</p>
+  </section>
+  <section v-else class="today">
     <div class="ops-noprint">
       <h1>Hôm nay làm</h1>
       <p class="ops-muted">
@@ -52,6 +56,7 @@
           <p class="ops-muted">Đã lên xe: {{ t.loaded }} / {{ t.boxes }} thùng</p>
         </article>
       </div>
+      <p v-if="!tripRows.length" class="ops-muted">Chuyến này chưa có xe/thùng nào.</p>
       <div class="ops-actions">
         <RouterLink to="/xuong/dong-goi" class="ops-btn ops-btn-primary">Tới đóng gói</RouterLink>
         <RouterLink to="/xuong/xuat-xe" class="ops-btn">Tới xuất xe</RouterLink>

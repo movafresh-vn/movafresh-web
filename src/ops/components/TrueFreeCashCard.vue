@@ -154,6 +154,7 @@ async function saveConfig() {
 
 <style scoped>
 .tfc-head {
+  min-width: 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -208,17 +209,21 @@ async function saveConfig() {
 .sfree { background: #16a34a; }
 .tfc-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
   gap: 8px 14px;
   font-size: 13px;
 }
 .tfc-item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
 }
+.tfc-item span { min-width: 0; overflow-wrap: anywhere; }
 .tfc-item b {
   margin-left: auto;
+  white-space: nowrap;
 }
 .dot {
   width: 10px;

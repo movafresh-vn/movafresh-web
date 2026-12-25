@@ -123,6 +123,7 @@ import { api } from '../../shared/api';
 import { fmt } from '../../shared/utils/formatters';
 import { DISHES, SKUS } from '../../shared/data/catalog';
 import { tierLabelById } from '../../shared/domain/mealTier';
+import { crossIngredientOptions as crossOptions } from '../../shared/domain/dishOptions';
 import { recipeFor } from '../../shared/data/recipes';
 import FactoryMenuModal from '../modals/FactoryMenuModal.vue';
 import DishDetailModal from '../modals/DishDetailModal.vue';
@@ -199,26 +200,8 @@ const currentDishId = computed(() => {
   return p ? p.dish.dish_id : '';
 });
 
-// Gợi ý 3-4 món khác hẳn nguyên liệu gốc
-const crossIngredientOptions = computed(() => {
-  const curId = currentDishId.value;
-  const curDish = DISHES[curId];
-  if (!curDish) return [];
-
-  const curSku = curDish.bom?.[0]?.sku;
-  const curTag = curDish.tags?.[0];
-
-  return options.value
-    .filter((o) => {
-      if (o.dish_id === curId) return false;
-      const d = DISHES[o.dish_id];
-      if (!d) return true;
-      const otherSku = d.bom?.[0]?.sku;
-      const otherTag = d.tags?.[0];
-      return otherSku !== curSku && otherTag !== curTag;
-    })
-    .slice(0, 4);
-});
+// Gợi ý 3-4 món khác hẳn nguyên liệu gốc (chỉ món có trong danh mục)
+const crossIngredientOptions = computed(() => crossOptions(options.value, currentDishId.value, DISHES));
 
 const displayedOptions = computed(() => {
   let list = options.value;

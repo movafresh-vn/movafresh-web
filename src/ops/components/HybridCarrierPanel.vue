@@ -28,7 +28,7 @@
       <article v-for="c in carriers" :key="c.key" class="hd-carrier" :data-testid="`carrier-${c.key}`">
         <h3>{{ c.name }}</h3>
         <p>
-          <span class="ops-pill" :class="c.api_status === 'connected' ? 'ops-pill-ok' : 'ops-pill-warn'">{{ API_STATUS_LABELS[c.api_status] || c.api_status }}</span>
+          <span class="ops-pill" :class="badgePill(c.badge_tone)" :data-testid="`carrier-badge-${c.key}`">{{ c.badge_label }}</span>
           <span v-if="c.from_backend" class="ops-pill" :class="c.is_active ? 'ops-pill-ok' : 'ops-pill-bad'">
             {{ c.is_active ? 'Đang bật' : 'Đã tắt khẩn' }}
           </span>
@@ -51,6 +51,11 @@
             class="ops-btn" type="button" :disabled="busy[c.key]"
             :data-testid="`carrier-toggle-${c.key}`" @click="toggleActive(c)"
           >{{ c.is_active ? 'Tắt khẩn hãng này' : 'Bật lại hãng này' }}</button>
+          <button
+            v-if="c.from_backend"
+            class="ops-btn" type="button" :disabled="busy[c.key]"
+            :data-testid="`carrier-check-${c.key}`" @click="checkConnection(c)"
+          >{{ busy[c.key] ? 'Đang xử lý…' : 'Kiểm tra kết nối' }}</button>
         </div>
         <p v-if="results[c.key]" class="ops-ok" role="status" :data-testid="`carrier-result-${c.key}`">{{ results[c.key] }}</p>
         <p v-if="actionErrors[c.key]" class="ops-error" role="alert" :data-testid="`carrier-error-${c.key}`">{{ actionErrors[c.key] }}</p>
@@ -66,7 +71,7 @@ import { onMounted, reactive, ref } from 'vue';
 import { api } from '../../shared/api';
 import { ctx } from '../session';
 import { fmt } from '../../shared/utils/formatters';
-import { API_STATUS_LABELS } from '../hybridConfigUi';
+import { carrierCheckErrorText, normalizeCarrierCheckResult } from '../hybridConfigUi';
 import {
   backendErrorText, carrierCanBook, normalizeCarrierActionResult,
   normalizeCarrierSettings, validateCarrierAction
@@ -82,6 +87,7 @@ const errors = reactive({});
 const busy = reactive({});
 const results = reactive({});
 const actionErrors = reactive({});
+const badgePill = (tone) => (tone === 'ok' ? 'ops-pill-ok' : tone === 'bad' ? 'ops-pill-bad' : 'ops-pill-warn');
 
 async function load() {
   loading.value = true;
@@ -143,6 +149,38 @@ async function toggleActive(c) {
       : `Đã bật lại ${c.name}.`;
   } catch (e) {
     actionErrors[c.key] = backendErrorText(e);
+  } finally {
+    busy[c.key] = false;
+  }
+}
+
+async function checkConnection(c) {
+  busy[c.key] = true;
+  results[c.key] = '';
+  actionErrors[c.key] = '';
+  try {
+    const raw = await api.ops.logistics.carrierCheckConnection(ctx.value, { key: c.key });
+    const next = normalizeCarrierSettings(raw);
+    if (next.some((x) => x.from_backend) && (raw?.carrier_settings || raw?.carriers)) {
+      carriers.value = next;
+      const updated = next.find((x) => x.key === c.key);
+      results[c.key] = `Đã kiểm tra kết nối ${c.name}${updated ? `: ${updated.badge_label}` : ''}.`;
+    } else {
+      const r = normalizeCarrierCheckResult(raw);
+      const row = carriers.value.find((x) => x.key === c.key);
+      if (row) {
+        if (r.environment) row.environment = r.environment;
+        if (r.badge_label) row.badge_label = r.badge_label;
+        if (r.connection_status) row.connection_status = r.connection_status;
+      }
+      results[c.key] = [
+        `Kiểm tra kết nối ${c.name}: máy chủ đã phản hồi.`,
+        row?.badge_label ? `Trạng thái hiện tại: ${row.badge_label}.` : '',
+        r.message
+      ].filter(Boolean).join(' ');
+    }
+  } catch (e) {
+    actionErrors[c.key] = carrierCheckErrorText(e, c.name);
   } finally {
     busy[c.key] = false;
   }

@@ -1,11 +1,14 @@
 <template>
-  <section class="ops-card" aria-label="Bàn giao carrier thủ công" data-testid="manual-carrier-panel">
+  <section class="ops-card" :class="{ 'carrier-disabled': featureDisabled }" aria-label="Bàn giao carrier thủ công" data-testid="manual-carrier-panel">
     <h2 class="plan-h2">Bàn giao carrier thủ công (hybrid)</h2>
     <p class="ops-muted">
       Ghi bàn giao đơn vị vận chuyển và sự kiện thủ công (hoàn về điểm gom, trạng thái carrier, xếp giao lại).
       Mã vận đơn/link chỉ nhập khi carrier thật đã cấp; không tự bịa mã.
     </p>
-    <p v-if="metaError" class="ops-error" role="alert" data-testid="manual-meta-error">{{ metaError }}</p>
+    <p v-if="featureDisabled" class="ops-error" role="alert" data-testid="manual-carrier-disabled">
+      Tính năng ghi sự kiện carrier thủ công đang tắt ở máy chủ — form đã bị khóa, bật cờ rồi tải lại trang.
+    </p>
+    <p v-else-if="metaError" class="ops-error" role="alert" data-testid="manual-meta-error">{{ metaError }}</p>
     <p v-else-if="metaLoaded && !locations.length && !carriers.length" class="ops-muted" data-testid="manual-meta-empty">
       Chưa có địa điểm/carrier cấu hình từ hệ thống — vẫn nhập được tên carrier thủ công.
     </p>
@@ -21,6 +24,7 @@
       </ul>
     </div>
 
+    <fieldset :disabled="featureDisabled" class="carrier-fieldset">
     <form v-if="mode !== 'event'" class="field-grid" novalidate data-testid="carrier-handover-form" @submit.prevent="submitHandover">
       <h3>Bàn giao carrier</h3>
       <div>
@@ -115,6 +119,7 @@
         {{ eventBusy ? 'Đang ghi…' : 'Ghi sự kiện' }}
       </button></div>
     </form>
+    </fieldset>
   </section>
 </template>
 
@@ -133,6 +138,7 @@ const locations = ref([]);
 const carriers = ref([]);
 const metaLoaded = ref(false);
 const metaError = ref('');
+const featureDisabled = ref(false);
 
 const handover = reactive({
   order_ref: '', week_id: '', carrier_id: '', carrier_name: '',
@@ -191,13 +197,18 @@ async function loadMeta() {
   ]);
   if (locResult.status === 'fulfilled') locations.value = locResult.value.locations;
   if (carrierResult.status === 'fulfilled') carriers.value = carrierResult.value.carriers;
+  // Cờ tắt: backend trả enabled=false hoặc lỗi SHIPMENT_EVENTS_DISABLED -> khóa form ngay.
+  featureDisabled.value = [locResult, carrierResult].some((r) =>
+    (r.status === 'fulfilled' && r.value && r.value.enabled === false)
+    || (r.status === 'rejected' && r.reason && r.reason.code === 'SHIPMENT_EVENTS_DISABLED'));
   const failed = [locResult, carrierResult].find((r) => r.status === 'rejected');
-  if (failed) metaError.value = manualError(failed.reason);
+  if (failed && !featureDisabled.value) metaError.value = manualError(failed.reason);
   metaLoaded.value = true;
 }
 onMounted(() => { void loadMeta(); });
 
 async function submitHandover() {
+  if (featureDisabled.value) return;
   handoverError.value = '';
   handoverOk.value = '';
   handoverBusy.value = true;
@@ -209,6 +220,7 @@ async function submitHandover() {
       : `Đã ghi bàn giao carrier cho đơn ${r.order_code || ''}${r.external_tracking_code ? ` · mã ${r.external_tracking_code}` : ''}.`;
     attempts.handover = { fingerprint: '', key: '' };
   } catch (e) {
+    if (e && e.code === 'SHIPMENT_EVENTS_DISABLED') featureDisabled.value = true;
     handoverError.value = manualError(e);
   } finally {
     handoverBusy.value = false;
@@ -216,6 +228,7 @@ async function submitHandover() {
 }
 
 async function submitEvent() {
+  if (featureDisabled.value) return;
   eventError.value = '';
   eventOk.value = '';
   eventBusy.value = true;
@@ -227,9 +240,15 @@ async function submitEvent() {
       : `Đã ghi sự kiện ${r.event_type || input.event_type} cho đơn ${r.order_code || ''}.`;
     attempts.event = { fingerprint: '', key: '' };
   } catch (e) {
+    if (e && e.code === 'SHIPMENT_EVENTS_DISABLED') featureDisabled.value = true;
     eventError.value = manualError(e);
   } finally {
     eventBusy.value = false;
   }
 }
 </script>
+
+<style scoped>
+.carrier-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.carrier-disabled .carrier-fieldset { opacity: .55; }
+</style>

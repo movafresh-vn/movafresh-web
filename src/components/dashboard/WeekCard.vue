@@ -24,6 +24,10 @@
     </p>
     <p v-if="week.shifted_from" class="pl-panel note" data-testid="shifted-from">
       {{ t('account.weekCard.shiftedNotice', { date: fmtDay(week.shifted_from) }) }}
+      <template v-if="week.shifted_reason"><br />{{ t('account.weekCard.shiftedReason', { reason: week.shifted_reason }) }}</template>
+    </p>
+    <p v-else-if="week.shifted_reason" class="pl-panel note" data-testid="shifted-reason">
+      {{ t('account.weekCard.shiftedReason', { reason: week.shifted_reason }) }}
     </p>
     <p v-if="week.postponed_to_week == null && week.moved_from_week != null" class="pl-panel note">
       {{ t('account.weekCard.movedFromNotice', { n: week.moved_from_week + 1 }) }}
@@ -193,6 +197,7 @@ import { fmtDay, fmtDeadline, serverNow } from '../../shared/utils/time';
 import { useMovaStore } from '../../stores/useMovaStore';
 import PaymentBreakdown from '../shared/PaymentBreakdown.vue';
 import { chargeDisplay, reasonCodeOf } from '../../shared/domain/chargeLabels';
+import { filterChefSuggestions } from '../../shared/domain/dishOptions';
 
 const { t, dishName, sauceDisplayName } = useI18n();
 const props = defineProps({ week: { type: Object, required: true } });
@@ -285,7 +290,7 @@ async function loadChefSuggestions() {
   try {
     const res = await api.customer.getExtraMealSuggestions({ week_index: props.week.week_index, subscription_id: props.week.subscription_id });
     const items = Array.isArray(res?.items) ? res.items : [];
-    const valid = items.filter((s) => s && s.dish_id && s.kind && (addOptions[s.kind] || []).some((o) => o.dish_id === s.dish_id));
+    const valid = filterChefSuggestions(items, DISHES, addOptions);
     // Đưa món được gợi ý lên đầu danh sách chọn của từng nhóm món (giữ đúng thứ tự gợi ý).
     for (const k of ADD_KINDS.value) {
       const suggested = valid.filter((s) => s.kind === k.kind);

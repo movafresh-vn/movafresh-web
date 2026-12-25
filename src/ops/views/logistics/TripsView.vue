@@ -52,19 +52,23 @@
         <div>
           <label :for="`car-${t.tripId}`">Nhà xe</label>
           <input :id="`car-${t.tripId}`" v-model="forms[t.scope].carrier" class="ops-input" list="carriers" autocomplete="off" data-testid="trip-carrier" />
+          <p v-if="fieldErrors[t.scope]?.carrier" class="ops-error" data-testid="trip-error-carrier">{{ fieldErrors[t.scope].carrier }}</p>
           <datalist id="carriers"><option v-for="c in data.carriers" :key="c.id" :value="c.name" /></datalist>
         </div>
         <div>
           <label :for="`plate-${t.tripId}`">Biển số xe</label>
           <input :id="`plate-${t.tripId}`" v-model="forms[t.scope].plate" class="ops-input mono" autocomplete="off" placeholder="47C-123.45" data-testid="trip-plate" />
+          <p v-if="fieldErrors[t.scope]?.plate" class="ops-error" data-testid="trip-error-plate">{{ fieldErrors[t.scope].plate }}</p>
         </div>
         <div>
           <label :for="`cap-${t.tripId}`">Sức chứa xe (thùng)</label>
           <input :id="`cap-${t.tripId}`" v-model.number="forms[t.scope].capacityBoxes" class="ops-input" type="number" min="1" inputmode="numeric" data-testid="trip-cap" />
+          <p v-if="fieldErrors[t.scope]?.capacityBoxes" class="ops-error" data-testid="trip-error-capacityBoxes">{{ fieldErrors[t.scope].capacityBoxes }}</p>
         </div>
         <div>
           <label :for="`cost-${t.tripId}`">Chi phí chuyến (đ)</label>
           <input :id="`cost-${t.tripId}`" v-model.number="forms[t.scope].costVnd" class="ops-input" type="number" min="0" inputmode="numeric" data-testid="trip-cost" />
+          <p v-if="fieldErrors[t.scope]?.costVnd" class="ops-error" data-testid="trip-error-costVnd">{{ fieldErrors[t.scope].costVnd }}</p>
         </div>
         <div>
           <label :for="`note-${t.tripId}`">Ghi chú</label>
@@ -105,6 +109,7 @@ import { hhmm, shortDay } from '../../format';
 import { dt, logisticsError, tempText } from '../../logisticsUi';
 import { slotLabel, zoneName } from '../../factoryStore';
 import ManualCarrierPanel from '../../components/ManualCarrierPanel.vue';
+import { validateTripForm } from '../../formValidation';
 
 const departDriver = (t) => {
   const d = (t && t.depart) || {};
@@ -126,6 +131,7 @@ const error = ref('');
 const ok = ref('');
 const sel = ref(null);
 const forms = reactive({});
+const fieldErrors = reactive({});
 
 async function load() {
   try {
@@ -156,8 +162,10 @@ function pick(d) {
 async function save(t) {
   error.value = '';
   ok.value = '';
+  const f = forms[t.scope];
+  fieldErrors[t.scope] = validateTripForm(f);
+  if (Object.keys(fieldErrors[t.scope]).length) { error.value = 'Kiểm tra lại các trường được đánh dấu ở chuyến này.'; return; }
   try {
-    const f = forms[t.scope];
     await api.ops.logistics.saveTrip(ctx.value, { day: data.value.day, tripId: t.tripId, ...f, capacityBoxes: Number(f.capacityBoxes), costVnd: Number(f.costVnd) });
     ok.value = `Đã lưu ${t.label}.`;
     delete forms[t.scope];

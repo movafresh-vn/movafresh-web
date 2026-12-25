@@ -142,17 +142,23 @@ const searchQuery = ref('');
 const activeTab = ref('all');
 const detailDish = ref(null);
 
-const allDishes = computed(() => Object.values(DISHES));
+// Mở từ đổi món (có options): chỉ hiện món đổi được + món hiện tại, số đếm tab
+// khớp danh sách; mở xem thực đơn chung (không options) thì hiện cả danh mục.
+const allDishes = computed(() => {
+  const all = Object.values(DISHES);
+  const options = Array.isArray(props.options) ? props.options : [];
+  if (!options.length) return all;
+  const allowed = new Set(options.map((o) => o.dish_id || o.id));
+  if (props.currentDishId) allowed.add(props.currentDishId);
+  return all.filter((d) => allowed.has(d.id));
+});
 
-const tabs = computed(() => [
-  { key: 'all', label: t('menus.factoryModal.tabs.all', { count: allDishes.value.length }) },
-  { key: 'protein_viet', label: t('menus.factoryModal.tabs.protein_viet') },
-  { key: 'protein_western', label: t('menus.factoryModal.tabs.protein_western') },
-  { key: 'veg', label: t('menus.factoryModal.tabs.veg') },
-  { key: 'soup', label: t('menus.factoryModal.tabs.soup') },
-  { key: 'carb', label: t('menus.factoryModal.tabs.carb') },
-  { key: 'dessert', label: t('menus.factoryModal.tabs.dessert') }
-]);
+const tabs = computed(() => {
+  const countOf = (key) => (key === 'all' ? allDishes.value.length : allDishes.value.filter((d) => getTabGroup(d) === key).length);
+  return ['all', 'protein_viet', 'protein_western', 'veg', 'soup', 'carb', 'dessert']
+    .map((key) => ({ key, label: t(`menus.factoryModal.tabs.${key}`, { count: countOf(key) }) }))
+    .filter((tab) => tab.key === 'all' || countOf(tab.key) > 0);
+});
 
 function getTabGroup(d) {
   if (d.id.startsWith('D-WST-')) return 'protein_western';

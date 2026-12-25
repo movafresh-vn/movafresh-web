@@ -28,10 +28,12 @@
 .ops-login-logo { height: auto; margin: 0 0 12px; }
 .ops .doc-logo { height: auto; margin: 0 auto 6px; }
 .ops-role { font-size: 15px; opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ops-clock { font-weight: 700; white-space: nowrap; }
+.ops-clock { font-weight: 700; white-space: normal; overflow-wrap: anywhere; }
 
 .ops-nav {
   display: flex;
+  max-width: 100%;
+  scrollbar-width: thin;
   gap: 8px;
   padding: 10px 16px;
   overflow-x: auto;
@@ -39,6 +41,7 @@
   border-bottom: 1px solid var(--line);
 }
 .ops-tab {
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   min-height: 56px;
@@ -52,16 +55,18 @@
 }
 .ops-tab.router-link-active { background: var(--green-soft); border-color: var(--green); color: var(--green-d); }
 
-.ops-main { padding: 16px; max-width: 1100px; margin: 0 auto; }
+.ops-main { padding: 16px; max-width: 1100px; margin: 0 auto; min-width: 0; box-sizing: border-box; }
 
 .ops-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 16px;
   padding: 16px;
   margin-bottom: 16px;
 }
-.ops-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.ops-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 12px; }
 .ops-link { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: inherit; margin: 0; }
 .ops-link:hover { border-color: var(--green); }
 .ops-stat { display: flex; flex-direction: column; margin: 0; }

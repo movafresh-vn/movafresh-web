@@ -51,3 +51,176 @@ export function validatePriceLine(f) {
   if (hasPrice && (!Number.isInteger(Number(f.price_vnd)) || Number(f.price_vnd) <= 0)) errors.price_vnd = 'Giá phải là số nguyên lớn hơn 0.';
   return errors;
 }
+
+// ---- Điểm lấy hàng (pickup point) + môi trường hãng ----
+// Backend trả config.pickup_point {name,address,lat,lng,is_dev}; chấp nhận cả
+// camelCase pickupPoint/isDev. PATCH cấu hình nhận {pickup_point:{...}}.
+
+/** Điểm DEV-giả định điền nhanh, chỉ dùng cho Sandbox. */
+export const DEV_PICKUP_POINT = Object.freeze({
+  name: '[DEV] Nhà máy MOVA Fresh — KCN Hiệp Phước',
+  address: '[DEV] Khu công nghiệp Hiệp Phước, Nhà Bè, TP.HCM',
+  lat: 10.629907,
+  lng: 106.758138,
+  is_dev: true
+});
+
+const isObj = (v) => v != null && typeof v === 'object' && !Array.isArray(v);
+const pickField = (obj, aliases) => {
+  if (!isObj(obj)) return undefined;
+  for (const a of aliases) if (obj[a] !== undefined && obj[a] !== null) return obj[a];
+  return undefined;
+};
+/** Số từ số/chuỗi số (chấp nhận dấu phẩy thập phân), còn lại null. */
+export function coordOrNull(v) {
+  if (v == null || v === '' || typeof v === 'boolean') return null;
+  const n = Number(String(v).trim().replace(',', '.'));
+  return Number.isFinite(n) ? n : null;
+}
+const boolField = (v) => (typeof v === 'boolean' ? v : v === 'true' ? true : v === 'false' ? false : null);
+
+/**
+ * Chuẩn hoá điểm lấy hàng từ config, từ gốc phản hồi, hoặc chính object điểm.
+ * Trả null khi backend chưa trả điểm nào (không bịa tọa độ).
+ */
+export function normalizePickupPoint(raw) {
+  const root = isObj(raw) && isObj(raw.data) ? raw.data : raw;
+  const cfg = isObj(root) ? pickField(root, ['config', 'config_snapshot', 'settings']) : undefined;
+  const point = pickField(cfg, ['pickup_point', 'pickupPoint'])
+    ?? pickField(root, ['pickup_point', 'pickupPoint'])
+    ?? (isObj(root) && (root.lat !== undefined || root.latitude !== undefined || root.name !== undefined) ? root : undefined);
+  if (!isObj(point)) return null;
+  const name = String(pickField(point, ['name', 'label']) ?? '').trim();
+  const address = String(pickField(point, ['address', 'full_address']) ?? '').trim();
+  const lat = coordOrNull(pickField(point, ['lat', 'latitude']));
+  const lng = coordOrNull(pickField(point, ['lng', 'lon', 'longitude']));
+  const isDev = boolField(pickField(point, ['is_dev', 'isDev', 'dev', 'is_assumed', 'assumed']));
+  if (!name && !address && lat == null && lng == null) return null;
+  return { name, address, lat, lng, is_dev: isDev === true };
+}
+
+/** Kiểm tra form điểm lấy hàng, lỗi đúng từng trường. */
+export function validatePickupPoint(f = {}) {
+  const errors = {};
+  const name = String(f.name || '').trim();
+  const address = String(f.address || '').trim();
+  if (!name) errors.name = 'Nhập tên điểm lấy hàng.';
+  if (!address) errors.address = 'Nhập địa chỉ điểm lấy hàng.';
+  const lat = coordOrNull(f.lat);
+  if (f.lat === '' || f.lat == null) errors.lat = 'Nhập vĩ độ (lat) của điểm lấy hàng.';
+  else if (lat == null || lat < -90 || lat > 90) errors.lat = 'Vĩ độ phải là số từ -90 đến 90 (ví dụ 10.629907).';
+  const lng = coordOrNull(f.lng);
+  if (f.lng === '' || f.lng == null) errors.lng = 'Nhập kinh độ (lng) của điểm lấy hàng.';
+  else if (lng == null || lng < -180 || lng > 180) errors.lng = 'Kinh độ phải là số từ -180 đến 180 (ví dụ 106.758138).';
+  if (typeof f.is_dev !== 'boolean') errors.is_dev = 'Chọn điểm này là DEV-giả định hay điểm thật.';
+  else if (!f.is_dev && /\[dev\]/i.test(`${name} ${address}`)) {
+    errors.is_dev = 'Tên/địa chỉ có dấu [DEV] nhưng cờ DEV đang tắt — bật cờ DEV-giả định, hoặc bỏ dấu [DEV] nếu đây là điểm thật.';
+  }
+  return errors;
+}
+
+/** Thân PATCH cấu hình cho điểm lấy hàng (snake_case đúng hợp đồng). */
+export function buildPickupPointPayload(f = {}) {
+  return {
+    pickup_point: {
+      name: String(f.name || '').trim(),
+      address: String(f.address || '').trim(),
+      lat: coordOrNull(f.lat),
+      lng: coordOrNull(f.lng),
+      is_dev: f.is_dev === true
+    }
+  };
+}
+
+/** Dòng hiển thị điểm lấy hàng đang dùng, kèm cờ DEV. */
+export function pickupPointText(point) {
+  if (!point) return 'Chưa có điểm lấy hàng trong cấu hình.';
+  const coords = point.lat != null && point.lng != null ? ` (${point.lat}, ${point.lng})` : '';
+  const flag = point.is_dev ? ' · DEV-giả định (chỉ Sandbox)' : ' · điểm thật';
+  return `${point.name || 'Điểm lấy hàng'}${point.address ? ` — ${point.address}` : ''}${coords}${flag}`;
+}
+
+/** Môi trường hãng từ backend: 'sandbox' | 'production' | null (chưa rõ). */
+export function carrierEnvironment(raw) {
+  const s = String(pickField(raw, ['environment', 'env']) ?? '').trim().toLowerCase();
+  if (s === 'sandbox' || s === 'test' || s === 'dev') return 'sandbox';
+  if (s === 'production' || s === 'prod' || s === 'live') return 'production';
+  return null;
+}
+
+/**
+ * Badge môi trường/kết nối của một hãng, lấy từ backend environment/badge_label.
+ * Ưu tiên badge_label backend trả; thiếu thì suy từ environment + trạng thái kết nối.
+ * Không bao giờ đọc/hiển thị secret (api_key/token...) — chỉ các trường trên.
+ */
+export function carrierBadge(raw = {}) {
+  const environment = carrierEnvironment(raw);
+  const status = String(pickField(raw, ['connection_status', 'connectionStatus', 'api_status', 'apiStatus', 'status']) ?? '').trim().toLowerCase();
+  const connected = status === 'connected' || boolField(pickField(raw, ['connected', 'is_connected'])) === true;
+  const backendLabel = String(pickField(raw, ['badge_label', 'badgeLabel']) ?? '').trim();
+  let label = backendLabel;
+  if (!label) {
+    if (connected && environment === 'sandbox') label = 'Sandbox — đã kết nối';
+    else if (connected && environment === 'production') label = 'Production — đã kết nối';
+    else if (connected) label = 'Đã kết nối — chưa rõ môi trường';
+    else label = 'Chưa kết nối — ghi sự kiện tay';
+  }
+  const tone = connected && environment === 'production' ? 'ok'
+    : connected && environment === 'sandbox' ? 'warn'
+      : connected ? 'warn' : 'bad';
+  return { label, environment, connected, tone };
+}
+
+/** Kết quả kiểm tra kết nối hãng: chỉ lấy trạng thái/môi trường/thông điệp, không secret. */
+export function normalizeCarrierCheckResult(raw) {
+  const root = isObj(raw) && isObj(raw.data) ? raw.data : raw;
+  if (!isObj(root)) return { ok: null, environment: null, badge_label: '', message: String(root ?? '').trim() };
+  const carrier = pickField(root, ['carrier', 'carrier_setting', 'setting']);
+  const src = isObj(carrier) ? { ...root, ...carrier } : root;
+  const badge = carrierBadge(src);
+  const okRaw = pickField(src, ['ok', 'success', 'connected', 'is_connected']);
+  return {
+    ok: typeof okRaw === 'boolean' ? okRaw : badge.connected ? true : null,
+    environment: badge.environment,
+    badge_label: String(pickField(src, ['badge_label', 'badgeLabel']) ?? '').trim(),
+    connection_status: String(pickField(src, ['connection_status', 'connectionStatus', 'api_status', 'status']) ?? '').trim(),
+    message: String(pickField(src, ['message', 'note']) ?? '').trim()
+  };
+}
+
+/** Lỗi kiểm tra kết nối: 404 nghĩa là backend chưa có endpoint, nói rõ thay vì lỗi thô. */
+export function carrierCheckErrorText(e, carrierName = 'hãng') {
+  const status = Number(e?.status ?? e?.statusCode ?? NaN);
+  const message = String(e?.message || '').trim();
+  if (status === 404 || /\b404\b/.test(message)) {
+    return `Máy chủ chưa có endpoint kiểm tra kết nối cho ${carrierName} (404) — backend chưa triển khai POST /ops/logistics/carriers/:key/check-connection. Chưa kiểm tra được kết nối; hãng chưa xác nhận kết nối thì vẫn ghi sự kiện tay.`;
+  }
+  if (message) return e?.code && !message.includes(e.code) ? `${message} (${e.code})` : message;
+  return String(e?.code || 'Không kiểm tra được kết nối.');
+}
+
+/** Sức chứa thiếu dữ liệu: ghi rõ chưa có báo giá, không hiện —/0 gây hiểu nhầm. */
+export function capacityText(v) {
+  return v == null || v === '' ? 'Chưa có báo giá sức chứa' : `${v} hộp`;
+}
+
+/** Ngày hiệu lực dễ đọc theo Asia/Bangkok (01/02/2027); datetime quy đổi đúng múi giờ. */
+export function effectiveDateText(v) {
+  if (!v) return 'Chưa có ngày hiệu lực';
+  const raw = String(v).trim();
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+  if (dateOnly) return `${dateOnly[3]}/${dateOnly[2]}/${dateOnly[1]}`;
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return raw;
+  return new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Bangkok', day: '2-digit', month: '2-digit', year: 'numeric' }).format(d);
+}
+
+/** Biên trễ mặc định khi backend chưa trả: 0 (không có biên trễ) — hiện rõ để người vận hành quyết định. */
+export const HYSTERESIS_DEFAULT = 3;
+export function hysteresisNote(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n === 0) {
+    return 'Mặc định 0 đơn = không có biên trễ: phương án có thể nhảy qua lại quanh ngưỡng khi số đơn dao động. Đặt lớn hơn 0 để giữ phương án ổn định hơn.';
+  }
+  return `Biên trễ ${n} đơn: chỉ đổi phương án khi vượt ngưỡng thêm ${n} đơn, tránh nhảy qua lại quanh ngưỡng.`;
+}

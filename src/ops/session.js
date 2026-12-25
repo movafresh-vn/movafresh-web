@@ -115,3 +115,7 @@ export async function logoutStaff(deps = DEPS) {
   setSession(null);
   await deps.signOut().catch(() => {});
 }
+
+/** Báo giờ nghiệp vụ vừa đổi (chỉnh đồng hồ demo) để header cập nhật ngay, không chờ nhịp 15 giây. */
+export const serverTimeVersion = ref(0);
+export function notifyServerTimeChanged() { serverTimeVersion.value += 1; }

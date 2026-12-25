@@ -35,6 +35,17 @@
 
     <template v-if="data">
       <p v-if="configLine" class="ops-muted" data-testid="hd-config">{{ configLine }}</p>
+      <p class="ops-muted" data-testid="hd-pickup-point">
+        Điểm lấy hàng đang dùng: <b>{{ pickupPointText(pickupPoint) }}</b>
+        <span v-if="pickupPoint" class="ops-pill" :class="pickupPoint.is_dev ? 'ops-pill-warn' : 'ops-pill-ok'" data-testid="hd-pickup-flag">
+          {{ pickupPoint.is_dev ? 'DEV-giả định' : 'Điểm thật' }}
+        </span>
+        <span v-if="!pickupPoint"> Sửa ở <RouterLink to="/logistics/cau-hinh-hybrid">Cấu hình hybrid</RouterLink>.</span>
+      </p>
+      <p v-if="pickupPoint?.is_dev" class="ops-error" role="alert" data-testid="hd-pickup-dev-warning">
+        Cảnh báo: điểm lấy hàng DEV-giả định chỉ dùng cho Sandbox — Production sẽ chặn đặt/giao với điểm này.
+        Đổi sang điểm thật ở Cấu hình hybrid trước khi chạy Production.
+      </p>
 
       <div v-for="(w, i) in rescueWarnings" :key="i" class="ops-error" role="alert" :data-testid="isRescueWarning(w) ? 'hd-rescue-warning' : 'hd-warning'">
         {{ isRescueWarning(w) ? 'Cảnh báo đơn cứu vượt ngưỡng: ' : 'Cảnh báo: ' }}{{ w.message }}
@@ -202,6 +213,7 @@ import {
   DISPATCH_STATUS_LABELS, PLAN_LABELS, PLAN_SHORT, PLANS, cheapestPricedPlan, costCellText,
   isRescueWarning, layerText, normalizeDispatchResponse, pctText, validateOverride
 } from '../../hybridDispatchUi';
+import { normalizePickupPoint, pickupPointText } from '../../hybridConfigUi';
 import HybridCarrierPanel from '../../components/HybridCarrierPanel.vue';
 import HybridActualCostsPanel from '../../components/HybridActualCostsPanel.vue';
 
@@ -217,6 +229,7 @@ const ok = ref('');
 const overrideForms = reactive({});
 const overrideErrors = reactive({});
 const overrideBusy = reactive({});
+const configPickupPoint = ref(null);
 
 const groupId = (g) => `${g.window_key}|${g.group_key || g.label}`;
 const statusPill = (s) => (s === 'locked' ? 'ops-pill-ok' : s === 'override' ? 'ops-pill-warn' : '');
@@ -224,6 +237,8 @@ const allLocked = computed(() => Boolean(data.value?.groups.length) && data.valu
 const rescueWarnings = computed(() => (data.value
   ? [...data.value.warnings, ...data.value.groups.flatMap((g) => g.warnings).filter(isRescueWarning)]
   : []));
+// Điểm lấy hàng: ưu tiên bản trong phản hồi điều phối, thiếu thì lấy từ cấu hình hybrid.
+const pickupPoint = computed(() => data.value?.pickup_point || configPickupPoint.value);
 const configLine = computed(() => {
   const c = data.value?.config || {};
   const parts = [];
@@ -257,7 +272,14 @@ async function load() {
     loading.value = false;
   }
 }
-onMounted(load);
+async function loadPickupPoint() {
+  try {
+    configPickupPoint.value = normalizePickupPoint(await api.ops.logistics.hybridConfig(ctx.value));
+  } catch {
+    configPickupPoint.value = null; // panel hãng bên dưới đã báo lỗi tải cấu hình riêng
+  }
+}
+onMounted(() => { void load(); void loadPickupPoint(); });
 
 function onDateChange() {
   windowFilter.value = '';

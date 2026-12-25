@@ -34,8 +34,12 @@ export function computeCheckoutProblems({
   cycleConflictDate = null,
   hasFullDate = false,
   phoneValue,
-  cardLinkNeeded = false
+  cardLinkNeeded = false,
+  ready = true
 }) {
+  // Chưa nạp xong hồ sơ/options/ngày giao thì không báo lỗi thoáng qua;
+  // nút thanh toán vẫn bị chặn bởi quote_hash/xác nhận ở màn hình.
+  if (!ready) return [];
   let resolvedPhone = phoneValue;
   if (resolvedPhone === undefined) {
     const n = normalizeContact(checkout.phone, { dial: checkout.phoneDial });
@@ -45,13 +49,13 @@ export function computeCheckoutProblems({
   if (cycleConflictDate) list.push(t('plans.checkout.payBar.problems.cycleDate', { date: formatDdMmYyyy(cycleConflictDate) }));
   if (!checkout.slotId) list.push(t('plans.checkout.payBar.problems.slot'));
   if (hasFullDate) list.push(t('plans.checkout.payBar.problems.openDate'));
-  if (checkout.name.trim().length < 2) list.push(t('plans.checkout.payBar.problems.name'));
+  if (String(checkout.name || '').trim().length < 2) list.push(t('plans.checkout.payBar.problems.name'));
   if (!resolvedPhone) {
     list.push(t('plans.checkout.payBar.problems.phone'));
   } else if (!checkout.phoneVerified) {
     list.push(t('plans.checkout.payBar.problems.phoneOtp'));
   }
-  if (checkout.street.trim().length < 4) list.push(t('plans.checkout.payBar.problems.street'));
+  if (String(checkout.street || '').trim().length < 4) list.push(t('plans.checkout.payBar.problems.street'));
   if (checkout.method === 'card' && cardLinkNeeded) list.push(t('plans.checkout.payBar.problems.linkCard'));
   if (!checkout.agree) list.push(t('plans.checkout.payBar.problems.agreeTerms'));
   return list;

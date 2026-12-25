@@ -286,6 +286,8 @@ export function createOpsApi({ http = sharedHttp, fetchImpl } = {}) {
       saveHybridConfig: (_ctx, body) => call('logSaveHybridConfig', { body }),
       saveHybridPriceLine: (_ctx, body) => call('logSaveHybridPriceLine', { body }),
       saveHybridCarrier: (_ctx, { key, ...body }) => call('logSaveHybridCarrier', { params: { key }, body }),
+      // Kiểm tra kết nối hãng (Sandbox/Production); backend chưa có endpoint thì lỗi 404 hiện rõ ở màn hình.
+      carrierCheckConnection: (_ctx, { key }) => call('logCarrierCheckConnection', { params: { key }, body: {} }),
       // Điều phối chuyến hybrid A/B/C/D: query date/window, thân snake_case đúng hợp đồng.
       dispatch: (_ctx, { date = null, window = null } = {}) => call('logDispatch', { query: compact({ date, window }) }),
       overrideDispatch: (_ctx, { delivery_date, window_key, group_key, plan, reason }) =>

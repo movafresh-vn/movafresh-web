@@ -110,7 +110,7 @@ import LinkCardSheet from './LinkCardSheet.vue';
 import RenewCard from './RenewCard.vue';
 import RatingCard from './RatingCard.vue';
 
-const { t, formatShortWeekday } = useI18n();
+const { t, locale, formatShortWeekday } = useI18n();
 defineEmits(['tab']);
 const store = useMovaStore();
 const route = useRoute();
@@ -201,7 +201,7 @@ async function unlinkCardAction() {
       store.toast(t('account.weeksTab.unlinkSuccess'));
       await load();
     } else {
-      store.toast(res.error?.message || t('account.weeksTab.unlinkErr'));
+      store.toast(locale.value === 'en' ? t('account.weeksTab.unlinkErr') : (res.error?.message || t('account.weeksTab.unlinkErr')));
     }
   }
 }

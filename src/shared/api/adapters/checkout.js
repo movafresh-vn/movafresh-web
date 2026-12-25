@@ -239,7 +239,7 @@ export function adaptPreview(raw, ctx) {
     payment_ref: ctx.paymentRef || null,
     slot: slotLabelOf(ctx.slotId),
     weeks: groups.length,
-    package_value_vnd: raw.total_order_amount_vnd,
+    package_value_vnd: raw.total_gross_vnd ?? raw.total_order_amount_vnd,
     gift_total_vnd: raw.total_discount_vnd,
     pay_all_vnd: payAll,
     week1_payable_vnd: week1Payable,
@@ -248,7 +248,7 @@ export function adaptPreview(raw, ctx) {
     total_delivery_fee_vnd: raw.total_delivery_fee_vnd ?? null,
     referral: raw.referral || null,
     // Tuần dời vì nghỉ lễ (ví dụ Tết): ngày khách chọn ban đầu, null nếu không dời.
-    shifted_weeks: raw.weeks.map((w, i) => (w.shifted_from ? { week_index: Math.floor(i / perWeek), shifted_from: w.shifted_from, delivery_date: w.delivery_date } : null)).filter(Boolean),
+    shifted_weeks: raw.weeks.map((w, i) => (w.shifted_from ? { week_index: Math.floor(i / perWeek), shifted_from: w.shifted_from, delivery_date: w.delivery_date, shifted_reason: w.shifted_reason || w.shift_reason_vi || w.shift_reason || w.delivery_day_reason || w.schedule_reason || w.holiday_name || null } : null)).filter(Boolean),
     slot_full: raw.slot_full,
     full_dates: raw.full_dates || [],
     requires_payment_token: Boolean(raw.requires_payment_token),

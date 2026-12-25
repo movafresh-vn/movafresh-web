@@ -4,7 +4,9 @@
     <p class="ops-muted proc-note">{{ data ? data.note : '' }} Số lượng là nguyên liệu thô cần đặt (đã tính tỷ lệ thu hồi sơ chế và dự phòng hao hụt).</p>
     <p v-if="error" class="ops-error" role="alert">{{ error }}</p>
     <p v-if="msg" class="ops-ok" role="status" data-testid="fc-msg">{{ msg }}</p>
+    <p v-if="!data && !error" class="ops-muted" data-testid="fc-loading">Đang tải dự báo 4 tuần…</p>
     <template v-if="data">
+      <p v-if="!data.suppliers?.length" class="ops-muted" data-testid="fc-empty">Chưa có nhà cung cấp/dự báo nào cho 4 tuần tới. Khi có gói đang chạy và nhà cung cấp được cấu hình, dự báo sẽ hiện tại đây.</p>
       <div class="ops-actions ops-noprint">
         <button v-if="canWrite" class="ops-btn ops-btn-primary" data-testid="fc-send" @click="send">Gửi dự báo cho mọi nhà cung cấp</button>
       </div>

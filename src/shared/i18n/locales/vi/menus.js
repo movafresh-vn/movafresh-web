@@ -60,11 +60,11 @@ export default {
     ],
     categories: {
       all: 'Tất cả món',
-      protein_viet: 'Đạm Việt',
-      protein_western: 'Đạm Âu',
-      veg_soup: 'Rau & Canh',
-      carb: 'Tinh bột',
-      dessert: 'Tráng miệng IQF'
+      protein_viet: 'Đạm Việt ({count})',
+      protein_western: 'Đạm Âu ({count})',
+      veg_soup: 'Rau & Canh ({count})',
+      carb: 'Tinh bột ({count})',
+      dessert: 'Tráng miệng IQF ({count})'
     }
   },
   dishModal: {
@@ -119,10 +119,10 @@ export default {
     selectDishBtn: 'Chọn đổi sang món này',
     kinds: {
       protein: 'Đạm tươi sạch',
-      veg: 'Rau xanh hữu cơ',
+      veg: 'Rau xanh hữu cơ ({count})',
       soup: 'Canh ngọt ấm',
       carb: 'Tinh bột lành mạnh',
-      dessert: 'Tráng miệng IQF',
+      dessert: 'Tráng miệng IQF ({count})',
       fallback: 'Món ngon Mova Fresh'
     },
     allergens: {
@@ -164,12 +164,12 @@ export default {
     sauceGeneric: 'Gói xốt Mova Fresh đặc biệt đi kèm',
     tabs: {
       all: 'Tất cả ({count})',
-      protein_viet: 'Món Đạm Việt',
-      protein_western: 'Món Đạm Âu',
-      veg: 'Rau xanh',
-      soup: 'Canh',
-      carb: 'Tinh bột',
-      dessert: 'Tráng miệng IQF'
+      protein_viet: 'Món Đạm Việt ({count})',
+      protein_western: 'Món Đạm Âu ({count})',
+      veg: 'Rau xanh ({count})',
+      soup: 'Canh ({count})',
+      carb: 'Tinh bột ({count})',
+      dessert: 'Tráng miệng IQF ({count})'
     }
   }
 };

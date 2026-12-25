@@ -15,19 +15,26 @@
             <option v-for="s in data.sellers" :key="s.id" :value="s.id">{{ s.name }}</option>
           </select>
           <div class="field-grid">
-            <div><label for="d-name">Họ tên người bán</label><input id="d-name" v-model="seller.name" class="ops-input" data-testid="d-name" /></div>
-            <div><label for="d-cccd">Số CCCD</label><input id="d-cccd" v-model="seller.cccd" class="ops-input" inputmode="numeric" data-testid="d-cccd" /></div>
-            <div><label for="d-addr">Địa chỉ</label><input id="d-addr" v-model="seller.address" class="ops-input" data-testid="d-address" /></div>
-            <div><label for="d-phone">Điện thoại</label><input id="d-phone" v-model="seller.phone" class="ops-input" inputmode="tel" /></div>
+            <div><label for="d-name">Họ tên người bán</label><input id="d-name" v-model="seller.name" class="ops-input" data-testid="d-name" />
+            <p v-if="fieldErrors['seller.name']" class="ops-error" data-testid="d-error-name">{{ fieldErrors['seller.name'] }}</p></div>
+            <div><label for="d-cccd">Số CCCD</label><input id="d-cccd" v-model="seller.cccd" class="ops-input" inputmode="numeric" data-testid="d-cccd" />
+            <p v-if="fieldErrors['seller.cccd']" class="ops-error" data-testid="d-error-cccd">{{ fieldErrors['seller.cccd'] }}</p></div>
+            <div><label for="d-addr">Địa chỉ</label><input id="d-addr" v-model="seller.address" class="ops-input" data-testid="d-address" />
+            <p v-if="fieldErrors['seller.address']" class="ops-error" data-testid="d-error-address">{{ fieldErrors['seller.address'] }}</p></div>
+            <div><label for="d-phone">Điện thoại</label><input id="d-phone" v-model="seller.phone" class="ops-input" inputmode="tel" />
+            <p v-if="fieldErrors['seller.phone']" class="ops-error" data-testid="d-error-phone">{{ fieldErrors['seller.phone'] }}</p></div>
           </div>
 
           <h3>Hàng mua</h3>
           <div v-for="(it, i) in items" :key="i" class="inline-form gap-top" :data-item="i">
             <div><label :for="`d-sku-${i}`">Mặt hàng</label>
               <select :id="`d-sku-${i}`" v-model="it.sku" class="ops-input" :data-testid="`d-sku-${i}`"><option v-for="s in data.agriSkus" :key="s.id" :value="s.id">{{ s.name }}</option></select>
+              <p v-if="fieldErrors[`items.${i}.sku`]" class="ops-error">{{ fieldErrors[`items.${i}.sku`] }}</p>
             </div>
-            <div><label :for="`d-q-${i}`">Số lượng (kg)</label><input :id="`d-q-${i}`" v-model.number="it.qty" type="number" min="0" step="0.1" class="ops-input narrow" :data-testid="`d-qty-${i}`" /></div>
-            <div><label :for="`d-p-${i}`">Đơn giá (đ/kg)</label><input :id="`d-p-${i}`" v-model.number="it.unitPriceVnd" type="number" min="0" step="500" class="ops-input mid" :data-testid="`d-price-${i}`" /></div>
+            <div><label :for="`d-q-${i}`">Số lượng (kg)</label><input :id="`d-q-${i}`" v-model.number="it.qty" type="number" min="0" step="0.1" class="ops-input narrow" :data-testid="`d-qty-${i}`" />
+              <p v-if="fieldErrors[`items.${i}.qty`]" class="ops-error" :data-testid="`d-error-qty-${i}`">{{ fieldErrors[`items.${i}.qty`] }}</p></div>
+            <div><label :for="`d-p-${i}`">Đơn giá (đ/kg)</label><input :id="`d-p-${i}`" v-model.number="it.unitPriceVnd" type="number" min="0" step="500" class="ops-input mid" :data-testid="`d-price-${i}`" />
+              <p v-if="fieldErrors[`items.${i}.unitPriceVnd`]" class="ops-error" :data-testid="`d-error-price-${i}`">{{ fieldErrors[`items.${i}.unitPriceVnd`] }}</p></div>
             <button v-if="items.length > 1" type="button" class="ops-btn ops-btn-small ops-btn-danger" @click="items.splice(i, 1)">Bỏ dòng</button>
           </div>
           <div class="ops-actions"><button type="button" class="ops-btn ops-btn-small" data-testid="d-add" @click="addItem">+ Thêm mặt hàng</button></div>
@@ -101,6 +108,7 @@ import { fmt } from '../../../shared/utils/formatters';
 import { fmtDate, fmtDeadline } from '../../../shared/utils/time';
 import { ctx } from '../../session';
 import { useLive } from '../../useLive';
+import { validateDirectBuyForm } from '../../formValidation';
 
 const data = ref(null);
 const error = ref('');
@@ -113,6 +121,7 @@ const method = ref('bank_transfer');
 const intoStock = ref(true);
 const location = ref('hub');
 const tplId = ref(BUSINESS.purchasing.defaultStatementTemplate);
+const fieldErrors = reactive({});
 
 const tplLabel = computed(() => (BUSINESS.purchasing.statementTemplates[tplId.value] || {}).label || '');
 const total = computed(() => items.value.reduce((s, it) => s + Math.round((Number(it.qty) || 0) * (Number(it.unitPriceVnd) || 0)), 0));
@@ -136,7 +145,15 @@ function pickSeller() {
 const addItem = () => items.value.push({ sku: data.value.agriSkus[0].id, qty: null, unitPriceVnd: null });
 const payload = () => ({ seller: { ...seller }, items: items.value.map((i) => ({ ...i })), method: method.value, intoStock: intoStock.value, location: location.value });
 
+function validateForm() {
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  Object.assign(fieldErrors, validateDirectBuyForm({ seller, items: items.value, method: method.value, intoStock: intoStock.value, location: location.value }));
+  if (Object.keys(fieldErrors).length) error.value = 'Kiểm tra lại các trường được đánh dấu.';
+  return !Object.keys(fieldErrors).length;
+}
+
 async function preview() {
+  if (!validateForm()) return;
   msg.value = '';
   try {
     sheet.value = await api.ops.procurement.previewStatement(ctx.value, payload());
@@ -148,6 +165,7 @@ async function preview() {
 }
 
 async function record() {
+  if (!validateForm()) return;
   msg.value = '';
   try {
     const p = await api.ops.procurement.recordDirectPurchase(ctx.value, payload());

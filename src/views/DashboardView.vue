@@ -32,6 +32,11 @@
           <button v-if="tab !== 'profile'" class="pl-btn primary sm" type="button" @click="setTab('profile')">{{ t('account.dashView.phoneLinkBtn') }}</button>
         </section>
 
+        <section v-if="activationNotice" class="pl-panel alert" role="status" data-testid="activation-notice">
+          <b>{{ t('account.dashView.activationTitle') }}</b>
+          <p>{{ activationNotice }}</p>
+        </section>
+
         <!-- Cảnh báo cần xử lý, hiện ở mọi tab -->
         <section v-if="alert" class="pl-panel warn alert" role="alert">
           <b>{{ t('account.dashView.alertTitle', { week: alert.week_index + 1 }) }}</b>
@@ -86,6 +91,12 @@ const router = useRouter();
 const tab = ref(TAB_IDS.includes(route.query.tab) ? route.query.tab : 'weeks');
 const supportOpened = ref(tab.value === 'support');
 const alert = computed(() => (store.account ? store.account.alert : null));
+const activationNotice = computed(() => {
+  const a = store.account;
+  const raw = a?.activation_notice || a?.subscription?.activation_notice || a?.customer?.activation_notice;
+  if (!raw) return '';
+  return typeof raw === 'string' ? raw : (raw.message || raw.text || raw.label || '');
+});
 watch(tab, (value) => { if (value === 'support') supportOpened.value = true; });
 
 function setTab(id) {

@@ -5,14 +5,16 @@
     role="status"
     aria-live="polite"
   >
-    {{ store.toastMessage }}
+    {{ store.toastKey ? t(store.toastKey, store.toastParams || undefined) : store.toastMessage }}
   </div>
 </template>
 
 <script setup>
 import { useMovaStore } from '../../stores/useMovaStore';
+import { useI18n } from '../../shared/i18n';
 
 const store = useMovaStore();
+const { t } = useI18n();
 </script>
 
 <style scoped>

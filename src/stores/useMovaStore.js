@@ -36,6 +36,8 @@ export const useMovaStore = defineStore('mova', {
 
     // Trạng thái giao diện tạm thời
     toastMessage: '',
+    toastKey: '',
+    toastParams: null,
     toastVisible: false,
     toastTimer: null,
     notifDrawerOpen: false,
@@ -67,8 +69,10 @@ export const useMovaStore = defineStore('mova', {
       }
     },
 
-    toast(msg) {
+    toast(msg, i18n = null) {
       this.toastMessage = msg;
+      this.toastKey = i18n?.key || '';
+      this.toastParams = i18n?.params || null;
       this.toastVisible = true;
       clearTimeout(this.toastTimer);
       this.toastTimer = setTimeout(() => {
@@ -287,7 +291,7 @@ export const useMovaStore = defineStore('mova', {
       api.customer.reset();
       this.setAuthUser(null);
       this.loaded = true;
-      if (!silent) this.toast(t('common.signedOutShort'));
+      if (!silent) this.toast(t('common.signedOutShort'), { key: 'common.signedOutShort' });
     },
 
     async markAllNotifsRead() {

@@ -226,7 +226,8 @@ const problems = computed(() =>
     cycleConflictDate: dates.cycleConflictDate.value,
     hasFullDate: dates.hasFullDate.value,
     phoneValue: phoneValue.value,
-    cardLinkNeeded: store.cardLinkNeeded
+    cardLinkNeeded: store.cardLinkNeeded,
+    ready: dates.mountReady.value
   })
 );
 
@@ -280,6 +281,7 @@ async function pay(payKind) {
 }
 
 onMounted(async () => {
+  try {
   const hadDraftStartDate = Boolean(c.startDate);
   await store.loadOptions();
   await hydrateCheckoutOnMount({ store, account, phoneValue, syncCustomerFieldsFromAccount: otp.syncCustomerFieldsFromAccount, applyVoucher: voucher.applyVoucher, voucherInput: voucher.voucherInput });
@@ -287,8 +289,10 @@ onMounted(async () => {
   await dates.syncInitialEarliestDate(hadDraftStartDate);
   await refresh();
   dates.lastReconciledUserId.value = account.authUser?.id || '';
-  dates.mountReady.value = true;
   await payos.verifyReturnFromUrl();
+  } finally {
+    dates.mountReady.value = true;
+  }
 });
 
 watch(() => c.packId, save);

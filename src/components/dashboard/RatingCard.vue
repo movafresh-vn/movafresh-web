@@ -40,7 +40,7 @@ import { api } from '../../shared/api';
 import { useI18n } from '../../shared/i18n';
 import { useMovaStore } from '../../stores/useMovaStore';
 
-const { t, dishName, sauceDisplayName } = useI18n();
+const { t, locale, dishName, sauceDisplayName } = useI18n();
 defineProps({ orders: { type: Array, required: true } });
 const emit = defineEmits(['rated']);
 const store = useMovaStore();
@@ -59,7 +59,7 @@ const SPICE = computed(() => [
 async function rate(order, dish, patch) {
   const res = await api.customer.rateDish({ order_id: order.order_id, dish_id: dish.dish_id, ...patch });
   if (res.status === 'error') {
-    store.toast(res.error.message);
+    store.toast(locale.value === 'en' ? t('account.rating.errorToast') : res.error.message);
     return;
   }
   dish.rating = { thumb: res.data.thumb, sauce_salt: res.data.sauce_salt, spice: res.data.spice };

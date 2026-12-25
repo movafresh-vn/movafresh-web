@@ -62,6 +62,8 @@ import { usePlanFlowStore } from '../../stores/usePlanFlowStore';
 import { generateGuestMealPlan, generateMealPlan, getAiConsents, getPersonalizedRecommendations, updateAiConsents, updateAiProfile } from '../../services/aiApi';
 import { getAccessToken, supabase } from '../../services/supabase';
 import { normalizeRestrictionIds } from '../../shared/domain/profilePreferences';
+import { DISHES } from '../../shared/data/catalog';
+import { filterChefSuggestions } from '../../shared/domain/dishOptions';
 import { useI18n } from '../../shared/i18n';
 
 const { t, dishName } = useI18n();
@@ -200,11 +202,15 @@ async function savePersonalDataConsent() {
 }
 
 async function refreshGu() {
-  if (!hasSupabaseSession.value || !personalDataConsent.value || !behaviorConsent.value) return;
+  if (!hasSupabaseSession.value || !personalDataConsent.value || !behaviorConsent.value) return false;
   try {
-    recommendations.value = await getPersonalizedRecommendations();
+    const raw = await getPersonalizedRecommendations();
+    // Món gợi ý không có trong danh mục web thì lọc bỏ (không hiện dòng trống/không chọn được).
+    recommendations.value = raw ? { ...raw, items: filterChefSuggestions(raw.items, DISHES) } : raw;
+    return true;
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : t('home.chefPanel.recsLoadErr');
+    return false;
   }
 }
 

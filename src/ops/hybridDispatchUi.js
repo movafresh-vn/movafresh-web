@@ -3,6 +3,7 @@
 // Tên trường backend có thể lệch nhẹ nên mỗi trường đọc nhiều alias;
 // dữ liệu thiếu/không đúng dạng thì trả giá trị rỗng rõ ràng, không ném lỗi,
 // và giá null luôn hiển thị "Chưa có báo giá", tuyệt đối không thành 0đ.
+import { carrierBadge, normalizePickupPoint } from './hybridConfigUi.js';
 
 export const PLANS = ['A', 'B', 'C', 'D'];
 export const PLAN_LABELS = {
@@ -201,7 +202,7 @@ function unwrap(raw) {
  */
 export function normalizeDispatchResponse(raw) {
   const root = unwrap(raw);
-  const empty = { date: '', groups: [], windows: [], config: {}, customer_fees: normalizeCustomerFees(null), customer_fee_note: '', warnings: [] };
+  const empty = { date: '', groups: [], windows: [], config: {}, pickup_point: null, customer_fees: normalizeCustomerFees(null), customer_fee_note: '', warnings: [] };
   if (root == null) return empty;
   const rows = Array.isArray(root) ? root : pick(root, ['groups', 'windows', 'trips', 'items', 'rows']);
   const rootFees = normalizeCustomerFees(isObj(root) ? pick(root, ['customer_fee_tiers', 'customer_fees', 'fee_tiers', 'tiers']) : null);
@@ -229,8 +230,10 @@ export function normalizeDispatchResponse(raw) {
       cluster_min_orders: numOrNull(pick(cfg, ['cluster_min_orders', 'cluster_min'])),
       threshold_b_to_c_orders: numOrNull(pick(cfg, ['threshold_b_to_c_orders', 'threshold_b_c', 'b_to_c_threshold'])),
       threshold_c_to_d_orders: numOrNull(pick(cfg, ['threshold_c_to_d_orders', 'threshold_c_d', 'c_to_d_threshold'])),
-      auto_switch_enabled: boolOrNull(pick(cfg, ['auto_switch_enabled', 'auto_switch']))
+      auto_switch_enabled: boolOrNull(pick(cfg, ['auto_switch_enabled', 'auto_switch'])),
+      pickup_point: normalizePickupPoint(root)
     },
+    pickup_point: normalizePickupPoint(root),
     customer_fees: rootFees,
     customer_fee_note: isObj(root) ? strOr(pick(root, ['customer_fee_note', 'fee_note'])) : '',
     warnings: normalizeWarnings(isObj(root) ? pick(root, ['warnings', 'alerts']) : null)
@@ -453,21 +456,31 @@ export function normalizeCarrierSettings(raw) {
     const key = strOr(pick(item, ['carrier_key', 'key', 'code', 'id', 'carrier']));
     if (!key) continue;
     const isActive = boolOrNull(pick(item, ['is_active', 'active', 'enabled', 'is_enabled']));
+    const badge = carrierBadge(item);
     byCanonical.set(canonicalCarrierKey(key), {
       key,
       name: strOr(pick(item, ['display_name', 'name', 'label']), key),
       api_status: apiStatusOf(item),
+      // Môi trường + badge từ backend (environment/connection_status/badge_label);
+      // chỉ các trường này được đọc, secret như api_key/token không qua lớp này.
+      environment: badge.environment,
+      connection_status: strOr(pick(item, ['connection_status', 'connectionStatus'])) || apiStatusOf(item),
+      badge_label: badge.label,
+      badge_tone: badge.tone,
       // Thiếu is_active (cấu hình cũ) coi như đang bật; chỉ false rõ ràng mới là đã tắt khẩn.
       is_active: isActive !== false,
       is_active_known: isActive != null,
       max_fee_vnd: numOrNull(pick(item, ['max_fee_vnd', 'fee_cap_vnd', 'max_fee', 'cap_vnd', 'fee_limit_vnd'])),
-      reference_price_note: strOr(pick(item, ['reference_price_note', 'reference_note', 'price_note', 'service_note'])),
+      reference_price_note: strOr(pick(item, ['reference_price_note', 'reference_note', 'price_note'])),
+      service_note: strOr(pick(item, ['service_note'])),
       from_backend: true
     });
   }
   const out = KNOWN_CARRIERS.map(({ key, name }) => byCanonical.get(key) || {
-    key, name, api_status: 'not_connected', is_active: false, is_active_known: false,
-    max_fee_vnd: null, reference_price_note: '', from_backend: false
+    key, name, api_status: 'not_connected', environment: null, connection_status: 'not_connected',
+    badge_label: 'Chưa kết nối — ghi sự kiện tay', badge_tone: 'bad',
+    is_active: false, is_active_known: false,
+    max_fee_vnd: null, reference_price_note: '', service_note: '', from_backend: false
   });
   for (const [canonical, c] of byCanonical) {
     if (!KNOWN_CARRIERS.some((k) => k.key === canonical)) out.push(c);

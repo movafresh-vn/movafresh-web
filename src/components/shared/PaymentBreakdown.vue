@@ -10,7 +10,7 @@
       </div>
       <div class="line"><span>{{ t('account.paymentBreakdown.gross') }}</span><b>{{ fmt(data.gross_vnd) }}</b></div>
       <div v-for="(discount, index) in data.discounts || []" :key="index" class="line">
-        <span>{{ t(`account.paymentBreakdown.discounts.${discount.kind}`) }}<template v-if="discount.code"> ({{ discount.code }})</template></span>
+        <span>{{ discountLabel(discount) }}<template v-if="discount.code"> ({{ discount.code }})</template><small v-if="discountSource(discount)" class="discount-source">{{ discountSource(discount) }}</small></span>
         <b>−{{ fmt(discount.amount_vnd) }}</b>
       </div>
       <div class="line"><span>{{ t('account.paymentBreakdown.delivery') }}</span><b>{{ fmt(data.delivery_fee_vnd) }}</b></div>
@@ -33,7 +33,7 @@
           <div v-for="(item, i) in data.old_items" :key="i" class="line"><span>{{ dishName(item) }}</span><b>{{ fmt(item.amount_vnd) }}</b></div>
           <div class="line"><span>{{ t('account.paymentBreakdown.gross') }}</span><b>{{ fmt(data.old_gross_vnd) }}</b></div>
           <div v-for="(discount, i) in data.old_discounts || []" :key="`old-${i}`" class="line">
-            <span>{{ t(`account.paymentBreakdown.discounts.${discount.kind}`) }}<template v-if="discount.code"> ({{ discount.code }})</template></span><b>−{{ fmt(discount.amount_vnd) }}</b>
+            <span>{{ discountLabel(discount) }}<template v-if="discount.code"> ({{ discount.code }})</template><small v-if="discountSource(discount)" class="discount-source">{{ discountSource(discount) }}</small></span><b>−{{ fmt(discount.amount_vnd) }}</b>
           </div>
         </details>
         <details>
@@ -41,7 +41,7 @@
           <div v-for="(item, i) in data.new_items" :key="i" class="line"><span>{{ dishName(item) }}</span><b>{{ fmt(item.amount_vnd) }}</b></div>
           <div class="line"><span>{{ t('account.paymentBreakdown.gross') }}</span><b>{{ fmt(data.new_gross_vnd) }}</b></div>
           <div v-for="(discount, i) in data.new_discounts || []" :key="`new-${i}`" class="line">
-            <span>{{ t(`account.paymentBreakdown.discounts.${discount.kind}`) }}<template v-if="discount.code"> ({{ discount.code }})</template></span><b>−{{ fmt(discount.amount_vnd) }}</b>
+            <span>{{ discountLabel(discount) }}<template v-if="discount.code"> ({{ discount.code }})</template><small v-if="discountSource(discount)" class="discount-source">{{ discountSource(discount) }}</small></span><b>−{{ fmt(discount.amount_vnd) }}</b>
           </div>
         </details>
         <div class="line"><span>{{ t('account.paymentBreakdown.deliveryUnchanged') }}</span><b>{{ fmt(data.original_delivery_fee_vnd) }}</b></div>
@@ -69,12 +69,27 @@ defineProps({
   estimate: { type: Boolean, default: false }
 });
 const { t, dishName } = useI18n();
+const KNOWN_DISCOUNTS = ['voucher', 'green_slot', 'lock_menu', 'referral', 'unclassified', 'gift_card', 'gift'];
+function discountLabel(discount) {
+  const kind = String(discount?.kind || '').toLowerCase();
+  if (kind === 'gift_card' || kind === 'gift') return t('account.paymentBreakdown.discounts.voucher');
+  return KNOWN_DISCOUNTS.includes(kind)
+    ? t(`account.paymentBreakdown.discounts.${kind}`)
+    : t('account.paymentBreakdown.discounts.unclassified');
+}
+// Nguồn/cách tính ưu đãi chỉ hiện khi API trả (source/label/reason/calculation/note).
+function discountSource(discount) {
+  const parts = [discount?.source, discount?.calculation, discount?.reason, discount?.note]
+    .map((v) => (typeof v === 'string' ? v.trim() : '')).filter(Boolean);
+  return [...new Set(parts)].join(' · ');
+}
 </script>
 
 <style scoped>
 .breakdown { display: grid; gap: 5px; font-size: 14px; }
 .line { display: flex; justify-content: space-between; gap: 12px; }
 .line span { min-width: 0; }
+.discount-source { display: block; color: var(--muted); overflow-wrap: anywhere; }
 .line b { white-space: nowrap; }
 .total { border-top: 1px solid var(--line); padding-top: 6px; font-weight: 700; }
 </style>

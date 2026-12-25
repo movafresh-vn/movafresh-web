@@ -7,8 +7,16 @@
     </div>
 
     <div class="pb-price-main">
+      <p class="pb-total-label">{{ t('plans.priceBlock.grossTotalLabel') }}</p>
       <p class="pb-value num">{{ fmt(quote.package_value_vnd) }}</p>
       <p class="pb-sub-line num">{{ t('plans.priceBlock.perServingSub', { serving: fmt(perServingList), meal: fmt(perMealList) }) }}</p>
+      <p class="pb-pay-total num" data-testid="package-pay-total">
+        <span>{{ t('plans.priceBlock.payTotalLabel') }}</span>
+        <b>{{ fmt(payTotalVnd) }}</b>
+      </p>
+      <p v-if="giftTotalVnd > 0" class="pb-gift-source" data-testid="gift-source">
+        {{ t('plans.priceBlock.giftSourceNote', { total: fmt(giftTotalVnd), schedule: giftScheduleText }) }}
+      </p>
     </div>
 
     <!-- Khối Banner ƯU ĐÃI TUẦN ĐẦU TIÊN -->
@@ -106,6 +114,13 @@ const totalServings = computed(() => totalMeals.value * effectiveHouseholdSize.v
 const perMealList = computed(() => props.quote.per_meal_list_vnd);
 const perServingList = computed(() => Math.round(perMealList.value / effectiveHouseholdSize.value));
 
+// Tổng sẽ trừ theo từng tuần (sau ưu đãi) tách khỏi tổng tiền món gốc ở trên.
+const payTotalVnd = computed(() => props.quote.pay_all_upfront_vnd
+  ?? (props.quote.weekly || []).reduce((sum, w) => sum + (w.pay_vnd || 0), 0));
+const giftTotalVnd = computed(() => props.quote.gift_total_vnd
+  ?? (props.quote.weekly || []).reduce((sum, w) => sum + (w.gift_vnd || 0), 0));
+const giftScheduleText = computed(() => (props.quote.weekly || [])
+  .map((w) => `${t('plans.priceBlock.weekLabel', { n: w.week_index + 1 })} −${fmt(w.gift_vnd || 0)}`).join(' · '));
 const week1List = computed(() => props.quote.weekly[0]?.list_vnd || 0);
 const week1Pay = computed(() => props.quote.week1_pay_vnd || 0);
 const week1Discount = computed(() => {
@@ -177,6 +192,9 @@ function kFormat(vnd) {
   color: var(--ink);
   margin: 0;
 }
+.pb-total-label { font-size: 13px; font-weight: 700; color: var(--muted); margin: 0; }
+.pb-pay-total { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 15px; margin: 6px 0 0; }
+.pb-gift-source { font-size: 13px; color: var(--green-d); margin: 4px 0 0; overflow-wrap: anywhere; }
 .pb-sub-line {
   font-size: 14px;
   color: var(--ink-2);

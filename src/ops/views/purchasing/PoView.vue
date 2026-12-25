@@ -83,7 +83,8 @@
                   <tr v-for="l in d.lines" :key="l.sku" :class="{ 'row-bad': l.targetQty < l.qty }">
                     <td><strong>{{ l.name }}</strong> <span class="mono ops-muted">{{ l.sku }}</span></td>
                     <td class="r">
-                      <input v-if="canWrite && d.po.status === 'draft'" class="ops-input ops-input-sm narrow" type="number" min="0" step="0.1" :value="edits[l.sku] ?? l.qty" :data-qty="l.sku" @input="edits[l.sku] = Number($event.target.value)" @change="saveQty(l)" />
+                      <input v-if="canWrite && d.po.status === 'draft'" class="ops-input ops-input-sm narrow" type="number" min="0" step="0.1" :value="edits[l.sku] ?? l.qty" :data-qty="l.sku" :aria-invalid="Boolean(qtyErrors[l.sku])" @input="edits[l.sku] = $event.target.value" @change="saveQty(l)" />
+                      <p v-if="qtyErrors[l.sku]" class="ops-error" :data-testid="`po-qty-error-${l.sku}`">{{ qtyErrors[l.sku] }}</p>
                       <template v-else>{{ qty(l.qty) }} {{ l.unit }}</template>
                     </td>
                     <td v-if="d.po.confirmation" class="r" :class="{ 'diff-over': l.targetQty < l.qty }">{{ qty(l.targetQty) }}</td>
@@ -303,6 +304,7 @@ import { fmtDay, fmtDeadline } from '../../../shared/utils/time';
 import { ctx, session } from '../../session';
 import { useLive } from '../../useLive';
 import { dm, kg } from '../../format';
+import { validatePoQty } from '../../formValidation';
 import { CERT_LABEL, CLAIM_LABEL, PO_STATUS_LABEL as labels, dmy, stagePill } from '../../labels';
 import { slotLabel, zoneName } from '../../factoryStore';
 
@@ -316,6 +318,7 @@ const msg = ref('');
 const fStage = ref('');
 const fSup = ref('');
 const edits = reactive({});
+const qtyErrors = reactive({});
 const picks = reactive({});
 const inv = reactive({ number: '', issuedAt: '' });
 const matchNote = ref('');
@@ -427,7 +430,9 @@ async function act(fn, okText) {
 function saveQty(l) {
   const q = edits[l.sku];
   if (q === undefined) return;
-  act(() => api.ops.procurement.editLine(ctx.value, { poId: d.value.po.id, sku: l.sku, qty: q }), `Đã sửa số lượng ${l.name}.`);
+  qtyErrors[l.sku] = validatePoQty(q);
+  if (qtyErrors[l.sku]) return; // giữ nguyên ô sai để sửa, không gọi máy chủ
+  act(() => api.ops.procurement.editLine(ctx.value, { poId: d.value.po.id, sku: l.sku, qty: Number(q) }), `Đã sửa số lượng ${l.name}.`);
   delete edits[l.sku];
 }
 

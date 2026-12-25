@@ -189,5 +189,32 @@ describe('hãng chặng cuối & API', () => {
     expect(OPS_ROUTES.logCarrierQuote).toEqual(['POST', '/ops/logistics/carriers/:key/quote']);
     expect(OPS_ROUTES.logCarrierBook).toEqual(['POST', '/ops/logistics/carriers/:key/book']);
     expect(OPS_ROUTES.logCarrierCancel).toEqual(['POST', '/ops/logistics/carriers/:key/cancel']);
+    expect(OPS_ROUTES.logCarrierCheckConnection).toEqual(['POST', '/ops/logistics/carriers/:key/check-connection']);
+  });
+});
+
+describe('môi trường hãng + điểm lấy hàng ở điều phối', () => {
+  it('carriers[] có environment/connection_status/badge_label, secret không lọt qua chuẩn hoá', () => {
+    const carriers = normalizeCarrierSettings({
+      carriers: [
+        { carrier_key: 'ahamove', display_name: 'Ahamove', environment: 'sandbox', connection_status: 'connected', badge_label: 'Sandbox — đã kết nối', is_active: true, api_key: 'secret-ahamove' },
+        { carrier_key: 'grabexpress', display_name: 'GrabExpress', environment: 'production', connection_status: 'connected', is_active: true, token: 'secret-grab' },
+        { carrier_key: 'lalamove', display_name: 'Lalamove', environment: null, connection_status: 'not_connected', is_active: true }
+      ]
+    });
+    expect(carriers.map((c) => c.badge_label)).toEqual([
+      'Sandbox — đã kết nối', 'Production — đã kết nối', 'Chưa kết nối — ghi sự kiện tay'
+    ]);
+    expect(carriers.map((c) => c.environment)).toEqual(['sandbox', 'production', null]);
+    expect(carriers.map((c) => carrierCanBook(c))).toEqual([true, true, false]);
+    expect(JSON.stringify(carriers)).not.toContain('secret');
+  });
+
+  it('dispatch trả config.pickup_point (snake) hoặc pickupPoint (camel) đều hiện kèm cờ DEV', () => {
+    const point = { name: '[DEV] Nhà máy MOVA Fresh — KCN Hiệp Phước', address: '[DEV] Khu công nghiệp Hiệp Phước, Nhà Bè, TP.HCM', lat: 10.629907, lng: 106.758138, is_dev: true };
+    expect(normalizeDispatchResponse({ windows: [], config: { pickup_point: point } }).pickup_point).toEqual(point);
+    const camel = normalizeDispatchResponse({ windows: [], config: { pickupPoint: { ...point, isDev: true, is_dev: undefined } } });
+    expect(camel.pickup_point).toMatchObject({ name: point.name, is_dev: true });
+    expect(normalizeDispatchResponse({ windows: [] }).pickup_point).toBeNull();
   });
 });

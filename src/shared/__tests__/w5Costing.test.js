@@ -48,7 +48,7 @@ describe('W5-03: bảng giá vốn món với cảnh báo trên 35%', () => {
     const v = read('ops/views/finance/CostingView.vue');
     expect(v).toMatch(/data-testid="cost-flagged"/);
     expect(v).toMatch(/data-testid="cost-flag"/);
-    expect(v).toMatch(/Vượt \{\{ view\.maxPct \}\}%/);
+    expect(v).toMatch(/Vượt \{\{ pctText\(view\.maxPct\) \}\}/);
     expect(read('ops/views/finance/FinanceLayout.vue')).toMatch(/to: '\/tai-chinh\/gia-von-mon'/);
   });
 });

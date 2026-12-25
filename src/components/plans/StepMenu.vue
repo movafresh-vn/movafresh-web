@@ -159,6 +159,7 @@ import { fmt } from '../../shared/utils/formatters';
 import SeasonalOfferModal from '../modals/SeasonalOfferModal.vue';
 import { DISHES, SKUS } from '../../shared/data/catalog';
 import { campaignActive, seasonalDishes, tetAddons, toggleAddon } from '../../shared/domain/campaign';
+import { createSwapTracker } from '../../shared/domain/dishOptions';
 import { useI18n } from '../../shared/i18n';
 
 const { locale, t, localizedField, ingredientName } = useI18n();
@@ -182,7 +183,7 @@ const fallbackNotice = ref(!store.chefMenuApplied && !hasAiConfig
   ? t('plans.stepMenu.fallbackUnconfigured')
   : '');
 const behaviorTrackingEnabled = ref(false);
-const trackedSwapCount = ref(0);
+const swapTracker = createSwapTracker(3);
 
 // Chiến dịch (mặc định tắt): add-on Tết và popup chốt món chỉ hiện khi máy chủ/cấu hình báo chiến dịch đang chạy.
 const campaignOn = computed(() => campaignActive({ plan: store.plan, preview: store.preview }));
@@ -275,13 +276,10 @@ async function onSwap(mealIndex, kind, dishId) {
       { dish_id: previousDishId, event_type: 'swap_out' },
       { dish_id: dishId, event_type: 'swap_in' }
     ]);
-    trackedSwapCount.value += 1;
-    if (trackedSwapCount.value >= 3) {
-      trackedSwapCount.value = 0;
-      await assistant.value?.refreshGu();
-    }
-  } catch (cause) {
-    accountStore.toast(cause instanceof Error ? cause.message : t('plans.stepMenu.trackSwapErr'));
+    swapTracker.record(mealIndex, kind, dishId);
+    if (swapTracker.due && (await assistant.value?.refreshGu())) swapTracker.clear();
+  } catch {
+    accountStore.toast(t('plans.stepMenu.trackSwapErr'));
   }
 }
 
@@ -289,8 +287,8 @@ async function onDishView(dishId) {
   if (!behaviorTrackingEnabled.value) return;
   try {
     await trackAiEvents([{ dish_id: dishId, event_type: 'view_detail' }]);
-  } catch (cause) {
-    accountStore.toast(cause instanceof Error ? cause.message : t('plans.stepMenu.trackViewErr'));
+  } catch {
+    accountStore.toast(t('plans.stepMenu.trackViewErr'));
   }
 }
 

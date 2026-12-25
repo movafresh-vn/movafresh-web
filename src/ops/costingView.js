@@ -28,3 +28,8 @@ export function costingView(data, { onlyFlagged = false } = {}) {
     dishes: onlyFlagged ? dishes.filter((d) => d.over) : dishes
   };
 }
+
+/** % food cost hiển thị 1 chữ số thập phân, dấu phẩy (khớp KPI ngưỡng). */
+export const pctText = (pct) => `${(Math.round(Number(pct || 0) * 10) / 10).toString().replace('.', ',')}%`;
+/** Tổng giá vốn = nguyên liệu + bao bì + nhân công (đối chiếu total_cost_vnd máy chủ). */
+export const dishTotalCostVnd = (d) => d.totalCostVnd ?? ((d.ingredientVnd || 0) + (d.packagingVnd || 0) + (d.laborVnd || 0));

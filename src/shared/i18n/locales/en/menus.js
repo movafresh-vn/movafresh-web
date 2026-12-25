@@ -60,11 +60,11 @@ export default {
     ],
     categories: {
       all: 'All dishes',
-      protein_viet: 'Viet Proteins',
-      protein_western: 'Western Proteins',
-      veg_soup: 'Greens & Soup',
-      carb: 'Carbs',
-      dessert: 'IQF Desserts'
+      protein_viet: 'Viet Proteins ({count})',
+      protein_western: 'Western Proteins ({count})',
+      veg_soup: 'Greens & Soup ({count})',
+      carb: 'Carbs ({count})',
+      dessert: 'IQF Desserts ({count})'
     }
   },
   dishModal: {
@@ -119,7 +119,7 @@ export default {
     selectDishBtn: 'Swap to this dish',
     kinds: {
       protein: 'Fresh Protein',
-      veg: 'Organic Greens',
+      veg: 'Organic Greens ({count})',
       soup: 'Warm Soup',
       carb: 'Wholesome Carbs',
       dessert: 'IQF Dessert',
@@ -164,12 +164,12 @@ export default {
     sauceGeneric: 'Signature Mova Fresh sauce included',
     tabs: {
       all: 'All ({count})',
-      protein_viet: 'Viet Proteins',
-      protein_western: 'Western Proteins',
-      veg: 'Greens',
-      soup: 'Soup',
-      carb: 'Carbs',
-      dessert: 'IQF Fruit'
+      protein_viet: 'Viet Proteins ({count})',
+      protein_western: 'Western Proteins ({count})',
+      veg: 'Greens ({count})',
+      soup: 'Soup ({count})',
+      carb: 'Carbs ({count})',
+      dessert: 'IQF Fruit ({count})'
     }
   }
 };

@@ -39,7 +39,8 @@
           </div>
           <div>
             <label for="hc-hyst">Biên trễ chống nhảy phương án (đơn)</label>
-            <input id="hc-hyst" v-model.number="form.hysteresis_orders" class="ops-input" type="number" min="0" inputmode="numeric" />
+            <input id="hc-hyst" v-model.number="form.hysteresis_orders" class="ops-input" type="number" min="0" inputmode="numeric" data-testid="hc-hysteresis" />
+            <p class="ops-muted" data-testid="hc-hysteresis-note">{{ hysteresisNote(form.hysteresis_orders) }}</p>
             <p v-if="errors.hysteresis_orders" class="ops-error">{{ errors.hysteresis_orders }}</p>
           </div>
           <div>
@@ -79,6 +80,59 @@
         </form>
       </section>
 
+      <section class="ops-card" aria-label="Điểm lấy hàng" data-testid="pickup-point-card">
+        <h2>Điểm lấy hàng (nơi hãng tới lấy hộp)</h2>
+        <p class="ops-muted">
+          Điểm đang dùng: <b data-testid="pickup-current">{{ pickupPointText(currentPickup) }}</b>
+          <span v-if="currentPickup" class="ops-pill" :class="currentPickup.is_dev ? 'ops-pill-warn' : 'ops-pill-ok'" data-testid="pickup-current-flag">
+            {{ currentPickup.is_dev ? 'DEV-giả định' : 'Điểm thật' }}
+          </span>
+        </p>
+        <p v-if="pickupForm.is_dev" class="ops-error" role="alert" data-testid="pickup-dev-warning">
+          Cảnh báo: điểm DEV-giả định chỉ dùng cho Sandbox.
+          {{ hasProductionCarrier
+            ? 'Đang có hãng ở môi trường Production — Production sẽ chặn đặt/giao với điểm DEV này. Đổi sang điểm lấy hàng thật và tắt cờ DEV trước khi chạy Production.'
+            : 'Khi chuyển hãng sang Production, hệ thống sẽ chặn điểm DEV — phải thay bằng điểm lấy hàng thật và tắt cờ DEV.' }}
+        </p>
+        <form class="field-grid" novalidate @submit.prevent="savePickup">
+          <div>
+            <label for="hc-pickup-name">Tên điểm lấy hàng</label>
+            <input id="hc-pickup-name" v-model="pickupForm.name" class="ops-input" data-testid="hc-pickup-name" />
+            <p v-if="pickupErrors.name" class="ops-error">{{ pickupErrors.name }}</p>
+          </div>
+          <div>
+            <label for="hc-pickup-address">Địa chỉ điểm lấy hàng</label>
+            <input id="hc-pickup-address" v-model="pickupForm.address" class="ops-input" data-testid="hc-pickup-address" />
+            <p v-if="pickupErrors.address" class="ops-error">{{ pickupErrors.address }}</p>
+          </div>
+          <div>
+            <label for="hc-pickup-lat">Vĩ độ (lat)</label>
+            <input id="hc-pickup-lat" v-model="pickupForm.lat" class="ops-input" type="text" inputmode="decimal" placeholder="10.629907" data-testid="hc-pickup-lat" />
+            <p v-if="pickupErrors.lat" class="ops-error">{{ pickupErrors.lat }}</p>
+          </div>
+          <div>
+            <label for="hc-pickup-lng">Kinh độ (lng)</label>
+            <input id="hc-pickup-lng" v-model="pickupForm.lng" class="ops-input" type="text" inputmode="decimal" placeholder="106.758138" data-testid="hc-pickup-lng" />
+            <p v-if="pickupErrors.lng" class="ops-error">{{ pickupErrors.lng }}</p>
+          </div>
+          <div>
+            <label for="hc-pickup-dev">Cờ DEV-giả định</label>
+            <select id="hc-pickup-dev" v-model="pickupForm.is_dev" class="ops-input" data-testid="hc-pickup-dev">
+              <option :value="true">DEV-giả định — chỉ Sandbox, Production chặn</option>
+              <option :value="false">Điểm thật — dùng được cho Production</option>
+            </select>
+            <p v-if="pickupErrors.is_dev" class="ops-error">{{ pickupErrors.is_dev }}</p>
+          </div>
+          <div>
+            <button class="ops-btn" type="button" data-testid="hc-pickup-fill-dev" @click="fillDevPickup">Điền nhanh điểm DEV Sandbox</button>
+            <button class="ops-btn ops-btn-primary" type="submit" :disabled="pickupSaving" data-testid="hc-pickup-save">
+              {{ pickupSaving ? 'Đang lưu điểm lấy hàng…' : 'Lưu điểm lấy hàng' }}
+            </button>
+          </div>
+        </form>
+        <p class="ops-muted">Điền nhanh chỉ điền vào form, chưa lưu — kiểm tra rồi bấm “Lưu điểm lấy hàng”.</p>
+      </section>
+
       <section class="ops-card" aria-label="Bảng giá xe lạnh">
         <h2>Bảng giá xe lạnh theo phương án (sửa từng dòng)</h2>
         <div class="ops-table-wrap">
@@ -89,10 +143,10 @@
                 <td>{{ ROUTE_LABELS[p.route_kind] || p.route_kind }}</td>
                 <td>{{ p.provider }}</td>
                 <td>{{ p.vehicle_type }}</td>
-                <td>{{ p.capacity_boxes ?? '—' }}</td>
+                <td>{{ capacityText(p.capacity_boxes) }}</td>
                 <td>{{ priceText(p, fmt) }}</td>
-                <td>{{ p.source_note || '—' }}</td>
-                <td>{{ p.effective_from || '—' }}</td>
+                <td>{{ p.source_note || 'Chưa có nguồn báo giá' }}</td>
+                <td>{{ effectiveDateText(p.effective_from) }}</td>
                 <td><button class="ops-btn" type="button" @click="editPrice(p)">Sửa</button></td>
               </tr>
             </tbody>
@@ -161,6 +215,9 @@
         <p class="ops-muted">Chưa có tài khoản/API key và xác nhận văn bản nhận hộp mát 0–4°C thì hãng ở trạng thái chưa kết nối, chỉ ghi sự kiện tay, không tự đặt đơn.</p>
         <div v-for="c in data.carrier_settings" :key="c.carrier_key" class="carrier-row">
           <h3>{{ c.display_name }}</h3>
+          <p>
+            <span class="ops-pill" :class="badgePill(c.badge_tone)" :data-testid="`carrier-badge-${c.carrier_key}`">{{ c.badge_label }}</span>
+          </p>
           <p class="ops-muted">{{ c.reference_price_note || '' }}</p>
           <form class="field-grid" novalidate @submit.prevent="saveCarrier(c)">
             <div>
@@ -177,8 +234,15 @@
               <label :for="`note-${c.carrier_key}`">Dịch vụ được phép/ghi chú</label>
               <input :id="`note-${c.carrier_key}`" v-model="carrierForms[c.carrier_key].service_note" class="ops-input" />
             </div>
-            <div><button class="ops-btn ops-btn-primary" type="submit">Lưu {{ c.display_name }}</button></div>
+            <div>
+              <button class="ops-btn ops-btn-primary" type="submit">Lưu {{ c.display_name }}</button>
+              <button class="ops-btn" type="button" :disabled="checkBusy[c.carrier_key]" :data-testid="`carrier-check-${c.carrier_key}`" @click="checkCarrier(c)">
+                {{ checkBusy[c.carrier_key] ? 'Đang kiểm tra kết nối…' : 'Kiểm tra kết nối' }}
+              </button>
+            </div>
           </form>
+          <p v-if="checkResults[c.carrier_key]" class="ops-ok" role="status" :data-testid="`carrier-check-result-${c.carrier_key}`">{{ checkResults[c.carrier_key] }}</p>
+          <p v-if="checkErrors[c.carrier_key]" class="ops-error" role="alert" :data-testid="`carrier-check-error-${c.carrier_key}`">{{ checkErrors[c.carrier_key] }}</p>
         </div>
       </section>
 
@@ -197,12 +261,17 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { api } from '../../../shared/api';
 import { ctx } from '../../session';
 import { fmt } from '../../../shared/utils/formatters';
 import { logisticsError } from '../../logisticsUi';
-import { API_STATUS_LABELS, ROUTE_LABELS, priceText, validateHybridConfig, validatePriceLine } from '../../hybridConfigUi';
+import {
+  API_STATUS_LABELS, DEV_PICKUP_POINT, HYSTERESIS_DEFAULT, ROUTE_LABELS, buildPickupPointPayload, capacityText, carrierCheckErrorText, effectiveDateText, hysteresisNote,
+  normalizeCarrierCheckResult, normalizePickupPoint, pickupPointText, priceText,
+  validateHybridConfig, validatePickupPoint, validatePriceLine
+} from '../../hybridConfigUi';
+import { normalizeCarrierSettings } from '../../hybridDispatchUi';
 
 const data = ref(null);
 const loading = ref(true);
@@ -212,6 +281,15 @@ const errors = reactive({});
 const priceErrors = reactive({});
 const form = reactive({});
 const carrierForms = reactive({});
+const pickupForm = reactive({ name: '', address: '', lat: '', lng: '', is_dev: false });
+const pickupErrors = reactive({});
+const pickupSaving = ref(false);
+const currentPickup = ref(null);
+const checkBusy = reactive({});
+const checkResults = reactive({});
+const checkErrors = reactive({});
+const badgePill = (tone) => (tone === 'ok' ? 'ops-pill-ok' : tone === 'bad' ? 'ops-pill-bad' : 'ops-pill-warn');
+const hasProductionCarrier = computed(() => (data.value?.carrier_settings || []).some((c) => c.environment === 'production'));
 const blankPrice = () => ({ id: '', provider: '', vehicle_type: '', route_kind: 'factory_to_collection_point', capacity_boxes: '', price_vnd: '', price_unit: 'trip', price_status: 'no_quote', source_note: '', effective_from: '' });
 const priceForm = reactive(blankPrice());
 
@@ -220,9 +298,17 @@ const numOrNull = (v) => (v === '' || v == null ? null : Number(v));
 const changeText = (changes) => Object.entries(changes || {}).map(([k, v]) => `${k}: ${v.from ?? 'trống'} → ${v.to ?? 'trống'}`).join('; ');
 
 function apply(d) {
-  data.value = d;
-  Object.assign(form, { ...d.config, collection_point_fee_vnd: d.config.collection_point_fee_vnd ?? '', gel_packaging_vnd: d.config.gel_packaging_vnd ?? '', reason: '' });
-  for (const c of d.carrier_settings) {
+  const config = d?.config || {};
+  // Hãng backend trả ở carrier_settings hoặc carriers, kèm environment/badge_label.
+  const carriers = normalizeCarrierSettings(d).filter((c) => c.from_backend)
+    .map((c) => ({ ...c, carrier_key: c.key, display_name: c.name }));
+  data.value = { ...d, config, carrier_settings: carriers, price_lines: d?.price_lines || [], history: d?.history || [] };
+  Object.assign(form, { ...config, hysteresis_orders: config.hysteresis_orders ?? HYSTERESIS_DEFAULT, collection_point_fee_vnd: config.collection_point_fee_vnd ?? '', gel_packaging_vnd: config.gel_packaging_vnd ?? '', reason: '' });
+  currentPickup.value = normalizePickupPoint(d);
+  Object.assign(pickupForm, currentPickup.value
+    ? { ...currentPickup.value, lat: currentPickup.value.lat ?? '', lng: currentPickup.value.lng ?? '' }
+    : { name: '', address: '', lat: '', lng: '', is_dev: false });
+  for (const c of carriers) {
     carrierForms[c.carrier_key] = { api_status: c.api_status, max_fee_vnd: c.max_fee_vnd ?? '', service_note: c.service_note || '' };
   }
 }
@@ -308,5 +394,76 @@ async function saveCarrier(c) {
     }));
     ok.value = `Đã lưu cấu hình hãng ${c.display_name}.`;
   } catch (e) { error.value = logisticsError(e); }
+}
+
+
+function fillDevPickup() {
+  Object.keys(pickupErrors).forEach((k) => delete pickupErrors[k]);
+  Object.assign(pickupForm, { ...DEV_PICKUP_POINT });
+  ok.value = 'Đã điền điểm DEV Sandbox vào form — kiểm tra rồi bấm “Lưu điểm lấy hàng”.';
+  error.value = '';
+}
+
+async function savePickup() {
+  Object.keys(pickupErrors).forEach((k) => delete pickupErrors[k]);
+  Object.assign(pickupErrors, validatePickupPoint(pickupForm));
+  if (Object.keys(pickupErrors).length) { error.value = 'Kiểm tra lại các trường điểm lấy hàng được đánh dấu.'; return; }
+  error.value = ''; ok.value = '';
+  pickupSaving.value = true;
+  const payload = buildPickupPointPayload(pickupForm);
+  try {
+    const raw = await api.ops.logistics.saveHybridConfig(ctx.value, payload);
+    // Backend có thể trả toàn bộ cấu hình hoặc chỉ điểm lấy hàng vừa lưu.
+    if (raw && (raw.price_lines || raw.carrier_settings || raw.carriers || raw.history)) apply(raw);
+    else {
+      currentPickup.value = normalizePickupPoint(raw) || payload.pickup_point;
+      Object.assign(pickupForm, { ...currentPickup.value });
+      if (data.value?.config) data.value.config = { ...data.value.config, pickup_point: currentPickup.value };
+    }
+    ok.value = currentPickup.value?.is_dev
+      ? 'Đã lưu điểm lấy hàng DEV-giả định (chỉ dùng cho Sandbox; Production sẽ chặn điểm này).'
+      : 'Đã lưu điểm lấy hàng.';
+  } catch (e) { error.value = logisticsError(e); } finally { pickupSaving.value = false; }
+}
+
+async function checkCarrier(c) {
+  checkBusy[c.carrier_key] = true;
+  checkResults[c.carrier_key] = '';
+  checkErrors[c.carrier_key] = '';
+  try {
+    const raw = await api.ops.logistics.carrierCheckConnection(ctx.value, { key: c.carrier_key });
+    if (raw && (raw.carrier_settings || raw.carriers) && (raw.config || raw.price_lines || raw.history)) apply(raw);
+    else if (raw && (raw.carrier_settings || raw.carriers)) {
+      // Phản hồi chỉ có danh sách hãng: cập nhật badge/môi trường tại chỗ,
+      // không xoá bảng giá/lịch sử đang hiển thị.
+      for (const next of normalizeCarrierSettings(raw).filter((x) => x.from_backend)) {
+        const row = data.value?.carrier_settings.find((x) => x.carrier_key === next.key);
+        if (row) Object.assign(row, {
+          environment: next.environment, connection_status: next.connection_status,
+          badge_label: next.badge_label, badge_tone: next.badge_tone, api_status: next.api_status
+        });
+      }
+      const row = data.value?.carrier_settings.find((x) => x.carrier_key === c.carrier_key);
+      checkResults[c.carrier_key] = `Đã kiểm tra kết nối ${c.display_name}${row ? `: ${row.badge_label}` : ''}.`;
+    }
+    else {
+      const r = normalizeCarrierCheckResult(raw);
+      const row = data.value?.carrier_settings.find((x) => x.carrier_key === c.carrier_key);
+      if (row) {
+        if (r.environment) row.environment = r.environment;
+        if (r.badge_label) row.badge_label = r.badge_label;
+        if (r.connection_status) row.connection_status = r.connection_status;
+      }
+      const label = row?.badge_label || r.badge_label;
+      checkResults[c.carrier_key] = [
+        `Kiểm tra kết nối ${c.display_name}: máy chủ đã phản hồi.`,
+        label ? `Trạng thái hiện tại: ${label}.` : '',
+        r.message
+      ].filter(Boolean).join(' ');
+    }
+    if (!checkResults[c.carrier_key]) checkResults[c.carrier_key] = `Đã kiểm tra kết nối ${c.display_name}, badge môi trường đã cập nhật theo máy chủ.`;
+  } catch (e) {
+    checkErrors[c.carrier_key] = carrierCheckErrorText(e, c.display_name);
+  } finally { checkBusy[c.carrier_key] = false; }
 }
 </script>

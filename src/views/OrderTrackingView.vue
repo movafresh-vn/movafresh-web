@@ -26,7 +26,7 @@
             </div>
             <div v-if="tracking.delivery_address">
               <dt>{{ t('account.tracking.deliveryAddressLabel') }}</dt>
-              <dd>{{ tracking.delivery_address }}</dd>
+              <dd>{{ dedupeAddress(tracking.delivery_address) }}</dd>
             </div>
             <div v-if="tracking.eta_label || tracking.eta_minutes != null">
               <dt>{{ t('account.tracking.etaLabel') }}</dt>
@@ -52,6 +52,9 @@
           <p v-if="tracking.before_delivery_day" class="pl-panel note" data-testid="scheduled-note">
             <b>{{ t('account.tracking.scheduledTitle') }}</b><br />
             {{ t('account.tracking.scheduledNote', { date: fmtDay(tracking.delivery_date), window: tracking.delivery_window_label ? ` · ${tracking.delivery_window_label}` : '' }) }}
+          </p>
+          <p v-if="chargedNotLocked" class="pl-panel note" data-testid="charged-not-locked">
+            <b>{{ t('account.tracking.chargedNotLockedTitle') }}</b><br />{{ t('account.tracking.chargedNotLockedNote') }}
           </p>
           <p v-else-if="tracking.order_state === 'DRAFT' && !lockedStepReached" class="pl-panel note">
             <b>{{ t('account.tracking.notStartedTitle') }}</b><br />{{ t('account.tracking.notStartedNote') }}
@@ -89,7 +92,7 @@
           <dl class="facts">
             <div v-for="row in locationRows" :key="row.key">
               <dt>{{ row.label }}</dt>
-              <dd>{{ row.name }}<template v-if="row.address"> · {{ row.address }}</template></dd>
+              <dd>{{ row.name }}<template v-if="row.address"> · {{ dedupeAddress(row.address) }}</template></dd>
             </div>
           </dl>
         </section>
@@ -130,19 +133,22 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { api } from '../shared/api';
 import { useI18n } from '../shared/i18n';
 import { fmtDay, fmtDeadline } from '../shared/utils/time';
 import { fmt } from '../shared/utils/formatters';
 import { pollIntervalFor, trackingErrorKey } from '../shared/api/adapters/tracking';
+import { useMovaStore } from '../stores/useMovaStore';
+import { dedupeAddress } from '../shared/domain/address';
 import TrackingTimeline from '../components/tracking/TrackingTimeline.vue';
 import TrackingMap from '../components/tracking/TrackingMap.vue';
 import DevSimulationPanel from '../components/tracking/DevSimulationPanel.vue';
 
 const { t } = useI18n();
 const route = useRoute();
+const accountStore = useMovaStore();
 const isDev = import.meta.env.DEV;
 
 const weekId = computed(() => String(route.params.week_id || ''));
@@ -164,6 +170,10 @@ const lockedStepReached = computed(() => {
   const step = tracking.value?.steps?.find((s) => s.key === 'locked');
   return !!step && step.state !== 'upcoming';
 });
+
+// Phân biệt hai mốc khác nhau: tiền ĐÃ chốt trừ (charged_at) nhưng lô CHƯA chốt sổ
+// sản xuất (bước locked chưa tới) — nhãn tài khoản và tracking không mâu thuẫn.
+const chargedNotLocked = computed(() => Boolean(tracking.value?.charged_at) && !lockedStepReached.value);
 
 const carrierStatusText = computed(() => {
   const status = tracking.value?.carrier?.last_status;
@@ -229,12 +239,25 @@ function schedulePoll() {
   if (ms > 0) pollTimer = setTimeout(() => { void load(false); }, ms);
 }
 
+let loadGeneration = 0;
+function clearTracking(message = '') {
+  loadGeneration += 1; // phản hồi đang bay của phiên cũ bị bỏ, không hiện lại dữ liệu cũ
+  clearPoll();
+  tracking.value = null;
+  loading.value = false;
+  refreshing.value = false;
+  loadError.value = message;
+}
+
 async function load(first = false) {
+  const generation = ++loadGeneration;
+  const ownerId = accountStore.customerId;
   if (first) loading.value = true;
   else refreshing.value = true;
   loadError.value = '';
   try {
     const r = await api.customer.getTracking(weekId.value);
+    if (generation !== loadGeneration || ownerId !== accountStore.customerId) return;
     if (r.status === 'error') {
       const errKey = trackingErrorKey(r.error);
       loadError.value = errKey ? t(`account.tracking.${errKey}`) : (r.error?.message || t('account.tracking.loadError'));
@@ -243,13 +266,32 @@ async function load(first = false) {
       tracking.value = r.data;
     }
   } catch {
-    loadError.value = t('account.tracking.loadError');
+    if (generation !== loadGeneration || ownerId !== accountStore.customerId) return;
+    // Lỗi mạng khi poll: giữ bản đang hiện chỉ khi vẫn cùng phiên đăng nhập.
+    if (!tracking.value) loadError.value = t('account.tracking.loadError');
   } finally {
-    loading.value = false;
-    refreshing.value = false;
-    schedulePoll();
+    if (generation === loadGeneration) {
+      loading.value = false;
+      refreshing.value = false;
+      if (tracking.value) schedulePoll();
+    }
   }
 }
+
+// Đăng xuất/đổi tài khoản ngay trên trang tracking: xoá mã đơn/địa chỉ cũ ngay,
+// đăng nhập (lại) thì tự tải bản của tài khoản mới, không chờ bấm Làm mới.
+watch(
+  () => accountStore.customerId,
+  (nextId, prevId) => {
+    if (nextId === prevId) return;
+    if (!nextId) {
+      clearTracking(t('account.tracking.signedOutNote'));
+    } else {
+      clearTracking('');
+      void load(true);
+    }
+  }
+);
 
 function refresh() {
   void load(false);

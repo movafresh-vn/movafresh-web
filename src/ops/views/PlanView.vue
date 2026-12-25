@@ -11,8 +11,8 @@
         <div class="daytrip-row">
           <span class="daytrip-label">Ngày giao</span>
           <div class="chips" data-testid="plan-days">
-            <button v-for="d in ov.days" :key="d.day" class="chip" :class="{ on: d.day === ov.day }" :data-day="d.day" @click="load(d.day)">
-              {{ shortDay(d.day) }}
+            <button v-for="d in ov.days" :key="d.day" class="chip" :class="{ on: d.day === ov.day }" :data-day="d.day" :title="fullDay(d.day)" :aria-label="fullDay(d.day)" @click="load(d.day)">
+              {{ shortDay(d.day) }}/{{ String(d.day).slice(0, 4) }}
               <small>{{ d.closed ? 'đã chốt' : 'dự kiến' }}</small>
             </button>
           </div>
@@ -256,6 +256,7 @@ import { batchPhaseOf, chargeAcceptError, chargeAcceptSummary, deliveredWeeksCou
 import { finishedBatchGuidance, isFinishedPhase } from '../improve';
 import { fmt } from '../../shared/utils/formatters';
 import { dm, kg, shortDay } from '../format';
+const fullDay = (key) => { const [y, m, d] = String(key).split('-'); return `${d}/${m}/${y}`; };
 import StickerTag from '../components/StickerTag.vue';
 import ProductionSheet from '../components/ProductionSheet.vue';
 

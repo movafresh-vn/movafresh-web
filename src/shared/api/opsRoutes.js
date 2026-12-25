@@ -132,6 +132,7 @@ export const OPS_ROUTES = {
   logSaveHybridConfig: ['PATCH', '/ops/logistics/hybrid-config'],
   logSaveHybridPriceLine: ['PUT', '/ops/logistics/hybrid-config/price-lines'],
   logSaveHybridCarrier: ['PATCH', '/ops/logistics/hybrid-config/carriers/:key'],
+  logCarrierCheckConnection: ['POST', '/ops/logistics/carriers/:key/check-connection'],
   // Điều phối chuyến hybrid: đề xuất/khoá/ghi đè phương án, chi phí thực tế, API hãng chặng cuối.
   logDispatch: ['GET', '/ops/logistics/dispatch'],
   logDispatchOverride: ['POST', '/ops/logistics/dispatch/override'],
