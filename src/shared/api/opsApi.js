@@ -282,6 +282,10 @@ export function createOpsApi({ http = sharedHttp, fetchImpl } = {}) {
             ...(stopOrder !== undefined ? { stop_order: stopOrder } : {})
           }
         }),
+      hybridConfig: () => call('logHybridConfig'),
+      saveHybridConfig: (_ctx, body) => call('logSaveHybridConfig', { body }),
+      saveHybridPriceLine: (_ctx, body) => call('logSaveHybridPriceLine', { body }),
+      saveHybridCarrier: (_ctx, { key, ...body }) => call('logSaveHybridCarrier', { params: { key }, body }),
       lastMileMonitor: (_ctx, day = null) => call('logLastMileMonitor', { query: { day } }),
       simulate: (_ctx, body) => call('logSimulate', { body: compact(body) }),
       planConfig: () => call('logPlanConfig'),

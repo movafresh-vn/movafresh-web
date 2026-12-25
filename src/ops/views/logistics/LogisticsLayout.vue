@@ -24,6 +24,7 @@ const ALL_TABS = [
   { key: 'cost', to: '/logistics/chi-phi-kpi', title: 'Chi phí & KPI' },
   { key: 'plan', to: '/logistics/phuong-an', title: 'Phương án HCM' },
   { key: 'fleet', to: '/logistics/doi-xe', title: 'Đội xe & Hub 0–4°C' },
+  { key: 'hybrid', to: '/logistics/cau-hinh-hybrid', title: 'Cấu hình hybrid A/B/C/D' },
   { key: 'express', to: '/logistics/giao-nhanh', title: 'Giao nhanh 24-36h', perm: 'expressRead' }
 ];
 const tabs = ALL_TABS.filter((t) => !t.perm || can(t.perm));

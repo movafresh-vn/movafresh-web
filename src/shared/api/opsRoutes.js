@@ -128,6 +128,10 @@ export const OPS_ROUTES = {
   logCarriers: ['GET', '/ops/logistics/carriers'],
   logCarrierHandover: ['POST', '/ops/logistics/carrier-handover'],
   logManualShipmentEvent: ['POST', '/ops/logistics/shipment-events/manual'],
+  logHybridConfig: ['GET', '/ops/logistics/hybrid-config'],
+  logSaveHybridConfig: ['PATCH', '/ops/logistics/hybrid-config'],
+  logSaveHybridPriceLine: ['PUT', '/ops/logistics/hybrid-config/price-lines'],
+  logSaveHybridCarrier: ['PATCH', '/ops/logistics/hybrid-config/carriers/:key'],
 
   // Giao nhanh 24-36 giờ (ĐỀ XUẤT 2.4.0, mặc định tắt): cài đặt/chính sách, báo giá, so sánh, kịch bản, chặng cuối thủ công, QA lô, đơn giao nhanh
   expSettings: ['GET', '/ops/logistics/express/settings'],

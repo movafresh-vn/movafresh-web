@@ -66,6 +66,7 @@ const logisticsChildren = [
   { path: 'phuong-an', name: 'logistics-plan', component: () => import('./views/logistics/LogisticsPlanView.vue') },
   { path: 'doi-xe', name: 'logistics-fleet', component: () => import('./views/logistics/FleetHubView.vue') },
   // Giao nhanh 24-36 giờ (ĐỀ XUẤT, mặc định tắt)
+  { path: 'cau-hinh-hybrid', name: 'logistics-hybrid-config', component: () => import('./views/logistics/HybridConfigView.vue') },
   { path: 'giao-nhanh', name: 'logistics-express', component: () => import('./views/logistics/ExpressView.vue'), meta: { perm: 'expressRead' } }
 ];
 
