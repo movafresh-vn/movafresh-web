@@ -116,3 +116,14 @@
 .ops .sp-instruction { margin: 4px 0 6px; padding: 6px 10px; border-radius: 10px; background: var(--line-2); }
 .ops .sim-rates { margin-top: 10px; }
 .ops .row-hi { background: var(--green-tint); }
+
+/* Điều phối chuyến hybrid A/B/C/D: thẻ chuyến/nhóm/hãng co theo bề ngang, không tràn ngang trang */
+.ops .lg > .ops-subnav { flex-wrap: wrap; overflow-x: visible; }
+.ops .hd-window-grid, .ops .hd-carrier-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 12px; }
+.ops .hd-window, .ops .hd-carrier { border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; background: var(--white); min-width: 0; overflow-wrap: anywhere; }
+.ops .hd-window h3, .ops .hd-carrier h3, .ops .hd-group h3 { margin-top: 0; }
+.ops .hd-group { min-width: 0; overflow-wrap: anywhere; }
+.ops .hd-group-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.ops .hd-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.ops .hd-lock { margin-top: 14px; border-top: 2px dashed var(--line); padding-top: 10px; }
+.ops .hd-fee-list { display: flex; flex-wrap: wrap; gap: 8px 22px; list-style: none; padding: 0; margin: 8px 0; }

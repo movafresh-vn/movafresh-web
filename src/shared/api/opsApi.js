@@ -286,6 +286,20 @@ export function createOpsApi({ http = sharedHttp, fetchImpl } = {}) {
       saveHybridConfig: (_ctx, body) => call('logSaveHybridConfig', { body }),
       saveHybridPriceLine: (_ctx, body) => call('logSaveHybridPriceLine', { body }),
       saveHybridCarrier: (_ctx, { key, ...body }) => call('logSaveHybridCarrier', { params: { key }, body }),
+      // Điều phối chuyến hybrid A/B/C/D: query date/window, thân snake_case đúng hợp đồng.
+      dispatch: (_ctx, { date = null, window = null } = {}) => call('logDispatch', { query: compact({ date, window }) }),
+      overrideDispatch: (_ctx, { delivery_date, window_key, group_key, plan, reason }) =>
+        call('logDispatchOverride', { body: { delivery_date, window_key, group_key, plan, reason } }),
+      lockDispatch: (_ctx, { delivery_date }) => call('logDispatchLock', { body: { delivery_date } }),
+      // Chi phí dự báo vs thực tế theo ngày giao (khác costs(day) của màn Chi phí & KPI cũ).
+      dispatchCosts: (_ctx, { date = null } = {}) => call('logCosts', { query: compact({ date }) }),
+      saveActualCost: (_ctx, body) => call('logCostsActual', { body: compact(body) }),
+      // API hãng chặng cuối: chỉ gọi khi hãng connected + đang bật (màn hình chặn trước).
+      carrierQuote: (_ctx, { key, order_code }) => call('logCarrierQuote', { params: { key }, body: { order_code } }),
+      carrierBook: (_ctx, { key, order_code }) => call('logCarrierBook', { params: { key }, body: { order_code } }),
+      carrierCancel: (_ctx, { key, order_code, reason }) => call('logCarrierCancel', { params: { key }, body: { order_code, reason } }),
+      // Tắt khẩn/bật lại từng hãng qua PATCH cấu hình hãng hiện có (is_active).
+      setCarrierActive: (_ctx, { key, is_active }) => call('logSaveHybridCarrier', { params: { key }, body: { is_active } }),
       lastMileMonitor: (_ctx, day = null) => call('logLastMileMonitor', { query: { day } }),
       simulate: (_ctx, body) => call('logSimulate', { body: compact(body) }),
       planConfig: () => call('logPlanConfig'),

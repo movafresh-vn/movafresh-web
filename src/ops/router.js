@@ -57,7 +57,9 @@ const hubChildren = [
 
 // P2C: điều phối logistics
 const logisticsChildren = [
-  { path: '', name: 'logistics', component: () => import('./views/logistics/CapacityView.vue') },
+  // Màn mặc định: Điều phối chuyến hybrid A/B/C/D; Khu & sức chứa là màn phụ.
+  { path: '', name: 'logistics', component: () => import('./views/logistics/HybridDispatchView.vue') },
+  { path: 'khu-suc-chua', name: 'logistics-capacity', component: () => import('./views/logistics/CapacityView.vue') },
   { path: 'chuyen-xe', name: 'logistics-trips', component: () => import('./views/logistics/TripsView.vue') },
   { path: 'lap-tuyen', name: 'logistics-routes', component: () => import('./views/logistics/RoutesView.vue') },
   { path: 'giao-hang', name: 'logistics-exceptions', component: () => import('./views/logistics/ExceptionsView.vue') },

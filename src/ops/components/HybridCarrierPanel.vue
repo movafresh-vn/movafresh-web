@@ -1,0 +1,150 @@
+<template>
+  <section class="ops-card" aria-label="Hãng chặng cuối và API" data-testid="hybrid-carrier-panel">
+    <h2>Hãng chặng cuối &amp; API</h2>
+    <p class="ops-muted">
+      Ahamove / GrabExpress / Lalamove chỉ đặt qua API khi đã có tài khoản doanh nghiệp, API key và xác nhận
+      văn bản nhận hộp mát 0–4°C. Chưa kết nối thì ghi sự kiện tay ở form cuối khối này, không tự đặt đơn và
+      không hiển thị giá ước tính như giá thật.
+    </p>
+    <p v-if="loadError" class="ops-error" role="alert" data-testid="carrier-load-error">
+      Chưa tải được cấu hình hãng từ máy chủ: {{ loadError }} Các hãng dưới đây hiện ở trạng thái chưa kết nối.
+    </p>
+    <p v-if="loading" class="ops-muted">Đang tải cấu hình hãng…</p>
+
+    <form class="field-grid" novalidate @submit.prevent>
+      <div>
+        <label for="hc-order-code">Mã đơn (order_code) dùng cho báo giá/đặt/huỷ</label>
+        <input id="hc-order-code" v-model="orderCode" class="ops-input mono" autocomplete="off" placeholder="MV-…" data-testid="carrier-order-code" />
+        <p v-if="errors.order_code" class="ops-error">{{ errors.order_code }}</p>
+      </div>
+      <div>
+        <label for="hc-cancel-reason">Lý do huỷ đặt hãng (bắt buộc khi huỷ)</label>
+        <input id="hc-cancel-reason" v-model="cancelReason" class="ops-input" autocomplete="off" data-testid="carrier-cancel-reason" />
+        <p v-if="errors.reason" class="ops-error">{{ errors.reason }}</p>
+      </div>
+    </form>
+
+    <div class="hd-carrier-grid">
+      <article v-for="c in carriers" :key="c.key" class="hd-carrier" :data-testid="`carrier-${c.key}`">
+        <h3>{{ c.name }}</h3>
+        <p>
+          <span class="ops-pill" :class="c.api_status === 'connected' ? 'ops-pill-ok' : 'ops-pill-warn'">{{ API_STATUS_LABELS[c.api_status] || c.api_status }}</span>
+          <span v-if="c.from_backend" class="ops-pill" :class="c.is_active ? 'ops-pill-ok' : 'ops-pill-bad'">
+            {{ c.is_active ? 'Đang bật' : 'Đã tắt khẩn' }}
+          </span>
+        </p>
+        <p class="ops-muted">
+          Trần phí tự đặt: {{ c.max_fee_vnd == null ? 'chưa đặt trần' : `${fmt(c.max_fee_vnd)}/đơn` }}
+        </p>
+        <p v-if="c.reference_price_note" class="ops-muted">Giá tham khảo (không phải giá thật): {{ c.reference_price_note }}</p>
+        <p v-if="!carrierCanBook(c)" class="ops-muted">
+          {{ c.api_status !== 'connected'
+            ? 'Chưa kết nối API — ghi sự kiện tay, nút báo giá/đặt/huỷ đang tắt.'
+            : 'Đang tắt khẩn — nút báo giá/đặt/huỷ đang tắt cho tới khi bật lại.' }}
+        </p>
+        <div class="hd-actions">
+          <button class="ops-btn" type="button" :disabled="!carrierCanBook(c) || busy[c.key]" :data-testid="`carrier-quote-${c.key}`" @click="runAction(c, 'quote')">Báo giá</button>
+          <button class="ops-btn ops-btn-primary" type="button" :disabled="!carrierCanBook(c) || busy[c.key]" :data-testid="`carrier-book-${c.key}`" @click="runAction(c, 'book')">Đặt hãng</button>
+          <button class="ops-btn" type="button" :disabled="!carrierCanBook(c) || busy[c.key]" :data-testid="`carrier-cancel-${c.key}`" @click="runAction(c, 'cancel')">Huỷ đặt</button>
+          <button
+            v-if="c.from_backend"
+            class="ops-btn" type="button" :disabled="busy[c.key]"
+            :data-testid="`carrier-toggle-${c.key}`" @click="toggleActive(c)"
+          >{{ c.is_active ? 'Tắt khẩn hãng này' : 'Bật lại hãng này' }}</button>
+        </div>
+        <p v-if="results[c.key]" class="ops-ok" role="status" :data-testid="`carrier-result-${c.key}`">{{ results[c.key] }}</p>
+        <p v-if="actionErrors[c.key]" class="ops-error" role="alert" :data-testid="`carrier-error-${c.key}`">{{ actionErrors[c.key] }}</p>
+      </article>
+    </div>
+
+    <ManualCarrierPanel mode="event" />
+  </section>
+</template>
+
+<script setup>
+import { onMounted, reactive, ref } from 'vue';
+import { api } from '../../shared/api';
+import { ctx } from '../session';
+import { fmt } from '../../shared/utils/formatters';
+import { API_STATUS_LABELS } from '../hybridConfigUi';
+import {
+  backendErrorText, carrierCanBook, normalizeCarrierActionResult,
+  normalizeCarrierSettings, validateCarrierAction
+} from '../hybridDispatchUi';
+import ManualCarrierPanel from './ManualCarrierPanel.vue';
+
+const carriers = ref(normalizeCarrierSettings(null));
+const loading = ref(true);
+const loadError = ref('');
+const orderCode = ref('');
+const cancelReason = ref('');
+const errors = reactive({});
+const busy = reactive({});
+const results = reactive({});
+const actionErrors = reactive({});
+
+async function load() {
+  loading.value = true;
+  loadError.value = '';
+  try {
+    carriers.value = normalizeCarrierSettings(await api.ops.logistics.hybridConfig(ctx.value));
+  } catch (e) {
+    carriers.value = normalizeCarrierSettings(null);
+    loadError.value = backendErrorText(e);
+  } finally {
+    loading.value = false;
+  }
+}
+onMounted(load);
+
+const ACTION_LABELS = { quote: 'Báo giá', book: 'Đặt hãng', cancel: 'Huỷ đặt' };
+
+async function runAction(c, action) {
+  Object.keys(errors).forEach((k) => delete errors[k]);
+  Object.assign(errors, validateCarrierAction({ order_code: orderCode.value, reason: cancelReason.value }, action));
+  if (Object.keys(errors).length) return;
+  busy[c.key] = true;
+  results[c.key] = '';
+  actionErrors[c.key] = '';
+  try {
+    const order_code = orderCode.value.trim();
+    const raw = action === 'quote'
+      ? await api.ops.logistics.carrierQuote(ctx.value, { key: c.key, order_code })
+      : action === 'book'
+        ? await api.ops.logistics.carrierBook(ctx.value, { key: c.key, order_code })
+        : await api.ops.logistics.carrierCancel(ctx.value, { key: c.key, order_code, reason: cancelReason.value.trim() });
+    const r = normalizeCarrierActionResult(raw);
+    const parts = [`${ACTION_LABELS[action]} ${c.name} cho đơn ${order_code}: máy chủ đã nhận.`];
+    if (r.fee_vnd != null) parts.push(`Phí hãng trả về: ${fmt(r.fee_vnd)}.`);
+    else if (action === 'quote') parts.push('Máy chủ không trả phí báo giá, không hiển thị giá ước tính.');
+    if (r.tracking_code) parts.push(`Mã hãng: ${r.tracking_code}.`);
+    if (r.status) parts.push(`Trạng thái: ${r.status}.`);
+    if (r.message) parts.push(r.message);
+    results[c.key] = parts.join(' ');
+  } catch (e) {
+    // Lỗi hãng hiện nguyên văn máy chủ trả về, không dịch/rút gọn.
+    actionErrors[c.key] = backendErrorText(e);
+  } finally {
+    busy[c.key] = false;
+  }
+}
+
+async function toggleActive(c) {
+  busy[c.key] = true;
+  results[c.key] = '';
+  actionErrors[c.key] = '';
+  try {
+    const raw = await api.ops.logistics.setCarrierActive(ctx.value, { key: c.key, is_active: !c.is_active });
+    const next = normalizeCarrierSettings(raw);
+    if (next.some((x) => x.from_backend)) carriers.value = next;
+    else await load();
+    results[c.key] = c.is_active
+      ? `Đã tắt khẩn ${c.name}: không đặt mới qua hãng này cho tới khi bật lại.`
+      : `Đã bật lại ${c.name}.`;
+  } catch (e) {
+    actionErrors[c.key] = backendErrorText(e);
+  } finally {
+    busy[c.key] = false;
+  }
+}
+</script>

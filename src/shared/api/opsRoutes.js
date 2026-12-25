@@ -132,6 +132,14 @@ export const OPS_ROUTES = {
   logSaveHybridConfig: ['PATCH', '/ops/logistics/hybrid-config'],
   logSaveHybridPriceLine: ['PUT', '/ops/logistics/hybrid-config/price-lines'],
   logSaveHybridCarrier: ['PATCH', '/ops/logistics/hybrid-config/carriers/:key'],
+  // Điều phối chuyến hybrid: đề xuất/khoá/ghi đè phương án, chi phí thực tế, API hãng chặng cuối.
+  logDispatch: ['GET', '/ops/logistics/dispatch'],
+  logDispatchOverride: ['POST', '/ops/logistics/dispatch/override'],
+  logDispatchLock: ['POST', '/ops/logistics/dispatch/lock'],
+  logCostsActual: ['POST', '/ops/logistics/costs/actual'],
+  logCarrierQuote: ['POST', '/ops/logistics/carriers/:key/quote'],
+  logCarrierBook: ['POST', '/ops/logistics/carriers/:key/book'],
+  logCarrierCancel: ['POST', '/ops/logistics/carriers/:key/cancel'],
 
   // Giao nhanh 24-36 giờ (ĐỀ XUẤT 2.4.0, mặc định tắt): cài đặt/chính sách, báo giá, so sánh, kịch bản, chặng cuối thủ công, QA lô, đơn giao nhanh
   expSettings: ['GET', '/ops/logistics/express/settings'],

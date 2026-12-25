@@ -16,7 +16,8 @@ import { can, ctx } from '../../session';
 import { useLive } from '../../useLive';
 
 const ALL_TABS = [
-  { key: 'capacity', to: '/logistics', title: 'Khu & sức chứa' },
+  { key: 'dispatch', to: '/logistics', title: 'Điều phối chuyến' },
+  { key: 'capacity', to: '/logistics/khu-suc-chua', title: 'Khu & sức chứa' },
   { key: 'trips', to: '/logistics/chuyen-xe', title: 'Chuyến xe' },
   { key: 'routes', to: '/logistics/lap-tuyen', title: 'Lập tuyến' },
   { key: 'exceptions', to: '/logistics/giao-hang', title: 'Giao hàng & ngoại lệ' },
