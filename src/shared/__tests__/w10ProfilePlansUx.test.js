@@ -4,7 +4,6 @@ import { read } from './helpers/asyncScan';
 
 const cust = vi.hoisted(() => ({
   deliveryOptions: vi.fn(),
-  expressOptions: vi.fn(),
   availableSlots: vi.fn(),
   previewSubscription: vi.fn(),
   createSubscription: vi.fn(),
@@ -90,39 +89,6 @@ describe('WIP UX & Regression: hồ sơ khách cũ, chu kỳ D+28, express guard
     const updated = drafts.configure({ plan_id: plan.plan.id, meals_per_week: 12 });
     expect(updated.view.meals_per_week).toBe(12);
     expect(updated.view.meals).toHaveLength(12);
-  });
-
-  it('loadExpress bỏ qua khi thiếu street hoặc đã có earliest_delivery_date (D+28); loadOptions tự điền ngày hợp lệ kế tiếp', async () => {
-    const store = usePlanFlowStore();
-    cust.deliveryOptions.mockResolvedValue({
-      status: 'success',
-      data: {
-        zone_id: 'Z1',
-        districts: ['Quận 1'],
-        earliest_delivery_date: '2026-12-28',
-        suggested_start_date: '2026-12-28',
-        options: [{ preferred_days: ['monday'], first_dates: { monday: '2026-12-28' }, first_delivery_date: '2026-12-28', slots: [{ slot_id: 'early_morning_06_08', label: 'S' }] }]
-      }
-    });
-    await store.loadOptions();
-    expect(store.checkout.startDate).toBe('2026-12-28');
-    store.checkout.slotId = 'early_morning_06_08';
-
-    // Thiếu street -> không gọi API
-    store.checkout.street = '';
-    await store.loadExpress();
-    expect(cust.expressOptions).not.toHaveBeenCalled();
-
-    // Có street nhưng đang có chu kỳ hoạt động (D+28) -> không gọi API
-    store.checkout.street = '12 Lê Lợi';
-    await store.loadExpress();
-    expect(cust.expressOptions).not.toHaveBeenCalled();
-
-    // Khách mới (không earliest_delivery_date) + có street -> gọi API bình thường
-    store.options.earliest_delivery_date = null;
-    cust.expressOptions.mockResolvedValue({ status: 'success', data: { enabled: false } });
-    await store.loadExpress();
-    expect(cust.expressOptions).toHaveBeenCalledTimes(1);
   });
 
   it('nhận diện đúng khách đã có hồ sơ / từng đặt hàng vs khách mới (không nhầm với giá trị mặc định)', () => {

@@ -86,6 +86,7 @@
       <p v-else-if="callsLoaded" class="ops-muted" data-testid="carrier-calls-empty">Nhật ký trống: máy chủ chưa ghi dòng báo giá/đặt/huỷ nào cho lựa chọn này. Nếu vừa báo giá lỗi mà nhật ký vẫn trống, backend chưa ghi carrier_calls cho lần lỗi — cần backend ghi cả quote fail.</p>
       <p v-else class="ops-muted">Đang tải nhật ký…</p>
     </section>
+    <ManualCarrierPanel mode="handover" />
     <ManualCarrierPanel mode="event" />
   </section>
 </template>

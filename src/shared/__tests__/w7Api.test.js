@@ -36,7 +36,7 @@ describe('W7-api: logistics, tuyến, kho phụ nhận xe, shipper trên backend
   it('W7-04: nhóm logistics, routes, shipper và các hàm kho phụ nhận xe / chia tuyến đều là hàm thật (trả Promise), tên giữ như bản giả lập', async () => {
     const real = createOpsApi({ http: fakeHttp({}) });
     for (const g of ['logistics', 'routes', 'shipper']) expect(real[g], g).toBeDefined();
-    for (const k of ['config', 'capacityBoard', 'setCapacity', 'trips', 'saveTrip', 'exceptions', 'resolveException', 'coldChain', 'decideCold', 'costs', 'saveHubCost', 'publishedCosts', 'kpis']) expect(typeof real.logistics[k], k).toBe('function');
+    for (const k of ['config', 'capacityBoard', 'setCapacity', 'exceptions', 'resolveException', 'coldChain', 'decideCold', 'costs', 'saveHubCost', 'publishedCosts', 'kpis']) expect(typeof real.logistics[k], k).toBe('function');
     for (const k of ['board', 'plan', 'moveStop']) expect(typeof real.routes[k], k).toBe('function');
     for (const k of ['board', 'callCustomer', 'deliver', 'fail']) expect(typeof real.shipper[k], k).toBe('function');
     for (const k of ['arrivals', 'scanArrival', 'closeArrival', 'seafood', 'tickSeafood', 'closeSeafood', 'sortBox', 'dispatchRoute', 'routeSheet']) expect(typeof real.hub[k], k).toBe('function');
@@ -88,15 +88,12 @@ describe('W7-api: logistics, tuyến, kho phụ nhận xe, shipper trên backend
   it('W7-04: xử lý ngoại lệ chỉ gửi trường có giá trị; chuyến xe bỏ trường rỗng; chi phí kho phụ là số nguyên', async () => {
     const http = fakeHttp({
       'POST /ops/logistics/exceptions/EX-7/resolve': { id: 'EX-7', status: 'resolved' },
-      'PUT /ops/logistics/trips': { id: 1 },
       'PUT /ops/logistics/hub-costs': { day: 'd' }
     });
     const a = createOpsApi({ http });
     await a.logistics.resolveException(null, { id: 'EX-7', kind: 'redeliver', day: '2026-12-05', slotId: 'early_morning_06_08' });
     await a.logistics.resolveException(null, { id: 'EX-7', kind: 'compensate' }).catch(() => {});
     expect(http.calls[0].body).toEqual({ kind: 'redeliver', day: '2026-12-05', slotId: 'early_morning_06_08' });
-    await a.logistics.saveTrip(null, { day: '2026-12-05', tripId: 'T1', carrier: 'Nhà xe A', plate: '47C-123.45', capacityBoxes: 120, costVnd: 4500000, note: '' });
-    expect(http.calls.find((c) => c.path === '/ops/logistics/trips').body).toEqual({ day: '2026-12-05', tripId: 'T1', carrier: 'Nhà xe A', plate: '47C-123.45', capacityBoxes: 120, costVnd: 4500000 });
     await a.logistics.saveHubCost(null, { day: '2026-12-05', laborVnd: 100000, rentVnd: 0, iceVnd: 5000, otherVnd: undefined });
     expect(http.calls.find((c) => c.path === '/ops/logistics/hub-costs').body).toEqual({ day: '2026-12-05', laborVnd: 100000, rentVnd: 0, iceVnd: 5000 });
   });

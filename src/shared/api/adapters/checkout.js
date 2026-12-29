@@ -154,12 +154,6 @@ export function buildSubscriptionBody({ req, servings, weeksOfMeals }) {
   if (req.lock_menu === true) body.lock_menu = true;
   if (req.expected_quote_hash) body.expected_quote_hash = req.expected_quote_hash;
   if (req.confirm_week1_charge === true) body.confirm_week1_charge = true;
-  // Giao nhanh 24-36 giờ (ĐỀ XUẤT 2.4.0): tuần 1 giao đúng ngày của chỗ đã giữ, trừ Fresh Credit ngay. Các tuần sau giữ lịch khách chọn.
-  if (req.express && req.express.hold_id) {
-    body.express_hold_id = req.express.hold_id;
-    body.weeks[0].delivery_date = req.express.day;
-    body.payment_method = 'fresh_credit';
-  }
   return { body, perWeek, dates };
 }
 

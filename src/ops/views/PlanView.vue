@@ -67,7 +67,7 @@
           <p class="ops-muted">
             <template v-if="batch && batch.locked_at">Đã chốt lô giao lúc <strong data-testid="locked-at">{{ fmtDeadline(new Date(batch.locked_at)) }}</strong> (giờ chốt thật).</template>
             <template v-else>Giờ chốt sổ dự kiến: <strong data-testid="cutoff-at">{{ fmtDeadline(new Date(ov.detail.cutoffAt)) }}</strong>.</template>
-            Chốt sổ khóa các đơn đã trả tiền, bóc BOM ra gram thô chính xác, lập lệnh mua cho Đắk Lắk và chia tuyến. Tiền về sau khi đã chốt không tự vào lô: admin duyệt ở mục Thanh toán muộn.
+            Chốt sổ khóa các đơn đã trả tiền, bóc BOM ra gram thô chính xác, lập lệnh mua cho nhà máy đối tác KCN Hiệp Phước và chia tuyến. Tiền về sau khi đã chốt không tự vào lô: admin duyệt ở mục Thanh toán muộn.
           </p>
           <p v-if="cs.pendingExceptions" class="ops-error" data-testid="pending-exceptions">
             Có {{ cs.pendingExceptions }} khoản thanh toán muộn chờ duyệt. <RouterLink to="/thanh-toan-tre">Mở hàng chờ</RouterLink>
@@ -182,7 +182,7 @@
 
         <section class="ops-card ops-noprint" aria-label="Phiếu sản xuất">
           <h2 class="plan-h2">Phiếu sản xuất</h2>
-          <p class="ops-muted">Theo mẫu BATCH-TEST của nhà máy: 3 bảng (nguyên liệu Đắk Lắk, xốt, hải sản kho phụ).
+          <p class="ops-muted">Theo mẫu BATCH-TEST của nhà máy: 3 bảng (nguyên liệu nhà máy đối tác KCN Hiệp Phước, xốt, hải sản kho phụ).
             {{ ov.sheet.status === 'closed' ? 'Số liệu đã chốt, in gửi quản đốc.' : 'Chưa chốt sổ nên đây là bản nháp dự kiến.' }}</p>
           <div class="ops-actions">
             <button class="ops-btn ops-btn-primary" data-testid="open-sheet" @click="showSheet = !showSheet">{{ showSheet ? 'Ẩn phiếu' : 'Xem phiếu sản xuất' }}</button>

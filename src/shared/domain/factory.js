@@ -8,7 +8,7 @@ import { mealPriceVnd, swapOptionsFor } from './mealPlan';
 import { addDays, atDay, dayKey, dowOfKey } from '../utils/time';
 
 /**
- * Nghiệp vụ xưởng Đắk Lắk (P2A), toàn bộ là hàm thuần để test và để app vận hành dùng chung với lớp API.
+ * Nghiệp vụ nhà máy đối tác KCN Hiệp Phước (P2A), toàn bộ là hàm thuần để test và để app vận hành dùng chung với lớp API.
  * - Phiếu nhặt từng đơn (túi theo SKU, túi xốt), nhu cầu theo ngày và chuyến xe, dự kiến nhiều ngày.
  * - Phiếu sản xuất 3 bảng theo mẫu BATCH-TEST của platform.
  * - "Lát cắt" db.factory và các hàm ghi (applyFactoryOp) chạy y hệt ở server và ở máy xưởng (xem lớp phủ offline).
@@ -50,7 +50,7 @@ export function itemInfo(key) {
   };
 }
 
-/** SKU xưởng Đắk Lắk tự đóng (không gồm hải sản kho phụ và bao bì). */
+/** SKU nhà máy đối tác KCN Hiệp Phước tự đóng (không gồm hải sản kho phụ và bao bì). */
 export const isFactorySku = (key) => Boolean(SKUS[key]) && SKUS[key].supplierId === FACTORY_SUPPLIER;
 export const isFactoryItem = (key) => Boolean(SAUCES[key]) || isFactorySku(key);
 
@@ -215,7 +215,7 @@ export const tempLabel = (t) => TEMP_LABEL[t] || t;
 
 /**
  * Dựng phiếu sản xuất của một ngày giao.
- * - Bảng 1: nguyên liệu thô sơ chế tại Đắk Lắk (kg, quy cách sơ chế, cỡ túi và số túi).
+ * - Bảng 1: nguyên liệu thô sơ chế tại nhà máy đối tác KCN Hiệp Phước (kg, quy cách sơ chế, cỡ túi và số túi).
  * - Bảng 2: gói xốt theo mã (định lượng, số túi, hạn dùng).
  * - Bảng 3: hải sản ghép ở kho phụ TP.HCM.
  * bagsBySku: số túi tính theo từng đơn (nếu có); không có thì làm tròn từ tổng gram.

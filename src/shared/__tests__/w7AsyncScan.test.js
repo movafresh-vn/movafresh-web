@@ -5,7 +5,6 @@ import { read, scanUnawaitedOps } from './helpers/asyncScan';
 // nên mọi lời gọi api.ops.logistics / routes / shipper / hub.<nhận xe, chia tuyến> phải được chờ.
 const FILES = [
   'ops/views/logistics/CapacityView.vue',
-  'ops/views/logistics/TripsView.vue',
   'ops/views/logistics/ExceptionsView.vue',
   'ops/views/logistics/ColdChainView.vue',
   'ops/views/logistics/CostKpiView.vue',

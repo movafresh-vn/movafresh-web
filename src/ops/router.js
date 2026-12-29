@@ -60,16 +60,13 @@ const logisticsChildren = [
   // Màn mặc định: Điều phối chuyến hybrid A/B/C/D; Khu & sức chứa là màn phụ.
   { path: '', name: 'logistics', component: () => import('./views/logistics/HybridDispatchView.vue') },
   { path: 'khu-suc-chua', name: 'logistics-capacity', component: () => import('./views/logistics/CapacityView.vue') },
-  { path: 'chuyen-xe', name: 'logistics-trips', component: () => import('./views/logistics/TripsView.vue') },
   { path: 'lap-tuyen', name: 'logistics-routes', component: () => import('./views/logistics/RoutesView.vue') },
   { path: 'giao-hang', name: 'logistics-exceptions', component: () => import('./views/logistics/ExceptionsView.vue') },
   { path: 'chuoi-lanh', name: 'logistics-cold', component: () => import('./views/logistics/ColdChainView.vue') },
   { path: 'chi-phi-kpi', name: 'logistics-cost', component: () => import('./views/logistics/CostKpiView.vue') },
   { path: 'phuong-an', name: 'logistics-plan', component: () => import('./views/logistics/LogisticsPlanView.vue') },
   { path: 'doi-xe', name: 'logistics-fleet', component: () => import('./views/logistics/FleetHubView.vue') },
-  // Giao nhanh 24-36 giờ (ĐỀ XUẤT, mặc định tắt)
-  { path: 'cau-hinh-hybrid', name: 'logistics-hybrid-config', component: () => import('./views/logistics/HybridConfigView.vue') },
-  { path: 'giao-nhanh', name: 'logistics-express', component: () => import('./views/logistics/ExpressView.vue'), meta: { perm: 'expressRead' } }
+  { path: 'cau-hinh-hybrid', name: 'logistics-hybrid-config', component: () => import('./views/logistics/HybridConfigView.vue') }
 ];
 
 // P2D: tài chính & kế toán (kế toán và admin)

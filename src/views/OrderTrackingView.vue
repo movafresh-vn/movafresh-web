@@ -54,7 +54,7 @@
           </dl>
           <p v-if="devClockBanner" class="pl-panel note" role="status" data-testid="dev-clock-banner">{{ devClockBanner }}</p>
           <p v-if="tracking.payment_shortfall?.needs_topup" class="pl-panel warn" role="alert" data-testid="tracking-shortfall-alert">{{ shortfallLabelVi(tracking.payment_shortfall, fmt) }}</p>
-          <div v-if="tracking.payment_shortfall?.needs_topup" class="head-actions">
+          <div v-if="tracking.payment_shortfall?.needs_topup && tracking.payment_shortfall?.action === 'buy_pack'" class="head-actions">
             <router-link class="pl-btn orange sm" to="/account?tab=credit" data-testid="tracking-topup-btn">{{ topupButtonLabelVi(tracking.payment_shortfall, fmt) }}</router-link>
           </div>
           <div class="head-actions">

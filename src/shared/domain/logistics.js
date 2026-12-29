@@ -224,7 +224,7 @@ export function mapsSearchUrl(address) {
 // Chuỗi lạnh
 
 export const TEMP_POINTS = {
-  factory_depart: 'Xuất xưởng Đắk Lắk',
+  factory_depart: 'Xuất nhà máy đối tác KCN Hiệp Phước',
   hub_receive: 'Nhận tại kho phụ',
   hub_dispatch: 'Xuất kho phụ',
   delivery: 'Lúc giao'

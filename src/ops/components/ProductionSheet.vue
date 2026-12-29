@@ -14,7 +14,7 @@
       </dl>
     </header>
 
-    <h3 class="sheet-h">Bảng 1. Nguyên liệu thô sơ chế tại Đắk Lắk</h3>
+    <h3 class="sheet-h">Bảng 1. Nguyên liệu thô sơ chế tại nhà máy đối tác KCN Hiệp Phước</h3>
     <table class="sheet-table">
       <thead>
         <tr><th>Mã NL</th><th>Tên nguyên liệu</th><th>Quy cách sơ chế</th><th class="r">Đơn vị</th><th class="r">Tổng sản lượng</th><th>Ghi chú đóng gói</th></tr>

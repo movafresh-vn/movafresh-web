@@ -247,6 +247,9 @@ function normalizeDispatchOrder(o) {
       };
     })(),
     delivery_fee_basis: strOr(pick(o, ['delivery_fee_basis', 'fee_basis'])),
+    delivery_fee_status: strOr(pick(o, ['delivery_fee_status', 'fee_status'])),
+    delivery_fee_source: strOr(pick(o, ['delivery_fee_source', 'fee_source'])),
+    delivery_fee_zone_label_vi: strOr(pick(o, ['delivery_fee_zone_label_vi', 'fee_zone_label_vi'])),
     carrier_reference: strOr(pick(o, ['carrier_reference', 'carrier_quote_reference', 'quote_reference'])),
     address_confirmed: boolOrNull(pick(o, ['address_confirmed', 'delivery_address_confirmed'])),
     delivery_fee_note_vi: strOr(pick(o, ['delivery_fee_note_vi', 'fee_note_vi', 'delivery_fee_note'])),

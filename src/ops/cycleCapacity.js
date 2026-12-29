@@ -1,4 +1,4 @@
-// Sức chứa chu kỳ giao = MIN của ba nút thắt vật lý (quy tắc 2): nguồn cung nông sản Đắk Lắk (gram thô theo SKU), công suất sơ chế nhà máy,
+// Sức chứa chu kỳ giao = MIN của ba nút thắt vật lý (quy tắc 2): nguồn cung nguyên liệu nhà máy đối tác KCN Hiệp Phước (gram thô theo SKU), công suất sơ chế nhà máy,
 // xe lạnh chặng dài (số thùng và kg). Hàm thuần để dựng form và thân PUT; máy chủ mới là nơi tính "còn lại" và chặn đặt quá.
 
 export const LIMIT_LABEL = {

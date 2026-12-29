@@ -1,6 +1,6 @@
 <template>
   <section>
-    <h1>Nhận xe lạnh từ Đắk Lắk</h1>
+    <h1>Nhận xe lạnh từ nhà máy đối tác KCN Hiệp Phước</h1>
     <p class="ops-muted proc-note">
       Đối chiếu từng thùng với bảng kê của xưởng: quét hoặc tích thùng nhận được. Thùng có trong bảng kê mà không về là <b>thiếu</b>, thùng không có trong bảng kê là <b>thừa</b>, thùng về bị hư là <b>hỏng</b>.
       Đo nhiệt độ, chụp ảnh rồi chốt. Thiếu và hỏng thành ngoại lệ cho điều phối xử lý.
@@ -26,7 +26,7 @@
     </section>
     <section v-else-if="data" class="ops-card" data-testid="arr-none">
       <h2>Chưa có xe nào xuất bến</h2>
-      <p class="ops-muted">Xe lạnh xuất bến từ xưởng Đắk Lắk (màn Xuất xe của xưởng) thì bảng kê hiện ở đây.</p>
+      <p class="ops-muted">Xe lạnh xuất bến từ nhà máy đối tác KCN Hiệp Phước (màn Xuất xe của xưởng) thì bảng kê hiện ở đây.</p>
     </section>
 
     <template v-if="cur">

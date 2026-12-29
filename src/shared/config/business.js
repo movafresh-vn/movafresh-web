@@ -52,7 +52,7 @@ export const BUSINESS = {
     cutoffDaysBeforeDelivery: 2, // chốt sổ vào D-2 (giả định, chờ chốt với nhà máy)
     cutoffHour: 8,
     cutoffMinute: 0,
-    truckDepartHour: 16, // xe lạnh rời Đắk Lắk lúc 16:00 ngày D-1 (giả định)
+    truckDepartHour: 16, // xe lạnh rời nhà máy đối tác KCN Hiệp Phước lúc 16:00 ngày D-1 (giả định)
     hubArrivalHour: 3 // xe tới kho phụ TP.HCM lúc 03:00 ngày D (giả định)
   },
 
@@ -172,9 +172,9 @@ export const BUSINESS = {
     ambient: { color: null, label: 'Không dán sticker' }
   },
 
-  // Xưởng Đắk Lắk (P2A)
+  // Nhà máy đối tác KCN Hiệp Phước (P2A)
   factory: {
-    // Chuyến xe lạnh Đắk Lắk -> TP.HCM (giả định). slotIds: các khung giờ giao được chở trên chuyến này.
+    // Chuyến xe lạnh nhà máy đối tác KCN Hiệp Phước -> khách (giả định). slotIds: các khung giờ giao được chở trên chuyến này.
     // Chuyến 1 rời 16:00 (đúng timings.truckDepartHour), tới kho phụ 03:00 nên kịp khung sáng sớm.
     // Chuyến 2 rời 20:00 tới khoảng 07:00, chở hàng cho khung trưa và tối.
     trips: [

@@ -746,8 +746,11 @@ export function normalizePaymentShortfall(raw, { now = null, source = 'backend' 
     ? balanceTotal + shortfallTotal : weekAmount);
   const balance = balanceTotal ?? weekBalance;
   const computed = amount != null && balance != null ? Math.max(0, amount - balance) : null;
+  // Contract tích lũy là nguồn sự thật: shortfall_total_vnd có mặt thì dùng
+  // đúng nó, KHÔNG max() với trường cũ (Hà trả trực tiếp: một trường cũ
+  // 289.000đ từng thắng nhãn "số dư đủ" và sinh cảnh báo oan + nút mua).
+  const shortfall = shortfallTotal ?? computed ?? serverShortfall;
   const candidates = [shortfallTotal, computed, serverShortfall].filter((v) => v != null);
-  const shortfall = candidates.length ? Math.max(...candidates) : null;
   const shortfallMismatch = candidates.some((v) => v !== shortfall);
   const pack = normalizePack(a.suggested_pack || a.suggested_topup || a.suggestedTopup || a.pack);
   const charge = normalizeMoment(a.charge, a.charge_at, a.charge_label_vi || a.charge_label);
@@ -760,7 +763,13 @@ export function normalizePaymentShortfall(raw, { now = null, source = 'backend' 
   // thiếu 0 thì không cảnh báo dù nhãn cũ nói cần bổ sung (Lan/Hà).
   const needsTopup = shortfall != null ? shortfall > 0 : a.needs_topup === true;
   const rawLabel = textOrNull(a.label_vi || a.remaining_label_vi);
-  const labelVi = rawLabel && needsTopup && /không cần|chưa cần|đã đủ|đủ rồi/i.test(rawLabel) ? null : rawLabel;
+  const labelVi = rawLabel && needsTopup && a.action !== 'contact_support'
+    && /không cần bổ sung|chưa cần bổ sung|đã đủ|đủ rồi|số dư[^.]*đủ|đủ cho/i.test(rawLabel) ? null : rawLabel;
+  const paymentMethod = a.payment_method || null;
+  const backendAction = ['buy_pack', 'contact_support', 'none'].includes(a.action) ? a.action : null;
+  const action = !needsTopup ? 'none'
+    : backendAction && backendAction !== 'none' ? backendAction
+    : paymentMethod && paymentMethod !== 'fresh_credit' ? 'contact_support' : 'buy_pack';
   return {
     needs_topup: needsTopup,
     scope: a.scope || (shortfallTotal != null || numOrNull(a.unpaid_week_count) > 1 ? 'remaining_weeks' : 'week'),
@@ -777,10 +786,11 @@ export function normalizePaymentShortfall(raw, { now = null, source = 'backend' 
     shortfall_vnd: shortfall,
     server_shortfall_vnd: serverShortfall ?? shortfallTotal,
     shortfall_mismatch: shortfallMismatch,
-    action: needsTopup ? 'buy_pack' : (a.action || null),
+    action,
+    payment_method: paymentMethod,
     // Nhãn nút MỘT wording duy nhất mọi màn; số còn thiếu do
     // topupButtonLabelVi gắn đúng một lần, không ghép nhãn backend nữa.
-    action_label_vi: needsTopup ? 'Mua thêm Gói Fresh Credit' : null,
+    action_label_vi: action === 'buy_pack' ? 'Mua thêm Gói Fresh Credit' : null,
     suggested_pack: pack,
     suggested_topup: pack,
     charge,
@@ -885,7 +895,21 @@ export function derivePaymentShortfall({ balanceVnd = null, credit = null, weeks
 export function shortfallLabelVi(shortfall, fmtFn = (n) => `${Math.round(n).toLocaleString('vi-VN')}đ`) {
   const a = normalizePaymentShortfall(shortfall);
   if (!a || !a.needs_topup) return '';
-  if (a.label_vi) return a.label_vi;
+  if (a.action === 'contact_support') {
+    return a.label_vi && !/(hãy|vui lòng|cần) mua thêm(?!.*không)/i.test(a.label_vi.replace(/không cần mua thêm[^.;]*/gi, ''))
+      ? balancedParens(a.label_vi)
+      : `Còn thiếu ${fmtFn(a.shortfall_vnd)}; liên hệ MOVA Fresh để hoàn tất thanh toán.`;
+  }
+  // Câu chuẩn dựng từ số liệu (không tin label_vi có thể bị cắt cụt ở
+  // "(tuần 4 là" như Windows): luôn đủ câu + tuần đầu tiên chưa đủ.
+  const count0 = a.unpaid_week_count;
+  const total0 = a.total_unpaid_vnd ?? a.amount_vnd;
+  const balance0 = a.balance_total_vnd ?? a.balance_vnd;
+  if (count0 != null && total0 != null && balance0 != null && a.shortfall_vnd != null) {
+    const focus = a.first_shortfall_week_index ?? a.week_index;
+    return `${count0} tuần còn lại cần ${fmtFn(total0)}; số dư Fresh Credit hiện có ${fmtFn(balance0)}; còn thiếu ${fmtFn(a.shortfall_vnd)}.${focus != null ? ` Tuần ${focus} là tuần đầu tiên chưa đủ số dư.` : ''}`;
+  }
+  if (a.label_vi) return balancedParens(a.label_vi);
   const count = a.unpaid_week_count;
   const total = a.total_unpaid_vnd ?? a.amount_vnd;
   const balance = a.balance_total_vnd ?? a.balance_vnd;
@@ -902,6 +926,13 @@ export function shortfallLabelVi(shortfall, fmtFn = (n) => `${Math.round(n).toLo
 // ---- Milestones: một chuỗi backend, dedupe semantic, không tự thêm kho ----
 
 const SEMANTIC_BY_TYPE = {
+  payment: 'payment', paid: 'payment', charged: 'charged',
+  order_locked: 'locked', factory_batch_locked: 'locked', batch_locked: 'locked',
+  prepping: 'prepping', in_transit: 'in_transit',
+  warehouse_or_collection: 'warehouse', collection_arrived: 'warehouse',
+  last_mile: 'delivering', delivering: 'delivering',
+  completed: 'completed', delivered: 'completed',
+  factory_ready: 'factory_ready', carrier_booked: 'carrier_booked',
   locked: 'locked', batch_locked: 'locked', batch_lock: 'locked', order_locked: 'locked',
   charged: 'charged', payment_charged: 'charged', charge_captured: 'charged', captured: 'charged', paid: 'charged',
   charge_scheduled: 'charge_scheduled', awaiting_charge: 'charge_scheduled', not_yet_charged: 'charge_scheduled',
@@ -1014,6 +1045,7 @@ export function normalizeMilestones(list, { businessAt = null, usesWarehouse = t
           note_vi: textOrNull(c.note_vi || c.note)
         }));
       return {
+        sequence: numOrNull(m.sequence),
         key: m.key || m.type || m.event_type || m.code || null,
         type: m.type || m.event_type || m.key || m.code || null,
         semantic: milestoneSemanticKey(m),
@@ -1073,13 +1105,13 @@ export function normalizeMilestones(list, { businessAt = null, usesWarehouse = t
       note: prev.note || row.note
     });
   }
+  // Thứ tự CHUẨN một chuỗi, không sort theo giờ: mốc dự kiến không có giờ
+  // từng bị đưa lên trước Đã thanh toán/Lô giao đã chốt (ảnh Windows).
+  const RANK = { payment: 0, charged: 0, locked: 1, prepping: 2, packed: 2.2, factory_ready: 2.5, in_transit: 3, warehouse: 4, carrier_handed_over: 4.5, carrier_booked: 4.6, delivering: 5, failed: 5.5, completed: 6 };
+  const rankOf = (row) => (Number.isFinite(Number(row.sequence)) && row.sequence != null
+    ? Number(row.sequence) : RANK[row.semantic] ?? 50);
   return [...bySemantic.values()]
-    .sort((a, b) => {
-      const ta = Date.parse(a.at_business || '');
-      const tb = Date.parse(b.at_business || '');
-      if (Number.isFinite(ta) && Number.isFinite(tb) && ta !== tb) return ta - tb;
-      return a._index - b._index;
-    })
+    .sort((a, b) => rankOf(a) - rankOf(b) || a._index - b._index)
     .map(({ _index, ...row }) => row);
 }
 

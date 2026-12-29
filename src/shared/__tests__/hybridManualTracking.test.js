@@ -194,7 +194,7 @@ describe('hybrid manual tracking UI logic', () => {
     expect(panel).toMatch(/SHIPMENT_EVENTS_DISABLED/);
     expect(panel).toMatch(/duplicate/);
     expect(panel).toMatch(/fulfillmentLocations/);
-    expect(read('ops/views/logistics/TripsView.vue')).toMatch(/ManualCarrierPanel mode="handover"/);
+    expect(read('ops/components/HybridCarrierPanel.vue')).toMatch(/ManualCarrierPanel mode="handover"/);
     expect(read('ops/views/logistics/ExceptionsView.vue')).toMatch(/ManualCarrierPanel mode="event"/);
   });
 

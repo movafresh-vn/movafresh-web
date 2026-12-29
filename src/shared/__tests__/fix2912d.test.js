@@ -58,7 +58,6 @@ describe('phí giao khách: chỉ Phí giao: Xđ', () => {
       'components/dashboard/WeekCard.vue', 'components/dashboard/CreditTab.vue',
       'components/dashboard/RenewCard.vue', 'components/shared/PaymentBreakdown.vue',
       'components/plans/checkout/CheckoutPayBar.vue', 'components/plans/StepDone.vue',
-      'components/plans/ExpressPanel.vue', 'views/OrderTrackingView.vue', 'views/DashboardView.vue'
     ];
     for (const rel of customerFiles) {
       const src = read(rel);

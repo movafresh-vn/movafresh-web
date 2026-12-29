@@ -18,8 +18,6 @@
       @pick-slot="dates.pickSlot"
     />
 
-    <!-- Giao nhanh 24-36 giờ (tự ẩn khi tắt) -->
-    <ExpressPanel />
 
     <!-- 2. Người nhận -->
     <CheckoutRecipientSection
@@ -129,7 +127,6 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
-import ExpressPanel from './ExpressPanel.vue';
 import LinkCardSheet from '../dashboard/LinkCardSheet.vue';
 import { ENABLE_CARD_PAYMENT } from '../../shared/featureFlags.js';
 import CheckoutDeliverySection from './checkout/CheckoutDeliverySection.vue';

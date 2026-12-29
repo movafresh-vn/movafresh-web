@@ -2,7 +2,7 @@
   <section>
     <h1>Ghép hải sản</h1>
     <p class="ops-muted proc-note">
-      Hải sản mua ở cảng Vũng Tàu / Phan Thiết nên ghép tại kho phụ, không đi xe từ Đắk Lắk. Với mỗi thùng có hải sản: bỏ túi hải sản vào thùng, tích từng túi, rồi chốt thùng.
+      Hải sản mua ở cảng Vũng Tàu / Phan Thiết nên ghép tại kho phụ, không đi xe từ nhà máy đối tác KCN Hiệp Phước. Với mỗi thùng có hải sản: bỏ túi hải sản vào thùng, tích từng túi, rồi chốt thùng.
       Kho tự trừ tồn theo lô hết hạn sớm nhất (FEFO) và ghi lô đã dùng để truy xuất.
     </p>
     <p v-if="error" class="ops-error" role="alert" data-testid="sf-error">{{ error }}</p>

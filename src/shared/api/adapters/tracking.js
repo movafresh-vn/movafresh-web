@@ -592,7 +592,9 @@ export function adaptTracking(raw, { now = null } = {}) {
       location_name: null, location_address: null, note: null
     });
   }
-  milestoneRows.sort((a, b) => (Date.parse(a.at_business || '') || 0) - (Date.parse(b.at_business || '') || 0));
+  // Không sort theo giờ: mốc dự kiến không giờ (at null -> 0) từng nhảy
+  // lên trước Đã thanh toán/Lô giao đã chốt. Thứ tự chuẩn do
+  // normalizeMilestones (sequence/rank) quyết định ở render.
   let nextMilestoneLabelVi = cleanOriginText(raw.next_milestone_label_vi || raw.next_step_label_vi || null);
   if (!usesWarehouse && warehouseLabel(nextMilestoneLabelVi)) {
     nextMilestoneLabelVi = milestones.find((m) => m.temporal_state === 'scheduled')?.label_vi || null;

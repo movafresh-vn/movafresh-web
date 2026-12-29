@@ -73,7 +73,7 @@
     <section class="ops-card" aria-label="Sức chứa chu kỳ giao" data-testid="cycle-section">
       <h2 class="plan-h2">Sức chứa chu kỳ giao: ba giới hạn vật lý</h2>
       <p class="ops-muted">
-        Số thùng nhận được mỗi ngày giao = giới hạn thấp nhất trong ba nút thắt: <b>nguồn cung nông sản Đắk Lắk</b> (gram thô theo từng nguyên liệu), <b>công suất sơ chế nhà máy</b> và <b>xe lạnh chặng dài</b> (số thùng và kg).
+        Số thùng nhận được mỗi ngày giao = giới hạn thấp nhất trong ba nút thắt: <b>nguồn cung nguyên liệu nhà máy đối tác KCN Hiệp Phước</b> (gram thô theo từng nguyên liệu), <b>công suất sơ chế nhà máy</b> và <b>xe lạnh chặng dài</b> (số thùng và kg).
         Khách chỉ đặt được khi cả ba còn chỗ. Để trống một ô để quay về số mặc định trong cấu hình.
       </p>
       <p v-if="cycleError" class="ops-error" role="alert" data-testid="cycle-error">{{ cycleError }}</p>
