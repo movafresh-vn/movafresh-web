@@ -5,16 +5,18 @@
 export function maskPhone(phone) {
   const raw = String(phone ?? '').replace(/[\s.()-]/g, '');
   if (!raw) return '';
-  if (raw.includes('*')) return raw; // đã được máy chủ che
   const digits = raw.replace(/^\+/, '');
-  if (digits.length <= 6) return `${digits.slice(0, 2)}***`;
-  return `${digits.slice(0, 3)}***${digits.slice(-3)}`;
+  const e164 = digits.startsWith('84') && digits.length >= 11 ? `+${digits}`
+    : digits.startsWith('0') && digits.length === 10 ? `+84${digits.slice(1)}` : raw;
+  if (e164.includes('*')) return e164.startsWith('84') ? `+${e164}` : e164;
+  if (e164.length <= 6) return `${e164.slice(0, 2)}***`;
+  return `${e164.slice(0, 6)}***${e164.slice(-3)}`;
 }
 
 /** Số hiển thị của người nhận: phoneMasked (mới) trước, phone (cũ) tự che. */
 export function recipientPhone(recipient) {
   if (!recipient) return '';
-  if (recipient.phoneMasked) return String(recipient.phoneMasked);
-  if (recipient.phone_masked) return String(recipient.phone_masked);
+  if (recipient.phoneMasked) return maskPhone(recipient.phoneMasked);
+  if (recipient.phone_masked) return maskPhone(recipient.phone_masked);
   return maskPhone(recipient.phone);
 }

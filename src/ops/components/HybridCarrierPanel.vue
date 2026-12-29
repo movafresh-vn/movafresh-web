@@ -62,6 +62,21 @@
       </article>
     </div>
 
+    <section aria-label="Nhật ký gọi hãng" data-testid="carrier-calls">
+      <h3>Nhật ký báo giá/đặt/huỷ hãng</h3>
+      <button class="ops-btn" type="button" data-testid="carrier-calls-reload" @click="loadCalls">Tải nhật ký</button>
+      <p v-if="callsError" class="ops-error">{{ callsError }}</p>
+      <ul v-if="calls.length">
+        <li v-for="c in calls" :key="c.id">
+          {{ c.created_at }} · {{ c.carrier_key }} · {{ c.action }} · {{ c.order_code || '—' }} ·
+          {{ c.ok ? 'thành công' : `lỗi ${c.error_code || ''}` }}
+          <span v-if="c.response_summary?.environment"> · {{ c.response_summary.environment }}</span>
+          <span v-if="c.response_summary?.quote_id"> · mã báo giá {{ c.response_summary.quote_id }}</span>
+          <span v-if="c.response_summary?.fee_vnd != null"> · {{ fmt(c.response_summary.fee_vnd) }}</span>
+        </li>
+      </ul>
+      <p v-else class="ops-muted">Chưa có dòng nhật ký nào được tải.</p>
+    </section>
     <ManualCarrierPanel mode="event" />
   </section>
 </template>
@@ -87,6 +102,8 @@ const errors = reactive({});
 const busy = reactive({});
 const results = reactive({});
 const actionErrors = reactive({});
+const calls = ref([]);
+const callsError = ref('');
 const badgePill = (tone) => (tone === 'ok' ? 'ops-pill-ok' : tone === 'bad' ? 'ops-pill-bad' : 'ops-pill-warn');
 
 async function load() {
@@ -123,10 +140,21 @@ async function runAction(c, action) {
     const parts = [`${ACTION_LABELS[action]} ${c.name} cho đơn ${order_code}: máy chủ đã nhận.`];
     if (r.fee_vnd != null) parts.push(`Phí hãng trả về: ${fmt(r.fee_vnd)}.`);
     else if (action === 'quote') parts.push('Máy chủ không trả phí báo giá, không hiển thị giá ước tính.');
+    if (r.badge_label) parts.push(r.badge_label + '.');
+    else if (r.environment) parts.push(`Môi trường: ${r.environment}.`);
+    if (r.quote_id) parts.push(`Mã báo giá: ${r.quote_id}.`);
+    if (r.vehicle_label_vi) parts.push(`Loại xe/dịch vụ: ${r.vehicle_label_vi}.`);
+    if (r.distance_m != null) parts.push(`Quãng đường hãng trả: ${(r.distance_m / 1000).toFixed(1)} km.`);
+    if (r.eta_minutes != null) parts.push(`Thời gian dự kiến hãng trả: ${r.eta_minutes} phút.`);
+    else if (action === 'quote') parts.push('Hãng không trả thời gian dự kiến (ETA) trong báo giá này.');
+    if (r.expires_at) parts.push(`Báo giá hết hạn: ${r.expires_at}.`);
+    if (r.route?.pickup) parts.push(`Điểm lấy: ${r.route.pickup.name || ''} — ${r.route.pickup.address || ''} (${r.route.pickup.lat}, ${r.route.pickup.lng})${r.route.pickup.is_dev ? ' [DEV]' : ''}.`);
+    if (r.route?.dropoff) parts.push(`Điểm giao: ${r.route.dropoff.address || ''}.`);
     if (r.tracking_code) parts.push(`Mã hãng: ${r.tracking_code}.`);
     if (r.status) parts.push(`Trạng thái: ${r.status}.`);
     if (r.message) parts.push(r.message);
     results[c.key] = parts.join(' ');
+    void loadCalls();
   } catch (e) {
     // Lỗi hãng hiện nguyên văn máy chủ trả về, không dịch/rút gọn.
     actionErrors[c.key] = backendErrorText(e);
@@ -135,6 +163,13 @@ async function runAction(c, action) {
   }
 }
 
+async function loadCalls() {
+  callsError.value = '';
+  try {
+    const raw = await api.ops.logistics.carrierCalls(ctx.value, { order_code: orderCode.value.trim() || null });
+    calls.value = Array.isArray(raw) ? raw : (raw?.data || []);
+  } catch (e) { callsError.value = backendErrorText(e); }
+}
 async function toggleActive(c) {
   busy[c.key] = true;
   results[c.key] = '';

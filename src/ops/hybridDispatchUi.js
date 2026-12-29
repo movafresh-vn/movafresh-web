@@ -162,7 +162,18 @@ export function normalizeCustomerFees(rawTiers) {
 
 function normalizeGroup(raw, inherited = {}) {
   const r = isObj(raw) ? raw : {};
-  const orderCount = numOrNull(pick(r, ['order_count', 'orders', 'count', 'orderCount', 'total_orders', 'customers'])) ?? 0;
+  const rawOrders = Array.isArray(r.orders) ? r.orders : [];
+  const orders = rawOrders.map((o) => ({
+    order_code: strOr(o?.order_code),
+    payment_state: strOr(o?.payment_state, 'charged'),
+    payment_label_vi: strOr(o?.payment_label_vi, 'Đã trừ tiền'),
+    dispatchable: o?.dispatchable !== false,
+    district: strOr(o?.district),
+    delivery_fee_vnd: numOrNull(o?.delivery_fee_vnd),
+    delivery_fee_zone: numOrNull(o?.delivery_fee_zone)
+  })).filter((o) => o.order_code);
+  const orderCodes = Array.isArray(r.order_codes) ? r.order_codes.map(String) : orders.map((o) => o.order_code);
+  const orderCount = numOrNull(pick(r, ['order_count', 'count', 'orderCount', 'total_orders', 'customers'])) ?? (numOrNull(r.orders) ?? orderCodes.length);
   const proposed = planOrNull(pick(r, ['proposed_plan', 'recommended_plan', 'suggested_plan', 'proposal']));
   const plan = planOrNull(pick(r, ['plan', 'current_plan', 'selected_plan', 'chosen_plan', 'effective_plan'])) || proposed;
   const windowKey = strOr(pick(r, ['window_key', 'window', 'slot_id', 'slot', 'window_id']), inherited.window_key || '');
@@ -172,6 +183,10 @@ function normalizeGroup(raw, inherited = {}) {
     group_key: strOr(pick(r, ['group_key', 'group', 'cluster_key', 'cluster_id', 'id', 'key'])),
     label: strOr(pick(r, ['label', 'name', 'group_label', 'cluster_label', 'point_label', 'address']), 'Nhóm đơn'),
     order_count: orderCount,
+    dispatchable_order_count: numOrNull(r.dispatchable_order_count) ?? orders.filter((o) => o.dispatchable).length,
+    pending_order_count: numOrNull(r.pending_order_count) ?? orders.filter((o) => !o.dispatchable).length,
+    order_codes: orderCodes,
+    orders,
     capacity: numOrNull(pick(r, ['capacity', 'capacity_orders', 'max_orders', 'capacity_boxes'])),
     concentrated_pct: pctOrNull(r, orderCount),
     proposed_plan: proposed,
@@ -506,7 +521,17 @@ export function normalizeCarrierActionResult(raw) {
     fee_vnd: numOrNull(pick(root, ['fee_vnd', 'price_vnd', 'amount_vnd', 'total_vnd', 'quoted_fee_vnd', 'cost_vnd'])),
     tracking_code: strOr(pick(root, ['external_tracking_code', 'tracking_code', 'carrier_order_code', 'booking_code', 'order_id'])),
     status: strOr(pick(root, ['status', 'state', 'booking_status'])),
-    message: strOr(pick(root, ['message', 'note']))
+    message: strOr(pick(root, ['message', 'note'])),
+    quote_id: strOr(root.quote_id),
+    environment: strOr(root.environment),
+    badge_label: strOr(root.badge_label),
+    expires_at: strOr(root.expires_at),
+    service_type: strOr(root.service_type),
+    vehicle_label_vi: strOr(root.vehicle_label_vi, strOr(root.service_type)),
+    distance_m: numOrNull(root.distance_m),
+    eta_minutes: numOrNull(root.eta_minutes),
+    pickup_point: isObj(root.pickup_point) ? root.pickup_point : null,
+    route: isObj(root.route) ? root.route : null
   };
 }
 

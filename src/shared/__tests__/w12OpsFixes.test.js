@@ -40,8 +40,8 @@ describe('a: biểu mẫu theo chuyến (hai chuyến không lẫn nhau)', () =>
 
 describe('b: che SĐT khách ở màn vận hành', () => {
   it('ưu tiên phoneMasked, backend cũ chỉ có phone thì tự che', () => {
-    expect(recipientPhone({ phoneMasked: '090***567', phone: '0901234567' })).toBe('090***567');
-    expect(recipientPhone({ phone: '0901234567' })).toBe('090***567');
+    expect(recipientPhone({ phoneMasked: '84901****567', phone: '0901234567' })).toBe('+84901****567');
+    expect(recipientPhone({ phone: '0901234567' })).toBe('+84901***567');
     expect(recipientPhone(null)).toBe('');
     expect(maskPhone('')).toBe('');
   });

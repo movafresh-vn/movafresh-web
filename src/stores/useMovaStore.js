@@ -61,12 +61,15 @@ export const useMovaStore = defineStore('mova', {
 
   actions: {
     setAuthUser(user) {
-      this.authUser = user;
-      this.customerId = user ? user.id : null;
-      if (!user) {
+      const nextId = user ? user.id : null;
+      if (nextId !== this.customerId) {
+        // Đổi phiên A→B: xoá dữ liệu A ngay, không chờ refresh của B.
         this.account = null;
         this.notifications = [];
+        this.loaded = false;
       }
+      this.authUser = user;
+      this.customerId = nextId;
     },
 
     toast(msg, i18n = null) {
@@ -283,13 +286,15 @@ export const useMovaStore = defineStore('mova', {
 
     async logout(silent = false) {
       this.stopPolling();
+      // Xoá dữ liệu phiên cũ TRƯỚC khi chờ máy chủ: trang tracking phía sau
+      // hộp đăng nhập không còn hiện mã đơn/địa chỉ của khách vừa đăng xuất.
+      api.customer.reset();
+      this.setAuthUser(null);
       try {
         await signOut();
       } catch {
-        // đăng xuất phía máy chủ lỗi: vẫn xóa dữ liệu ở máy này
+        // đăng xuất phía máy chủ lỗi: dữ liệu ở máy này đã xóa ở trên
       }
-      api.customer.reset();
-      this.setAuthUser(null);
       this.loaded = true;
       if (!silent) this.toast(t('common.signedOutShort'), { key: 'common.signedOutShort' });
     },

@@ -96,7 +96,7 @@ export function normalizePickupPoint(raw) {
   const lng = coordOrNull(pickField(point, ['lng', 'lon', 'longitude']));
   const isDev = boolField(pickField(point, ['is_dev', 'isDev', 'dev', 'is_assumed', 'assumed']));
   if (!name && !address && lat == null && lng == null) return null;
-  return { name, address, lat, lng, is_dev: isDev === true };
+  return { name, address, lat, lng, is_dev: isDev === true, phone: String(pickField(point, ['phone']) ?? '').trim() };
 }
 
 /** Kiểm tra form điểm lấy hàng, lỗi đúng từng trường. */
@@ -127,7 +127,8 @@ export function buildPickupPointPayload(f = {}) {
       address: String(f.address || '').trim(),
       lat: coordOrNull(f.lat),
       lng: coordOrNull(f.lng),
-      is_dev: f.is_dev === true
+      is_dev: f.is_dev === true,
+      phone: String(f.phone || '').trim() || null
     }
   };
 }
@@ -137,7 +138,7 @@ export function pickupPointText(point) {
   if (!point) return 'Chưa có điểm lấy hàng trong cấu hình.';
   const coords = point.lat != null && point.lng != null ? ` (${point.lat}, ${point.lng})` : '';
   const flag = point.is_dev ? ' · DEV-giả định (chỉ Sandbox)' : ' · điểm thật';
-  return `${point.name || 'Điểm lấy hàng'}${point.address ? ` — ${point.address}` : ''}${coords}${flag}`;
+  return `${point.name || 'Điểm lấy hàng'}${point.address ? ` — ${point.address}` : ''}${coords}${point.phone ? ` · SĐT ${point.phone}` : ' · chưa có SĐT điểm lấy'}${flag}`;
 }
 
 /** Môi trường hãng từ backend: 'sandbox' | 'production' | null (chưa rõ). */

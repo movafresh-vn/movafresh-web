@@ -139,6 +139,8 @@ export const OPS_ROUTES = {
   logDispatchLock: ['POST', '/ops/logistics/dispatch/lock'],
   logCostsActual: ['POST', '/ops/logistics/costs/actual'],
   logCarrierQuote: ['POST', '/ops/logistics/carriers/:key/quote'],
+  logCarrierCalls: ['GET', '/ops/logistics/carriers/calls'],
+  logShipmentEventsToggle: ['PATCH', '/ops/logistics/hybrid-config/shipment-events'],
   logCarrierBook: ['POST', '/ops/logistics/carriers/:key/book'],
   logCarrierCancel: ['POST', '/ops/logistics/carriers/:key/cancel'],
 

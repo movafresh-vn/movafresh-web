@@ -212,9 +212,26 @@ describe('môi trường hãng + điểm lấy hàng ở điều phối', () => 
 
   it('dispatch trả config.pickup_point (snake) hoặc pickupPoint (camel) đều hiện kèm cờ DEV', () => {
     const point = { name: '[DEV] Nhà máy MOVA Fresh — KCN Hiệp Phước', address: '[DEV] Khu công nghiệp Hiệp Phước, Nhà Bè, TP.HCM', lat: 10.629907, lng: 106.758138, is_dev: true };
-    expect(normalizeDispatchResponse({ windows: [], config: { pickup_point: point } }).pickup_point).toEqual(point);
+    expect(normalizeDispatchResponse({ windows: [], config: { pickup_point: point } }).pickup_point).toEqual({ ...point, phone: '' });
     const camel = normalizeDispatchResponse({ windows: [], config: { pickupPoint: { ...point, isDev: true, is_dev: undefined } } });
     expect(camel.pickup_point).toMatchObject({ name: point.name, is_dev: true });
     expect(normalizeDispatchResponse({ windows: [] }).pickup_point).toBeNull();
+  });
+});
+
+
+describe('vòng lỗi 28/12 web', () => {
+  it('dispatch giữ mã đơn + đơn chờ trừ, quote giữ mã/môi trường/tuyến', () => {
+    const d = normalizeDispatchResponse({ groups: [{ group_key: 'g', window_key: 'slot_1', order_count: 2,
+      order_codes: ['MV-1', 'MV-2'], pending_order_count: 1,
+      orders: [{ order_code: 'MV-1', payment_state: 'charged', payment_label_vi: 'Đã trừ tiền, chờ chốt sổ', dispatchable: true },
+        { order_code: 'MV-2', payment_state: 'awaiting_charge', payment_label_vi: 'Chờ trừ tiền — chưa vào chuyến', dispatchable: false }] }] });
+    expect(d.groups[0].order_codes).toEqual(['MV-1', 'MV-2']);
+    expect(d.groups[0].pending_order_count).toBe(1);
+    expect(d.groups[0].orders[1].dispatchable).toBe(false);
+    const q = normalizeCarrierActionResult({ fee_vnd: 66100, quote_id: 'Q1', environment: 'sandbox',
+      badge_label: 'Sandbox — đã kết nối', service_type: 'MOTORCYCLE', route: { pickup: { address: 'A' }, dropoff: { address: 'B' } } });
+    expect(q).toMatchObject({ fee_vnd: 66100, quote_id: 'Q1', environment: 'sandbox', service_type: 'MOTORCYCLE' });
+    expect(q.route.dropoff.address).toBe('B');
   });
 });

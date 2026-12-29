@@ -132,6 +132,17 @@
             Phương án đề xuất: <b>{{ g.proposed_plan ? PLAN_LABELS[g.proposed_plan] : '—' }}</b> ·
             Phương án hiện tại: <b>{{ g.plan ? PLAN_LABELS[g.plan] : '—' }}</b>
           </p>
+          <p v-if="g.pending_order_count" class="ops-error" role="alert" data-testid="hd-pending-orders">
+            {{ g.pending_order_count }} đơn chờ trừ tiền vẫn hiện ở đây nhưng chưa vào chuyến/snapshot chốt sổ.
+          </p>
+          <ul v-if="g.orders?.length" data-testid="hd-order-codes">
+            <li v-for="o in g.orders" :key="o.order_code">
+              <b>{{ o.order_code }}</b> · {{ o.district || '—' }} ·
+              <span class="ops-pill" :class="o.dispatchable ? 'ops-pill-ok' : 'ops-pill-warn'">{{ o.payment_label_vi }}</span>
+              <span v-if="o.delivery_fee_vnd != null"> · phí giao {{ fmt(o.delivery_fee_vnd) }}<span v-if="o.delivery_fee_zone"> (vùng {{ o.delivery_fee_zone }})</span></span>
+            </li>
+          </ul>
+          <p v-else-if="g.order_codes?.length" data-testid="hd-order-codes">Mã đơn: {{ g.order_codes.join(', ') }}</p>
           <p v-if="g.reason_line" data-testid="hd-reason">Lý do: {{ g.reason_line }}</p>
           <p v-if="g.override_reason" class="ops-muted">Lý do ghi đè đã ghi: {{ g.override_reason }}</p>
           <div v-for="(w, i) in g.warnings" :key="i" class="ops-error" role="alert">

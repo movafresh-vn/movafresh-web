@@ -24,6 +24,15 @@
               <dt>{{ t('account.tracking.deliveryDateLabel') }}</dt>
               <dd class="num">{{ fmtDay(tracking.delivery_date) }}<template v-if="tracking.delivery_window_label"> · {{ tracking.delivery_window_label }}</template></dd>
             </div>
+            <div v-if="tracking.delivery_window?.label || tracking.delivery_window_label">
+              <dt>Khung giờ giao</dt><dd>{{ tracking.delivery_window?.label || tracking.delivery_window_label }}</dd>
+            </div>
+            <div v-if="tracking.delivery_fee_vnd != null" data-testid="tracking-delivery-fee">
+              <dt>Phí giao<span v-if="tracking.delivery_fee_zone"> (vùng {{ tracking.delivery_fee_zone }})</span></dt>
+              <dd class="num">{{ fmt(tracking.delivery_fee_vnd) }}</dd>
+            </div>
+            <div v-if="tracking.delivery_fee_note_vi"><dt>Giải thích phí</dt><dd>{{ tracking.delivery_fee_note_vi }}</dd></div>
+            <div v-if="tracking.payment_lock_label_vi"><dt>Thanh toán</dt><dd>{{ tracking.payment_lock_label_vi }}</dd></div>
             <div v-if="tracking.delivery_address">
               <dt>{{ t('account.tracking.deliveryAddressLabel') }}</dt>
               <dd>{{ dedupeAddress(tracking.delivery_address) }}</dd>

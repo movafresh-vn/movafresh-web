@@ -298,6 +298,8 @@ export function createOpsApi({ http = sharedHttp, fetchImpl } = {}) {
       saveActualCost: (_ctx, body) => call('logCostsActual', { body: compact(body) }),
       // API hãng chặng cuối: chỉ gọi khi hãng connected + đang bật (màn hình chặn trước).
       carrierQuote: (_ctx, { key, order_code }) => call('logCarrierQuote', { params: { key }, body: { order_code } }),
+      carrierCalls: (_ctx, { order_code = null } = {}) => call('logCarrierCalls', { query: compact({ order_code }) }),
+      setShipmentEvents: (_ctx, { enabled, reason }) => call('logShipmentEventsToggle', { body: compact({ enabled, reason }) }),
       carrierBook: (_ctx, { key, order_code }) => call('logCarrierBook', { params: { key }, body: { order_code } }),
       carrierCancel: (_ctx, { key, order_code, reason }) => call('logCarrierCancel', { params: { key }, body: { order_code, reason } }),
       // Tắt khẩn/bật lại từng hãng qua PATCH cấu hình hãng hiện có (is_active).

@@ -46,6 +46,14 @@
         <dt>{{ t('account.weekCard.weekAmountLabel') }}</dt>
         <dd>{{ fmt(week.amount_vnd) }}</dd>
       </div>
+      <div v-if="week.delivery_fee_vnd != null" data-testid="week-delivery-fee">
+        <dt>Phí giao<span v-if="week.delivery_fee_zone"> (vùng {{ week.delivery_fee_zone }})</span></dt>
+        <dd>{{ fmt(week.delivery_fee_vnd) }}</dd>
+      </div>
+      <p v-if="week.delivery_fee_note_vi" class="muted" data-testid="week-delivery-fee-note">{{ week.delivery_fee_note_vi }}</p>
+      <div v-if="week.payment_label_vi" data-testid="week-payment-state">
+        <dt>Thanh toán</dt><dd>{{ week.payment_label_vi }}</dd>
+      </div>
       <div v-if="week.discount_vnd > 0 && week.status !== 'cancelled'">
         <dt>{{ t('account.weekCard.weekDiscountLabel') }}</dt>
         <dd class="good">−{{ fmt(week.discount_vnd) }}</dd>

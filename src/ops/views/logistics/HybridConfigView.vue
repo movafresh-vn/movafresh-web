@@ -80,6 +80,15 @@
         </form>
       </section>
 
+      <section class="ops-card" aria-label="Ghi sự kiện tay" data-testid="shipment-events-card">
+        <h2>Ghi sự kiện vận chuyển bằng tay</h2>
+        <p>Trạng thái máy chủ: <b data-testid="shipment-events-state">{{ data.shipment_events_enabled ? 'Đang bật' : 'Đang tắt' }}</b>.
+        Bật tại đây thay vì sửa cơ sở dữ liệu tay; mọi lần đổi đều ghi lịch sử.</p>
+        <button class="ops-btn ops-btn-primary" type="button" data-testid="shipment-events-toggle" @click="toggleShipmentEvents">
+          {{ data.shipment_events_enabled ? 'Tắt ghi sự kiện tay' : 'Bật ghi sự kiện tay' }}
+        </button>
+      </section>
+
       <section class="ops-card" aria-label="Điểm lấy hàng" data-testid="pickup-point-card">
         <h2>Điểm lấy hàng (nơi hãng tới lấy hộp)</h2>
         <p class="ops-muted">
@@ -114,6 +123,10 @@
             <label for="hc-pickup-lng">Kinh độ (lng)</label>
             <input id="hc-pickup-lng" v-model="pickupForm.lng" class="ops-input" type="text" inputmode="decimal" placeholder="106.758138" data-testid="hc-pickup-lng" />
             <p v-if="pickupErrors.lng" class="ops-error">{{ pickupErrors.lng }}</p>
+          </div>
+          <div>
+            <label for="hc-pickup-phone">SĐT điểm lấy hàng (gửi hãng khi đặt)</label>
+            <input id="hc-pickup-phone" v-model="pickupForm.phone" class="ops-input" data-testid="hc-pickup-phone" placeholder="+84…" />
           </div>
           <div>
             <label for="hc-pickup-dev">Cờ DEV-giả định</label>
@@ -281,7 +294,7 @@ const errors = reactive({});
 const priceErrors = reactive({});
 const form = reactive({});
 const carrierForms = reactive({});
-const pickupForm = reactive({ name: '', address: '', lat: '', lng: '', is_dev: false });
+const pickupForm = reactive({ name: '', address: '', lat: '', lng: '', is_dev: false, phone: '' });
 const pickupErrors = reactive({});
 const pickupSaving = ref(false);
 const currentPickup = ref(null);
@@ -307,7 +320,7 @@ function apply(d) {
   currentPickup.value = normalizePickupPoint(d);
   Object.assign(pickupForm, currentPickup.value
     ? { ...currentPickup.value, lat: currentPickup.value.lat ?? '', lng: currentPickup.value.lng ?? '' }
-    : { name: '', address: '', lat: '', lng: '', is_dev: false });
+    : { name: '', address: '', lat: '', lng: '', is_dev: false, phone: '' });
   for (const c of carriers) {
     carrierForms[c.carrier_key] = { api_status: c.api_status, max_fee_vnd: c.max_fee_vnd ?? '', service_note: c.service_note || '' };
   }
@@ -326,6 +339,13 @@ async function load() {
 }
 onMounted(load);
 
+async function toggleShipmentEvents() {
+  error.value = ''; ok.value = '';
+  try {
+    apply(await api.ops.logistics.setShipmentEvents(ctx.value, { enabled: !data.value.shipment_events_enabled, reason: 'Admin đổi công tắc ghi sự kiện tay' }));
+    ok.value = data.value.shipment_events_enabled ? 'Đã bật ghi sự kiện tay.' : 'Đã tắt ghi sự kiện tay.';
+  } catch (e) { error.value = logisticsError(e); }
+}
 async function saveConfig() {
   Object.keys(errors).forEach((k) => delete errors[k]);
   Object.assign(errors, validateHybridConfig(form));

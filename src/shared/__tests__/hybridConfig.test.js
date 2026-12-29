@@ -34,7 +34,7 @@ describe('điểm lấy hàng hybrid', () => {
   it('đọc config.pickup_point snake_case và pickupPoint camelCase như nhau', () => {
     const snake = normalizePickupPoint({ config: { pickup_point: { name: 'Nhà máy', address: 'KCN Hiệp Phước', lat: 10.629907, lng: 106.758138, is_dev: true } } });
     const camel = normalizePickupPoint({ config: { pickupPoint: { name: 'Nhà máy', address: 'KCN Hiệp Phước', lat: '10.629907', lng: '106.758138', isDev: true } } });
-    expect(snake).toEqual({ name: 'Nhà máy', address: 'KCN Hiệp Phước', lat: 10.629907, lng: 106.758138, is_dev: true });
+    expect(snake).toEqual({ name: 'Nhà máy', address: 'KCN Hiệp Phước', lat: 10.629907, lng: 106.758138, is_dev: true, phone: '' });
     expect(camel).toEqual(snake);
     expect(normalizePickupPoint({ config: {} })).toBeNull();
     expect(normalizePickupPoint(null)).toBeNull();
@@ -57,7 +57,7 @@ describe('điểm lấy hàng hybrid', () => {
   });
   it('payload PATCH là pickup_point snake_case, tọa độ số, chấp nhận dấu phẩy thập phân', () => {
     expect(buildPickupPointPayload({ name: ' A ', address: ' B ', lat: '10,629907', lng: '106.758138', is_dev: true }))
-      .toEqual({ pickup_point: { name: 'A', address: 'B', lat: 10.629907, lng: 106.758138, is_dev: true } });
+      .toEqual({ pickup_point: { name: 'A', address: 'B', lat: 10.629907, lng: 106.758138, is_dev: true, phone: null } });
   });
 });
 
