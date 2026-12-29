@@ -82,7 +82,7 @@
         </table>
       </div>
       <p class="ops-muted">
-        Tạm xếp 40 khách/chuyến vào B và 41 vào C; cần thống nhất lại ranh giới với phương án trước khi áp dụng.
+        Ranh giới B/C thống nhất mọi màn theo cấu hình máy chủ: ngưỡng gốc mặc định 40 đơn phân tán/chuyến, biên trễ mặc định 3 nên B giữ tới 43 và C bắt đầu từ 44 qua điểm gom Quận 7; sửa ngưỡng/biên trễ ở Cấu hình hybrid.
         * 0đ ở nấc A/B vì giao trực tiếp từ KCN Hiệp Phước, không qua kho/cross-dock/hub; nhân sự chia đơn tính riêng ở cột bên cạnh.
         Đóng góp = biên gộp ví dụ {{ fmt(STANDARD_ORDER.grossMarginVnd) }}/đơn (28% × 798.000đ) − tổng logistics.
         Điểm hòa vốn thuê hub: <b>{{ HUB_BREAKEVEN.ordersPerWeekMin }}–{{ HUB_BREAKEVEN.ordersPerWeekMax }} đơn/tuần</b>

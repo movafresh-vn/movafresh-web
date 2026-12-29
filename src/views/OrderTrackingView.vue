@@ -23,6 +23,7 @@
             <div v-if="tracking.phase_label_vi || tracking.status_label_vi || tracking.order_state" data-testid="tracking-status">
               <dt>Trạng thái đơn</dt><dd>{{ tracking.status_label_vi || tracking.phase_label_vi || orderStateLabel }}</dd>
             </div>
+            <div v-if="tracking.auto_dispatch" data-testid="tracking-auto-dispatch"><dt>Đặt hãng tự động</dt><dd>{{ tracking.auto_dispatch.label_vi }}</dd></div>
             <div v-if="tracking.next_milestone_label_vi"><dt>Mốc tiếp theo</dt><dd>{{ tracking.next_milestone_label_vi }}</dd></div>
             <div v-if="tracking.delivery_date">
               <dt>{{ t('account.tracking.deliveryDateLabel') }}</dt>
@@ -36,7 +37,7 @@
             </div>
             <div v-if="tracking.payable_vnd != null"><dt>Tổng tuần</dt><dd class="num">{{ fmt(tracking.payable_vnd) }}</dd></div>
             <div v-if="tracking.balance_vnd != null"><dt>Số dư Fresh Credit</dt><dd class="num">{{ fmt(tracking.balance_vnd) }}</dd></div>
-            <div v-if="tracking.payment_shortfall?.needs_topup"><dt>Còn thiếu</dt><dd class="num">{{ fmt(tracking.payment_shortfall.shortfall_vnd) }}</dd></div>
+            <div v-if="tracking.payment_shortfall?.needs_topup"><dt>{{ tracking.payment_shortfall.unpaid_week_count > 1 || tracking.payment_shortfall.scope === 'remaining_weeks' ? 'Còn thiếu (các tuần còn lại)' : 'Còn thiếu' }}</dt><dd class="num">{{ fmt(tracking.payment_shortfall.shortfall_vnd) }}</dd></div>
             <div v-if="tracking.payment_lock_label_vi || tracking.payment_state"><dt>Thanh toán</dt><dd>{{ normalizePaymentLockLabel(tracking.payment_lock_label_vi, '', tracking) }}</dd></div>
             <div v-if="tracking.delivery_address">
               <dt>{{ t('account.tracking.deliveryAddressLabel') }}</dt>
@@ -54,7 +55,7 @@
           <p v-if="devClockBanner" class="pl-panel note" role="status" data-testid="dev-clock-banner">{{ devClockBanner }}</p>
           <p v-if="tracking.payment_shortfall?.needs_topup" class="pl-panel warn" role="alert" data-testid="tracking-shortfall-alert">{{ shortfallLabelVi(tracking.payment_shortfall, fmt) }}</p>
           <div v-if="tracking.payment_shortfall?.needs_topup" class="head-actions">
-            <router-link class="pl-btn orange sm" to="/account?tab=credit" data-testid="tracking-topup-btn">{{ tracking.payment_shortfall.action_label_vi || 'Mua thêm Gói Fresh Credit' }} — còn thiếu {{ fmt(tracking.payment_shortfall.shortfall_vnd) }}</router-link>
+            <router-link class="pl-btn orange sm" to="/account?tab=credit" data-testid="tracking-topup-btn">{{ topupButtonLabelVi(tracking.payment_shortfall, fmt) }}</router-link>
           </div>
           <div class="head-actions">
             <button class="pl-btn sm" type="button" :disabled="refreshing" @click="refresh">
@@ -90,6 +91,19 @@
             <p v-if="tracking.delivery_proof.delivery_temp_c != null" class="num" data-testid="proof-temp">{{ t('account.tracking.proof.tempLabel') }} <b>{{ t('account.tracking.proof.tempValue', { temp: tracking.delivery_proof.delivery_temp_c }) }}</b></p>
             <img v-if="tracking.delivery_proof.photo_url" :src="tracking.delivery_proof.photo_url" alt="Ảnh giao hàng" loading="lazy" />
           </div>
+        </section>
+
+        <section v-if="showShipperCard" class="pl-card" data-testid="tracking-shipper-card">
+          <h2 class="pl-h2">Shipper giao hàng</h2>
+          <p v-if="tracking.shipper?.name"><b>{{ tracking.shipper.name }}</b><span v-if="tracking.auto_dispatch?.carrier_name"> · {{ tracking.auto_dispatch.carrier_name }}</span></p>
+          <p v-else class="pl-note" data-testid="tracking-shipper-waiting">Đang chờ hãng gán shipper cho đơn của bạn.</p>
+          <p v-if="tracking.shipper_location" class="num" data-testid="tracking-shipper-location">
+            Vị trí shipper<template v-if="tracking.shipper_location.updated_at || tracking.shipper_location.recorded_at"> cập nhật lúc {{ fmtDeadline(new Date(tracking.shipper_location.updated_at || tracking.shipper_location.recorded_at)) }} (giờ VN)</template><template v-if="tracking.shipper_location.source"> · nguồn {{ shipperSourceLabel }}</template>
+          </p>
+          <p v-else class="pl-note" data-testid="tracking-shipper-no-gps">Đang chờ vị trí shipper — hãng chưa gửi GPS nên bản đồ chưa hiện điểm shipper. Trang tự cập nhật khi có vị trí thật.</p>
+          <a v-if="tracking.carrier?.tracking_url" class="pl-btn primary" :href="tracking.carrier.tracking_url" target="_blank" rel="noopener noreferrer" data-testid="tracking-carrier-link">
+            Xem hành trình trên trang hãng
+          </a>
         </section>
 
         <section v-if="tracking.carrier" class="pl-card" data-testid="tracking-carrier">
@@ -162,7 +176,7 @@ import { fmt } from '../shared/utils/formatters';
 import { pollIntervalFor, trackingErrorKey } from '../shared/api/adapters/tracking';
 import { useMovaStore } from '../stores/useMovaStore';
 import { dedupeAddress } from '../shared/domain/address';
-import { clockBannerText, deliveryFeeCustomerText, normalizePaymentLockLabel, shortfallLabelVi, weekStatusLabel } from '../shared/domain/chargeLabels';
+import { balancedParens, clockBannerText, deliveryFeeCustomerText, normalizePaymentLockLabel, shortfallLabelVi, topupButtonLabelVi, weekStatusLabel } from '../shared/domain/chargeLabels';
 import { phoneHref } from '../shared/utils/phone';
 import TrackingTimeline from '../components/tracking/TrackingTimeline.vue';
 import TrackingMap from '../components/tracking/TrackingMap.vue';
@@ -192,9 +206,17 @@ const journeyText = computed(() => {
   const collection = locs.collection_point;
   const middle = collection && (collection.name || collection.address)
     ? ` → ${collection.name || 'Điểm gom'}${collection.address ? ` (${collection.address})` : ''}` : '';
-  return `${originName}${originAddress}${middle} → địa chỉ của bạn`;
+  return balancedParens(`${originName}${originAddress}${middle} → địa chỉ của bạn`);
 });
-const showMap = computed(() => ['IN_TRANSIT', 'CROSS_DOCK', 'DELIVERING'].includes(tracking.value?.order_state) && !tracking.value?.before_delivery_day);
+const showShipperCard = computed(() => Boolean(tracking.value?.auto_dispatch || tracking.value?.shipper || tracking.value?.carrier));
+const shipperSourceLabel = computed(() => {
+  const src = String(tracking.value?.shipper_location?.source || '').toLowerCase();
+  return src === 'lalamove' || src === 'carrier' ? 'hãng vận chuyển' : src === 'gps' ? 'GPS shipper' : 'hãng vận chuyển';
+});
+const showMap = computed(() => !tracking.value?.before_delivery_day
+  && (['IN_TRANSIT', 'CROSS_DOCK', 'DELIVERING'].includes(tracking.value?.order_state)
+    || Boolean(tracking.value?.shipper_location)
+    || ['booked', 'shipper_assigned', 'picking_up', 'picked_up', 'delivering'].includes(tracking.value?.auto_dispatch?.status)));
 // Đơn đã trừ tiền trong lô đã khóa: backend suy bước đã chốt từ lô dù order_state còn DRAFT
 // (dữ liệu lệch cũ) — khi đó không hiện ghi chú "chưa bắt đầu" mâu thuẫn với timeline.
 const lockedStepReached = computed(() => {
@@ -274,7 +296,7 @@ function clearPoll() {
 }
 function schedulePoll() {
   clearPoll();
-  const ms = pollIntervalFor(tracking.value?.before_delivery_day ? 'CROSS_DOCK' : tracking.value?.order_state);
+  const ms = pollIntervalFor(tracking.value?.before_delivery_day ? 'CROSS_DOCK' : tracking.value?.order_state, tracking.value);
   if (ms > 0) pollTimer = setTimeout(() => { void load(false); }, ms);
 }
 

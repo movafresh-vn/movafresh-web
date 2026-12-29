@@ -48,10 +48,7 @@
     <section v-if="effectiveAlert" class="pl-panel warn" role="alert" data-testid="credit-shortfall-alert">
       <b>{{ t('account.creditTab.alertTitle', { week: (effectiveAlert.week_index ?? 0) + 1 }) }}</b>
       <p class="num">{{ shortfallLabelVi(effectiveAlert, fmt) || t('account.creditTab.alertBody', { need: fmt(topupExplain(effectiveAlert).need_vnd), shortfall: fmt(topupExplain(effectiveAlert).shortfall_vnd) }) }} <b>{{ effectiveAlert.charge_label }}</b></p>
-      <button class="pl-btn orange sm" type="button" data-testid="credit-topup-btn" @click="store.openModal('topup')">
-        <template v-if="effectiveAlert.suggested_topup">{{ t('account.creditTab.alertTopupBtn', { amount: fmt(topupExplain(effectiveAlert).pay_vnd) }) }} · còn thiếu {{ fmt(topupExplain(effectiveAlert).shortfall_vnd) }}</template>
-        <template v-else>{{ effectiveAlert.action_label_vi || 'Mua thêm Gói Fresh Credit' }} · còn thiếu {{ fmt(topupExplain(effectiveAlert).shortfall_vnd) }}</template>
-      </button>
+      <button class="pl-btn orange sm" type="button" data-testid="credit-topup-btn" @click="store.openModal('topup')">{{ topupButtonLabelVi(effectiveAlert, fmt) }}</button>
       <p v-if="topupNote" class="pl-note" data-testid="topup-explain">{{ topupNote }}</p>
     </section>
     <p v-if="sum.alert_unavailable" class="pl-error" role="alert">{{ t('account.creditTab.alertUnavailable') }}</p>
@@ -129,7 +126,7 @@ import { useI18n } from '../../shared/i18n';
 import { fmt } from '../../shared/utils/formatters';
 import { fmtDay, fmtDeadline } from '../../shared/utils/time';
 import { useMovaStore } from '../../stores/useMovaStore';
-import { clockBannerText, derivePaymentShortfall, shortfallLabelVi, topupExplain } from '../../shared/domain/chargeLabels';
+import { clockBannerText, derivePaymentShortfall, shortfallLabelVi, topupButtonLabelVi, topupExplain } from '../../shared/domain/chargeLabels';
 import { adaptAlert } from '../../shared/api/adapters/account';
 import PayOsQrPanel from '../common/PayOsQrPanel.vue';
 import PaymentBreakdown from '../shared/PaymentBreakdown.vue';
@@ -182,10 +179,7 @@ const topupNote = computed(() => {
   if (!a.suggested_topup) return `${shortfallLabelVi(a, fmt)} Máy chủ chưa gợi ý gói cụ thể; chọn gói trong hộp mua gói.`;
   const x = topupExplain(a);
   const parts = [];
-  if (x.need_vnd != null) parts.push(`${x.unpaid_week_count ?? ''} tuần còn lại cần ${fmt(x.total_unpaid_vnd ?? x.need_vnd)}`);
-  if (x.balance_vnd != null) parts.push(`số dư hiện có ${fmt(x.balance_vnd)}`);
-  if (x.shortfall_vnd != null) parts.push(`còn thiếu ${fmt(x.shortfall_vnd)}`);
-  parts.push(`số trên nút ${fmt(x.pay_vnd)} là giá gói trả trước cố định (không phải số thiếu)`);
+  parts.push(`gói gợi ý giá ${fmt(x.pay_vnd)} là giá gói trả trước cố định (không phải số còn thiếu)`);
   if (x.credit_received_vnd != null) parts.push(`gói cộng ${fmt(x.credit_received_vnd)} Fresh Credit${x.bonus_vnd ? ` (gồm ưu đãi ${fmt(x.bonus_vnd)})` : ''}`);
   if (x.remaining_shortfall_vnd > 0) parts.push(`mua gói này xong vẫn còn thiếu ${fmt(x.remaining_shortfall_vnd)}`);
   else if (x.surplus_vnd > 0) parts.push(`sau khi trừ các tuần còn lại còn dư ${fmt(x.surplus_vnd)} cho tuần sau`);

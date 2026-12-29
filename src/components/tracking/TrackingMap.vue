@@ -9,8 +9,8 @@
     <p v-else-if="mode === 'last-mile' && hasMap" class="pl-note map-note">
       {{ osrmUsed ? t('account.tracking.map.lastMileOsrmNote') : t('account.tracking.map.lastMileNote') }}
     </p>
-    <p v-if="mode === 'last-mile' && !tracking.shipper_location" class="pl-note map-note">
-      {{ t('account.tracking.map.noLocationYet') }}
+    <p v-if="mode === 'last-mile' && !tracking.shipper_location" class="pl-note map-note" data-testid="tracking-map-waiting-gps">
+      Đang chờ vị trí shipper — hãng chưa gửi GPS, bản đồ sẽ hiện điểm shipper khi có vị trí thật.
     </p>
     <p v-if="mode === 'last-mile' && !points.customer" class="pl-note map-note">
       {{ t('account.tracking.map.noCustomerCoords') }}
@@ -39,8 +39,10 @@ const points = computed(() => trackingMapPoints(props.tracking));
 
 const mode = computed(() => {
   const s = props.tracking.order_state;
+  const auto = props.tracking.auto_dispatch?.status;
+  if (s === 'DELIVERING' || props.tracking.shipper_location
+    || ['booked', 'shipper_assigned', 'picking_up', 'picked_up', 'delivering'].includes(auto)) return 'last-mile';
   if (s === 'IN_TRANSIT' || s === 'CROSS_DOCK') return 'long-haul';
-  if (s === 'DELIVERING') return 'last-mile';
   return 'none';
 });
 

@@ -4,29 +4,28 @@
 // dữ liệu thiếu/không đúng dạng thì trả giá trị rỗng rõ ràng, không ném lỗi,
 // và giá null luôn hiển thị "Chưa có báo giá", tuyệt đối không thành 0đ.
 import { carrierBadge, normalizePickupPoint } from './hybridConfigUi.js';
-import { isChargedEvidence, isLockedEvidence, normalizePaymentLockLabel } from '../shared/domain/chargeLabels.js';
+import { autoDispatchActions, balancedParens, formatMeasuredAtVi, isChargedEvidence, isLockedEvidence, nestedDistanceOf, normalizeAutoDispatch, normalizePaymentLockLabel } from '../shared/domain/chargeLabels.js';
+export { autoDispatchActions };
 
 export const PLANS = ['A', 'B', 'C', 'D'];
 export const PLAN_LABELS = {
   A: 'A · Giao thẳng từ nhà máy đối tác KCN Hiệp Phước tới điểm tòa/điểm nhận tập trung (không qua kho)',
-  B: 'B · Tuyến trực tiếp phân tán/carrier từ nhà máy đối tác KCN Hiệp Phước (không qua kho/cross-dock/hub)',
-  C: 'C · Hybrid qua điểm gom Quận 7 (chỉ là mốc trung gian khi có vận hành thật)',
+  B: 'B · Tuyến trực tiếp phân tán/carrier từ nhà máy đối tác KCN Hiệp Phước, ≤ ngưỡng B→C (không qua kho/cross-dock/hub)',
+  C: 'C · Hybrid qua điểm gom Quận 7, > ngưỡng B→C (chỉ là mốc trung gian khi có vận hành thật)',
   D: 'D · Kho trung chuyển/cross-dock (chỉ khi đủ ngưỡng ổn định và có quyết định)'
 };
 /** Khoảng cách từng đơn cho Admin: km + nguồn + thời điểm, không bịa. */
 export function dispatchDistanceText(o = {}) {
-  const km = o.delivery_fee_distance_km ?? o.delivery_distance_km
-    ?? (o.delivery_fee_distance_m != null ? o.delivery_fee_distance_m / 1000 : null);
-  const source = o.delivery_fee_distance_source_label_vi || o.distance_source_label_vi
-    || (o.distance_source === 'carrier_quote' ? 'khoảng cách từ báo giá hãng vận chuyển'
-      : o.distance_source === 'straight_line_estimate' ? 'ước tính chim bay từ tọa độ (chưa phải khoảng cách đường)'
-      : o.distance_source === 'road_distance' ? 'khoảng cách đường bộ đã đo'
-      : o.distance_source === 'manual_ops' ? 'khoảng cách điều phối nhập thủ công'
-      : o.distance_source || '');
-  const measured = o.delivery_fee_distance_measured_at || o.distance_measured_at || '';
+  const { km, source, sourceLabel, measuredAt } = nestedDistanceOf(o);
+  const sourceText = balancedParens(sourceLabel
+    || (source === 'carrier_quote' ? 'khoảng cách từ báo giá hãng vận chuyển'
+      : source === 'straight_line_estimate' ? 'ước tính chim bay từ tọa độ (chưa phải khoảng cách đường)'
+      : source === 'road_distance' ? 'khoảng cách đường bộ đã đo'
+      : source === 'manual_ops' ? 'khoảng cách điều phối nhập thủ công'
+      : source || ''));
   if (km == null) return 'Chưa đo khoảng cách — chưa có báo giá hãng/tọa độ đủ để đo, không bịa km';
   const kmText = String(Math.round(Number(km) * 10) / 10).replace('.', ',');
-  return `Khoảng cách: ${kmText} km${source ? ` · nguồn: ${source}` : ''}${measured ? ` · đo/ghi lúc ${String(measured).slice(0, 16).replace('T', ' ')}` : ''}`;
+  return `Khoảng cách: ${kmText} km${sourceText ? ` · nguồn: ${sourceText}` : ''}${measuredAt ? ` · đo/ghi lúc ${formatMeasuredAtVi(measuredAt)}` : ' · máy chủ chưa trả thời điểm đo'}`;
 }
 export const PLAN_SHORT = { A: 'A giao thẳng', B: 'B tuyến trực tiếp', C: 'C hybrid Quận 7', D: 'D cross-dock' };
 export const DISPATCH_STATUS_LABELS = {
@@ -143,7 +142,7 @@ export function normalizeWarnings(raw) {
   return raw.map((w) => {
     if (typeof w === 'string') return { message: w, code: '', level: 'warn' };
     if (!isObj(w)) return null;
-    const message = strOr(pick(w, ['message', 'text', 'note', 'label']));
+    const message = balancedParens(strOr(pick(w, ['message', 'text', 'note', 'label'])));
     if (!message) return null;
     return { message, code: strOr(pick(w, ['code', 'kind', 'type'])), level: strOr(pick(w, ['level', 'severity']), 'warn') };
   }).filter(Boolean);
@@ -231,30 +230,36 @@ function normalizeDispatchOrder(o) {
     phone_masked: strOr(pick(o, ['phone_masked', 'phoneMasked', 'masked_phone'])),
     delivery_fee_vnd: numOrNull(pick(o, ['delivery_fee_vnd', 'delivery_fee', 'fee_vnd'])),
     delivery_fee_zone: pick(o, ['delivery_fee_zone', 'fee_zone', 'zone', 'delivery_zone']) ?? null,
-    // Backend Admin trả delivery_fee_distance_*; vòng trước chỉ đọc alias
-    // delivery_distance_km nên cột khoảng cách luôn "chưa đo".
-    delivery_distance_km: numOrNull(pick(o, ['delivery_fee_distance_km', 'delivery_distance_km', 'distance_km', 'distance']))
-      ?? (numOrNull(pick(o, ['delivery_fee_distance_m', 'distance_m'])) != null
-        ? numOrNull(pick(o, ['delivery_fee_distance_m', 'distance_m'])) / 1000 : null),
-    delivery_fee_distance_km: numOrNull(pick(o, ['delivery_fee_distance_km', 'delivery_distance_km', 'distance_km'])),
-    delivery_fee_distance_m: numOrNull(pick(o, ['delivery_fee_distance_m', 'distance_m'])),
-    distance_source: strOr(pick(o, ['delivery_fee_distance_source', 'distance_source', 'delivery_distance_source', 'fee_basis', 'distance_basis'])),
-    delivery_fee_distance_source: strOr(pick(o, ['delivery_fee_distance_source', 'distance_source'])),
-    distance_source_label_vi: strOr(pick(o, ['delivery_fee_distance_source_label_vi', 'distance_source_label_vi'])),
-    delivery_fee_distance_source_label_vi: strOr(pick(o, ['delivery_fee_distance_source_label_vi', 'distance_source_label_vi'])),
-    distance_measured_at: strOr(pick(o, ['delivery_fee_distance_measured_at', 'distance_measured_at', 'measured_at'])),
-    delivery_fee_distance_measured_at: strOr(pick(o, ['delivery_fee_distance_measured_at', 'distance_measured_at'])),
+    // Backend Admin trả delivery_fee_distance_* (có thể lồng trong
+    // delivery_fee/distance); đọc mọi alias hiện có, không bịa km.
+    ...(() => {
+      const d = nestedDistanceOf(o);
+      return {
+        delivery_distance_km: d.km,
+        delivery_fee_distance_km: d.km,
+        delivery_fee_distance_m: d.km != null ? Math.round(d.km * 1000) : null,
+        distance_source: d.source,
+        delivery_fee_distance_source: d.source,
+        distance_source_label_vi: d.sourceLabel,
+        delivery_fee_distance_source_label_vi: d.sourceLabel,
+        distance_measured_at: d.measuredAt || '',
+        delivery_fee_distance_measured_at: d.measuredAt || ''
+      };
+    })(),
     delivery_fee_basis: strOr(pick(o, ['delivery_fee_basis', 'fee_basis'])),
     carrier_reference: strOr(pick(o, ['carrier_reference', 'carrier_quote_reference', 'quote_reference'])),
     address_confirmed: boolOrNull(pick(o, ['address_confirmed', 'delivery_address_confirmed'])),
     delivery_fee_note_vi: strOr(pick(o, ['delivery_fee_note_vi', 'fee_note_vi', 'delivery_fee_note'])),
-    delivery_address: strOr(pick(o, ['delivery_address', 'recipient_address', 'address', 'customer_address'])),
+    delivery_address: balancedParens(strOr(pick(o, ['delivery_address', 'recipient_address', 'address', 'customer_address']))),
     delivery_address_source: strOr(pick(o, ['delivery_address_source', 'address_source', 'delivery_source', 'address_origin'])),
-    delivery_window_label: strOr(pick(o, ['delivery_window_label', 'window_label', 'slot_label', 'delivery_slot_label']))
-      || strOr(o.delivery_window?.label),
+    delivery_window_label: balancedParens(strOr(pick(o, ['delivery_window_label', 'window_label', 'slot_label', 'delivery_slot_label']))
+      || strOr(o.delivery_window?.label)),
     plan,
     route_kind: strOr(pick(o, ['route_kind', 'delivery_route_kind'])),
-    amount_needed_vnd: charged ? null : ctx.amount_needed_vnd
+    amount_needed_vnd: charged ? null : ctx.amount_needed_vnd,
+    // Tự động đặt hãng sau factory_ready: trạng thái/phí/mã hãng/link/shipper.
+    auto_dispatch: normalizeAutoDispatch(o),
+    factory_ready_at: normalizeAutoDispatch(o)?.factory_ready_at || null
   };
 }
 
@@ -297,8 +302,8 @@ function normalizeGroup(raw, inherited = {}) {
     proposed_plan: proposed,
     plan,
     status: statusOrForecast(pick(r, ['status', 'state', 'decision_status']) ?? inherited.status),
-    reason_line: strOr(pick(r, ['reason_line', 'reason', 'explanation', 'why', 'decision_reason'])),
-    override_reason: strOr(pick(r, ['override_reason', 'manual_reason'])),
+    reason_line: balancedParens(strOr(pick(r, ['reason_line', 'reason', 'explanation', 'why', 'decision_reason']))),
+    override_reason: balancedParens(strOr(pick(r, ['override_reason', 'manual_reason']))),
     cost_per_order: normalizePlanCosts(pick(r, ['cost_per_order', 'costs_per_order', 'plan_costs', 'costs', 'comparison'])),
     customer_fees: pick(r, ['customer_fee_tiers', 'customer_fees', 'fee_tiers', 'tiers']) !== undefined
       ? normalizeCustomerFees(pick(r, ['customer_fee_tiers', 'customer_fees', 'fee_tiers', 'tiers']))

@@ -86,13 +86,35 @@ export function chargeReasonLabel(reason, fallback = 'Chưa rõ lý do — kiể
   return sanitizeTechText(raw) || fallback;
 }
 
-/** Câu chi tiết luôn cân bằng ngoặc (Windows: thiếu đóng ngoặc ở tracking). */
+/** Câu chi tiết luôn cân bằng ngoặc (Windows: thiếu đóng ngoặc ở tracking).
+ * Đóng ngoặc TRƯỚC dấu chấm hết câu / trước câu tiếp theo, không dồn hết
+ * về cuối chuỗi ("(…150.000đ. Chốt sổ…" -> "(…150.000đ). Chốt sổ…");
+ * ngoặc đóng thừa bị bỏ. Số tiền "387.000đ" không bị coi là hết câu. */
 export function balancedParens(text) {
-  let out = String(text ?? '').trim();
-  const open = (out.match(/\(/g) ?? []).length;
-  const close = (out.match(/\)/g) ?? []).length;
-  if (open > close) out += ')'.repeat(open - close);
-  return out;
+  const src = String(text ?? '').trim();
+  let out = '';
+  let depth = 0;
+  for (let i = 0; i < src.length; i += 1) {
+    const ch = src[i];
+    if (ch === '(') { depth += 1; out += ch; continue; }
+    if (ch === ')') {
+      if (depth === 0) continue;
+      depth -= 1; out += ch; continue;
+    }
+    if (depth > 0 && (ch === '.' || ch === '!' || ch === '?')) {
+      const prev = src[i - 1] || '';
+      const rest = src.slice(i + 1);
+      const sentenceEnd = !/\d/.test(prev) && (rest.trim() === '' || /^\s+[A-ZÀ-ỸĐ]/.test(rest));
+      if (sentenceEnd) { out += ')'.repeat(depth); depth = 0; }
+    }
+    out += ch;
+  }
+  if (depth > 0) {
+    const trailing = out.match(/([.!?;:,]+)$/);
+    if (trailing) out = out.slice(0, -trailing[1].length) + ')'.repeat(depth) + trailing[1];
+    else out += ')'.repeat(depth);
+  }
+  return out.replace(/\s+\)/g, ')').trim();
 }
 
 /** Thay mọi mã kỹ thuật / UUID lồng trong câu của máy chủ bằng nhãn tiếng Việt. */
@@ -401,45 +423,34 @@ export function deliveryFeeZoneText(zone, distanceKm = null, feeVnd = null) {
  * thiếu bao nhiêu, gói cộng bao nhiêu credit, mua xong còn thiếu/dư bao nhiêu.
  */
 export function topupExplain(alert) {
-  const a = (alert && alert.payment_shortfall && typeof alert.payment_shortfall === 'object')
-    ? { ...alert, ...alert.payment_shortfall } : (alert || {});
-  const pack = a.suggested_topup || a.suggested_pack || a.suggestedTopup || a.pack || null;
-  const num = (...values) => {
-    for (const v of values) if (v != null && v !== '' && Number.isFinite(Number(v))) return Number(v);
-    return null;
-  };
-  const need = num(a.amount_vnd, a.need_vnd, a.payable_vnd, a.week_amount_vnd, a.required_vnd);
-  const balance = num(a.balance_vnd, a.current_balance_vnd, a.available_vnd, a.credit_balance_vnd);
-  const shortfallRaw = num(a.shortfall_vnd, a.amount_needed_vnd, a.missing_vnd, a.need_more_vnd);
-  const computed = need != null && balance != null ? Math.max(0, need - balance) : null;
-  // Bảo: tuần 498.000đ, số dư 111.000đ thì thiếu đúng 387.000đ. Nếu máy
-  // chủ trả shortfall lệch phép trừ nhìn thấy được, dùng phép trừ và gắn cờ.
-  const shortfall = computed != null ? computed : shortfallRaw;
-  const shortfallMismatch = computed != null && shortfallRaw != null && computed !== shortfallRaw;
+  // Một nguồn sự thật: normalizePaymentShortfall (cumulative thắng số tuần
+  // lẻ). Trước đây hàm này tự trừ amount tuần - số dư nên Bảo tracking/
+  // Dashboard ra thiếu 0/lặp số dù backend đã trả shortfall_total 387.000đ.
+  const a = normalizePaymentShortfall(alert) || {};
+  const pack = a.suggested_pack || null;
+  const shortfall = a.shortfall_vnd ?? null;
   const base = {
-    need_vnd: need,
-    balance_vnd: num(a.balance_total_vnd, balance),
+    need_vnd: a.total_unpaid_vnd ?? a.amount_vnd ?? null,
+    balance_vnd: a.balance_total_vnd ?? a.balance_vnd ?? null,
     shortfall_vnd: shortfall,
-    server_shortfall_vnd: shortfallRaw,
-    shortfall_mismatch: shortfallMismatch,
+    server_shortfall_vnd: a.server_shortfall_vnd ?? null,
+    shortfall_mismatch: a.shortfall_mismatch || false,
     scope: a.scope || null,
-    unpaid_week_count: num(a.unpaid_week_count),
-    total_unpaid_vnd: num(a.total_unpaid_vnd, need),
-    shortfall_total_vnd: num(a.shortfall_total_vnd, shortfall),
-    first_shortfall_week_index: num(a.first_shortfall_week_index),
-    label_vi: a.label_vi || a.remaining_label_vi || null
+    unpaid_week_count: a.unpaid_week_count ?? null,
+    total_unpaid_vnd: a.total_unpaid_vnd ?? null,
+    shortfall_total_vnd: a.shortfall_total_vnd ?? shortfall,
+    first_shortfall_week_index: a.first_shortfall_week_index ?? null,
+    label_vi: a.label_vi || null
   };
   if (!pack) return { ...base, pack: null, pay_vnd: null, credit_received_vnd: null, bonus_vnd: null, remaining_shortfall_vnd: shortfall, surplus_vnd: null, covers_shortfall: false };
-  const payVnd = num(pack.pay_vnd, pack.price_vnd, pack.amount_vnd);
-  const creditVnd = num(pack.credit_received_vnd, pack.value_vnd, pack.credit_vnd, pack.received_vnd);
-  const remaining = shortfall != null && creditVnd != null ? Math.max(0, shortfall - creditVnd) : null;
-  const surplus = shortfall != null && creditVnd != null ? Math.max(0, creditVnd - shortfall) : null;
+  const remaining = shortfall != null && pack.credit_received_vnd != null ? Math.max(0, shortfall - pack.credit_received_vnd) : null;
+  const surplus = shortfall != null && pack.credit_received_vnd != null ? Math.max(0, pack.credit_received_vnd - shortfall) : null;
   return {
     ...base,
     pack,
-    pay_vnd: payVnd,
-    credit_received_vnd: creditVnd,
-    bonus_vnd: num(pack.bonus_vnd, pack.discount_vnd) ?? (creditVnd != null && payVnd != null ? creditVnd - payVnd : null),
+    pay_vnd: pack.pay_vnd,
+    credit_received_vnd: pack.credit_received_vnd,
+    bonus_vnd: pack.bonus_vnd,
     remaining_shortfall_vnd: remaining,
     surplus_vnd: surplus,
     covers_shortfall: remaining === 0
@@ -470,7 +481,46 @@ export function calibratedDeliveryFeeVnd(distanceKm) {
   return Math.max(zoneFee, perKm);
 }
 
-const feeNum = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+const feeNum = (v) => {
+  if (v == null || v === '' || typeof v === 'boolean') return null;
+  const n = typeof v === 'string' ? Number(v.trim().replace(/\s*km$/i, '').replace(',', '.')) : Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+
+/** Thời điểm đo -> giờ VN có ghi rõ múi giờ. ISO có offset/Z thì quy đổi;
+ * chuỗi không múi giờ giữ nguyên giờ máy chủ ghi và nói rõ điều đó, không
+ * cắt chuỗi ISO thô (lệch 7 tiếng khi backend trả UTC). */
+export function formatMeasuredAtVi(value) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return '';
+  const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?(\.\d+)?(Z|[+-]\d{2}:?\d{2})?$/);
+  if (!m) return balancedParens(raw);
+  const [, y, mo, d, h, mi, sec = '00', , offset] = m;
+  if (!offset) return `${d}/${mo}/${y} ${h}:${mi} (giờ VN; máy chủ không ghi múi giờ)`;
+  const t = Date.parse(raw);
+  if (!Number.isFinite(t)) return `${d}/${mo}/${y} ${h}:${mi} (giờ VN)`;
+  const vn = new Date(t + 7 * 3600 * 1000);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(vn.getUTCDate())}/${pad(vn.getUTCMonth() + 1)}/${vn.getUTCFullYear()} ${pad(vn.getUTCHours())}:${pad(vn.getUTCMinutes())} (giờ VN)`;
+}
+
+/** Object khoảng cách lồng nhau backend có thể trả: delivery_fee/distance/fee. */
+export function nestedDistanceOf(ctx = {}) {
+  const nested = [ctx.delivery_fee, ctx.distance, ctx.fee, ctx.delivery].find((x) => x && typeof x === 'object') || {};
+  const km = feeNum(ctx.delivery_fee_distance_km ?? ctx.delivery_distance_km ?? ctx.distance_km
+    ?? nested.distance_km ?? nested.km ?? nested.delivery_fee_distance_km
+    ?? ((feeNum(ctx.delivery_fee_distance_m ?? ctx.distance_m ?? nested.distance_m ?? nested.m) != null)
+      ? feeNum(ctx.delivery_fee_distance_m ?? ctx.distance_m ?? nested.distance_m ?? nested.m) / 1000 : null));
+  return {
+    km,
+    source: String(ctx.delivery_fee_distance_source || ctx.distance_source || ctx.delivery_distance_source
+      || nested.source || nested.distance_source || '').trim(),
+    sourceLabel: String(ctx.delivery_fee_distance_source_label_vi || ctx.distance_source_label_vi
+      || nested.source_label_vi || nested.label_vi || '').trim(),
+    measuredAt: ctx.delivery_fee_distance_measured_at || ctx.distance_measured_at || ctx.measured_at
+      || nested.measured_at || nested.distance_measured_at || null
+  };
+}
 const kmText = (km) => `${String(Math.round(km * 10) / 10).replace('.', ',')} km`;
 
 /** Địa chỉ chưa đo khoảng cách/tọa độ hoặc máy chủ đánh dấu chưa xác nhận. */
@@ -508,16 +558,9 @@ export function deliveryFeeAmountText(ctx = {}) {
 
 /** Cơ sở tính phí cho admin: vùng, khoảng cách + nguồn, công thức, lệch. */
 export function deliveryFeeAdminText(ctx = {}) {
-  const fee = feeNum(ctx.delivery_fee_vnd ?? ctx.fee_vnd);
-  // Backend Admin trả delivery_fee_distance_km/m/source/source_label_vi/
-  // measured_at; vòng trước adapter chỉ đọc delivery_distance_km nên cột
-  // khoảng cách luôn "chưa đo" dù carrier quote đã ghi 19,9 km.
-  const km = feeNum(ctx.delivery_fee_distance_km ?? ctx.delivery_distance_km ?? ctx.distance_km
-    ?? (feeNum(ctx.delivery_fee_distance_m ?? ctx.distance_m) != null
-      ? feeNum(ctx.delivery_fee_distance_m ?? ctx.distance_m) / 1000 : null));
-  const source = String(ctx.delivery_fee_distance_source || ctx.distance_source || ctx.delivery_distance_source || '').trim();
-  const sourceLabel = String(ctx.delivery_fee_distance_source_label_vi || ctx.distance_source_label_vi || '').trim();
-  const measuredAt = ctx.delivery_fee_distance_measured_at || ctx.distance_measured_at || null;
+  const nested = [ctx.delivery_fee, ctx.fee].find((x) => x && typeof x === 'object') || {};
+  const fee = feeNum(ctx.delivery_fee_vnd ?? ctx.fee_vnd ?? nested.fee_vnd ?? nested.amount_vnd);
+  const { km, source, sourceLabel, measuredAt } = nestedDistanceOf(ctx);
   const sourceText = sourceLabel || (source
     ? (source === 'carrier_quote' ? 'khoảng cách từ báo giá hãng vận chuyển'
       : source === 'straight_line_estimate' ? 'ước tính chim bay từ tọa độ (chưa phải khoảng cách đường)'
@@ -526,7 +569,7 @@ export function deliveryFeeAdminText(ctx = {}) {
       : /estimat|approx/i.test(source) ? 'ước tính'
       : /measur|route|carrier/i.test(source) ? 'đo thật/tuyến hãng' : source)
     : 'chưa có nguồn khoảng cách đã đo');
-  const measuredText = measuredAt ? ` · đo/ghi lúc ${String(measuredAt).slice(0, 16).replace('T', ' ')}` : '';
+  const measuredText = measuredAt ? ` · đo/ghi lúc ${formatMeasuredAtVi(measuredAt)}` : '';
   if (km == null) {
     return `Chưa đo khoảng cách (${sourceText}) — chưa có báo giá hãng/tọa độ đủ để đo, không bịa km`
       + (fee != null ? `; phí đã lưu ${fee.toLocaleString('vi-VN')}đ giữ nguyên, không tự đổi` : '; máy chủ chưa trả phí');
@@ -537,7 +580,7 @@ export function deliveryFeeAdminText(ctx = {}) {
     ? `vùng ${zone.zone} (${zone.range}) = ${zone.fee_vnd.toLocaleString('vi-VN')}đ`
     : `vùng 4 (>12 km): 50.000đ phẳng tới ~15,1 km, xa hơn 3.320đ/km làm tròn 100đ `
       + `(hiệu chuẩn Lalamove 19,9 km = 66.100đ) → ${calibrated.toLocaleString('vi-VN')}đ`;
-  const historical = /historical/.test(String(ctx.delivery_fee_basis || ctx.delivery_fee_status || ctx.delivery_fee_source || ''));
+  const historical = /historical/.test(String(ctx.delivery_fee_basis || ctx.delivery_fee_status || ctx.delivery_fee_source || nested.basis || ''));
   const mismatch = historical && fee != null
     ? `; phí lịch sử đã chốt ${fee.toLocaleString('vi-VN')}đ giữ nguyên, không tính lại theo khoảng cách`
     : fee != null && fee !== calibrated
@@ -689,13 +732,23 @@ function normalizeMoment(value, fallbackAt, fallbackLabel) {
 export function normalizePaymentShortfall(raw, { now = null, source = 'backend' } = {}) {
   if (!raw || typeof raw !== 'object') return null;
   const a = raw.payment_shortfall && typeof raw.payment_shortfall === 'object' ? raw.payment_shortfall : raw;
-  const amount = numOrNull(a.total_unpaid_vnd, a.amount_vnd, a.need_vnd, a.payable_vnd, a.week_amount_vnd, a.required_vnd);
-  const balance = numOrNull(a.balance_total_vnd, a.balance_vnd, a.current_balance_vnd, a.available_vnd, a.credit_balance_vnd);
-  const serverShortfall = numOrNull(a.shortfall_total_vnd, a.shortfall_vnd, a.amount_needed_vnd, a.missing_vnd, a.need_more_vnd);
+  const totalUnpaid = numOrNull(a.total_unpaid_vnd);
+  const balanceTotal = numOrNull(a.balance_total_vnd);
+  const shortfallTotal = numOrNull(a.shortfall_total_vnd);
+  const weekAmount = numOrNull(a.amount_vnd, a.need_vnd, a.payable_vnd, a.week_amount_vnd, a.required_vnd);
+  const weekBalance = numOrNull(a.balance_vnd, a.current_balance_vnd, a.available_vnd, a.credit_balance_vnd);
+  const serverShortfall = numOrNull(a.shortfall_vnd, a.amount_needed_vnd, a.missing_vnd, a.need_more_vnd);
+  // Cumulative là nguồn sự thật khi có: Bảo amount tuần 513.000đ, số dư
+  // 1.152.000đ (đủ tuần này) nhưng 3 tuần còn lại thiếu 387.000đ. Vòng
+  // trước lấy amount tuần - số dư = 0 nên tracking mất cảnh báo, còn thẻ
+  // tuần lại ghép "Không cần bổ sung — còn thiếu 387.000đ".
+  const amount = totalUnpaid ?? (balanceTotal != null && shortfallTotal != null
+    ? balanceTotal + shortfallTotal : weekAmount);
+  const balance = balanceTotal ?? weekBalance;
   const computed = amount != null && balance != null ? Math.max(0, amount - balance) : null;
-  // Cumulative: amount=total_unpaid, balance=số dư hiện có -> computed là
-  // tổng thiếu (Bảo 1.539.000-1.152.000=387.000), không phải thiếu tuần kế.
-  const shortfall = computed != null ? computed : serverShortfall;
+  const candidates = [shortfallTotal, computed, serverShortfall].filter((v) => v != null);
+  const shortfall = candidates.length ? Math.max(...candidates) : null;
+  const shortfallMismatch = candidates.some((v) => v !== shortfall);
   const pack = normalizePack(a.suggested_pack || a.suggested_topup || a.suggestedTopup || a.pack);
   const charge = normalizeMoment(a.charge, a.charge_at, a.charge_label_vi || a.charge_label);
   const cutoff = normalizeMoment(a.cutoff, a.cutoff_at || a.deadline_at, a.cutoff_label_vi || a.cutoff_label);
@@ -703,27 +756,31 @@ export function normalizePaymentShortfall(raw, { now = null, source = 'backend' 
   const cutoffMs = cutoff?.at ? Date.parse(cutoff.at) : NaN;
   const pastCutoff = typeof a.past_cutoff === 'boolean' ? a.past_cutoff
     : Number.isFinite(nowMs) && Number.isFinite(cutoffMs) ? cutoffMs <= nowMs : false;
-  const needsTopup = shortfall != null && shortfall > 0 ? true
-    : a.needs_topup === false ? false
-    : shortfall != null ? shortfall > 0
-    : a.needs_topup === true;
+  // Thiếu tiền thật (>0) thắng needs_topup=false của riêng tuần hiện tại;
+  // thiếu 0 thì không cảnh báo dù nhãn cũ nói cần bổ sung (Lan/Hà).
+  const needsTopup = shortfall != null ? shortfall > 0 : a.needs_topup === true;
+  const rawLabel = textOrNull(a.label_vi || a.remaining_label_vi);
+  const labelVi = rawLabel && needsTopup && /không cần|chưa cần|đã đủ|đủ rồi/i.test(rawLabel) ? null : rawLabel;
   return {
     needs_topup: needsTopup,
-    scope: a.scope || (numOrNull(a.unpaid_week_count) > 1 ? 'remaining_weeks' : 'week'),
+    scope: a.scope || (shortfallTotal != null || numOrNull(a.unpaid_week_count) > 1 ? 'remaining_weeks' : 'week'),
     unpaid_week_count: numOrNull(a.unpaid_week_count),
-    total_unpaid_vnd: numOrNull(a.total_unpaid_vnd, amount),
-    shortfall_total_vnd: numOrNull(a.shortfall_total_vnd, shortfall),
-    balance_total_vnd: numOrNull(a.balance_total_vnd, balance),
+    total_unpaid_vnd: totalUnpaid ?? amount,
+    shortfall_total_vnd: shortfallTotal ?? shortfall,
+    balance_total_vnd: balanceTotal ?? balance,
     first_shortfall_week_index: a.first_shortfall_week_index ?? null,
-    label_vi: textOrNull(a.label_vi || a.remaining_label_vi),
+    label_vi: labelVi,
     week_index: a.week_index ?? a.first_shortfall_week_index ?? null,
     order_code: a.order_code || null,
     amount_vnd: amount,
     balance_vnd: balance,
     shortfall_vnd: shortfall,
-    server_shortfall_vnd: serverShortfall,
-    action: a.action || (needsTopup ? 'buy_pack' : null),
-    action_label_vi: textOrNull(a.action_label_vi || a.action_label) || (needsTopup ? 'Mua thêm Gói Fresh Credit' : null),
+    server_shortfall_vnd: serverShortfall ?? shortfallTotal,
+    shortfall_mismatch: shortfallMismatch,
+    action: needsTopup ? 'buy_pack' : (a.action || null),
+    // Nhãn nút MỘT wording duy nhất mọi màn; số còn thiếu do
+    // topupButtonLabelVi gắn đúng một lần, không ghép nhãn backend nữa.
+    action_label_vi: needsTopup ? 'Mua thêm Gói Fresh Credit' : null,
     suggested_pack: pack,
     suggested_topup: pack,
     charge,
@@ -735,6 +792,17 @@ export function normalizePaymentShortfall(raw, { now = null, source = 'backend' 
     past_cutoff: pastCutoff,
     source
   };
+}
+
+/** Nhãn nút mua thêm dùng chung Dashboard/thẻ tuần/Fresh Credit/tracking:
+ * đúng một lần "còn thiếu X", không kèm giá gói (giá gói giải thích riêng
+ * ở dòng dưới nút), không bao giờ "Không cần bổ sung — còn thiếu". */
+export function topupButtonLabelVi(shortfall, fmtFn = (n) => `${Math.round(n).toLocaleString('vi-VN')}đ`) {
+  const a = normalizePaymentShortfall(shortfall);
+  if (!a || !a.needs_topup) return 'Mua thêm Gói Fresh Credit';
+  return a.shortfall_vnd != null
+    ? `Mua thêm Gói Fresh Credit — còn thiếu ${fmtFn(a.shortfall_vnd)}`
+    : 'Mua thêm Gói Fresh Credit';
 }
 
 /**
@@ -804,7 +872,7 @@ export function derivePaymentShortfall({ balanceVnd = null, credit = null, weeks
     balance_vnd: creditBalance,
     shortfall_vnd: shortfall,
     action: 'buy_pack',
-    action_label_vi: `Mua thêm Gói Fresh Credit — còn thiếu ${fmtVnd(shortfall)}`,
+    action_label_vi: 'Mua thêm Gói Fresh Credit',
     suggested_pack: w.suggested_pack || w.suggested_topup || null,
     charge_at: w.charge_at || w.charge?.at || null,
     charge_label_vi: w.charge_label_vi || w.charge_label || null,
@@ -825,7 +893,8 @@ export function shortfallLabelVi(shortfall, fmtFn = (n) => `${Math.round(n).toLo
     return `${count} tuần còn lại cần ${fmtFn(total)}; số dư Fresh Credit hiện có ${fmtFn(balance)}; còn thiếu ${fmtFn(a.shortfall_vnd)}.`;
   }
   if (total != null && balance != null) {
-    return `Tuần này cần ${fmtFn(total)}; số dư Fresh Credit hiện có ${fmtFn(balance)}; còn thiếu ${fmtFn(a.shortfall_vnd)}.`;
+    const scopeText = a.scope === 'remaining_weeks' ? 'Các tuần còn lại' : 'Tuần này';
+    return `${scopeText} cần ${fmtFn(total)}; số dư Fresh Credit hiện có ${fmtFn(balance)}; còn thiếu ${fmtFn(a.shortfall_vnd)}.`;
   }
   return `Còn thiếu ${fmtFn(a.shortfall_vnd)} Fresh Credit.`;
 }
@@ -845,6 +914,9 @@ const SEMANTIC_BY_TYPE = {
   cross_dock: 'warehouse', crossdock: 'warehouse', collection_arrived: 'warehouse',
   hub_arrived: 'warehouse', warehouse_arrived: 'warehouse', collection_point_arrived: 'warehouse',
   carrier_handed_over: 'carrier_handed_over', handed_over: 'carrier_handed_over', handover: 'carrier_handed_over',
+  factory_ready: 'factory_ready', ready_for_dispatch: 'factory_ready',
+  carrier_booked: 'carrier_booked', auto_booked: 'carrier_booked', auto_dispatch_booked: 'carrier_booked',
+  shipper_assigned: 'shipper_assigned', driver_assigned: 'shipper_assigned',
   delivering: 'delivering', out_for_delivery: 'delivering', delivery_started: 'delivering', route_dispatched: 'delivering',
   completed: 'completed', delivered: 'completed',
   failed: 'failed', delivery_failed: 'failed',
@@ -1009,4 +1081,97 @@ export function normalizeMilestones(list, { businessAt = null, usesWarehouse = t
       return a._index - b._index;
     })
     .map(({ _index, ...row }) => row);
+}
+
+// ---- Tự động đặt hãng khi nhà máy sẵn sàng (factory_ready) ----
+// Contract đề xuất với backend (Admin dispatch + customer tracking cùng
+// fields): factory_ready_at, ready_for_dispatch, auto_dispatch_status,
+// auto_dispatch{status,attempts,last_error,updated_at,next_retry_at,
+// carrier_key,environment}, carrier_order_id, carrier_status,
+// carrier_fee_vnd, tracking_url, shipper{name},
+// shipper_location{lat,lng,updated_at,source}.
+export const AUTO_DISPATCH_LABEL = {
+  not_ready: 'Chưa xác nhận sẵn sàng giao',
+  ready: 'Nhà máy đã sẵn sàng — đang chờ tự động đặt hãng',
+  quoting: 'Đang tự động báo giá Lalamove',
+  booking: 'Đang tự động đặt Lalamove',
+  retrying: 'Đang thử đặt hãng lại tự động',
+  booked: 'Đã tự động đặt hãng — đang chờ shipper',
+  shipper_assigned: 'Shipper đã nhận đơn',
+  picking_up: 'Shipper đang tới lấy hàng',
+  picked_up: 'Shipper đã lấy hàng',
+  delivering: 'Shipper đang giao hàng',
+  delivered: 'Đã giao hàng',
+  quote_failed: 'Báo giá tự động chưa thành công',
+  book_failed: 'Đặt hãng tự động chưa thành công',
+  failed: 'Đặt hãng tự động chưa thành công',
+  fallback_manual: 'Đã chuyển dự phòng thủ công',
+  cancelled: 'Đã hủy đặt hãng',
+  canceled: 'Đã hủy đặt hãng'
+};
+const AUTO_STATUS_ALIASES = {
+  pending: 'ready', queued: 'ready', factory_ready: 'ready', ready_for_dispatch: 'ready',
+  quote_pending: 'quoting', quote: 'quoting', book_pending: 'booking', booking_pending: 'booking',
+  assigned: 'shipper_assigned', driver_assigned: 'shipper_assigned',
+  on_the_way_to_pickup: 'picking_up', pickup: 'picking_up',
+  in_transit: 'delivering', out_for_delivery: 'delivering', completed: 'delivered',
+  error: 'failed', manual_fallback: 'fallback_manual', fallback: 'fallback_manual'
+};
+export const AUTO_DISPATCH_ACTIVE = ['ready', 'quoting', 'booking', 'retrying', 'booked', 'shipper_assigned', 'picking_up', 'picked_up', 'delivering'];
+export const AUTO_DISPATCH_FAILED = ['quote_failed', 'book_failed', 'failed'];
+
+export function normalizeAutoDispatch(raw = {}) {
+  if (!raw || typeof raw !== 'object') return null;
+  const ad = raw.auto_dispatch && typeof raw.auto_dispatch === 'object' ? raw.auto_dispatch : {};
+  const carrier = raw.carrier && typeof raw.carrier === 'object' ? raw.carrier : {};
+  const factoryReadyAt = isoOrNull(raw.factory_ready_at || ad.factory_ready_at || raw.ready_at);
+  const rawStatus = String(raw.auto_dispatch_status || ad.status || ad.state || '').trim().toLowerCase();
+  let status = AUTO_DISPATCH_LABEL[rawStatus] ? rawStatus : AUTO_STATUS_ALIASES[rawStatus] || null;
+  if (!status && (factoryReadyAt || raw.ready_for_dispatch === true || ad.ready === true)) status = 'ready';
+  const carrierOrderId = raw.carrier_order_id || ad.carrier_order_id || carrier.order_id || carrier.external_tracking_code || null;
+  if (!status && carrierOrderId) status = 'booked';
+  if (!status && !factoryReadyAt && !carrierOrderId) return null;
+  const shipperLoc = raw.shipper_location && typeof raw.shipper_location === 'object' ? raw.shipper_location : null;
+  return {
+    status: status || 'not_ready',
+    label_vi: textOrNull(raw.auto_dispatch_label_vi || ad.label_vi) || AUTO_DISPATCH_LABEL[status || 'not_ready'],
+    factory_ready_at: factoryReadyAt,
+    ready_for_dispatch: Boolean(factoryReadyAt || raw.ready_for_dispatch || ad.ready),
+    carrier_key: ad.carrier_key || raw.carrier_key || carrier.key || 'lalamove',
+    carrier_name: textOrNull(carrier.name || raw.carrier_name) || 'Lalamove',
+    carrier_order_id: carrierOrderId ? String(carrierOrderId) : null,
+    carrier_status: raw.carrier_status || ad.carrier_status || carrier.status || carrier.last_status || null,
+    carrier_status_label_vi: textOrNull(raw.carrier_status_label_vi || ad.carrier_status_label_vi || carrier.status_label_vi || carrier.last_status_label_vi),
+    carrier_fee_vnd: numOrNull(raw.carrier_fee_vnd, ad.carrier_fee_vnd, carrier.fee_vnd, carrier.carrier_fee_vnd),
+    tracking_url: raw.tracking_url || ad.tracking_url || carrier.tracking_url || null,
+    attempts: numOrNull(ad.attempts, raw.auto_dispatch_attempts),
+    last_error_label_vi: textOrNull(ad.last_error_label_vi || ad.last_error || raw.auto_dispatch_last_error),
+    next_retry_at: isoOrNull(ad.next_retry_at || raw.auto_dispatch_next_retry_at),
+    updated_at: isoOrNull(ad.updated_at || raw.auto_dispatch_updated_at),
+    environment: ad.environment || raw.carrier_environment || carrier.environment || null,
+    shipper_name: textOrNull(raw.shipper?.name || ad.shipper_name || carrier.shipper_name),
+    shipper_location: shipperLoc
+      ? {
+          lat: numOrNull(shipperLoc.lat, shipperLoc.latitude),
+          lng: numOrNull(shipperLoc.lng, shipperLoc.lon, shipperLoc.longitude),
+          updated_at: isoOrNull(shipperLoc.updated_at || shipperLoc.recorded_at),
+          source: shipperLoc.source || null
+        }
+      : null
+  };
+}
+
+/** Nút Admin theo trạng thái tự động: xác nhận sẵn sàng / thử lại / dự phòng / hủy. */
+export function autoDispatchActions(order = {}) {
+  const ad = order.auto_dispatch && typeof order.auto_dispatch === 'object' && order.auto_dispatch.status
+    ? order.auto_dispatch : normalizeAutoDispatch(order);
+  const status = ad?.status || 'not_ready';
+  const dispatchable = order.dispatchable !== false;
+  return {
+    status,
+    can_confirm_ready: dispatchable && status === 'not_ready',
+    can_retry: AUTO_DISPATCH_FAILED.includes(status),
+    can_fallback: AUTO_DISPATCH_FAILED.includes(status) || status === 'retrying',
+    can_cancel: ['ready', 'quoting', 'booking', 'retrying', 'booked', 'shipper_assigned'].includes(status)
+  };
 }

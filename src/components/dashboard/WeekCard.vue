@@ -9,7 +9,7 @@
           <span class="muted"> · {{ week.boxes?.[0]?.slot_label }}</span>
         </p>
       </div>
-      <span class="status" :class="week.status">{{ week.phase_label_vi || normalizeStatusLabel(week.status_label, week.status, week) }}</span>
+      <span class="status" :class="week.status">{{ normalizeStatusLabel(week.phase_label_vi || week.status_label, week.status, week) }}</span>
     </header>
 
     <!-- Khoản thanh toán đến sau giờ chốt sổ: Mova Fresh xem xét, báo kết quả cho khách -->
@@ -23,7 +23,7 @@
     </p>
     <p v-if="isInsufficient && shortfallLabel" class="pl-panel warn" role="alert" data-testid="week-shortfall-alert">{{ shortfallLabel }}</p>
     <button v-if="isInsufficient" class="pl-btn orange sm" type="button" data-testid="week-topup-btn" @click="store.openModal('topup')">
-      {{ week.payment_shortfall?.action_label_vi || 'Mua thêm Gói Fresh Credit' }}<template v-if="shortfallVnd != null"> — còn thiếu {{ fmt(shortfallVnd) }}</template>
+      {{ topupButtonLabelVi(week.payment_shortfall || { shortfall_vnd: shortfallVnd }, fmt) }}
     </button>
 
     <p v-if="week.postponed_to_week != null" class="pl-panel note">
@@ -43,8 +43,9 @@
     <!-- Hạn đổi món: luôn là ngày giờ cụ thể -->
     <div v-if="week.status !== 'postponed' && week.status !== 'cancelled'" class="deadline" :class="{ open: week.editable }">
       <small>{{ deadlineTitle }}</small>
-      <b class="num">{{ week.deadline_label }}</b>
+      <b class="num">{{ week.deadline_label }} (giờ VN)</b>
       <span>{{ deadlineNote }}</span>
+      <span v-if="devClockNote" data-testid="week-dev-clock-note">{{ devClockNote }}</span>
     </div>
 
     <dl class="money num">
@@ -208,7 +209,7 @@ import { fmt } from '../../shared/utils/formatters';
 import { fmtDay, fmtDeadline, serverNow } from '../../shared/utils/time';
 import { useMovaStore } from '../../stores/useMovaStore';
 import PaymentBreakdown from '../shared/PaymentBreakdown.vue';
-import { chargeDisplay, deliveryFeeCustomerText, isChargedEvidence, isLockedEvidence, normalizePaymentLockLabel, normalizeStatusLabel, reasonCodeOf, shortfallLabelVi } from '../../shared/domain/chargeLabels';
+import { chargeDisplay, clockBannerText, deliveryFeeCustomerText, isChargedEvidence, isDevClock, isLockedEvidence, normalizePaymentLockLabel, normalizeStatusLabel, reasonCodeOf, shortfallLabelVi, topupButtonLabelVi } from '../../shared/domain/chargeLabels';
 import { filterChefSuggestions } from '../../shared/domain/dishOptions';
 
 const { t, dishName, sauceDisplayName } = useI18n();
@@ -528,9 +529,20 @@ const isInsufficient = computed(() => {
 // Chưa qua hạn đổi món mà editable=false (vd Hà/Bảo chưa trừ được tiền) thì
 // KHÔNG nói "nhà máy đã chốt sổ": chốt sổ là mốc deadline, còn khóa đổi
 // món/bổ sung lúc này là do thanh toán. Hai mốc tách rõ.
+const businessNowMs = computed(() => {
+  const at = props.week.clock?.business_at ? Date.parse(props.week.clock.business_at) : NaN;
+  return Number.isFinite(at) ? at : serverNow().getTime();
+});
 const deadlinePassed = computed(() => {
   const at = props.week.deadline_at ? Date.parse(props.week.deadline_at) : NaN;
-  return Number.isFinite(at) && at <= serverNow().getTime();
+  return Number.isFinite(at) && at <= businessNowMs.value;
+});
+// Mốc khóa 02/01 dễ gây nhầm là giờ thật khi đang chạy đồng hồ DEV:
+// nói rõ mốc trên thẻ theo giờ nghiệp vụ giả lập, kèm giờ thật.
+const devClockNote = computed(() => {
+  if (!isDevClock(props.week.clock)) return '';
+  const banner = clockBannerText(props.week.clock, (iso) => fmtDeadline(new Date(iso)));
+  return `Mốc trên thẻ này tính theo giờ nghiệp vụ giả lập (DEV), không phải giờ thật ngoài đời. ${banner} (giờ VN).`;
 });
 const lockedEvidence = computed(() => isLockedEvidence(props.week));
 const deadlineTitle = computed(() => (props.week.editable

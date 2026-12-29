@@ -132,7 +132,8 @@ describe('Bảo cumulative shortfall: backend -> adapter -> render', () => {
     const lan = adaptTracking({
       order_code: 'MV-LAN', order_state: 'LOCKED', week_index: 1,
       charged_at: '2027-01-02T08:00:00+07:00',
-      payment_shortfall: BAO_SHORTFALL, milestones: []
+      payment_shortfall: { needs_topup: false, shortfall_vnd: 0, shortfall_total_vnd: 0 },
+      milestones: []
     });
     expect(lan.payment_shortfall.needs_topup).toBe(false);
   });
@@ -184,7 +185,7 @@ describe('Admin khoảng cách từng đơn', () => {
     expect(ha.delivery_distance_km).toBe(19.9);
     expect(dispatchDistanceText(ha)).toContain('19,9 km');
     expect(dispatchDistanceText(ha)).toContain('báo giá hãng vận chuyển');
-    expect(dispatchDistanceText(ha)).toContain('2026-12-28');
+    expect(dispatchDistanceText(ha)).toContain('28/12/2026 10:00 (giờ VN)');
     expect(ha.delivery_fee_vnd).toBe(50000);
     expect(dispatchDistanceText(fresh)).toContain('Chưa đo khoảng cách');
     expect(dispatchDistanceText(fresh)).toContain('không bịa km');

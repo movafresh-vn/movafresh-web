@@ -33,7 +33,7 @@ export function validateHybridConfig(f) {
   if (!int(f.threshold_b_to_c_orders) || Number(f.threshold_b_to_c_orders) < 1) errors.threshold_b_to_c_orders = 'Ngưỡng B→C phải là số nguyên từ 1 đơn/chuyến.';
   if (!int(f.cluster_min_orders) || Number(f.cluster_min_orders) < 1) errors.cluster_min_orders = 'Cụm tập trung tối thiểu 1 đơn/điểm.';
   if (!int(f.hysteresis_orders) || Number(f.hysteresis_orders) < 0) errors.hysteresis_orders = 'Biên trễ phải là số nguyên từ 0.';
-  if (!int(f.threshold_c_to_d_orders) || Number(f.threshold_c_to_d_orders) < 1) errors.threshold_c_to_d_orders = 'Ngưỡng C→D phải là số nguyên từ 1 khách/chuyến.';
+  if (!int(f.threshold_c_to_d_orders) || Number(f.threshold_c_to_d_orders) < 1) errors.threshold_c_to_d_orders = 'Ngưỡng C→D phải là số nguyên từ 1 đơn/chuyến.';
   else if (int(f.threshold_b_to_c_orders) && Number(f.threshold_c_to_d_orders) <= Number(f.threshold_b_to_c_orders)) errors.threshold_c_to_d_orders = 'Ngưỡng C→D phải lớn hơn ngưỡng B→C.';
   if (!int(f.crossdock_min_stable_trips) || Number(f.crossdock_min_stable_trips) < 1) errors.crossdock_min_stable_trips = 'Số chuyến ổn định tối thiểu 1 chuyến.';
   if (f.collection_point_fee_vnd !== '' && f.collection_point_fee_vnd != null && (!int(f.collection_point_fee_vnd) || Number(f.collection_point_fee_vnd) < 0)) errors.collection_point_fee_vnd = 'Phí điểm gom phải là số nguyên ≥ 0, hoặc để trống khi chưa có báo giá.';

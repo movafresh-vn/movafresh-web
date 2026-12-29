@@ -143,6 +143,12 @@ export const OPS_ROUTES = {
   logShipmentEventsToggle: ['PATCH', '/ops/logistics/hybrid-config/shipment-events'],
   logCarrierBook: ['POST', '/ops/logistics/carriers/:key/book'],
   logCarrierCancel: ['POST', '/ops/logistics/carriers/:key/cancel'],
+  // Nhà máy xác nhận sẵn sàng -> backend tự quote->book Lalamove.
+  // Contract đề xuất: body {order_code[, reason]}, Idempotency-Key ở header.
+  logFactoryReady: ['POST', '/ops/logistics/orders/factory-ready'],
+  logAutoDispatchRetry: ['POST', '/ops/logistics/auto-dispatch/:order_code/retry'],
+  logAutoDispatchFallback: ['POST', '/ops/logistics/auto-dispatch/:order_code/fallback'],
+  logAutoDispatchCancel: ['POST', '/ops/logistics/auto-dispatch/:order_code/cancel'],
 
   // Giao nhanh 24-36 giờ (ĐỀ XUẤT 2.4.0, mặc định tắt): cài đặt/chính sách, báo giá, so sánh, kịch bản, chặng cuối thủ công, QA lô, đơn giao nhanh
   expSettings: ['GET', '/ops/logistics/express/settings'],

@@ -2,8 +2,8 @@
   <section data-testid="hybrid-dispatch-view">
     <h1>Điều phối chuyến</h1>
     <p class="ops-muted proc-note">
-      MOVA Fresh hybrid: <b>A</b> giao thẳng điểm tòa/điểm gom khách tập trung · <b>B</b> tuyến trực tiếp phân tán ≤ ngưỡng ·
-      <b>C</b> hybrid qua điểm gom Quận 7 &gt; ngưỡng · <b>D</b> cross-dock/kho lạnh cố định khi vượt ngưỡng cao ổn định
+      MOVA Fresh hybrid: <b>A</b> giao thẳng điểm tòa/điểm gom khách tập trung · <b>B</b> tuyến trực tiếp phân tán ≤ ngưỡng B→C ·
+      <b>C</b> hybrid qua điểm gom Quận 7 &gt; ngưỡng B→C (từ ngưỡng + 1) · <b>D</b> cross-dock/kho lạnh cố định khi vượt ngưỡng cao ổn định
       (chỉ xét thuê, hệ thống không tự thuê kho). Hệ thống đề xuất phương án theo từng nhóm đơn, người ghi đè được kèm lý do.
       Ngưỡng và bảng giá sửa ở <RouterLink to="/logistics/cau-hinh-hybrid">Cấu hình hybrid A/B/C/D</RouterLink>.
       Giá để trống là chưa có báo giá, không phải 0đ.
@@ -148,6 +148,35 @@
               </span>
               <span v-if="o.delivery_address" class="hd-order-address">Địa chỉ giao: {{ o.delivery_address }} · {{ deliveryAddressSourceText(o.delivery_address_source) }}</span>
               <span v-else class="hd-order-address">Máy chủ chưa trả địa chỉ giao/nguồn địa chỉ cho đơn này.</span>
+              <span class="hd-auto" :data-testid="`hd-auto-${o.order_code}`">
+                <b>Tự động đặt hãng:</b> {{ o.auto_dispatch?.label_vi || 'Chưa xác nhận sẵn sàng giao' }}
+                <template v-if="o.auto_dispatch?.factory_ready_at"> · nhà máy sẵn sàng lúc {{ fmtTime(o.auto_dispatch.factory_ready_at) }} (giờ VN)</template>
+                <template v-if="o.auto_dispatch?.carrier_order_id"> · mã hãng {{ o.auto_dispatch.carrier_order_id }}</template>
+                <template v-if="o.auto_dispatch?.carrier_fee_vnd != null"> · phí hãng {{ fmt(o.auto_dispatch.carrier_fee_vnd) }}</template>
+                <template v-if="o.auto_dispatch?.attempts"> · đã thử {{ o.auto_dispatch.attempts }} lần</template>
+                <template v-if="o.auto_dispatch?.last_error_label_vi"> · lỗi gần nhất: {{ o.auto_dispatch.last_error_label_vi }}</template>
+                <template v-if="o.auto_dispatch?.next_retry_at"> · thử lại lúc {{ fmtTime(o.auto_dispatch.next_retry_at) }} (giờ VN)</template>
+                <template v-if="o.auto_dispatch?.shipper_name"> · shipper {{ o.auto_dispatch.shipper_name }}</template>
+                <template v-if="o.auto_dispatch?.shipper_location?.lat != null"> · đã có vị trí shipper<template v-if="o.auto_dispatch.shipper_location.updated_at"> lúc {{ fmtTime(o.auto_dispatch.shipper_location.updated_at) }} (giờ VN)</template></template>
+                <template v-else-if="['booked','shipper_assigned','picking_up','delivering'].includes(o.auto_dispatch?.status)"> · đang chờ vị trí shipper (hãng chưa gửi GPS)</template>
+                <a v-if="safeTrackingUrl(o.auto_dispatch?.tracking_url)" :href="o.auto_dispatch.tracking_url" target="_blank" rel="noopener noreferrer"> · xem hành trình hãng</a>
+              </span>
+              <span class="hd-auto-actions">
+                <template v-if="confirmAuto[o.order_code]">
+                  <span class="ops-error" role="alert">{{ confirmAutoText(o) }}</span>
+                  <button class="ops-btn ops-btn-primary" type="button" :disabled="autoBusy[o.order_code]" :data-testid="`hd-auto-confirm-${o.order_code}`" @click="runAuto(o, confirmAuto[o.order_code])">
+                    {{ autoBusy[o.order_code] ? 'Đang gửi…' : 'Xác nhận' }}
+                  </button>
+                  <button class="ops-btn" type="button" :disabled="autoBusy[o.order_code]" @click="confirmAuto[o.order_code] = ''">Chưa làm</button>
+                </template>
+                <template v-else>
+                  <button v-if="autoDispatchActions(o).can_confirm_ready" class="ops-btn ops-btn-primary" type="button" :disabled="!o.dispatchable || autoBusy[o.order_code]" :data-testid="`hd-factory-ready-${o.order_code}`" @click="confirmAuto[o.order_code] = 'factory_ready'">Xác nhận sẵn sàng giao</button>
+                  <button v-if="autoDispatchActions(o).can_retry" class="ops-btn ops-btn-primary" type="button" :disabled="autoBusy[o.order_code]" :data-testid="`hd-auto-retry-${o.order_code}`" @click="confirmAuto[o.order_code] = 'retry'">Thử đặt lại tự động</button>
+                  <button v-if="autoDispatchActions(o).can_fallback" class="ops-btn" type="button" :disabled="autoBusy[o.order_code]" :data-testid="`hd-auto-fallback-${o.order_code}`" @click="confirmAuto[o.order_code] = 'fallback'">Chuyển dự phòng thủ công</button>
+                  <button v-if="autoDispatchActions(o).can_cancel" class="ops-btn" type="button" :disabled="autoBusy[o.order_code]" :data-testid="`hd-auto-cancel-${o.order_code}`" @click="confirmAuto[o.order_code] = 'cancel'">Hủy đặt hãng</button>
+                </template>
+                <span v-if="autoErrors[o.order_code]" class="ops-error" role="alert">{{ autoErrors[o.order_code] }}</span>
+              </span>
             </li>
           </ul>
           <p v-else-if="g.order_codes?.length" data-testid="hd-order-codes">Mã đơn: {{ g.order_codes.join(', ') }}</p>
@@ -225,14 +254,14 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { api } from '../../../shared/api';
 import { ctx } from '../../session';
 import { fmt } from '../../../shared/utils/formatters';
-import { dayKey, serverNow } from '../../../shared/utils/time';
+import { dayKey, fmtDeadline, serverNow } from '../../../shared/utils/time';
 import { logisticsError } from '../../logisticsUi';
 import {
-  DISPATCH_STATUS_LABELS, PLAN_LABELS, PLAN_SHORT, PLANS, cheapestPricedPlan, costCellText,
+  DISPATCH_STATUS_LABELS, PLAN_LABELS, PLAN_SHORT, PLANS, autoDispatchActions, cheapestPricedPlan, costCellText,
   dispatchDistanceText, isRescueWarning, layerText, normalizeDispatchResponse, pctText, validateOverride
 } from '../../hybridDispatchUi';
 import { normalizePickupPoint, pickupPointText } from '../../hybridConfigUi';
@@ -253,6 +282,52 @@ const overrideForms = reactive({});
 const overrideErrors = reactive({});
 const overrideBusy = reactive({});
 const configPickupPoint = ref(null);
+const confirmAuto = reactive({});
+const autoBusy = reactive({});
+const autoErrors = reactive({});
+const fmtTime = (iso) => fmtDeadline(new Date(iso));
+const safeTrackingUrl = (url) => typeof url === 'string' && /^https:\/\//.test(url);
+const confirmAutoText = (o) => {
+  const action = confirmAuto[o.order_code];
+  const env = o.auto_dispatch?.environment;
+  const envText = env === 'production' ? ' Môi trường Production: thao tác này tác động đơn hãng thật.'
+    : env === 'sandbox' ? ' Môi trường Sandbox.' : '';
+  if (action === 'factory_ready') return `Xác nhận nhà máy đã sẵn sàng giao đơn ${o.order_code}? Hệ thống sẽ tự báo giá rồi đặt Lalamove ngay.${envText}`;
+  if (action === 'retry') return `Thử báo giá + đặt Lalamove lại tự động cho đơn ${o.order_code}?${envText}`;
+  if (action === 'fallback') return `Chuyển đơn ${o.order_code} sang dự phòng thủ công (đặt hãng tay ở panel hãng bên dưới)? Hệ thống ngừng tự đặt lại.`;
+  return `Hủy đặt hãng cho đơn ${o.order_code}?${envText}`;
+};
+let autoPollTimer = null;
+function scheduleAutoPoll() {
+  if (autoPollTimer) clearTimeout(autoPollTimer);
+  const active = (data.value?.groups || []).some((g) => g.orders.some((o) =>
+    ['ready', 'quoting', 'booking', 'retrying'].includes(o.auto_dispatch?.status)));
+  if (active) autoPollTimer = setTimeout(() => { void load({ silent: true }); }, 5000);
+}
+async function runAuto(o, action) {
+  if (!action || autoBusy[o.order_code]) return;
+  autoBusy[o.order_code] = true;
+  autoErrors[o.order_code] = '';
+  const key = `auto-${action}-${o.order_code}-${Date.now().toString(36)}`;
+  try {
+    const fn = action === 'factory_ready' ? api.ops.logistics.factoryReady
+      : action === 'retry' ? api.ops.logistics.autoDispatchRetry
+      : action === 'fallback' ? api.ops.logistics.autoDispatchFallback
+      : api.ops.logistics.autoDispatchCancel;
+    await fn(ctx.value, { order_code: o.order_code }, key);
+    ok.value = action === 'factory_ready'
+      ? `Đã xác nhận sẵn sàng giao đơn ${o.order_code} — hệ thống đang tự báo giá/đặt Lalamove.`
+      : action === 'retry' ? `Đang thử đặt hãng lại tự động cho đơn ${o.order_code}.`
+      : action === 'fallback' ? `Đã chuyển đơn ${o.order_code} sang dự phòng thủ công.`
+      : `Đã gửi yêu cầu hủy đặt hãng cho đơn ${o.order_code}.`;
+    confirmAuto[o.order_code] = '';
+    await load({ silent: true });
+  } catch (e) {
+    autoErrors[o.order_code] = logisticsError(e);
+  } finally {
+    autoBusy[o.order_code] = false;
+  }
+}
 
 const groupId = (g) => `${g.window_key}|${g.group_key || g.label}`;
 const statusPill = (s) => (s === 'locked' ? 'ops-pill-ok' : s === 'override' ? 'ops-pill-warn' : '');
@@ -266,7 +341,7 @@ const configLine = computed(() => {
   const c = data.value?.config || {};
   const parts = [];
   if (c.cluster_min_orders != null) parts.push(`cụm A tối thiểu ${c.cluster_min_orders} đơn/điểm`);
-  if (c.threshold_b_to_c_orders != null) parts.push(`ngưỡng B→C ${c.threshold_b_to_c_orders} đơn phân tán/chuyến`);
+  if (c.threshold_label_vi) parts.push(c.threshold_label_vi); else if (c.threshold_b_to_c_orders != null) parts.push(`B ≤ ${c.threshold_b_to_c_orders} đơn phân tán/chuyến, C > ${c.threshold_b_to_c_orders} (từ ${c.threshold_b_to_c_orders + 1})`);
   if (c.threshold_c_to_d_orders != null) parts.push(`ngưỡng xét D ${c.threshold_c_to_d_orders} khách/chuyến`);
   if (c.auto_switch_enabled != null) parts.push(c.auto_switch_enabled ? 'tự chuyển tại chốt sổ đang bật' : 'tự chuyển đang tắt, hệ thống chỉ đề xuất');
   return parts.length ? `Cấu hình đang hiệu lực: ${parts.join(' · ')}.` : '';
@@ -283,16 +358,17 @@ function apply(raw) {
   }
 }
 
-async function load() {
-  loading.value = true;
+async function load({ silent = false } = {}) {
+  if (!silent) loading.value = true;
   error.value = '';
   try {
     apply(await api.ops.logistics.dispatch(ctx.value, { date: date.value, window: windowFilter.value || null }));
   } catch (e) {
-    data.value = normalizeDispatchResponse(null);
+    if (!silent) data.value = normalizeDispatchResponse(null);
     error.value = logisticsError(e);
   } finally {
     loading.value = false;
+    scheduleAutoPoll();
   }
 }
 async function loadPickupPoint() {
@@ -303,6 +379,7 @@ async function loadPickupPoint() {
   }
 }
 onMounted(() => { void load(); void loadPickupPoint(); });
+onBeforeUnmount(() => { if (autoPollTimer) clearTimeout(autoPollTimer); });
 
 function onDateChange() {
   windowFilter.value = '';
@@ -358,5 +435,6 @@ async function lock() {
 
 <style scoped>
 .hd-order { overflow-wrap: anywhere; }
-.hd-order-fee, .hd-order-address { display: block; margin-top: 2px; overflow-wrap: anywhere; }
+.hd-order-fee, .hd-order-address, .hd-auto { display: block; margin-top: 2px; overflow-wrap: anywhere; }
+.hd-auto-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
 </style>

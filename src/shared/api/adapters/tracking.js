@@ -5,9 +5,9 @@
 // | DELIVERING | COMPLETED | FAILED. Trang theo dõi chỉ hiện 6 bước
 // locked → completed; FAILED hiện nhánh riêng, không gán vào bước nào.
 import {
-  derivePaymentShortfall, isChargedEvidence, isWarehouseSemantic, milestoneSemanticKey,
-  normalizeClock, normalizeDispatchPlan, normalizeMilestones, normalizePaymentShortfall,
-  reasonCodeOf, sanitizeTechText, trackingUsesWarehouse
+  AUTO_DISPATCH_ACTIVE, balancedParens, derivePaymentShortfall, isChargedEvidence, isWarehouseSemantic,
+  milestoneSemanticKey, normalizeAutoDispatch, normalizeClock, normalizeDispatchPlan,
+  normalizeMilestones, normalizePaymentShortfall, reasonCodeOf, sanitizeTechText, trackingUsesWarehouse
 } from '../../domain/chargeLabels';
 import { dayKey } from '../../utils/time';
 
@@ -20,10 +20,14 @@ export const ORDER_STATE_ORDER = ['DRAFT', 'LOCKED', 'PREPPING', 'IN_TRANSIT', '
 export const TERMINAL_ORDER_STATES = ['COMPLETED', 'FAILED'];
 
 /** Chu kỳ polling (ms): giao chặng cuối thì 15s, còn lại 60s, xong/hỏng thì dừng hẳn. */
-export function pollIntervalFor(orderState) {
-  if (!orderState) return 60_000;
+export function pollIntervalFor(orderState, tracking = null) {
   if (TERMINAL_ORDER_STATES.includes(orderState)) return 0;
+  // Đang tự đặt hãng/shipper đang chạy: polling gần realtime 10s để khách
+  // thấy trạng thái, vị trí shipper và link hãng cập nhật không cần tải lại.
+  const autoStatus = tracking?.auto_dispatch?.status || tracking?.auto_dispatch_status || null;
   if (orderState === 'DELIVERING') return 15_000;
+  if (AUTO_DISPATCH_ACTIVE.includes(autoStatus)) return 10_000;
+  if (!orderState) return 60_000;
   return 60_000;
 }
 
@@ -84,7 +88,7 @@ export function normalizeSteps(rawSteps, orderState) {
       expected_at: raw.expected_at || raw.eta_at || raw.scheduled_at || null,
       location_name: cleanOriginText(raw.location_name || raw.location?.name || null),
       location_address: cleanOriginText(raw.location_address || raw.address || raw.location?.address || null),
-      window_label: raw.window_label || raw.delivery_window_label || raw.slot_label || raw.window?.label || null,
+      window_label: textOrNull(raw.window_label || raw.delivery_window_label || raw.slot_label || raw.window?.label),
       note: raw.note ? cleanNote(raw.note) : null
     };
   });
@@ -524,12 +528,14 @@ export function adaptTracking(raw, { now = null } = {}) {
   const etaMinutes = numOrNull(raw.eta_minutes, raw.eta_min, raw.duration_minutes, raw.estimated_minutes, raw.carrier?.eta_minutes)
     ?? (etaSeconds != null ? Math.max(1, Math.round(etaSeconds / 60)) : null);
   const windowRaw = raw.delivery_window && typeof raw.delivery_window === 'object' ? raw.delivery_window : {};
-  const deliveryWindowLabel = raw.delivery_window_label || raw.slot_label || raw.delivery_slot_label || raw.window_label
-    || windowRaw.label || windowRaw.label_vi || null;
+  const deliveryWindowLabel = textOrNull(raw.delivery_window_label || raw.slot_label || raw.delivery_slot_label || raw.window_label
+    || windowRaw.label || windowRaw.label_vi);
   const payableVnd = numOrNull(raw.payable_vnd, raw.amount_vnd, raw.week_amount_vnd, raw.total_vnd);
-  const balanceVnd = numOrNull(raw.balance_vnd, raw.current_balance_vnd, raw.available_vnd);
-  let paymentShortfall = raw.payment_shortfall
-    ? normalizePaymentShortfall(raw.payment_shortfall, { now: businessAt })
+  const balanceVnd = numOrNull(raw.balance_total_vnd, raw.balance_vnd, raw.current_balance_vnd, raw.available_vnd);
+  const rawShortfall = raw.payment_shortfall ?? raw.remaining_weeks_shortfall
+    ?? raw.supplementary_payment?.payment_shortfall ?? raw.supplementary_payment?.remaining_weeks_shortfall ?? null;
+  let paymentShortfall = rawShortfall
+    ? normalizePaymentShortfall(rawShortfall, { now: businessAt })
     : null;
   if (!paymentShortfall && !chargedEvidence) {
     const legacy = numOrNull(raw.shortfall_vnd, raw.amount_needed_vnd, raw.missing_vnd);
@@ -552,7 +558,10 @@ export function adaptTracking(raw, { now = null } = {}) {
           now: businessAt
         });
   }
-  if (chargedEvidence && paymentShortfall) paymentShortfall = { ...paymentShortfall, needs_topup: false, shortfall_vnd: null };
+  // KHÔNG tắt cảnh báo backend chỉ vì tuần đang xem đã trừ tiền: Bảo tuần
+  // hiện tại đã trừ/đủ tiền nhưng các tuần còn lại vẫn thiếu 387.000đ.
+  // needs_topup/shortfall của payment_shortfall là nguồn sự thật; Lan/Hà
+  // không thiếu thì backend trả thiếu 0 và normalize tự tắt cảnh báo.
   const warehouseLabel = (label) => Boolean(label) && isWarehouseSemantic({ label_vi: label });
   let phaseLabelVi = cleanOriginText(raw.status_label_vi || raw.phase_label_vi || raw.order_status_label_vi || raw.status_label || null);
   if (phaseLabelVi && /^đã chốt sổ$/i.test(phaseLabelVi.trim())) {
@@ -562,6 +571,28 @@ export function adaptTracking(raw, { now = null } = {}) {
     phaseLabelVi = milestones.find((m) => m.temporal_state === 'current')?.label_vi
       || (['IN_TRANSIT', 'DELIVERING', 'CROSS_DOCK'].includes(orderState) ? 'Đang vận chuyển' : null);
   }
+  const autoDispatch = normalizeAutoDispatch(raw);
+  // Mốc tự động: backend chưa gửi milestone factory_ready/đã đặt hãng thì
+  // suy từ fields auto_dispatch (một mốc mỗi loại, không lặp chuỗi backend).
+  const milestoneRows = [...milestones];
+  if (milestones.length && autoDispatch?.factory_ready_at && !milestoneRows.some((m) => m.semantic === 'factory_ready')) {
+    milestoneRows.push({
+      key: 'factory_ready', type: 'factory_ready', semantic: 'factory_ready',
+      label_vi: 'Nhà máy đã sẵn sàng giao', at_business: autoDispatch.factory_ready_at,
+      at_real: null, at: autoDispatch.factory_ready_at, temporal_state: 'occurred',
+      payment_explanation_vi: null, components: [], location_name: null, location_address: null, note: null
+    });
+  }
+  if (milestones.length && autoDispatch?.carrier_order_id && !milestoneRows.some((m) => m.semantic === 'carrier_booked')) {
+    milestoneRows.push({
+      key: 'carrier_booked', type: 'carrier_booked', semantic: 'carrier_booked',
+      label_vi: `Đã đặt ${autoDispatch.carrier_name} tự động`,
+      at_business: autoDispatch.updated_at, at_real: null, at: autoDispatch.updated_at,
+      temporal_state: 'occurred', payment_explanation_vi: null, components: [],
+      location_name: null, location_address: null, note: null
+    });
+  }
+  milestoneRows.sort((a, b) => (Date.parse(a.at_business || '') || 0) - (Date.parse(b.at_business || '') || 0));
   let nextMilestoneLabelVi = cleanOriginText(raw.next_milestone_label_vi || raw.next_step_label_vi || null);
   if (!usesWarehouse && warehouseLabel(nextMilestoneLabelVi)) {
     nextMilestoneLabelVi = milestones.find((m) => m.temporal_state === 'scheduled')?.label_vi || null;
@@ -569,15 +600,24 @@ export function adaptTracking(raw, { now = null } = {}) {
   return {
     week_id: raw.week_id ?? null,
     // Hybrid manual tracking: thiếu field (backend cũ/cờ tắt) → rỗng/null.
-    milestones,
-    substeps: milestones.length ? [] : dedupedEvents,
+    milestones: milestoneRows,
+    substeps: milestoneRows.length ? [] : dedupedEvents,
     shipment_events: dedupedEvents,
     clock,
     plan,
     uses_warehouse: usesWarehouse,
     payment_shortfall: paymentShortfall,
     phase_label_vi: phaseLabelVi,
-    carrier: normalizeCarrier(raw.carrier),
+    auto_dispatch: autoDispatch,
+    factory_ready_at: autoDispatch?.factory_ready_at || null,
+    carrier: normalizeCarrier({
+      ...(raw.carrier || {}),
+      name: raw.carrier?.name || autoDispatch?.carrier_name,
+      external_tracking_code: raw.carrier?.external_tracking_code || autoDispatch?.carrier_order_id,
+      tracking_url: raw.carrier?.tracking_url || autoDispatch?.tracking_url,
+      last_status: raw.carrier?.last_status || autoDispatch?.carrier_status,
+      last_status_label_vi: raw.carrier?.last_status_label_vi || autoDispatch?.carrier_status_label_vi
+    }),
     locations,
     delivery_issue: normalizeDeliveryIssue(raw.delivery_issue),
     order_code: raw.order_code || null,
@@ -606,14 +646,23 @@ export function adaptTracking(raw, { now = null } = {}) {
     payment_state: raw.payment_state || raw.payment_status || raw.charge_state || null,
     payment_label_vi: raw.payment_label_vi || raw.payment_lock_label_vi || null,
     payment_lock_label_vi: raw.payment_lock_label_vi || raw.payment_label_vi || null,
-    delivery_address: raw.delivery_address || raw.recipient_address || raw.address || locations.customer?.address || null,
+    delivery_address: balancedParens(raw.delivery_address || raw.recipient_address || raw.address || locations.customer?.address || '') || null,
     delivery_address_source: raw.delivery_address_source || raw.address_source || locations.customer?.address_source || null,
     steps,
-    shipper: raw.shipper && raw.shipper.name ? { name: raw.shipper.name } : null,
+    shipper: (raw.shipper?.name || autoDispatch?.shipper_name) ? { name: raw.shipper?.name || autoDispatch.shipper_name } : null,
     // KHÔNG có số điện thoại shipper: API không trả, giao diện không được tự thêm.
-    shipper_location: raw.shipper_location && Number.isFinite(Number(raw.shipper_location.lat)) && Number.isFinite(Number(raw.shipper_location.lng))
-      ? { lat: Number(raw.shipper_location.lat), lng: Number(raw.shipper_location.lng), recorded_at: raw.shipper_location.recorded_at || null }
-      : null,
+    // GPS chỉ khi API trả tọa độ thật; thiếu thì null để giao diện ghi
+    // "đang chờ vị trí shipper", tuyệt đối không bịa điểm trên bản đồ.
+    shipper_location: (() => {
+      const loc = raw.shipper_location || autoDispatch?.shipper_location;
+      const { lat, lng } = coordOrNull(loc?.lat ?? loc?.latitude, loc?.lng ?? loc?.lon ?? loc?.longitude);
+      return lat == null ? null : {
+        lat, lng,
+        updated_at: loc.updated_at || loc.recorded_at || null,
+        recorded_at: loc.recorded_at || loc.updated_at || null,
+        source: loc.source || null
+      };
+    })(),
     stop: raw.stop && raw.stop.seq != null
       ? {
           seq: Number(raw.stop.seq),

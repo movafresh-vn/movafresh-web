@@ -5,7 +5,7 @@ import { DISHES, SAUCES } from '../../data/catalog';
 import { t } from '../../i18n';
 import { fmtDay, fmtDeadline } from '../../utils/time';
 import {
-  derivePaymentShortfall, normalizeClock, normalizeDispatchPlan, normalizeMilestones,
+  balancedParens, derivePaymentShortfall, normalizeClock, normalizeDispatchPlan, normalizeMilestones,
   normalizePaymentShortfall, trackingUsesWarehouse
 } from '../../domain/chargeLabels';
 
@@ -245,7 +245,7 @@ export function adaptWeeks(r) {
       box_index: 0,
       status: w.order_state,
       phase,
-      phase_label: w.phase_label_vi || w.status_label_vi || w.status_label,
+      phase_label: balancedParens(w.phase_label_vi || w.status_label_vi || w.status_label || '') || null,
       delivery_date: w.delivery_date,
       delivery_label: fmtDay(w.delivery_date),
       delivery_at: null,
@@ -282,8 +282,8 @@ export function adaptWeeks(r) {
       subscription_id: sub?.id || null,
       number: idx + 1,
       status: phase,
-      status_label: w.phase_label_vi || w.status_label_vi || w.status_label,
-      phase_label_vi: w.phase_label_vi || w.status_label_vi || w.status_label || null,
+      status_label: balancedParens(w.phase_label_vi || w.status_label_vi || w.status_label || '') || null,
+      phase_label_vi: balancedParens(w.phase_label_vi || w.status_label_vi || w.status_label || '') || null,
       clock,
       plan,
       route_kind: w.route_kind || w.plan || w.dispatch_plan || null,
@@ -302,7 +302,7 @@ export function adaptWeeks(r) {
       payment_state: w.payment_state || null,
       payment_label_vi: w.payment_label_vi || w.payment_lock_label_vi || null,
       order_state: w.order_state || null,
-      delivery_address: w.delivery_address || w.recipient_address || w.address || null,
+      delivery_address: balancedParens(w.delivery_address || w.recipient_address || w.address || '') || null,
       delivery_address_source: w.delivery_address_source || w.address_source || null,
       delivery_window_label: w.delivery_window_label || w.slot_label || w.window_label || w.delivery_window?.label || null,
       balance_vnd: w.balance_vnd ?? w.current_balance_vnd ?? w.available_vnd ?? w.credit_balance_vnd ?? null,
@@ -327,6 +327,22 @@ export function adaptWeeks(r) {
       late_payment: adaptLatePayment(w.late_payment)
     };
   });
+  // Cảnh báo cumulative gắn trên MỌI tuần (backend trả cùng payment_shortfall
+  // cho từng tuần) chỉ hiện nút ở tuần đầu tiên bị thiếu; các tuần còn lại
+  // giữ số liệu nhưng tắt nút, tránh lặp "còn thiếu 387.000đ" khắp thẻ tuần.
+  const cumulativeWeeks = weeks.filter((w) => w.payment_shortfall?.needs_topup
+    && (w.payment_shortfall.scope === 'remaining_weeks' || w.payment_shortfall.unpaid_week_count > 1
+      || w.payment_shortfall.shortfall_total_vnd > 0));
+  if (cumulativeWeeks.length > 1) {
+    const focusIdx = cumulativeWeeks.find((w) => Number(w.payment_shortfall.first_shortfall_week_index) === w.number)?.number
+      ?? cumulativeWeeks[cumulativeWeeks.length - 1].number;
+    for (const w of cumulativeWeeks) {
+      if (w.number === focusIdx) continue;
+      w.payment_shortfall = { ...w.payment_shortfall, needs_topup: false, action_label_vi: null, display_scope: 'account' };
+      w.shortfall_vnd = null;
+      w.amount_needed_vnd = null;
+    }
+  }
   return {
     subscription: sub, weeks, renewal: r.renewal || null,
     now: now || r.now, clock,
@@ -487,7 +503,7 @@ export function adaptRenewalOffer(r) {
       payment_shortfall: w.payment_shortfall ? normalizePaymentShortfall(w.payment_shortfall) : null,
       payment_state: w.payment_state || null,
       payment_label_vi: w.payment_label_vi || w.payment_lock_label_vi || null,
-      delivery_address: w.delivery_address || w.recipient_address || w.address || null,
+      delivery_address: balancedParens(w.delivery_address || w.recipient_address || w.address || '') || null,
       delivery_address_source: w.delivery_address_source || w.address_source || null,
       items: w.items,
       delivery_date: w.delivery_date,

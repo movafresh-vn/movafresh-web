@@ -2,8 +2,8 @@
   <section>
     <h1>Cấu hình Logistics hybrid</h1>
     <p class="ops-muted proc-note">
-      Bốn phương án: <b>A</b> giao thẳng điểm tòa/điểm gom khách tập trung · <b>B</b> tuyến thẳng phân tán ≤ ngưỡng ·
-      <b>C</b> hybrid qua điểm gom Quận 7 &gt; ngưỡng · <b>D</b> cross-dock/kho lạnh cố định khi vượt ngưỡng cao ổn định.
+      Bốn phương án: <b>A</b> giao thẳng điểm tòa/điểm gom khách tập trung · <b>B</b> tuyến thẳng phân tán ≤ ngưỡng B→C ·
+      <b>C</b> hybrid qua điểm gom Quận 7 &gt; ngưỡng B→C (từ ngưỡng + 1) · <b>D</b> cross-dock/kho lạnh cố định khi vượt ngưỡng cao ổn định.
       Ngưỡng và giá sửa tại đây, mọi lần sửa đều ghi lịch sử. Giá để trống nghĩa là chưa có báo giá, không phải 0đ.
       Phương án D chỉ được xét khi đạt ngưỡng ổn định, hệ thống không tự thuê kho.
     </p>
@@ -23,11 +23,11 @@
           <div>
             <label for="hc-threshold">B → C · Ngưỡng đơn phân tán (đơn/chuyến)</label>
             <input id="hc-threshold" v-model.number="form.threshold_b_to_c_orders" class="ops-input" type="number" min="1" inputmode="numeric" data-testid="hc-threshold" />
-            <p class="ops-muted">≤ ngưỡng đi B tuyến thẳng, &gt; ngưỡng đi C hybrid qua điểm gom Quận 7.</p>
+            <p class="ops-muted">≤ {{ form.threshold_b_to_c_orders }} đơn phân tán/chuyến đi B tuyến thẳng; &gt; {{ form.threshold_b_to_c_orders }} (từ {{ Number(form.threshold_b_to_c_orders) + 1 }}) đi C hybrid qua điểm gom Quận 7.</p>
             <p v-if="errors.threshold_b_to_c_orders" class="ops-error">{{ errors.threshold_b_to_c_orders }}</p>
           </div>
           <div>
-            <label for="hc-threshold-d">C → D · Ngưỡng khách/chuyến xét cross-dock/kho lạnh cố định</label>
+            <label for="hc-threshold-d">C → D · Ngưỡng đơn/chuyến xét cross-dock/kho lạnh cố định</label>
             <input id="hc-threshold-d" v-model.number="form.threshold_c_to_d_orders" class="ops-input" type="number" min="1" inputmode="numeric" data-testid="hc-threshold-d" />
             <p v-if="errors.threshold_c_to_d_orders" class="ops-error">{{ errors.threshold_c_to_d_orders }}</p>
           </div>
