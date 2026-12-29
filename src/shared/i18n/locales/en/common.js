@@ -305,6 +305,13 @@ export default {
       compensation: 'Mova Fresh dish change credit',
       admin_adjustment: 'Mova Fresh verified adjustment',
       topup: 'Fresh Credit addition',
+      promotion: 'Promotion credited',
+      promo_credit: 'Promotion credited',
+      promotion_credit: 'Promotion credited',
+      promo_charge: 'Promotion used for delivery week',
+      gift_card: 'Gift card credited',
+      voucher: 'Voucher credited',
+      delivery_fee: 'Delivery fee',
       topup_bonus: 'Bonus meal credit'
     },
     latePayment: {

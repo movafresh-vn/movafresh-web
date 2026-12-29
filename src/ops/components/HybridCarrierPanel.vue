@@ -10,6 +10,12 @@
       Chưa tải được cấu hình hãng từ máy chủ: {{ loadError }} Các hãng dưới đây hiện ở trạng thái chưa kết nối.
     </p>
     <p v-if="loading" class="ops-muted">Đang tải cấu hình hãng…</p>
+    <div class="ops-panel" data-testid="carrier-pickup-point">
+      <b>Điểm lấy hàng gửi hãng:</b> {{ pickupPointText(pickupPoint) }}
+      <span v-if="pickupPoint" class="ops-pill" :class="pickupPoint.is_dev ? 'ops-pill-warn' : 'ops-pill-ok'">{{ pickupPoint.is_dev ? 'DEV-giả định — chỉ Sandbox' : 'Điểm thật' }}</span>
+      <p v-if="!pickupPoint" class="ops-error" role="alert">Máy chủ chưa trả pickup_point trong hybrid-config — chưa báo giá/đặt hãng được cho tới khi backend trả tên, địa chỉ, tọa độ và SĐT điểm lấy. Sửa ở Cấu hình hybrid.</p>
+      <p v-else-if="!pickupPoint.phone || pickupPoint.lat == null || pickupPoint.lng == null" class="ops-error" role="alert">Điểm lấy hàng còn thiếu {{ [!pickupPoint.phone && 'SĐT', pickupPoint.lat == null && 'vĩ độ', pickupPoint.lng == null && 'kinh độ'].filter(Boolean).join(', ') }} — hãng có thể trả VALIDATION_ERROR. Bổ sung ở Cấu hình hybrid.</p>
+    </div>
 
     <form class="field-grid" novalidate @submit.prevent>
       <div>
@@ -37,11 +43,8 @@
           Trần phí tự đặt: {{ c.max_fee_vnd == null ? 'chưa đặt trần' : `${fmt(c.max_fee_vnd)}/đơn` }}
         </p>
         <p v-if="c.reference_price_note" class="ops-muted">Giá tham khảo (không phải giá thật): {{ c.reference_price_note }}</p>
-        <p v-if="!carrierCanBook(c)" class="ops-muted">
-          {{ c.api_status !== 'connected'
-            ? 'Chưa kết nối API — ghi sự kiện tay, nút báo giá/đặt/huỷ đang tắt.'
-            : 'Đang tắt khẩn — nút báo giá/đặt/huỷ đang tắt cho tới khi bật lại.' }}
-        </p>
+        <p v-if="!carrierCanBook(c)" class="ops-error" role="alert" :data-testid="`carrier-blocked-${c.key}`">{{ carrierBlockedText(c) }}</p>
+        <p v-else class="ops-muted">Môi trường: <b>{{ c.environment === 'sandbox' ? 'Sandbox (thử, không tạo đơn thật)' : 'Production (đơn thật)' }}</b>.</p>
         <div class="hd-actions">
           <button class="ops-btn" type="button" :disabled="!carrierCanBook(c) || busy[c.key]" :data-testid="`carrier-quote-${c.key}`" @click="runAction(c, 'quote')">Báo giá</button>
           <button class="ops-btn ops-btn-primary" type="button" :disabled="!carrierCanBook(c) || busy[c.key]" :data-testid="`carrier-book-${c.key}`" @click="runAction(c, 'book')">Đặt hãng</button>
@@ -67,15 +70,16 @@
       <button class="ops-btn" type="button" data-testid="carrier-calls-reload" @click="loadCalls">Tải nhật ký</button>
       <p v-if="callsError" class="ops-error">{{ callsError }}</p>
       <ul v-if="calls.length">
-        <li v-for="c in calls" :key="c.id">
-          {{ c.created_at }} · {{ c.carrier_key }} · {{ c.action }} · {{ c.order_code || '—' }} ·
-          {{ c.ok ? 'thành công' : `lỗi ${c.error_code || ''}` }}
-          <span v-if="c.response_summary?.environment"> · {{ c.response_summary.environment }}</span>
-          <span v-if="c.response_summary?.quote_id"> · mã báo giá {{ c.response_summary.quote_id }}</span>
-          <span v-if="c.response_summary?.fee_vnd != null"> · {{ fmt(c.response_summary.fee_vnd) }}</span>
+        <li v-for="c in calls" :key="c.id" :data-testid="c.ok ? 'carrier-call-ok' : 'carrier-call-fail'">
+          {{ callTime(c.created_at) }} (giờ VN) · {{ c.carrier_key || '—' }} · {{ c.action || '—' }} · {{ c.order_code || '—' }} ·
+          <b>{{ c.ok ? 'thành công' : `THẤT BẠI${c.http_status ? ` HTTP ${c.http_status}` : ''} ${c.error_code || ''} ${c.error_message || ''}` }}</b>
+          <span v-if="c.environment"> · {{ c.environment }}</span>
+          <span v-if="c.quote_id"> · mã báo giá {{ c.quote_id }}</span>
+          <span v-if="c.fee_vnd != null"> · {{ fmt(c.fee_vnd) }}</span>
         </li>
       </ul>
-      <p v-else class="ops-muted">Chưa có dòng nhật ký nào được tải.</p>
+      <p v-else-if="callsLoaded" class="ops-muted" data-testid="carrier-calls-empty">Nhật ký trống: máy chủ chưa ghi dòng báo giá/đặt/huỷ nào cho lựa chọn này. Nếu vừa báo giá lỗi mà nhật ký vẫn trống, backend chưa ghi carrier_calls cho lần lỗi — cần backend ghi cả quote fail.</p>
+      <p v-else class="ops-muted">Đang tải nhật ký…</p>
     </section>
     <ManualCarrierPanel mode="event" />
   </section>
@@ -86,10 +90,12 @@ import { onMounted, reactive, ref } from 'vue';
 import { api } from '../../shared/api';
 import { ctx } from '../session';
 import { fmt } from '../../shared/utils/formatters';
-import { carrierCheckErrorText, normalizeCarrierCheckResult } from '../hybridConfigUi';
+import { carrierCheckErrorText, normalizeCarrierCheckResult, normalizePickupPoint, pickupPointText } from '../hybridConfigUi';
+import { fmtDeadline } from '../../shared/utils/time';
+import { formatPhoneDisplay } from '../../shared/utils/phone';
 import {
-  backendErrorText, carrierCanBook, normalizeCarrierActionResult,
-  normalizeCarrierSettings, validateCarrierAction
+  backendErrorText, carrierActionErrorText, carrierCanBook, normalizeCarrierActionResult,
+  normalizeCarrierCalls, normalizeCarrierSettings, validateCarrierAction
 } from '../hybridDispatchUi';
 import ManualCarrierPanel from './ManualCarrierPanel.vue';
 
@@ -104,13 +110,26 @@ const results = reactive({});
 const actionErrors = reactive({});
 const calls = ref([]);
 const callsError = ref('');
+const callsLoaded = ref(false);
+const pickupPoint = ref(null);
+const errorSignatures = reactive({});
 const badgePill = (tone) => (tone === 'ok' ? 'ops-pill-ok' : tone === 'bad' ? 'ops-pill-bad' : 'ops-pill-warn');
+const callTime = (v) => (v && !Number.isNaN(Date.parse(v)) ? fmtDeadline(new Date(v)) : (v || 'chưa có giờ'));
+function carrierBlockedText(c) {
+  if (!c.from_backend) return 'Máy chủ chưa trả cấu hình hãng này — ghi sự kiện tay, nút báo giá/đặt/huỷ đang tắt (fail-closed).';
+  if (c.api_status !== 'connected') return 'Chưa kết nối API — ghi sự kiện tay, nút báo giá/đặt/huỷ đang tắt.';
+  if (!c.is_active) return 'Đang tắt khẩn — nút báo giá/đặt/huỷ đang tắt cho tới khi bật lại.';
+  if (!c.environment) return 'Đã kết nối API nhưng máy chủ chưa trả environment (Sandbox/Production) — nút báo giá/đặt/huỷ đang tắt để không đặt nhầm môi trường. Backend cần trả environment trong carrier_settings.';
+  return 'Chưa đủ điều kiện báo giá/đặt/huỷ.';
+}
 
 async function load() {
   loading.value = true;
   loadError.value = '';
   try {
-    carriers.value = normalizeCarrierSettings(await api.ops.logistics.hybridConfig(ctx.value));
+    const raw = await api.ops.logistics.hybridConfig(ctx.value);
+    carriers.value = normalizeCarrierSettings(raw);
+    pickupPoint.value = normalizePickupPoint(raw);
   } catch (e) {
     carriers.value = normalizeCarrierSettings(null);
     loadError.value = backendErrorText(e);
@@ -118,7 +137,7 @@ async function load() {
     loading.value = false;
   }
 }
-onMounted(load);
+onMounted(() => { void load(); void loadCalls(); });
 
 const ACTION_LABELS = { quote: 'Báo giá', book: 'Đặt hãng', cancel: 'Huỷ đặt' };
 
@@ -148,7 +167,8 @@ async function runAction(c, action) {
     if (r.eta_minutes != null) parts.push(`Thời gian dự kiến hãng trả: ${r.eta_minutes} phút.`);
     else if (action === 'quote') parts.push('Hãng không trả thời gian dự kiến (ETA) trong báo giá này.');
     if (r.expires_at) parts.push(`Báo giá hết hạn: ${r.expires_at}.`);
-    if (r.route?.pickup) parts.push(`Điểm lấy: ${r.route.pickup.name || ''} — ${r.route.pickup.address || ''} (${r.route.pickup.lat}, ${r.route.pickup.lng})${r.route.pickup.is_dev ? ' [DEV]' : ''}.`);
+    if (r.route?.pickup) parts.push(`Điểm lấy: ${r.route.pickup.name || ''} — ${r.route.pickup.address || ''} (${r.route.pickup.lat}, ${r.route.pickup.lng})${r.route.pickup.phone ? ` · SĐT ${formatPhoneDisplay(r.route.pickup.phone)}` : ''}${r.route.pickup.is_dev ? ' [DEV]' : ''}.`);
+    else if (r.pickup_point) parts.push(`Điểm lấy: ${pickupPointText(r.pickup_point)}.`);
     if (r.route?.dropoff) parts.push(`Điểm giao: ${r.route.dropoff.address || ''}.`);
     if (r.tracking_code) parts.push(`Mã hãng: ${r.tracking_code}.`);
     if (r.status) parts.push(`Trạng thái: ${r.status}.`);
@@ -156,8 +176,13 @@ async function runAction(c, action) {
     results[c.key] = parts.join(' ');
     void loadCalls();
   } catch (e) {
-    // Lỗi hãng hiện nguyên văn máy chủ trả về, không dịch/rút gọn.
-    actionErrors[c.key] = backendErrorText(e);
+    // Lỗi giống nhau lặp lại chỉ hiện MỘT dòng kèm số lần thử.
+    const sig = `${action}|${orderCode.value.trim()}|${backendErrorText(e)}`;
+    const prev = errorSignatures[c.key];
+    const repeatCount = prev && prev.sig === sig ? prev.count + 1 : 1;
+    errorSignatures[c.key] = { sig, count: repeatCount };
+    actionErrors[c.key] = carrierActionErrorText(e, { carrierName: c.name, actionLabel: ACTION_LABELS[action], orderCode: orderCode.value.trim(), repeatCount });
+    void loadCalls();
   } finally {
     busy[c.key] = false;
   }
@@ -167,8 +192,9 @@ async function loadCalls() {
   callsError.value = '';
   try {
     const raw = await api.ops.logistics.carrierCalls(ctx.value, { order_code: orderCode.value.trim() || null });
-    calls.value = Array.isArray(raw) ? raw : (raw?.data || []);
-  } catch (e) { callsError.value = backendErrorText(e); }
+    calls.value = normalizeCarrierCalls(raw);
+    callsLoaded.value = true;
+  } catch (e) { callsError.value = `Chưa tải được nhật ký hãng: ${backendErrorText(e)}`; callsLoaded.value = true; }
 }
 async function toggleActive(c) {
   busy[c.key] = true;

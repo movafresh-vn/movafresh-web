@@ -187,6 +187,7 @@ import { HUB_LABEL, ROUTE_STATUS, STOP_PILL, STOP_STATUS, WAIT_REASON, dt, logis
 import LastMileMonitorBar from './LastMileMonitorBar.vue';
 import RouteSheet from './RouteSheet.vue';
 import { recipientPhone } from '../phoneMask';
+import { normalizeBoard } from '../routeBoardUi';
 import { sanitizeTechText } from '../../shared/domain/chargeLabels';
 import { serverNow, dayKey } from '../../shared/utils/time';
 import {
@@ -221,7 +222,7 @@ const withRecipient = computed(() => Boolean(board.value && board.value.canSeeRe
 
 async function load() {
   try {
-    const b = await api.ops.routes.board(ctx.value, sel.value);
+    const b = normalizeBoard(await api.ops.routes.board(ctx.value, sel.value));
     const mon = props.mode === 'plan' ? await api.ops.logistics.lastMileMonitor(ctx.value, b.day || sel.value) : null;
     board.value = b;
     monitor.value = mon;

@@ -82,10 +82,10 @@
 
       <section class="ops-card" aria-label="Ghi sự kiện tay" data-testid="shipment-events-card">
         <h2>Ghi sự kiện vận chuyển bằng tay</h2>
-        <p>Trạng thái máy chủ: <b data-testid="shipment-events-state">{{ data.shipment_events_enabled ? 'Đang bật' : 'Đang tắt' }}</b>.
+        <p>Trạng thái máy chủ: <b data-testid="shipment-events-state">{{ shipmentEventsStateText(data.shipment_events_enabled) }}</b>.
         Bật tại đây thay vì sửa cơ sở dữ liệu tay; mọi lần đổi đều ghi lịch sử.</p>
         <button class="ops-btn ops-btn-primary" type="button" data-testid="shipment-events-toggle" @click="toggleShipmentEvents">
-          {{ data.shipment_events_enabled ? 'Tắt ghi sự kiện tay' : 'Bật ghi sự kiện tay' }}
+          {{ data.shipment_events_enabled === true ? 'Tắt ghi sự kiện tay' : 'Bật ghi sự kiện tay' }}
         </button>
       </section>
 
@@ -231,6 +231,7 @@
           <p>
             <span class="ops-pill" :class="badgePill(c.badge_tone)" :data-testid="`carrier-badge-${c.carrier_key}`">{{ c.badge_label }}</span>
           </p>
+          <p class="ops-muted">Môi trường: <b>{{ c.environment === 'sandbox' ? 'Sandbox' : c.environment === 'production' ? 'Production' : 'chưa rõ — máy chủ chưa trả environment (không tự coi là Sandbox)' }}</b></p>
           <p class="ops-muted">{{ c.reference_price_note || '' }}</p>
           <form class="field-grid" novalidate @submit.prevent="saveCarrier(c)">
             <div>
@@ -281,7 +282,7 @@ import { fmt } from '../../../shared/utils/formatters';
 import { logisticsError } from '../../logisticsUi';
 import {
   API_STATUS_LABELS, DEV_PICKUP_POINT, HYSTERESIS_DEFAULT, ROUTE_LABELS, buildPickupPointPayload, capacityText, carrierCheckErrorText, effectiveDateText, hysteresisNote,
-  normalizeCarrierCheckResult, normalizePickupPoint, pickupPointText, priceText,
+  normalizeCarrierCheckResult, normalizePickupPoint, pickupPointText, priceText, shipmentEventsState, shipmentEventsStateText,
   validateHybridConfig, validatePickupPoint, validatePriceLine
 } from '../../hybridConfigUi';
 import { normalizeCarrierSettings } from '../../hybridDispatchUi';
@@ -315,7 +316,7 @@ function apply(d) {
   // Hãng backend trả ở carrier_settings hoặc carriers, kèm environment/badge_label.
   const carriers = normalizeCarrierSettings(d).filter((c) => c.from_backend)
     .map((c) => ({ ...c, carrier_key: c.key, display_name: c.name }));
-  data.value = { ...d, config, carrier_settings: carriers, price_lines: d?.price_lines || [], history: d?.history || [] };
+  data.value = { ...d, config, shipment_events_enabled: shipmentEventsState(d), carrier_settings: carriers, price_lines: d?.price_lines || [], history: d?.history || [] };
   Object.assign(form, { ...config, hysteresis_orders: config.hysteresis_orders ?? HYSTERESIS_DEFAULT, collection_point_fee_vnd: config.collection_point_fee_vnd ?? '', gel_packaging_vnd: config.gel_packaging_vnd ?? '', reason: '' });
   currentPickup.value = normalizePickupPoint(d);
   Object.assign(pickupForm, currentPickup.value
@@ -342,8 +343,12 @@ onMounted(load);
 async function toggleShipmentEvents() {
   error.value = ''; ok.value = '';
   try {
-    apply(await api.ops.logistics.setShipmentEvents(ctx.value, { enabled: !data.value.shipment_events_enabled, reason: 'Admin đổi công tắc ghi sự kiện tay' }));
-    ok.value = data.value.shipment_events_enabled ? 'Đã bật ghi sự kiện tay.' : 'Đã tắt ghi sự kiện tay.';
+    const raw = await api.ops.logistics.setShipmentEvents(ctx.value, { enabled: data.value.shipment_events_enabled !== true, reason: 'Admin đổi công tắc ghi sự kiện tay' });
+    if (raw && (raw.config || raw.price_lines || raw.carrier_settings || raw.carriers)) apply(raw);
+    else await load();
+    ok.value = data.value.shipment_events_enabled === true ? 'Đã bật ghi sự kiện tay.'
+      : data.value.shipment_events_enabled === false ? 'Đã tắt ghi sự kiện tay.'
+      : 'Đã gọi đổi công tắc nhưng máy chủ chưa trả shipment_events_enabled — chưa xác nhận được trạng thái (backend cần trả cờ này).';
   } catch (e) { error.value = logisticsError(e); }
 }
 async function saveConfig() {

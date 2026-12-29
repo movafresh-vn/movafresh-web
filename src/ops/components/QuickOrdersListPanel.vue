@@ -153,7 +153,7 @@
               </div>
             </td>
             <td>
-              <div><b>{{ o.recipient_name }}</b> · <span class="num">{{ o.phone }}</span></div>
+              <div><b>{{ o.recipient_name }}</b> · <span class="num">{{ formatPhoneDisplay(o.phone) }}</span></div>
               <div class="qo-addr-line">{{ o.address }}</div>
               <div v-if="o.note" class="qo-note-line">Ghi chú: {{ o.note }}</div>
               <div v-if="o.b2b_invoice?.tax_code || o.b2b_invoice?.company_name" class="qo-b2b-badge">
@@ -198,6 +198,7 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue';
+import { formatPhoneDisplay } from '../../shared/utils/phone';
 import { exportOpsQuickOrdersCsv, getOpsQuickOrders } from '../../shared/api/quickOrderApi.js';
 import { fmt } from '../../shared/utils/formatters.js';
 import { downloadText, withBom } from '../download.js';

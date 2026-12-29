@@ -57,7 +57,7 @@ describe('điểm lấy hàng hybrid', () => {
   });
   it('payload PATCH là pickup_point snake_case, tọa độ số, chấp nhận dấu phẩy thập phân', () => {
     expect(buildPickupPointPayload({ name: ' A ', address: ' B ', lat: '10,629907', lng: '106.758138', is_dev: true }))
-      .toEqual({ pickup_point: { name: 'A', address: 'B', lat: 10.629907, lng: 106.758138, is_dev: true, phone: null } });
+      .toEqual({ pickup_point: { name: 'A', address: 'B', lat: 10.629907, lng: 106.758138, is_dev: true } });
   });
 });
 

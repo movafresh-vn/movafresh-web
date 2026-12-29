@@ -50,6 +50,7 @@
       <button v-if="sum.alert.suggested_topup" class="pl-btn orange sm" type="button" @click="store.openModal('topup')">
         {{ t('account.creditTab.alertTopupBtn', { amount: fmt(sum.alert.suggested_topup.pay_vnd) }) }}
       </button>
+      <p v-if="topupNote" class="pl-note" data-testid="topup-explain">{{ topupNote }}</p>
     </section>
     <p v-if="sum.alert_unavailable" class="pl-error" role="alert">{{ t('account.creditTab.alertUnavailable') }}</p>
 
@@ -103,7 +104,8 @@
             <b>{{ h.label }}</b>
             <small class="num">{{ fmtDeadline(new Date(h.at)) }}</small>
             <small class="num">{{ h.compartment === 'real' ? t('account.creditTab.compReal') : t('account.creditTab.compPromo') }}: {{ fmt(h.before_vnd) }} → {{ fmt(h.after_vnd) }}</small>
-            <small v-if="h.delivery_fee_charged_vnd > 0" class="num">{{ t('account.creditTab.deliveryFeeIncluded', { amount: fmt(h.delivery_fee_charged_vnd) }) }}</small>
+            <small v-for="(alloc, ai) in h.source_allocations || []" :key="ai" class="num">{{ allocationText(alloc) }}</small>
+            <small v-if="showDeliveryFee(h)" class="num">{{ t('account.creditTab.deliveryFeeIncluded', { amount: fmt(h.delivery_fee_charged_vnd) }) }}</small>
             <small v-if="h.order_code">{{ t('account.creditTab.orderCodeMeta', { code: h.order_code }) }}</small>
             <small v-else-if="h.ref_id">{{ t('account.creditTab.refMeta', { id: h.ref_id }) }}</small>
             <small v-if="h.manual_reconciliation_required" class="warn-tag">{{ t('account.creditTab.reconTag') }}</small>
@@ -125,6 +127,7 @@ import { useI18n } from '../../shared/i18n';
 import { fmt } from '../../shared/utils/formatters';
 import { fmtDay, fmtDeadline } from '../../shared/utils/time';
 import { useMovaStore } from '../../stores/useMovaStore';
+import { topupExplain } from '../../shared/domain/chargeLabels';
 import PayOsQrPanel from '../common/PayOsQrPanel.vue';
 import PaymentBreakdown from '../shared/PaymentBreakdown.vue';
 
@@ -149,14 +152,42 @@ const holdLabel = (s) => {
 };
 
 const signed = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${fmt(Math.abs(v))}`;
+// Nút bổ sung là giá GÓI cố định, không phải số thiếu: nói rõ cả ba số.
+const topupNote = computed(() => {
+  const a = sum.value?.alert;
+  if (!a?.suggested_topup) return '';
+  const x = topupExplain(a);
+  const parts = [];
+  if (x.need_vnd != null) parts.push(`Tuần này cần ${fmt(x.need_vnd)}`);
+  if (x.balance_vnd != null) parts.push(`số dư hiện có ${fmt(x.balance_vnd)}`);
+  if (x.shortfall_vnd != null) parts.push(`còn thiếu ${fmt(x.shortfall_vnd)}`);
+  parts.push(`số trên nút ${fmt(x.pay_vnd)} là giá gói trả trước cố định (không phải số thiếu)`);
+  if (x.credit_received_vnd != null) parts.push(`gói cộng ${fmt(x.credit_received_vnd)} Fresh Credit${x.bonus_vnd ? ` (gồm ưu đãi ${fmt(x.bonus_vnd)})` : ''}`);
+  if (x.remaining_shortfall_vnd > 0) parts.push(`mua gói này xong vẫn còn thiếu ${fmt(x.remaining_shortfall_vnd)}`);
+  else if (x.surplus_vnd > 0) parts.push(`sau khi trừ tuần này còn dư ${fmt(x.surplus_vnd)} cho tuần sau`);
+  return `${parts.join(' · ')}.`;
+});
+// Phí giao trong bút chỉ hiện khi hợp lý: không lớn hơn số tiền của bút và
+// không bằng toàn bộ bút khuyến mãi (khuyến mãi 150k không thành phí giao).
+const showDeliveryFee = (h) => h.delivery_fee_charged_vnd > 0
+  && h.delivery_fee_charged_vnd <= Math.abs(h.amount_vnd)
+  && !(h.compartment === 'promo' && h.delivery_fee_charged_vnd >= Math.abs(h.amount_vnd));
+const allocationText = (alloc) => {
+  const kind = String(alloc?.source_type || alloc?.type || alloc?.kind || '').toLowerCase();
+  const amount = alloc?.amount_vnd ?? alloc?.value_vnd;
+  const label = /promo|promotion|khuyến|gift|voucher|bonus/.test(kind) ? 'Nguồn khuyến mãi'
+    : /real|cash|bank|paid/.test(kind) ? 'Nguồn tiền thật' : 'Nguồn thanh toán';
+  return amount != null ? `${label}: ${fmt(Math.abs(amount))}` : label;
+};
 
 async function loadPayments(cursor = null) {
   const seq = sequence;
+  const ownerId = store.customerId;
   paymentLoading.value = true;
   paymentError.value = '';
   try {
     const r = await api.customer.paymentHistory({ cursor, order_code: orderCode.value });
-    if (seq !== sequence) return;
+    if (seq !== sequence || ownerId !== store.customerId) return;
     if (r.status === 'error') {
       paymentError.value = r.error.message;
       return;
@@ -172,12 +203,13 @@ async function loadPayments(cursor = null) {
 
 async function load(cursor = null) {
   const seq = ++sequence;
+  const ownerId = store.customerId;
   paymentLoading.value = false;
   loading.value = true;
   error.value = '';
   try {
     const r = await api.customer.creditSummary({ cursor, order_code: orderCode.value });
-    if (seq !== sequence) return;
+    if (seq !== sequence || ownerId !== store.customerId) return;
     if (r.status === 'error') {
       error.value = r.error.message;
       return;
@@ -187,7 +219,7 @@ async function load(cursor = null) {
     if (!cursor) {
       await loadPayments();
       const wf = await api.customer.weekCashflow(orderCode.value ? { order_code: orderCode.value } : {});
-      if (seq === sequence && wf.status === 'success') weekFlows.value = wf.data.weeks || [];
+      if (seq === sequence && ownerId === store.customerId && wf.status === 'success') weekFlows.value = wf.data.weeks || [];
     }
   } catch {
     if (seq === sequence) error.value = t('account.creditTab.loadErr');
@@ -229,6 +261,17 @@ onMounted(async () => {
 });
 load();
 watch(() => store.version, () => load());
+// Đổi tài khoản A→B: xoá lịch sử/số dư A ngay, tải lại của B, không chờ refresh.
+watch(() => store.customerId, (next, prev) => {
+  if (next === prev) return;
+  sequence += 1;
+  sum.value = null;
+  weekFlows.value = [];
+  payments.value = [];
+  paymentCursor.value = null;
+  returnIntent.value = null;
+  if (next) void load();
+});
 </script>
 
 <style scoped>

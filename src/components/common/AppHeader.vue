@@ -112,6 +112,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { formatPhoneDisplay } from '../../shared/utils/phone';
 import { useRoute, useRouter } from 'vue-router';
 import { Bell, User } from 'lucide-vue-next';
 import { useMovaStore } from '../../stores/useMovaStore';
@@ -187,7 +188,7 @@ const openAccount = () => {
   else store.openModal('login');
 };
 
-const displayName = computed(() => store.userName || store.authUser?.email || store.authUser?.phone || 'Mova Fresh');
+const displayName = computed(() => store.userName || store.authUser?.email || formatPhoneDisplay(store.authUser?.phone) || 'Mova Fresh');
 const userAvatar = computed(() => {
   const d = displayName.value.trim();
   const token = d.split(/\s+/).pop() || '';

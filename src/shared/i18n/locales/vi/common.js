@@ -305,6 +305,13 @@ export default {
       compensation: 'Mova Fresh bù khi có thay đổi món',
       admin_adjustment: 'Mova Fresh điều chỉnh có lý do',
       topup: 'Nạp Fresh Credit',
+      promotion: 'Khuyến mãi được cộng',
+      promo_credit: 'Khuyến mãi được cộng',
+      promotion_credit: 'Khuyến mãi được cộng',
+      promo_charge: 'Trừ khuyến mãi cho tuần giao',
+      gift_card: 'Thẻ quà tặng được cộng',
+      voucher: 'Voucher được cộng',
+      delivery_fee: 'Phí giao hàng',
       topup_bonus: 'Thưởng nạp'
     },
     latePayment: {

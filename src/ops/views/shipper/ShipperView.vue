@@ -69,7 +69,7 @@
           <span class="ops-pill" :class="STOP_PILL[st.status]">{{ STOP_STATUS[st.status] || 'Đang xử lý' }}</span>
         </div>
         <p class="sp-addr" data-testid="sp-address">{{ st.address }}<small v-if="st.ward"> · {{ st.ward }}</small></p>
-        <p class="sp-phone">SĐT <b class="mono" data-testid="sp-phone">{{ st.phoneMasked }}</b> <small class="ops-muted">(che một phần, liên hệ qua tổng đài ẩn số)</small></p>
+        <p class="sp-phone">SĐT <b class="mono" data-testid="sp-phone">{{ formatPhoneDisplay(st.phoneMasked) }}</b> <small class="ops-muted">(che một phần, liên hệ qua tổng đài ẩn số)</small></p>
         <p class="sp-instruction" data-testid="sp-instruction">
           <strong>Hướng dẫn giao:</strong> {{ instructionText(st) }}
         </p>
@@ -163,6 +163,7 @@
 
 <script setup>
 import { computed, reactive, ref } from 'vue';
+import { formatPhoneDisplay } from '../../../shared/utils/phone';
 import { api } from '../../../shared/api';
 import { BUSINESS } from '../../../shared/config/business';
 import { fmtDay, serverNow, syncServerTime } from '../../../shared/utils/time';
@@ -282,7 +283,7 @@ async function call(st, channel = 'call') {
   try {
     await api.ops.shipper.callCustomer(ctx.value, { orderId: st.orderId, channel, ...who() });
     toast.value = channel === 'call'
-      ? `Đang kết nối cuộc gọi tới ${st.name} (${st.phoneMasked}) qua tổng đài ẩn số; lượt gọi đã được ghi lại.`
+      ? `Đang kết nối cuộc gọi tới ${st.name} (${formatPhoneDisplay(st.phoneMasked)}) qua tổng đài ẩn số; lượt gọi đã được ghi lại.`
       : `Đã gửi tin nhắn xác nhận tới ${st.name} qua tổng đài ẩn số.`;
   } catch (e) {
     error.value = logisticsError(e);

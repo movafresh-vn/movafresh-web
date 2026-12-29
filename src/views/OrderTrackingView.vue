@@ -28,11 +28,15 @@
               <dt>Khung giờ giao</dt><dd>{{ tracking.delivery_window?.label || tracking.delivery_window_label }}</dd>
             </div>
             <div v-if="tracking.delivery_fee_vnd != null" data-testid="tracking-delivery-fee">
-              <dt>Phí giao<span v-if="tracking.delivery_fee_zone"> (vùng {{ tracking.delivery_fee_zone }})</span></dt>
+              <dt>Phí giao ({{ deliveryFeeZoneText(tracking.delivery_fee_zone, tracking.delivery_distance_km) }})</dt>
               <dd class="num">{{ fmt(tracking.delivery_fee_vnd) }}</dd>
             </div>
+            <div v-else data-testid="tracking-delivery-fee-missing">
+              <dt>Phí giao</dt><dd>Chưa rõ — máy chủ chưa trả phí/vùng giao cho đơn này</dd>
+            </div>
             <div v-if="tracking.delivery_fee_note_vi"><dt>Giải thích phí</dt><dd>{{ tracking.delivery_fee_note_vi }}</dd></div>
-            <div v-if="tracking.payment_lock_label_vi"><dt>Thanh toán</dt><dd>{{ tracking.payment_lock_label_vi }}</dd></div>
+            <div v-if="feeAnomaly"><dt>Kiểm tra phí</dt><dd class="pl-error">{{ feeAnomaly }}</dd></div>
+            <div v-if="tracking.payment_lock_label_vi"><dt>Thanh toán</dt><dd>{{ normalizePaymentLockLabel(tracking.payment_lock_label_vi) }}</dd></div>
             <div v-if="tracking.delivery_address">
               <dt>{{ t('account.tracking.deliveryAddressLabel') }}</dt>
               <dd>{{ dedupeAddress(tracking.delivery_address) }}</dd>
@@ -129,13 +133,13 @@
           <p v-if="tracking.shipper">
             {{ t('account.tracking.shipperLabel') }} <b>{{ tracking.shipper.name }}</b>
           </p>
-          <a v-if="tracking.switchboard_phone" class="pl-btn primary" :href="`tel:${tracking.switchboard_phone}`">
+          <a v-if="tracking.switchboard_phone" class="pl-btn primary" :href="phoneHref(tracking.switchboard_phone)">
             {{ t('account.tracking.callSwitchboardBtn') }}
           </a>
         </section>
 
-        <!-- Chỉ ở bản dev (import.meta.env.DEV): mô phỏng đơn test. -->
-        <DevSimulationPanel v-if="isDev" :week-id="weekId" @simulated="refresh" />
+        <!-- Panel mô phỏng dev KHÔNG hiện ở tracking khách (kể cả bản dev
+             local): chỉ dùng ở màn vận hành LogisticsPlanView của Admin/dev. -->
       </template>
     </div>
   </div>
@@ -151,14 +155,14 @@ import { fmt } from '../shared/utils/formatters';
 import { pollIntervalFor, trackingErrorKey } from '../shared/api/adapters/tracking';
 import { useMovaStore } from '../stores/useMovaStore';
 import { dedupeAddress } from '../shared/domain/address';
+import { deliveryFeeZoneText, normalizePaymentLockLabel , deliveryFeeAnomalyText } from '../shared/domain/chargeLabels';
+import { phoneHref } from '../shared/utils/phone';
 import TrackingTimeline from '../components/tracking/TrackingTimeline.vue';
 import TrackingMap from '../components/tracking/TrackingMap.vue';
-import DevSimulationPanel from '../components/tracking/DevSimulationPanel.vue';
 
 const { t } = useI18n();
 const route = useRoute();
 const accountStore = useMovaStore();
-const isDev = import.meta.env.DEV;
 
 const weekId = computed(() => String(route.params.week_id || ''));
 const tracking = ref(null);
@@ -184,6 +188,7 @@ const lockedStepReached = computed(() => {
 // sản xuất (bước locked chưa tới) — nhãn tài khoản và tracking không mâu thuẫn.
 const chargedNotLocked = computed(() => Boolean(tracking.value?.charged_at) && !lockedStepReached.value);
 
+const feeAnomaly = computed(() => deliveryFeeAnomalyText(tracking.value?.delivery_fee_vnd, tracking.value?.delivery_fee_zone, tracking.value?.delivery_distance_km));
 const carrierStatusText = computed(() => {
   const status = tracking.value?.carrier?.last_status;
   if (!status) return '';

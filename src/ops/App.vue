@@ -7,6 +7,7 @@
       </div>
       <div class="ops-clock" :title="'Giờ nghiệp vụ theo máy chủ'" data-testid="ops-clock">
         {{ clockText }}
+        <small class="ops-muted" data-testid="ops-build">{{ BUILD_LABEL }}</small>
       </div>
       <button class="ops-btn ops-btn-ghost" @click="logout">Đăng xuất</button>
     </header>
@@ -33,6 +34,7 @@ import { fmtDeadline } from '../shared/utils/time';
 import { useLive } from './useLive';
 import QueueBanner from './components/QueueBanner.vue';
 import BrandLogo from '../components/common/BrandLogo.vue';
+import { BUILD_LABEL } from '../shared/buildInfo';
 
 const router = useRouter();
 const menu = computed(() => (session.value ? modulesFor(session.value.role) : []));

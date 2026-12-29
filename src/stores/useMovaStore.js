@@ -23,6 +23,8 @@ import { t } from '../shared/i18n';
 // api.customer; web không giữ dữ liệu tài khoản nào ngoài bản sao để hiển thị. Mỗi lần gọi đều chờ (await) kết quả.
 const POLL_MS = 20000;
 let activeRefreshPromise = null;
+let activeRefreshOwner = undefined;
+let authGeneration = 0;
 
 export const useMovaStore = defineStore('mova', {
   state: () => ({
@@ -63,10 +65,19 @@ export const useMovaStore = defineStore('mova', {
     setAuthUser(user) {
       const nextId = user ? user.id : null;
       if (nextId !== this.customerId) {
-        // Đổi phiên A→B: xoá dữ liệu A ngay, không chờ refresh của B.
+        // Đổi phiên A→B (kể cả đăng xuất): xoá dữ liệu A NGAY và vô hiệu
+        // mọi refresh đang bay của A — root cause rò Lan→Minh, Hà→Bảo là
+        // refresh cũ dùng chung promise rồi ghi đè account sau khi B vào.
+        authGeneration += 1;
+        activeRefreshPromise = null;
+        activeRefreshOwner = undefined;
+        api.customer.reset();
         this.account = null;
         this.notifications = [];
         this.loaded = false;
+        this.topupSuggest = null;
+        this.pendingPhoneLink = null;
+        this.version += 1;
       }
       this.authUser = user;
       this.customerId = nextId;
@@ -94,11 +105,14 @@ export const useMovaStore = defineStore('mova', {
 
     /** Tải lại tổng quan và thông báo. Trả false nếu chưa đăng nhập hoặc phiên đã hết hạn. */
     async refresh() {
-      if (activeRefreshPromise) return activeRefreshPromise;
+      const ownerId = this.customerId;
+      const generation = authGeneration;
+      if (activeRefreshPromise && activeRefreshOwner === ownerId) return activeRefreshPromise;
       this.refreshing = true;
-      activeRefreshPromise = (async () => {
+      const promise = (async () => {
         try {
           const token = await getAccessToken().catch(() => null);
+          if (generation !== authGeneration || ownerId !== this.customerId) return false;
           if (!token) {
             this.account = null;
             this.notifications = [];
@@ -106,6 +120,7 @@ export const useMovaStore = defineStore('mova', {
             return false;
           }
           const res = await api.customer.getAccount();
+          if (generation !== authGeneration || ownerId !== this.customerId) return false;
           if (res.status === 'error') {
             const st = res.error?.status;
             const code = res.error?.code;
@@ -124,8 +139,10 @@ export const useMovaStore = defineStore('mova', {
             return false;
           }
           const wasLoaded = this.loaded;
+          const notifications = await api.customer.notifications();
+          if (generation !== authGeneration || ownerId !== this.customerId) return false;
           this.account = res.data;
-          this.notifications = await api.customer.notifications();
+          this.notifications = notifications;
           this.loaded = true;
           if (wasLoaded) this.version += 1;
           return true;
@@ -134,11 +151,16 @@ export const useMovaStore = defineStore('mova', {
           this.loaded = true;
           return false;
         } finally {
-          this.refreshing = false;
-          activeRefreshPromise = null;
+          if (activeRefreshPromise === promise) {
+            this.refreshing = false;
+            activeRefreshPromise = null;
+            activeRefreshOwner = undefined;
+          }
         }
       })();
-      return activeRefreshPromise;
+      activeRefreshPromise = promise;
+      activeRefreshOwner = ownerId;
+      return promise;
     },
 
     startPolling() {

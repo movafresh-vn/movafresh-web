@@ -9,10 +9,13 @@
     <p v-if="actionError" class="ops-error" role="alert" data-testid="rec-error">{{ actionError }}</p>
     <p v-if="msg" class="ops-ok" role="status" data-testid="rec-msg">{{ msg }}</p>
     <template v-if="data">
+      <p v-if="data.totals_mismatch" class="fin-warn" role="alert" data-testid="rec-totals-mismatch">
+        Tổng đối soát máy chủ trả chưa khớp danh sách bên dưới — số ở đây đã suy lại từ danh sách khoản/giao dịch nhìn thấy được. Backend cần sửa totals (received/expected/autoMatched) cho khớp receipts/txns.
+      </p>
       <div class="fin-tiles">
-        <div class="fin-tile"><span class="n">{{ data.totals.received }} / {{ data.totals.expected }}</span><strong>Khoản đã có tiền về</strong><small>tự khớp {{ data.totals.autoMatched }} · khớp tay {{ data.totals.manualMatched }}</small></div>
-        <div class="fin-tile" :class="data.totals.waitingVnd ? 'warn' : ''"><span class="n">{{ fmt(data.totals.waitingVnd) }}</span><strong>Đang chờ tiền về</strong><small>{{ data.waiting.length }} khoản</small></div>
-        <div class="fin-tile" :class="data.totals.queue ? 'bad' : 'ok'" data-testid="queue-count"><span class="n">{{ data.totals.queue }}</span><strong>Hàng chờ khớp tay</strong><small>giao dịch cần kế toán xử lý</small></div>
+        <div class="fin-tile"><span class="n">{{ summary.received }} / {{ summary.expected }}</span><strong>Khoản đã có tiền về</strong><small>tự khớp {{ summary.autoMatched }} · khớp tay {{ summary.manualMatched }}<template v-if="summary.mismatch"> · tổng hợp từ danh sách đang hiện (tổng máy chủ trả lệch 0/0)</template></small></div>
+        <div class="fin-tile" :class="summary.waitingVnd ? 'warn' : ''"><span class="n">{{ fmt(summary.waitingVnd) }}</span><strong>Đang chờ tiền về</strong><small>{{ data.waiting.length }} khoản</small></div>
+        <div class="fin-tile" :class="summary.queue ? 'bad' : 'ok'" data-testid="queue-count"><span class="n">{{ summary.queue }}</span><strong>Hàng chờ khớp tay</strong><small>giao dịch cần kế toán xử lý</small></div>
         <div class="fin-tile"><span class="n">{{ fmt(data.cards.totals.netVnd) }}</span><strong>Thẻ: thực nhận sau phí</strong><small>phí cổng {{ fmt(data.cards.totals.feeVnd) }}</small></div>
       </div>
 
@@ -168,16 +171,17 @@
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { api } from '../../../shared/api';
 import { fmt } from '../../../shared/utils/formatters';
 import { fmtDate, fmtDeadline } from '../../../shared/utils/time';
 import { signedVnd } from '../../format';
 import { ctx } from '../../session';
 import { useLive } from '../../useLive';
-import { financeError } from '../../financeUi';
+import { financeError, normalizeReconciliation } from '../../financeUi';
 
 const data = ref(null);
+const summary = computed(() => reconcileSummary(data.value));
 const error = ref('');
 const msg = ref('');
 const actionError = ref('');
@@ -190,7 +194,7 @@ const line = reactive({ txnId: '', amountVnd: null, content: '' });
 
 async function load() {
   try {
-    data.value = await api.ops.finance.reconciliation(ctx.value);
+    data.value = normalizeReconciliation(await api.ops.finance.reconciliation(ctx.value));
     error.value = '';
   } catch (e) {
     error.value = financeError(e);

@@ -1,3 +1,5 @@
+import { isE164VnPhone, normalizeVnPhone } from './phoneMask.js';
+
 // Cấu hình Logistics hybrid (bước 1): nhãn + kiểm tra form phía web.
 // Máy chủ vẫn là nơi quyết định; kiểm tra ở đây chỉ để báo đúng trường sai ngay tại form.
 export const ROUTE_LABELS = {
@@ -96,7 +98,7 @@ export function normalizePickupPoint(raw) {
   const lng = coordOrNull(pickField(point, ['lng', 'lon', 'longitude']));
   const isDev = boolField(pickField(point, ['is_dev', 'isDev', 'dev', 'is_assumed', 'assumed']));
   if (!name && !address && lat == null && lng == null) return null;
-  return { name, address, lat, lng, is_dev: isDev === true, phone: String(pickField(point, ['phone']) ?? '').trim() };
+  return { name, address, lat, lng, is_dev: isDev === true, phone: normalizeVnPhone(pickField(point, ['phone', 'phone_number', 'contact_phone']) ?? '') };
 }
 
 /** Kiểm tra form điểm lấy hàng, lỗi đúng từng trường. */
@@ -112,6 +114,10 @@ export function validatePickupPoint(f = {}) {
   const lng = coordOrNull(f.lng);
   if (f.lng === '' || f.lng == null) errors.lng = 'Nhập kinh độ (lng) của điểm lấy hàng.';
   else if (lng == null || lng < -180 || lng > 180) errors.lng = 'Kinh độ phải là số từ -180 đến 180 (ví dụ 106.758138).';
+  const phone = normalizeVnPhone(f.phone ?? '');
+  if (phone && !isE164VnPhone(phone)) {
+    errors.phone = 'SĐT điểm lấy phải là số Việt Nam dạng +84xxxxxxxxx (ví dụ +84901234567), hoặc để trống để giữ nguyên SĐT máy chủ đang có.';
+  }
   if (typeof f.is_dev !== 'boolean') errors.is_dev = 'Chọn điểm này là DEV-giả định hay điểm thật.';
   else if (!f.is_dev && /\[dev\]/i.test(`${name} ${address}`)) {
     errors.is_dev = 'Tên/địa chỉ có dấu [DEV] nhưng cờ DEV đang tắt — bật cờ DEV-giả định, hoặc bỏ dấu [DEV] nếu đây là điểm thật.';
@@ -121,6 +127,7 @@ export function validatePickupPoint(f = {}) {
 
 /** Thân PATCH cấu hình cho điểm lấy hàng (snake_case đúng hợp đồng). */
 export function buildPickupPointPayload(f = {}) {
+  const phone = normalizeVnPhone(f.phone ?? '');
   return {
     pickup_point: {
       name: String(f.name || '').trim(),
@@ -128,7 +135,10 @@ export function buildPickupPointPayload(f = {}) {
       lat: coordOrNull(f.lat),
       lng: coordOrNull(f.lng),
       is_dev: f.is_dev === true,
-      phone: String(f.phone || '').trim() || null
+      // Contract PASS cũ (5ae18d1): không gửi khóa phone khi ô trống.
+      // Gửi phone:null (dfc9b74) có thể ghi đè SĐT hợp lệ máy chủ đang giữ
+      // thành rỗng/thiếu dấu +, làm báo giá hãng trả VALIDATION_ERROR.
+      ...(phone ? { phone } : {})
     }
   };
 }
@@ -138,15 +148,41 @@ export function pickupPointText(point) {
   if (!point) return 'Chưa có điểm lấy hàng trong cấu hình.';
   const coords = point.lat != null && point.lng != null ? ` (${point.lat}, ${point.lng})` : '';
   const flag = point.is_dev ? ' · DEV-giả định (chỉ Sandbox)' : ' · điểm thật';
-  return `${point.name || 'Điểm lấy hàng'}${point.address ? ` — ${point.address}` : ''}${coords}${point.phone ? ` · SĐT ${point.phone}` : ' · chưa có SĐT điểm lấy'}${flag}`;
+  const phone = normalizeVnPhone(point.phone ?? '');
+  const phoneText = phone
+    ? ` · SĐT ${phone}${isE164VnPhone(phone) ? '' : ' (chưa đúng dạng +84 — lưu lại điểm lấy để chuẩn hoá trước khi báo giá)'}`
+    : ' · chưa có SĐT điểm lấy trong cấu hình (máy chủ có thể đang giữ số mặc định)';
+  return `${point.name || 'Điểm lấy hàng'}${point.address ? ` — ${point.address}` : ''}${coords}${phoneText}${flag}`;
 }
 
 /** Môi trường hãng từ backend: 'sandbox' | 'production' | null (chưa rõ). */
 export function carrierEnvironment(raw) {
-  const s = String(pickField(raw, ['environment', 'env']) ?? '').trim().toLowerCase();
-  if (s === 'sandbox' || s === 'test' || s === 'dev') return 'sandbox';
-  if (s === 'production' || s === 'prod' || s === 'live') return 'production';
+  if (!isObj(raw)) return null;
+  const nested = [raw, raw.connection, raw.config, raw.carrier, raw.setting, raw.badge]
+    .filter(isObj);
+  for (const src of nested) {
+    const s = String(pickField(src, ['environment', 'env', 'api_environment', 'api_env', 'mode', 'api_mode']) ?? '').trim().toLowerCase();
+    if (['sandbox', 'test', 'testing', 'dev', 'development'].includes(s)) return 'sandbox';
+    if (['production', 'prod', 'live'].includes(s)) return 'production';
+    if (boolField(pickField(src, ['is_sandbox', 'sandbox'])) === true) return 'sandbox';
+    if (boolField(pickField(src, ['is_production', 'production'])) === true) return 'production';
+    const label = String(pickField(src, ['badge_label', 'badgeLabel', 'badge']) ?? '').toLowerCase();
+    if (label.includes('sandbox')) return 'sandbox';
+    if (label.includes('production')) return 'production';
+  }
   return null;
+}
+
+/** Trạng thái kết nối hãng từ nhiều alias/nested object của backend. */
+export function carrierConnectionStatus(raw) {
+  if (!isObj(raw)) return '';
+  const nested = [raw, raw.connection, raw.config, raw.carrier, raw.setting].filter(isObj);
+  for (const src of nested) {
+    const s = String(pickField(src, ['connection_status', 'connectionStatus', 'api_status', 'apiStatus', 'status']) ?? '').trim().toLowerCase();
+    if (s) return s;
+    if (boolField(pickField(src, ['connected', 'is_connected', 'api_connected'])) === true) return 'connected';
+  }
+  return '';
 }
 
 /**
@@ -156,15 +192,21 @@ export function carrierEnvironment(raw) {
  */
 export function carrierBadge(raw = {}) {
   const environment = carrierEnvironment(raw);
-  const status = String(pickField(raw, ['connection_status', 'connectionStatus', 'api_status', 'apiStatus', 'status']) ?? '').trim().toLowerCase();
-  const connected = status === 'connected' || boolField(pickField(raw, ['connected', 'is_connected'])) === true;
+  const status = carrierConnectionStatus(raw);
+  const connected = ['connected', 'active', 'live', 'sandbox_connected', 'production_connected'].includes(status);
   const backendLabel = String(pickField(raw, ['badge_label', 'badgeLabel']) ?? '').trim();
-  let label = backendLabel;
-  if (!label) {
-    if (connected && environment === 'sandbox') label = 'Sandbox — đã kết nối';
-    else if (connected && environment === 'production') label = 'Production — đã kết nối';
-    else if (connected) label = 'Đã kết nối — chưa rõ môi trường';
-    else label = 'Chưa kết nối — ghi sự kiện tay';
+  // Nhãn backend chung chung ("Đã kết nối API") KHÔNG được nuốt mất môi
+  // trường: luôn gắn Sandbox/Production, hoặc nói rõ máy chủ chưa trả
+  // environment (fail-closed, không bịa Sandbox). Đây là root cause badge
+  // trên Windows chỉ hiện "Đã kết nối API · Đang bật".
+  const envText = environment === 'sandbox' ? 'Sandbox' : environment === 'production' ? 'Production' : null;
+  let label;
+  if (connected && envText) {
+    label = new RegExp(envText, 'i').test(backendLabel) ? backendLabel : `${envText} — đã kết nối`;
+  } else if (connected) {
+    label = 'Đã kết nối — chưa rõ môi trường';
+  } else {
+    label = backendLabel && !/đã kết nối/i.test(backendLabel) ? backendLabel : 'Chưa kết nối — ghi sự kiện tay';
   }
   const tone = connected && environment === 'production' ? 'ok'
     : connected && environment === 'sandbox' ? 'warn'
@@ -224,4 +266,29 @@ export function hysteresisNote(v) {
     return 'Mặc định 0 đơn = không có biên trễ: phương án có thể nhảy qua lại quanh ngưỡng khi số đơn dao động. Đặt lớn hơn 0 để giữ phương án ổn định hơn.';
   }
   return `Biên trễ ${n} đơn: chỉ đổi phương án khi vượt ngưỡng thêm ${n} đơn, tránh nhảy qua lại quanh ngưỡng.`;
+}
+
+/**
+ * Trạng thái ghi sự kiện tay từ hybrid-config: true | false | null (chưa rõ).
+ * Backend có thể đặt cờ ở gốc, trong config/settings hoặc bọc data; thiếu
+ * hẳn thì trả null để giao diện nói "chưa rõ" thay vì mặc định "đang tắt".
+ */
+export function shipmentEventsState(raw) {
+  const root = isObj(raw) && isObj(raw.data) ? raw.data : raw;
+  const scopes = [root, pickField(root, ['config', 'config_snapshot', 'settings']), pickField(root, ['shipment_events', 'manual_events'])];
+  for (const scope of scopes) {
+    if (!isObj(scope)) continue;
+    const v = boolField(pickField(scope, [
+      'shipment_events_enabled', 'shipmentEventsEnabled', 'manual_shipment_events_enabled',
+      'manual_events_enabled', 'shipment_events', 'enabled'
+    ]));
+    if (v != null) return v;
+  }
+  return null;
+}
+
+export function shipmentEventsStateText(state) {
+  if (state === true) return 'Đang bật';
+  if (state === false) return 'Đang tắt (SHIPMENT_EVENTS_DISABLED)';
+  return 'Chưa rõ — máy chủ chưa trả shipment_events_enabled trong hybrid-config';
 }

@@ -179,3 +179,117 @@ export function chargeDisplay(week, now = new Date()) {
   if (state === 'scheduled' || atIso) return { kind: 'scheduled', atIso, reasonLabel: null };
   return null;
 }
+
+// ---- Nhãn chốt tiền / chốt sổ / phí giao: một thuật ngữ, một nghĩa ----
+// "Chốt trừ tiền" = tiền đã trừ thật (capture). "Chốt sổ" = khóa lô giao để
+// sản xuất. "Chốt lô" là cách nói tắt gây nhầm hai mốc trên nên luôn đổi
+// thành "chốt sổ (khóa lô giao)". Nhãn máy chủ trả nguyên văn vẫn qua đây.
+export function normalizePaymentLockLabel(label, fallback = '') {
+  const raw = String(label ?? '').trim();
+  if (!raw) return fallback;
+  const low = raw.toLowerCase();
+  if (/chưa.*(trừ|thanh toán)|chờ.*(trừ|thanh toán)|awaiting|pending/.test(low)) return 'Chưa chốt trừ tiền — đang chờ trừ/thanh toán';
+  if (/đã.*(chốt trừ|trừ tiền|thanh toán)|charged|paid|captured/.test(low) && !/chưa/.test(low)) {
+    return /chốt sổ|khóa lô|khoá lô|chốt lô/.test(low)
+      ? 'Đã chốt trừ tiền · đã chốt sổ (khóa lô giao)'
+      : 'Đã chốt trừ tiền (tiền đã trừ thật; chốt sổ sản xuất là mốc riêng)';
+  }
+  if (/chốt lô|khóa lô|khoá lô|chốt sổ|locked/.test(low)) return 'Đã chốt sổ (khóa lô giao để sản xuất)';
+  return sanitizeTechText(raw) || fallback;
+}
+
+/** Nhãn trạng thái tuần/đơn máy chủ trả: chuẩn hoá thuật ngữ chốt, giữ câu lạ đã làm sạch. */
+export function normalizeStatusLabel(label, status = '') {
+  const byStatus = weekStatusLabel(status, '');
+  const raw = String(label ?? '').trim();
+  if (!raw) return byStatus || 'Đang xử lý';
+  if (/chốt lô|khóa lô|khoá lô/i.test(raw)) return 'Đã chốt sổ (khóa lô giao)';
+  if (/^đã chốt tiền$/i.test(raw) || /^chốt tiền$/i.test(raw)) return 'Đã chốt trừ tiền';
+  return sanitizeTechText(raw) || byStatus || 'Đang xử lý';
+}
+
+// Vùng phí giao theo khoảng cách từ điểm lấy hàng: 1 ≤3km, 2 3–7km,
+// 3 7–12km, 4 >12km. Backend có thể trả số vùng, chuỗi "3-7km" hoặc
+// khoảng cách km; thiếu cả ba thì nói rõ chưa rõ vùng, không đoán.
+export const DELIVERY_FEE_ZONES = [
+  { zone: 1, range: '≤3 km', fee_vnd: 15000 },
+  { zone: 2, range: '3–7 km', fee_vnd: 25000 },
+  { zone: 3, range: '7–12 km', fee_vnd: 35000 },
+  { zone: 4, range: '>12 km', fee_vnd: 50000 }
+];
+
+export function deliveryFeeZoneInfo(zone, distanceKm = null) {
+  const km = distanceKm == null || distanceKm === '' ? null : Number(distanceKm);
+  if (Number.isFinite(km) && km >= 0) {
+    const hit = km <= 3 ? DELIVERY_FEE_ZONES[0] : km <= 7 ? DELIVERY_FEE_ZONES[1] : km <= 12 ? DELIVERY_FEE_ZONES[2] : DELIVERY_FEE_ZONES[3];
+    return { ...hit, distance_km: km, source: 'distance' };
+  }
+  if (zone == null || zone === '') return null;
+  const s = String(zone).trim();
+  const byNumber = DELIVERY_FEE_ZONES.find((z) => String(z.zone) === s.replace(/^vùng\s*/i, ''));
+  if (byNumber) return { ...byNumber, distance_km: null, source: 'zone' };
+  const range = s.replace(/\s+/g, '').replace('-', '–');
+  const byRange = DELIVERY_FEE_ZONES.find((z) => z.range.replace(/\s+/g, '') === range || z.range.replace(/\s+/g, '').replace('km', '') === range.replace('km', ''));
+  if (byRange) return { ...byRange, distance_km: null, source: 'zone' };
+  return { zone: null, range: s, fee_vnd: null, distance_km: null, source: 'raw' };
+}
+
+/** "vùng 3 (7–12 km từ điểm lấy hàng)" / "chưa rõ vùng phí (máy chủ chưa trả vùng/khoảng cách)". */
+export function deliveryFeeZoneText(zone, distanceKm = null) {
+  const info = deliveryFeeZoneInfo(zone, distanceKm);
+  if (!info) return 'chưa rõ vùng phí — máy chủ chưa trả vùng/khoảng cách';
+  const dist = info.distance_km != null ? `, khoảng cách ${String(info.distance_km).replace('.', ',')} km` : '';
+  return info.zone
+    ? `vùng ${info.zone} (${info.range} từ điểm lấy hàng${dist})`
+    : `vùng ${info.range} từ điểm lấy hàng${dist}`;
+}
+
+/**
+ * Giải thích nút mua gói bổ sung: số trên nút là giá GÓI trả trước cố định,
+ * không phải số tiền còn thiếu của tuần. Trả các số để giao diện nói rõ
+ * thiếu bao nhiêu, gói cộng bao nhiêu credit, mua xong còn thiếu/dư bao nhiêu.
+ */
+export function topupExplain(alert) {
+  const a = alert || {};
+  const pack = a.suggested_topup || a.suggested_pack || null;
+  const need = Number(a.amount_vnd ?? a.need_vnd ?? NaN);
+  const balance = Number(a.balance_vnd ?? NaN);
+  const shortfallRaw = Number(a.shortfall_vnd ?? NaN);
+  const shortfall = Number.isFinite(shortfallRaw) ? shortfallRaw
+    : Number.isFinite(need) && Number.isFinite(balance) ? Math.max(0, need - balance) : null;
+  if (!pack) return { pack: null, need_vnd: Number.isFinite(need) ? need : null, balance_vnd: Number.isFinite(balance) ? balance : null, shortfall_vnd: shortfall, credit_received_vnd: null, remaining_shortfall_vnd: shortfall, surplus_vnd: null };
+  const credit = Number(pack.credit_received_vnd ?? pack.value_vnd ?? NaN);
+  const creditVnd = Number.isFinite(credit) ? credit : null;
+  const remaining = shortfall != null && creditVnd != null ? Math.max(0, shortfall - creditVnd) : null;
+  const surplus = shortfall != null && creditVnd != null ? Math.max(0, creditVnd - shortfall) : null;
+  return {
+    pack,
+    need_vnd: Number.isFinite(need) ? need : null,
+    balance_vnd: Number.isFinite(balance) ? balance : null,
+    shortfall_vnd: shortfall,
+    pay_vnd: Number(pack.pay_vnd ?? pack.price_vnd ?? NaN) || null,
+    credit_received_vnd: creditVnd,
+    bonus_vnd: creditVnd != null && Number(pack.pay_vnd) ? creditVnd - Number(pack.pay_vnd) : (pack.bonus_vnd ?? null),
+    remaining_shortfall_vnd: remaining,
+    surplus_vnd: surplus,
+    covers_shortfall: remaining === 0
+  };
+}
+
+/**
+ * Phí giao theo vùng chỉ có 4 mức 15/25/35/50k. Số lớn hơn (vd 150k của
+ * khuyến mãi Lan) không thể là phí giao một tuần: trả câu cảnh báo để
+ * giao diện không gắn nhãn "phí giao" cho nguồn khuyến mãi/thanh toán.
+ */
+export function deliveryFeeAnomalyText(feeVnd, zone = null, distanceKm = null) {
+  const fee = feeVnd == null || feeVnd === '' ? null : Number(feeVnd);
+  if (fee == null || !Number.isFinite(fee)) return '';
+  const info = deliveryFeeZoneInfo(zone, distanceKm);
+  if (info?.fee_vnd != null && fee !== info.fee_vnd) {
+    return `Phí máy chủ trả ${fee.toLocaleString('vi-VN')}đ không khớp mức vùng ${info.zone} (${info.fee_vnd.toLocaleString('vi-VN')}đ) — cần kiểm tra lại, không tự coi phần chênh là phí giao.`;
+  }
+  if (!DELIVERY_FEE_ZONES.some((z) => z.fee_vnd === fee) && fee !== 0) {
+    return `Số ${fee.toLocaleString('vi-VN')}đ không thuộc 4 mức phí giao theo vùng (15/25/35/50k) — đây có thể là nguồn khuyến mãi/thanh toán bị gắn nhầm nhãn phí giao, cần máy chủ kiểm tra lại.`;
+  }
+  return '';
+}

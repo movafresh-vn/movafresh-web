@@ -71,7 +71,7 @@ async function load() {
       actor: actor.value.trim() || null,
       limit: 50
     });
-    const rawItems = Array.isArray(r) ? r : r.items || [];
+    const rawItems = Array.isArray(r) ? r : r.items || r.logs || r.entries || r.data || [];
     items.value = sortAuditItems(filterAuditByVnDate(rawItems, date.value || null));
     // Một nguồn nhật ký lỗi (partial) không được làm mất toàn bộ danh sách còn lại.
     const partial = !Array.isArray(r) && (r.partial || (Array.isArray(r.errors) && r.errors.length) || (Array.isArray(r.warnings) && r.warnings.length));

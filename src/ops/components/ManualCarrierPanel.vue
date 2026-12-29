@@ -5,8 +5,17 @@
       Ghi bàn giao đơn vị vận chuyển và sự kiện thủ công (hoàn về điểm gom, trạng thái carrier, xếp giao lại).
       Mã vận đơn/link chỉ nhập khi carrier thật đã cấp; không tự bịa mã.
     </p>
+    <div class="ops-panel" data-testid="manual-shipment-events-toggle">
+      <p>Trạng thái ghi sự kiện tay ở máy chủ: <b>{{ shipmentEventsStateText(eventsState) }}</b>.</p>
+      <button class="ops-btn ops-btn-primary" type="button" :disabled="toggleBusy" data-testid="manual-shipment-events-btn" @click="toggleShipmentEvents">
+        {{ toggleBusy ? 'Đang đổi trạng thái…' : eventsState === true ? 'Tắt ghi sự kiện tay' : 'Bật ghi sự kiện tay' }}
+      </button>
+      <span class="ops-muted"> Công tắc gọi PATCH /ops/logistics/hybrid-config/shipment-events; không cần sửa cơ sở dữ liệu tay.</span>
+      <p v-if="toggleError" class="ops-error" role="alert">{{ toggleError }}</p>
+      <p v-if="toggleOk" class="ops-ok" role="status">{{ toggleOk }}</p>
+    </div>
     <p v-if="featureDisabled" class="ops-error" role="alert" data-testid="manual-carrier-disabled">
-      Tính năng ghi sự kiện carrier thủ công đang tắt ở máy chủ — form đã bị khóa, bật cờ rồi tải lại trang.
+      Tính năng ghi sự kiện carrier thủ công đang tắt ở máy chủ (SHIPMENT_EVENTS_DISABLED) — form đã bị khóa. Bấm “Bật ghi sự kiện tay” ở ngay trên rồi ghi lại.
     </p>
     <p v-else-if="metaError" class="ops-error" role="alert" data-testid="manual-meta-error">{{ metaError }}</p>
     <p v-else-if="metaLoaded && !locations.length && !carriers.length" class="ops-muted" data-testid="manual-meta-empty">
@@ -128,6 +137,7 @@ import { onMounted, reactive, ref } from 'vue';
 import { api } from '../../shared/api';
 import { ctx } from '../session';
 import { logisticsError } from '../logisticsUi';
+import { shipmentEventsState, shipmentEventsStateText } from '../hybridConfigUi';
 
 defineProps({
   // 'both' | 'handover' | 'event'
@@ -139,6 +149,10 @@ const carriers = ref([]);
 const metaLoaded = ref(false);
 const metaError = ref('');
 const featureDisabled = ref(false);
+const eventsState = ref(null);
+const toggleBusy = ref(false);
+const toggleError = ref('');
+const toggleOk = ref('');
 
 const handover = reactive({
   order_ref: '', week_id: '', carrier_id: '', carrier_name: '',
@@ -171,7 +185,7 @@ function idempotencyKeyFor(kind, body) {
 
 function manualError(e) {
   if (e && e.code === 'SHIPMENT_EVENTS_DISABLED') {
-    return 'Tính năng ghi sự kiện thủ công đang tắt ở máy chủ (SHIPMENT_EVENTS_DISABLED). Bật cờ rồi thử lại.';
+    return 'Tính năng ghi sự kiện thủ công đang tắt ở máy chủ (SHIPMENT_EVENTS_DISABLED). Bấm “Bật ghi sự kiện tay” ở đầu panel này rồi thử lại.';
   }
   if (e && e.code === 'VALIDATION_ERROR') {
     const field = String(e.message || '');
@@ -191,16 +205,19 @@ function manualError(e) {
 }
 
 async function loadMeta() {
-  const [locResult, carrierResult] = await Promise.allSettled([
+  const [locResult, carrierResult, configResult] = await Promise.allSettled([
     api.ops.logistics.fulfillmentLocations(),
-    api.ops.logistics.carriers()
+    api.ops.logistics.carriers(),
+    api.ops.logistics.hybridConfig(ctx.value)
   ]);
+  if (configResult.status === 'fulfilled') eventsState.value = shipmentEventsState(configResult.value);
   if (locResult.status === 'fulfilled') locations.value = locResult.value.locations;
   if (carrierResult.status === 'fulfilled') carriers.value = carrierResult.value.carriers;
   // Cờ tắt: backend trả enabled=false hoặc lỗi SHIPMENT_EVENTS_DISABLED -> khóa form ngay.
-  featureDisabled.value = [locResult, carrierResult].some((r) =>
+  featureDisabled.value = eventsState.value === false || [locResult, carrierResult].some((r) =>
     (r.status === 'fulfilled' && r.value && r.value.enabled === false)
     || (r.status === 'rejected' && r.reason && r.reason.code === 'SHIPMENT_EVENTS_DISABLED'));
+  if (featureDisabled.value && eventsState.value == null) eventsState.value = false;
   const failed = [locResult, carrierResult].find((r) => r.status === 'rejected');
   if (failed && !featureDisabled.value) metaError.value = manualError(failed.reason);
   metaLoaded.value = true;
@@ -244,6 +261,30 @@ async function submitEvent() {
     eventError.value = manualError(e);
   } finally {
     eventBusy.value = false;
+  }
+}
+async function toggleShipmentEvents() {
+  toggleBusy.value = true;
+  toggleError.value = '';
+  toggleOk.value = '';
+  const next = eventsState.value !== true;
+  try {
+    const raw = await api.ops.logistics.setShipmentEvents(ctx.value, { enabled: next, reason: 'Admin đổi công tắc ghi sự kiện tay' });
+    eventsState.value = shipmentEventsState(raw);
+    if (eventsState.value == null) {
+      // PATCH không trả cờ: tải lại hybrid-config để xác nhận, không tự đoán.
+      eventsState.value = shipmentEventsState(await api.ops.logistics.hybridConfig(ctx.value));
+    }
+    if (eventsState.value == null) {
+      toggleError.value = 'Máy chủ chưa trả shipment_events_enabled sau khi đổi công tắc — chưa xác nhận được trạng thái. Backend cần trả cờ này trong hybrid-config và phản hồi PATCH .../shipment-events.';
+    } else {
+      toggleOk.value = eventsState.value ? 'Đã bật ghi sự kiện tay — form đã mở khóa.' : 'Đã tắt ghi sự kiện tay.';
+    }
+    await loadMeta();
+  } catch (e) {
+    toggleError.value = `Chưa đổi được công tắc ghi sự kiện tay: ${manualError(e)}`;
+  } finally {
+    toggleBusy.value = false;
   }
 }
 </script>

@@ -7,7 +7,7 @@
 
       <template v-if="store.isLoggedIn || store.authUser">
         <p class="pl-lead">
-          {{ t('login.signedInPrefix') }} <b>{{ store.userName || store.authUser?.phone || store.authUser?.email }}</b>.
+          {{ t('login.signedInPrefix') }} <b>{{ store.userName || formatPhoneDisplay(store.authUser?.phone) || store.authUser?.email }}</b>.
         </p>
         <div class="stack">
           <router-link to="/account" class="pl-btn primary" @click="store.closeModal">{{ t('login.viewMyPlan') }}</router-link>
@@ -89,6 +89,7 @@
 
 <script setup>
 import { computed, ref } from 'vue';
+import { formatPhoneDisplay } from '../../shared/utils/phone';
 import { X } from 'lucide-vue-next';
 import DialSelect from './DialSelect.vue';
 import BrandLogo from '../common/BrandLogo.vue';

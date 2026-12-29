@@ -61,7 +61,7 @@
         <div class="ops-set">
           <label for="who">Khách mẫu</label>
           <select id="who" v-model="who" class="ops-input" data-testid="bank-who">
-            <option v-for="c in customers" :key="c.user_id" :value="c.user_id">{{ c.name || c.user_id.slice(0, 8) }} · {{ c.payment_method }}<template v-if="c.login"> · OTP {{ c.login.phone }} / {{ c.login.otp }}</template></option>
+            <option v-for="c in customers" :key="c.user_id" :value="c.user_id">{{ c.name || c.user_id.slice(0, 8) }} · {{ c.payment_method }}<template v-if="c.login"> · OTP {{ formatPhoneDisplay(c.login.phone) }} / {{ c.login.otp }}</template></option>
           </select>
         </div>
         <div class="ops-actions">
@@ -85,6 +85,7 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue';
+import { formatPhoneDisplay } from '../../shared/utils/phone';
 import { api } from '../../shared/api';
 import { fmtDeadline, syncServerTime } from '../../shared/utils/time';
 import { notifyServerTimeChanged } from '../session';

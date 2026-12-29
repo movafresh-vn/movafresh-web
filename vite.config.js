@@ -1,6 +1,12 @@
 import { defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
 import { resolve } from 'path'
+import { execSync } from 'child_process'
+
+function buildId() {
+  if (process.env.VITE_BUILD_ID) return process.env.VITE_BUILD_ID
+  try { return execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim() } catch { return 'local' }
+}
 
 /**
  * Plugin nhẹ dành riêng cho build Zalo Mini App (`--mode zmp`):
@@ -51,11 +57,13 @@ function zmpStripHeavy3dPlugin() {
 export default defineConfig(({ mode }) => {
   const isZmp = mode === 'zmp' || process.env.VITE_ZALO_MINIAPP === 'true'
   return {
+    define: { __BUILD_ID__: JSON.stringify(buildId()) },
     plugins: isZmp ? [zmpStripHeavy3dPlugin(), vue()] : [vue()],
     base: isZmp ? './' : '/',
     ...(isZmp
       ? {
           define: {
+            __BUILD_ID__: JSON.stringify(buildId()),
             'import.meta.env.VITE_ZALO_MINIAPP': JSON.stringify('true')
           }
         }

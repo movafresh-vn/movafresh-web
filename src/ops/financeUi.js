@@ -66,3 +66,87 @@ export function integrityTile(v) {
   if (v.ok && bad === 0) return { tone: 'ok', title: 'Sổ Fresh Credit', big: 'Khớp', detail: `${v.users_checked} tài khoản đã kiểm, không lệch đồng nào`, mismatches: 0 };
   return { tone: 'bad', title: 'Sổ Fresh Credit', big: `${bad} lệch`, detail: `${bad} / ${v.users_checked} tài khoản lệch sổ: kiểm ngay`, mismatches: bad };
 }
+
+/**
+ * Đối soát thu tiền: totals máy chủ có thể mâu thuẫn danh sách (0/0 mà
+ * tự khớp 4). Danh sách là bằng chứng nhìn thấy được nên totals hiển thị
+ * không bao giờ nhỏ hơn số suy từ danh sách; lệch thì gắn cờ để giao diện
+ * nói rõ thay vì hiện hai con số đá nhau.
+ */
+export function normalizeReconciliation(raw) {
+  const d = raw && typeof raw === 'object' ? raw : {};
+  const receipts = Array.isArray(d.receipts) ? d.receipts : [];
+  const waiting = Array.isArray(d.waiting) ? d.waiting : receipts.filter((r) => r.state !== 'received');
+  const queue = Array.isArray(d.queue) ? d.queue : [];
+  const txns = Array.isArray(d.txns) ? d.txns : [];
+  const totals = { ...(d.totals || {}) };
+  const num = (v) => (v != null && Number.isFinite(Number(v)) ? Number(v) : null);
+  const receivedRows = receipts.filter((r) => r.state === 'received');
+  const autoFromRows = receivedRows.filter((r) => r.matchedBy !== 'manual').length;
+  const manualFromRows = receivedRows.filter((r) => r.matchedBy === 'manual').length;
+  const autoFromTxns = txns.filter((t) => t.status === 'matched' && t.matchedBy !== 'manual').length;
+  const derived = {
+    autoMatched: Math.max(autoFromRows, autoFromTxns),
+    manualMatched: manualFromRows,
+    received: Math.max(receivedRows.length, autoFromTxns + manualFromRows),
+    expected: Math.max(receipts.length, waiting.length),
+    queue: queue.length,
+    waitingVnd: waiting.reduce((sum, r) => sum + (Number(r.amountVnd) || 0), 0)
+  };
+  let mismatch = false;
+  for (const key of ['autoMatched', 'manualMatched', 'received', 'expected', 'queue', 'waitingVnd']) {
+    const server = num(totals[key]);
+    if (server == null || server < derived[key]) {
+      if (server != null && server !== derived[key]) mismatch = true;
+      totals[key] = derived[key];
+    }
+  }
+  if (totals.expected < totals.received) { totals.expected = totals.received; mismatch = true; }
+  return { ...d, receipts, waiting, queue, txns, totals, totals_mismatch: mismatch, totals_derived: derived };
+}
+
+/**
+ * Tổng đối soát hiển thị: ưu tiên totals máy chủ, nhưng khi totals trả
+ * 0/0 trong lúc danh sách khoản/giao dịch đã có dòng tự khớp thì tổng hợp
+ * lại từ danh sách đang hiện và gắn cờ lệch — thẻ không còn mâu thuẫn
+ * "0/0 · tự khớp 4".
+ */
+export function reconcileSummary(data) {
+  const d = data || {};
+  const totals = d.totals || {};
+  const receipts = Array.isArray(d.receipts) ? d.receipts : [];
+  const txns = Array.isArray(d.txns) ? d.txns : [];
+  const receivedRows = receipts.filter((r) => r.state === 'received');
+  const derived = {
+    received: receivedRows.length,
+    expected: receipts.length,
+    autoMatched: receivedRows.filter((r) => r.matchedBy !== 'manual').length
+      || txns.filter((t) => t.status === 'matched' && t.matchedBy !== 'manual').length,
+    manualMatched: receivedRows.filter((r) => r.matchedBy === 'manual').length
+      || txns.filter((t) => t.status === 'matched' && t.matchedBy === 'manual').length,
+    waitingVnd: totals.waitingVnd ?? 0,
+    queue: totals.queue ?? (Array.isArray(d.queue) ? d.queue.length : 0)
+  };
+  const server = {
+    received: Number(totals.received) || 0,
+    expected: Number(totals.expected) || 0,
+    autoMatched: Number(totals.autoMatched) || 0,
+    manualMatched: Number(totals.manualMatched) || 0,
+    waitingVnd: totals.waitingVnd ?? 0,
+    queue: totals.queue ?? derived.queue
+  };
+  const inconsistent = (server.received === 0 && derived.received > 0)
+    || (server.expected === 0 && derived.expected > 0)
+    || server.autoMatched + server.manualMatched > Math.max(server.received, derived.received) && derived.received > 0;
+  if (!inconsistent) return { ...server, derived: false, mismatch: false };
+  return {
+    ...derived,
+    // Giữ auto/manual lớn hơn giữa totals và danh sách (danh sách có thể bị cắt trang).
+    autoMatched: Math.max(derived.autoMatched, server.autoMatched),
+    manualMatched: Math.max(derived.manualMatched, server.manualMatched),
+    received: Math.max(derived.received, Math.max(derived.autoMatched, server.autoMatched) + Math.max(derived.manualMatched, server.manualMatched)),
+    expected: Math.max(derived.expected, derived.received),
+    derived: true,
+    mismatch: true
+  };
+}

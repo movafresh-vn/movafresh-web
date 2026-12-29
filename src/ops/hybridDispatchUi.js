@@ -160,20 +160,44 @@ export function normalizeCustomerFees(rawTiers) {
   return DEFAULT_CUSTOMER_FEE_TIERS.map((t) => ({ ...t }));
 }
 
+const PAYMENT_LABELS = {
+  charged: 'Đã chốt trừ tiền', paid: 'Đã chốt trừ tiền', captured: 'Đã chốt trừ tiền',
+  pending: 'Chờ trừ tiền — chưa vào chuyến', awaiting_charge: 'Chờ trừ tiền — chưa vào chuyến',
+  not_yet_charged: 'Chưa tới mốc trừ tiền', insufficient_credit: 'Số dư chưa đủ — chưa vào chuyến',
+  held: 'Đang giữ lại — chưa vào chuyến', unpaid: 'Chưa trả tiền — chưa vào chuyến'
+};
+
+function normalizeDispatchOrder(o) {
+  if (typeof o === 'string') return { order_code: o.trim(), payment_state: '', payment_label_vi: 'Chưa rõ trạng thái thanh toán (máy chủ chỉ trả mã đơn)', dispatchable: true, district: '', customer_name: '', phone_masked: '', delivery_fee_vnd: null, delivery_fee_zone: null, delivery_distance_km: null };
+  if (!isObj(o)) return null;
+  const paymentState = strOr(pick(o, ['payment_state', 'payment_status', 'charge_state', 'state'])).toLowerCase();
+  const dispatchableRaw = pick(o, ['dispatchable', 'is_dispatchable', 'in_trip', 'included']);
+  return {
+    order_code: strOr(pick(o, ['order_code', 'orderCode', 'code', 'order_id', 'orderId', 'ref', 'order_ref'])),
+    payment_state: paymentState,
+    // Thiếu nhãn máy chủ thì suy từ trạng thái; tuyệt đối không mặc định
+    // "Đã trừ tiền" cho đơn đang chờ (root cause nhãn mâu thuẫn).
+    payment_label_vi: strOr(pick(o, ['payment_label_vi', 'payment_label', 'payment_status_label_vi']))
+      || PAYMENT_LABELS[paymentState] || 'Chưa rõ trạng thái thanh toán',
+    dispatchable: dispatchableRaw !== false && !['pending', 'awaiting_charge', 'not_yet_charged', 'insufficient_credit', 'held', 'unpaid'].includes(paymentState),
+    district: strOr(pick(o, ['district', 'district_name', 'area', 'zone_name'])),
+    customer_name: strOr(pick(o, ['customer_name', 'recipient_name', 'name'])),
+    phone_masked: strOr(pick(o, ['phone_masked', 'phoneMasked', 'masked_phone'])),
+    delivery_fee_vnd: numOrNull(pick(o, ['delivery_fee_vnd', 'delivery_fee', 'fee_vnd'])),
+    // Vùng có thể là số 1-4 hoặc chuỗi "7-12km": giữ nguyên, không ép số làm mất vùng.
+    delivery_fee_zone: pick(o, ['delivery_fee_zone', 'fee_zone', 'zone', 'delivery_zone']) ?? null,
+    delivery_distance_km: numOrNull(pick(o, ['delivery_distance_km', 'distance_km', 'distance']))
+  };
+}
+
 function normalizeGroup(raw, inherited = {}) {
   const r = isObj(raw) ? raw : {};
-  const rawOrders = Array.isArray(r.orders) ? r.orders : [];
-  const orders = rawOrders.map((o) => ({
-    order_code: strOr(o?.order_code),
-    payment_state: strOr(o?.payment_state, 'charged'),
-    payment_label_vi: strOr(o?.payment_label_vi, 'Đã trừ tiền'),
-    dispatchable: o?.dispatchable !== false,
-    district: strOr(o?.district),
-    delivery_fee_vnd: numOrNull(o?.delivery_fee_vnd),
-    delivery_fee_zone: numOrNull(o?.delivery_fee_zone)
-  })).filter((o) => o.order_code);
-  const orderCodes = Array.isArray(r.order_codes) ? r.order_codes.map(String) : orders.map((o) => o.order_code);
-  const orderCount = numOrNull(pick(r, ['order_count', 'count', 'orderCount', 'total_orders', 'customers'])) ?? (numOrNull(r.orders) ?? orderCodes.length);
+  const rawOrders = pick(r, ['orders', 'order_list', 'items', 'stops']);
+  const orders = (Array.isArray(rawOrders) ? rawOrders : []).map(normalizeDispatchOrder).filter((o) => o && o.order_code);
+  const rawCodes = pick(r, ['order_codes', 'orderCodes', 'codes', 'order_ids']);
+  const orderCodes = Array.isArray(rawCodes) ? rawCodes.map(String).filter(Boolean) : orders.map((o) => o.order_code);
+  const orderCount = numOrNull(pick(r, ['order_count', 'count', 'orderCount', 'total_orders', 'customers', 'boxes', 'total_boxes']))
+    ?? numOrNull(r.orders) ?? Math.max(orderCodes.length, orders.length);
   const proposed = planOrNull(pick(r, ['proposed_plan', 'recommended_plan', 'suggested_plan', 'proposal']));
   const plan = planOrNull(pick(r, ['plan', 'current_plan', 'selected_plan', 'chosen_plan', 'effective_plan'])) || proposed;
   const windowKey = strOr(pick(r, ['window_key', 'window', 'slot_id', 'slot', 'window_id']), inherited.window_key || '');
@@ -187,6 +211,9 @@ function normalizeGroup(raw, inherited = {}) {
     pending_order_count: numOrNull(r.pending_order_count) ?? orders.filter((o) => !o.dispatchable).length,
     order_codes: orderCodes,
     orders,
+    // Số đơn máy chủ đếm nhưng chưa trả mã: giao diện phải nói rõ thiếu dữ
+    // liệu thay vì im lặng (điều phối 04/01 hiện 2+2 mà không mã MV-...).
+    missing_order_code_count: Math.max(0, orderCount - Math.max(orders.length, orderCodes.length)),
     capacity: numOrNull(pick(r, ['capacity', 'capacity_orders', 'max_orders', 'capacity_boxes'])),
     concentrated_pct: pctOrNull(r, orderCount),
     proposed_plan: proposed,
@@ -219,11 +246,11 @@ export function normalizeDispatchResponse(raw) {
   const root = unwrap(raw);
   const empty = { date: '', groups: [], windows: [], config: {}, pickup_point: null, customer_fees: normalizeCustomerFees(null), customer_fee_note: '', warnings: [] };
   if (root == null) return empty;
-  const rows = Array.isArray(root) ? root : pick(root, ['groups', 'windows', 'trips', 'items', 'rows']);
+  const rows = Array.isArray(root) ? root : pick(root, ['groups', 'windows', 'slots', 'dispatch_groups', 'batches', 'trips', 'items', 'rows']);
   const rootFees = normalizeCustomerFees(isObj(root) ? pick(root, ['customer_fee_tiers', 'customer_fees', 'fee_tiers', 'tiers']) : null);
   const groups = [];
   for (const row of Array.isArray(rows) ? rows : []) {
-    const nested = isObj(row) ? pick(row, ['groups', 'clusters', 'items']) : undefined;
+    const nested = isObj(row) ? pick(row, ['groups', 'clusters', 'dispatch_groups']) : undefined;
     if (Array.isArray(nested)) {
       const inherited = {
         window_key: strOr(pick(row, ['window_key', 'window', 'slot_id', 'slot', 'window_id', 'key', 'id'])),
@@ -515,29 +542,75 @@ export function validateCarrierAction({ order_code, reason } = {}, action) {
 
 /** Kết quả báo giá/đặt/huỷ: chỉ hiện phí khi backend thật sự trả phí. */
 export function normalizeCarrierActionResult(raw) {
-  const root = unwrap(raw);
+  const unwrapped = unwrap(raw);
+  const root = isObj(unwrapped) && isObj(pick(unwrapped, ['quote', 'booking', 'result']))
+    ? { ...unwrapped, ...pick(unwrapped, ['quote', 'booking', 'result']) } : unwrapped;
   if (!isObj(root)) return { fee_vnd: null, tracking_code: '', status: '', message: strOr(root) };
+  const badge = carrierBadge(root);
   return {
-    fee_vnd: numOrNull(pick(root, ['fee_vnd', 'price_vnd', 'amount_vnd', 'total_vnd', 'quoted_fee_vnd', 'cost_vnd'])),
-    tracking_code: strOr(pick(root, ['external_tracking_code', 'tracking_code', 'carrier_order_code', 'booking_code', 'order_id'])),
+    fee_vnd: numOrNull(pick(root, ['fee_vnd', 'price_vnd', 'amount_vnd', 'total_vnd', 'quoted_fee_vnd', 'cost_vnd', 'fee', 'price'])),
+    tracking_code: strOr(pick(root, ['external_tracking_code', 'tracking_code', 'carrier_order_code', 'booking_code'])),
     status: strOr(pick(root, ['status', 'state', 'booking_status'])),
     message: strOr(pick(root, ['message', 'note'])),
-    quote_id: strOr(root.quote_id),
-    environment: strOr(root.environment),
-    badge_label: strOr(root.badge_label),
-    expires_at: strOr(root.expires_at),
-    service_type: strOr(root.service_type),
-    vehicle_label_vi: strOr(root.vehicle_label_vi, strOr(root.service_type)),
-    distance_m: numOrNull(root.distance_m),
-    eta_minutes: numOrNull(root.eta_minutes),
-    pickup_point: isObj(root.pickup_point) ? root.pickup_point : null,
+    quote_id: strOr(pick(root, ['quote_id', 'quoteId', 'quotation_id', 'id'])),
+    environment: badge.environment || '',
+    badge_label: badge.connected || badge.environment ? badge.label : strOr(root.badge_label),
+    expires_at: strOr(pick(root, ['expires_at', 'expired_at', 'expiry'])),
+    service_type: strOr(pick(root, ['service_type', 'service', 'vehicle_type'])),
+    vehicle_label_vi: strOr(pick(root, ['vehicle_label_vi', 'vehicle_label', 'service_label_vi']), strOr(pick(root, ['service_type', 'vehicle_type']))),
+    distance_m: numOrNull(pick(root, ['distance_m', 'distance_meters'])) ?? (numOrNull(root.distance_km) != null ? Math.round(numOrNull(root.distance_km) * 1000) : null),
+    eta_minutes: numOrNull(pick(root, ['eta_minutes', 'eta_min', 'duration_minutes', 'estimated_minutes'])),
+    pickup_point: normalizePickupPoint(root),
     route: isObj(root.route) ? root.route : null
   };
 }
 
-/** Lỗi backend nguyên văn cho khối hãng (không dịch, không rút gọn). */
+/** Lỗi backend: có HTTP status thì "HTTP 401 · VALIDATION_ERROR · Invalid data" (mỗi phần một lần); không có status giữ dạng cũ "message (CODE)". */
 export function backendErrorText(e) {
   const message = strOr(e?.message);
+  const status = Number(e?.status ?? e?.statusCode ?? NaN);
+  const detail = isObj(e?.details) ? strOr(pick(e.details, ['message', 'error', 'reason'])) : strOr(e?.details);
+  if (Number.isFinite(status) && status > 0) {
+    const parts = [`HTTP ${status}`];
+    if (e?.code && !message.includes(e.code)) parts.push(String(e.code));
+    else if (e?.code) parts.push(String(e.code));
+    if (message && message !== e?.code) parts.push(message.replace(new RegExp(`^${e?.code}[:\\s-]*`), ''));
+    if (detail && detail !== message) parts.push(detail);
+    return [...new Set(parts.filter(Boolean))].join(' · ');
+  }
   if (message) return e?.code && !message.includes(e.code) ? `${message} (${e.code})` : message;
   return strOr(e?.code, 'Không thực hiện được.');
+}
+
+/** Câu lỗi hãng hiện MỘT lần, rõ hậu quả + việc cần kiểm tra, không lặp 6 dòng giống nhau. */
+export function carrierActionErrorText(e, { carrierName = 'hãng', actionLabel = 'Báo giá', orderCode = '', repeatCount = 1 } = {}) {
+  const base = `${actionLabel} ${carrierName}${orderCode ? ` cho đơn ${orderCode}` : ''} thất bại: ${backendErrorText(e)}.`;
+  const repeat = repeatCount > 1 ? ` Đã thử ${repeatCount} lần, lỗi giống nhau — không bấm lặp nữa.` : '';
+  return `${base} Chưa tạo đơn hãng, chưa trừ tiền khách.${repeat} Kiểm tra: môi trường Sandbox/Production trên badge, điểm lấy hàng (địa chỉ/tọa độ/SĐT), mã đơn; chi tiết khóa API chỉ kiểm tra ở backend, không dán vào web.`;
+}
+
+/** Nhật ký gọi hãng: nhận mọi dạng bọc, giữ cả dòng lỗi (ok=false, HTTP, mã lỗi). */
+export function normalizeCarrierCalls(raw) {
+  const root = unwrap(raw);
+  const list = Array.isArray(root) ? root : pick(root, ['calls', 'items', 'logs', 'entries', 'carrier_calls']);
+  return (Array.isArray(list) ? list : []).filter(isObj).map((c, i) => {
+    const summary = isObj(c.response_summary) ? c.response_summary : isObj(c.summary) ? c.summary : {};
+    const okRaw = pick(c, ['ok', 'success', 'is_success']);
+    const status = numOrNull(pick(c, ['http_status', 'status_code', 'response_status'])) ?? numOrNull(summary.http_status);
+    return {
+      id: strOr(pick(c, ['id', 'call_id']), `call-${i}`),
+      created_at: strOr(pick(c, ['created_at', 'at', 'called_at', 'time'])),
+      carrier_key: strOr(pick(c, ['carrier_key', 'carrier', 'key'])),
+      action: strOr(pick(c, ['action', 'kind', 'type'])),
+      order_code: strOr(pick(c, ['order_code', 'orderCode'])),
+      ok: typeof okRaw === 'boolean' ? okRaw : status != null ? status >= 200 && status < 300 : !pick(c, ['error_code', 'error']),
+      http_status: status,
+      error_code: strOr(pick(c, ['error_code', 'code'])) || strOr(summary.error_code),
+      error_message: strOr(pick(c, ['error_message', 'message', 'error'])) || strOr(summary.error_message || summary.message),
+      environment: strOr(summary.environment || c.environment),
+      quote_id: strOr(summary.quote_id || c.quote_id),
+      fee_vnd: numOrNull(summary.fee_vnd ?? c.fee_vnd),
+      response_summary: summary
+    };
+  });
 }

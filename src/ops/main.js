@@ -13,3 +13,5 @@ import './ops-finance.css';
 restoreStaff()
   .catch(() => null)
   .finally(() => createApp(App).use(router).mount('#ops-app'));
+
+if (typeof document !== 'undefined') document.documentElement.dataset.buildId = BUILD_ID;

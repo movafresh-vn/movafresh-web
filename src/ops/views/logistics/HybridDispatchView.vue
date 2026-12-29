@@ -137,12 +137,16 @@
           </p>
           <ul v-if="g.orders?.length" data-testid="hd-order-codes">
             <li v-for="o in g.orders" :key="o.order_code">
-              <b>{{ o.order_code }}</b> · {{ o.district || '—' }} ·
+              <b>{{ o.order_code }}</b><span v-if="o.customer_name"> · {{ o.customer_name }}</span> · {{ o.district || 'chưa rõ quận' }} ·
               <span class="ops-pill" :class="o.dispatchable ? 'ops-pill-ok' : 'ops-pill-warn'">{{ o.payment_label_vi }}</span>
-              <span v-if="o.delivery_fee_vnd != null"> · phí giao {{ fmt(o.delivery_fee_vnd) }}<span v-if="o.delivery_fee_zone"> (vùng {{ o.delivery_fee_zone }})</span></span>
+              <span v-if="o.delivery_fee_vnd != null"> · phí giao {{ fmt(o.delivery_fee_vnd) }} ({{ deliveryFeeZoneText(o.delivery_fee_zone, o.delivery_distance_km) }})</span>
+              <span v-else> · chưa rõ phí giao (máy chủ chưa trả delivery_fee_vnd)</span>
             </li>
           </ul>
           <p v-else-if="g.order_codes?.length" data-testid="hd-order-codes">Mã đơn: {{ g.order_codes.join(', ') }}</p>
+          <p v-if="g.missing_order_code_count" class="ops-error" role="alert" data-testid="hd-missing-order-codes">
+            Máy chủ đếm {{ g.order_count }} đơn trong nhóm này nhưng chỉ trả mã cho {{ g.order_count - g.missing_order_code_count }} đơn — còn {{ g.missing_order_code_count }} đơn chưa có mã MV-… trong phản hồi điều phối. Backend cần trả orders[].order_code (kèm payment_state, delivery_fee_vnd, delivery_fee_zone) cho mọi đơn, kể cả đơn chờ trừ tiền.
+          </p>
           <p v-if="g.reason_line" data-testid="hd-reason">Lý do: {{ g.reason_line }}</p>
           <p v-if="g.override_reason" class="ops-muted">Lý do ghi đè đã ghi: {{ g.override_reason }}</p>
           <div v-for="(w, i) in g.warnings" :key="i" class="ops-error" role="alert">
@@ -225,6 +229,7 @@ import {
   isRescueWarning, layerText, normalizeDispatchResponse, pctText, validateOverride
 } from '../../hybridDispatchUi';
 import { normalizePickupPoint, pickupPointText } from '../../hybridConfigUi';
+import { deliveryFeeZoneText } from '../../../shared/domain/chargeLabels';
 import HybridCarrierPanel from '../../components/HybridCarrierPanel.vue';
 import HybridActualCostsPanel from '../../components/HybridActualCostsPanel.vue';
 

@@ -4,7 +4,7 @@
       <div class="u-avatar" aria-hidden="true">{{ initial }}</div>
       <div>
         <h1>{{ c?.name }}</h1>
-        <p class="muted">{{ c?.phone }}<template v-if="c?.zone_name"> · {{ t('account.header.zonePrefix', { zone: c.zone_name }) }}</template></p>
+        <p class="muted">{{ formatPhoneDisplay(c?.phone) }}<template v-if="c?.zone_name"> · {{ t('account.header.zonePrefix', { zone: c.zone_name }) }}</template></p>
       </div>
     </div>
     <div class="u-stats">
@@ -27,6 +27,7 @@ import { computed } from 'vue';
 import { useI18n } from '../../shared/i18n';
 import { useMovaStore } from '../../stores/useMovaStore';
 import { fmt } from '../../shared/utils/formatters';
+import { formatPhoneDisplay } from '../../shared/utils/phone';
 
 const { t } = useI18n();
 defineEmits(['tab']);

@@ -15,7 +15,7 @@
       <BaseCard v-else-if="store.loaded && !store.account" tag="section" class="gate">
         <h1 class="pl-h1">{{ t('account.dashView.title') }}</h1>
         <p class="pl-lead">
-          {{ t('account.dashView.emptyLeadPre') }} <b>{{ store.authUser?.phone || store.authUser?.email || t('account.dashView.emptyLeadFallback') }}</b> {{ t('account.dashView.emptyLeadPost') }}
+          {{ t('account.dashView.emptyLeadPre') }} <b>{{ formatPhoneDisplay(store.authUser?.phone) || store.authUser?.email || t('account.dashView.emptyLeadFallback') }}</b> {{ t('account.dashView.emptyLeadPost') }}
         </p>
         <div class="gate-btns">
           <BaseButton tag="router-link" to="/plans">{{ t('account.dashView.designPlanBtn') }}</BaseButton>
@@ -43,7 +43,10 @@
           <p class="num">
             {{ t('account.dashView.alertBody', { need: fmt(alert.amount_vnd), balance: fmt(alert.balance_vnd), shortfall: fmt(alert.shortfall_vnd), time: alert.charge_label }) }}
           </p>
-          <button class="pl-btn orange sm" type="button" @click="store.openModal('topup')">{{ t('account.dashView.topupBtn') }}</button>
+          <button class="pl-btn orange sm" type="button" @click="store.openModal('topup')">{{ t('account.dashView.topupBtn') }}<template v-if="alert.suggested_topup"> {{ fmt(alert.suggested_topup.pay_vnd) }}</template></button>
+          <p v-if="alert.suggested_topup" class="pl-note" data-testid="dash-topup-explain">
+            Số trên nút là giá gói trả trước cố định, không phải số còn thiếu {{ fmt(alert.shortfall_vnd) }} của tuần (tuần cần {{ fmt(alert.amount_vnd) }}, số dư {{ fmt(alert.balance_vnd) }}). Gói cộng {{ fmt(alert.suggested_topup.credit_received_vnd) }} Fresh Credit<template v-if="topupSurplus > 0">, sau tuần này còn dư {{ fmt(topupSurplus) }}</template><template v-if="topupRemaining > 0">, mua xong vẫn còn thiếu {{ fmt(topupRemaining) }}</template>.
+          </p>
         </section>
 
         <div class="dash-tabs" role="tablist" :aria-label="t('account.dashView.tablistAria')">
@@ -71,6 +74,8 @@ import { useRoute, useRouter } from 'vue-router';
 import { useMovaStore } from '../stores/useMovaStore';
 import { useI18n } from '../shared/i18n';
 import { fmt } from '../shared/utils/formatters';
+import { formatPhoneDisplay } from '../shared/utils/phone';
+import { topupExplain } from '../shared/domain/chargeLabels';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
 import DashHeader from '../components/dashboard/DashHeader.vue';
@@ -91,6 +96,8 @@ const router = useRouter();
 const tab = ref(TAB_IDS.includes(route.query.tab) ? route.query.tab : 'weeks');
 const supportOpened = ref(tab.value === 'support');
 const alert = computed(() => (store.account ? store.account.alert : null));
+const topupSurplus = computed(() => topupExplain(alert.value).surplus_vnd || 0);
+const topupRemaining = computed(() => topupExplain(alert.value).remaining_shortfall_vnd || 0);
 const activationNotice = computed(() => {
   const a = store.account;
   const raw = a?.activation_notice || a?.subscription?.activation_notice || a?.customer?.activation_notice;

@@ -7,6 +7,7 @@ import { supabase } from './services/supabase';
 import { api } from './shared/api';
 import { t } from './shared/i18n';
 import './assets/styles/tokens.css';
+import { BUILD_ID } from './shared/buildInfo';
 import './assets/styles/main.css';
 import './assets/styles/plans.css';
 
@@ -35,3 +36,5 @@ if (supabase) {
 void api.customer.loadDishes().catch(() => null);
 
 app.mount('#app');
+
+if (typeof document !== 'undefined') document.documentElement.dataset.buildId = BUILD_ID;
