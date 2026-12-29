@@ -39,7 +39,7 @@ export default {
     }
   },
   header: {
-    zonePrefix: '{zone}',
+    zonePrefix: 'Delivery area {zone}',
     freshCredit: 'Fresh Credit',
     mealBalance: 'Meal Balance {amount}',
     yourPlan: 'Your Plan',
@@ -208,9 +208,9 @@ export default {
       tempValue: '{temp}°C'
     },
     steps: {
-      locked: 'Factory locked the week',
-      prepping: 'Packing / prepping',
-      in_transit: 'Reefer truck en route',
+      locked: 'Locked at the Hiep Phuoc partner factory',
+      prepping: 'Packing at the partner factory',
+      in_transit: 'Left the Hiep Phuoc partner factory',
       cross_dock: 'At the collection point, sorting orders',
       delivering: 'Rider is delivering',
       completed: 'You received the order'
@@ -247,7 +247,7 @@ export default {
     carrierHandedOverAt: 'Handed over at {time}',
     carrierTrackBtn: 'Track on the carrier site',
     locationsTitle: 'Fulfillment locations',
-    factoryLocationLabel: 'Factory',
+    factoryLocationLabel: 'Hiep Phuoc partner factory',
     collectionLocationLabel: 'Collection point',
     issueTitle: 'Delivery did not succeed',
     issueFailedAt: 'Delivery failed at {time}',
@@ -488,7 +488,8 @@ export default {
       none: 'No money held',
       held: 'Money held, not yet charged',
       captured: 'Charged',
-      released: 'Held money released'
+      released: 'Held money released',
+      direct_paid: 'Paid directly — no Fresh Credit held'
     }
   },
   rewardsTab: {

@@ -194,7 +194,7 @@ describe('reconcile/audit/shipper', () => {
     expect(parseAuditAt(1798506000).toISOString()).toBe('2026-12-29T01:00:00.000Z');
     expect(auditTimeLabel({
       business_at: '2026-12-29T08:00:00+07:00', created_at: '2026-12-28T08:00:00+07:00'
-    })).toMatch(/giờ nghiệp vụ.*ghi lúc.*giờ VN/);
+    })).toMatch(/Giờ nghiệp vụ.*ghi lúc.*giờ VN/);
     expect(filterAuditByVnDate([{ business_date: '2026-12-29', at: '2026-12-28T20:00:00Z' }], '2026-12-29')).toHaveLength(1);
   });
 

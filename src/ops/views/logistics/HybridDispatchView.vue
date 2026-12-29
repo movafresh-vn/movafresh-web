@@ -142,10 +142,8 @@
               <span v-if="o.amount_needed_vnd != null"> · còn thiếu {{ fmt(o.amount_needed_vnd) }}</span>
               <span v-if="o.plan"> · {{ PLAN_LABELS[o.plan] }}</span>
               <span v-if="o.delivery_window_label"> · khung {{ o.delivery_window_label }}</span>
-              <span class="hd-order-fee">
-                <template v-if="o.delivery_fee_vnd != null">Phí giao {{ fmt(o.delivery_fee_vnd) }} — {{ deliveryFeeZoneText(o.delivery_fee_zone, o.delivery_distance_km, o.delivery_fee_vnd) }}.</template>
-                <template v-else>Chưa rõ phí giao — máy chủ chưa trả delivery_fee_vnd.</template>
-                <template v-if="o.delivery_fee_note_vi"> {{ o.delivery_fee_note_vi }}</template>
+              <span class="hd-order-fee" data-testid="hd-order-fee-basis">
+                {{ joinSentences(`Phí giao khách trả ${deliveryFeeCustomerText(o)}`, `Cơ sở tính: ${deliveryFeeAdminText(o)}`, o.delivery_fee_note_vi) }}
               </span>
               <span v-if="o.delivery_address" class="hd-order-address">Địa chỉ giao: {{ o.delivery_address }} · {{ deliveryAddressSourceText(o.delivery_address_source) }}</span>
               <span v-else class="hd-order-address">Máy chủ chưa trả địa chỉ giao/nguồn địa chỉ cho đơn này.</span>
@@ -237,7 +235,7 @@ import {
   isRescueWarning, layerText, normalizeDispatchResponse, pctText, validateOverride
 } from '../../hybridDispatchUi';
 import { normalizePickupPoint, pickupPointText } from '../../hybridConfigUi';
-import { deliveryAddressSourceText, deliveryFeeZoneText } from '../../../shared/domain/chargeLabels';
+import { deliveryAddressSourceText, deliveryFeeAdminText, deliveryFeeCustomerText, joinSentences } from '../../../shared/domain/chargeLabels';
 import HybridCarrierPanel from '../../components/HybridCarrierPanel.vue';
 import HybridActualCostsPanel from '../../components/HybridActualCostsPanel.vue';
 

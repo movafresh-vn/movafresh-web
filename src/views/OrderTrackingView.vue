@@ -31,25 +31,16 @@
             <div v-if="tracking.delivery_window_label">
               <dt>Khung giờ giao</dt><dd>{{ tracking.delivery_window_label }}<template v-if="windowTimeText"> · {{ windowTimeText }}</template></dd>
             </div>
-            <div v-if="tracking.delivery_fee_vnd != null" data-testid="tracking-delivery-fee">
-              <dt>Phí giao</dt><dd class="num">{{ fmt(tracking.delivery_fee_vnd) }}</dd>
+            <div data-testid="tracking-delivery-fee">
+              <dt>Phí giao</dt><dd class="num fee-sentence" data-testid="tracking-delivery-fee-zone">{{ deliveryFeeCustomerText(tracking) }}</dd>
             </div>
-            <div v-else data-testid="tracking-delivery-fee-missing">
-              <dt>Phí giao</dt><dd>Chưa rõ</dd>
-            </div>
-            <p class="fee-sentence" data-testid="tracking-delivery-fee-zone">
-              <template v-if="tracking.delivery_fee_vnd != null">Phí giao {{ fmt(tracking.delivery_fee_vnd) }} — {{ deliveryFeeZoneText(tracking.delivery_fee_zone, tracking.delivery_distance_km, tracking.delivery_fee_vnd) }}.</template>
-              <template v-else>Chưa rõ phí giao — máy chủ chưa trả phí/vùng giao cho đơn này.</template>
-              <template v-if="tracking.delivery_fee_note_vi"> {{ tracking.delivery_fee_note_vi }}</template>
-            </p>
-            <p v-if="feeAnomaly" class="pl-error fee-sentence">{{ feeAnomaly }}</p>
             <div v-if="tracking.payable_vnd != null"><dt>Tổng tuần</dt><dd class="num">{{ fmt(tracking.payable_vnd) }}</dd></div>
             <div v-if="tracking.balance_vnd != null"><dt>Số dư Fresh Credit</dt><dd class="num">{{ fmt(tracking.balance_vnd) }}</dd></div>
             <div v-if="tracking.shortfall_vnd != null && tracking.shortfall_vnd > 0"><dt>Còn thiếu</dt><dd class="num">{{ fmt(tracking.shortfall_vnd) }}</dd></div>
             <div v-if="tracking.payment_lock_label_vi || tracking.payment_state"><dt>Thanh toán</dt><dd>{{ normalizePaymentLockLabel(tracking.payment_lock_label_vi, '', tracking) }}</dd></div>
             <div v-if="tracking.delivery_address">
               <dt>{{ t('account.tracking.deliveryAddressLabel') }}</dt>
-              <dd>{{ dedupeAddress(tracking.delivery_address) }}<br /><small class="muted">{{ deliveryAddressSourceText(tracking.delivery_address_source) }}</small></dd>
+              <dd>{{ dedupeAddress(tracking.delivery_address) }}</dd>
             </div>
             <div v-if="tracking.eta_label || tracking.eta_minutes != null || tracking.eta_at">
               <dt>{{ t('account.tracking.etaLabel') }}</dt>
@@ -68,6 +59,7 @@
         </header>
 
         <section class="pl-card" aria-label="Tiến trình đơn hàng">
+          <p class="journey" data-testid="tracking-journey"><b>Hành trình:</b> {{ journeyText }}</p>
           <TrackingTimeline :steps="displaySteps" :substeps="tracking.substeps || []" :failed="tracking.order_state === 'FAILED'" />
           <p v-if="heldMessage" class="pl-panel note" data-testid="held-message" :data-held="tracking.held_reason">
             <b>{{ heldMessage.title }}</b><br />{{ heldMessage.note }}
@@ -165,7 +157,7 @@ import { fmt } from '../shared/utils/formatters';
 import { pollIntervalFor, trackingErrorKey } from '../shared/api/adapters/tracking';
 import { useMovaStore } from '../stores/useMovaStore';
 import { dedupeAddress } from '../shared/domain/address';
-import { deliveryAddressSourceText, deliveryFeeZoneText, normalizePaymentLockLabel, deliveryFeeAnomalyText, weekStatusLabel } from '../shared/domain/chargeLabels';
+import { deliveryFeeCustomerText, normalizePaymentLockLabel, weekStatusLabel } from '../shared/domain/chargeLabels';
 import { phoneHref } from '../shared/utils/phone';
 import TrackingTimeline from '../components/tracking/TrackingTimeline.vue';
 import TrackingMap from '../components/tracking/TrackingMap.vue';
@@ -182,9 +174,26 @@ const loadError = ref('');
 
 // Trước ngày giao, bước cuối chưa bắt đầu: nhãn không được nói "đang giao".
 const displaySteps = computed(() => {
-  const steps = tracking.value?.steps || [];
+  let steps = tracking.value?.steps || [];
+  // Giao thẳng nhà máy đối tác → khách: không hiện mốc điểm gom Quận 7
+  // của logic cũ khi máy chủ không trả điểm gom/sự kiện tới điểm gom.
+  const hasCollection = Boolean(tracking.value?.locations?.collection_point)
+    || (tracking.value?.substeps || []).some((e) => e.type === 'collection_arrived');
+  if (!hasCollection) {
+    steps = steps.filter((step) => step.key !== 'cross_dock' || step.state === 'current');
+  }
   if (!tracking.value?.before_delivery_day) return steps;
   return steps.map((step) => (step.key === 'delivering' ? { ...step, label: t('account.tracking.scheduledTitle') } : step));
+});
+const journeyText = computed(() => {
+  const locs = tracking.value?.locations || {};
+  const origin = locs.factory || locs.origin;
+  const originName = origin?.name || 'Nhà máy đối tác KCN Hiệp Phước';
+  const originAddress = origin?.address && !originName.includes(origin.address) ? ` (${origin.address})` : '';
+  const collection = locs.collection_point;
+  const middle = collection && (collection.name || collection.address)
+    ? ` → ${collection.name || 'Điểm gom'}${collection.address ? ` (${collection.address})` : ''}` : '';
+  return `${originName}${originAddress}${middle} → địa chỉ của bạn`;
 });
 const showMap = computed(() => ['IN_TRANSIT', 'CROSS_DOCK', 'DELIVERING'].includes(tracking.value?.order_state) && !tracking.value?.before_delivery_day);
 // Đơn đã trừ tiền trong lô đã khóa: backend suy bước đã chốt từ lô dù order_state còn DRAFT
@@ -205,7 +214,6 @@ const windowTimeText = computed(() => {
   const fmtAt = (v) => (v && Number.isFinite(Date.parse(v)) ? fmtDeadline(new Date(v)) : '');
   return [fmtAt(w.start_at), fmtAt(w.end_at)].filter(Boolean).join(' – ');
 });
-const feeAnomaly = computed(() => deliveryFeeAnomalyText(tracking.value?.delivery_fee_vnd, tracking.value?.delivery_fee_zone, tracking.value?.delivery_distance_km));
 const carrierStatusText = computed(() => {
   const status = tracking.value?.carrier?.last_status;
   if (!status) return '';
@@ -343,7 +351,8 @@ onBeforeUnmount(() => { clearPoll(); });
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; font-weight: 700; text-align: right; min-width: 0; overflow-wrap: anywhere; }
 .facts dt { min-width: 0; overflow-wrap: anywhere; }
-.fee-sentence { margin: 0; overflow-wrap: anywhere; line-height: 1.45; }
+.fee-sentence { overflow-wrap: anywhere; line-height: 1.45; }
+.journey { margin: 0 0 8px; font-size: 16px; overflow-wrap: anywhere; }
 .head-actions { margin-top: 12px; display: flex; gap: 8px; }
 .note { font-size: 16px; background: var(--butter); border-color: var(--amber-line); }
 .proof { display: grid; gap: 6px; margin-top: 12px; }

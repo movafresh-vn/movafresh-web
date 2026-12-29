@@ -147,7 +147,7 @@ describe('đối soát/audit/route/dev-panel/build', () => {
     expect(parseAuditAt('2026-12-29T08:00:00').toISOString()).toBe('2026-12-29T01:00:00.000Z');
     expect(filterAuditByVnDate([{ id: 1, at: '2026-12-29T00:30:00' }], '2026-12-29')).toHaveLength(1);
     expect(auditTimeLabel({ business_at: '2026-12-29T08:00:00+07:00', created_at: '2026-12-28T08:00:00+07:00' }))
-      .toMatch(/giờ nghiệp vụ.*ghi lúc/);
+      .toMatch(/Giờ nghiệp vụ.*ghi lúc/);
   });
 
   it('panel dev không còn ở customer tracking; route shipper có chuẩn hoá select; có build stamp', () => {

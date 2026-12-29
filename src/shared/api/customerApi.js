@@ -13,7 +13,7 @@ import { CUSTOMER_ROUTES, fillPath } from './routes';
 import { applyDishCatalog } from './adapters/dishes';
 import {
   adaptCancelPreview, adaptCancelResult, adaptCreditSummary, adaptLot, adaptMealChange, adaptMealOptions, adaptNotifications, adaptOverview, adaptPackOrder,
-  adaptPacks, adaptPendingRatings, adaptRenewalOffer, adaptSkipPreview, adaptSkipResult, adaptWeeks, toApiIndex
+  adaptPacks, adaptPendingRatings, adaptWeekCashflow, adaptRenewalOffer, adaptSkipPreview, adaptSkipResult, adaptWeeks, toApiIndex
 } from './adapters/account';
 import { adaptCreated, adaptDeliveryOptions, adaptPreview, buildSubscriptionBody, DOW_BY_NAME } from './adapters/checkout';
 import { adaptTracking, isValidSimulationStep } from './adapters/tracking';
@@ -398,7 +398,7 @@ export function createCustomerApi(deps = {}) {
       });
     },
     weekCashflow(query = {}) {
-      return envelope(() => call('creditWeekCashflow', { query }));
+      return envelope(async () => adaptWeekCashflow(await call('creditWeekCashflow', { query })));
     },
     paymentHistory(query = {}) {
       return envelope(() => call('paymentHistory', { query }));

@@ -1,7 +1,7 @@
 <template>
   <section class="audit">
     <h1>Nhật ký thao tác</h1>
-    <p class="ops-muted">Dòng ghi các thao tác vận hành (chốt sổ, đồng bộ lại, nhận/xuất kho, bàn giao, trừ tiền nhận vào lô…). Thao tác gần nhất hiện trước. Giờ hiển thị thống nhất theo giờ nghiệp vụ Việt Nam. Lọc theo ngày thao tác (giờ Việt Nam), mã đơn hoặc người thao tác.</p>
+    <p class="ops-muted">Dòng ghi các thao tác vận hành (chốt sổ, đồng bộ lại, nhận/xuất kho, bàn giao, trừ tiền nhận vào lô…). Thao tác gần nhất hiện trước. Mỗi dòng tách giờ nghiệp vụ (giờ đồng hồ nghiệp vụ/dev) và giờ ghi thật (giờ máy chủ ghi dòng), đều quy về giờ Việt Nam; phía nào máy chủ chưa trả riêng sẽ ghi chưa rõ. Lọc theo ngày thao tác (giờ Việt Nam), mã đơn hoặc người thao tác.</p>
 
     <form class="ops-card audit-filters" novalidate @submit.prevent="load">
       <div>
@@ -26,7 +26,7 @@
       <div class="ops-table-wrap">
         <table class="ops-table" data-testid="audit-table">
           <thead>
-            <tr><th>Giờ</th><th>Người thao tác</th><th>Thao tác</th><th>Đối tượng</th><th>Chi tiết</th></tr>
+            <tr><th>Giờ nghiệp vụ · giờ ghi thật</th><th>Người thao tác</th><th>Thao tác</th><th>Đối tượng</th><th>Chi tiết</th></tr>
           </thead>
           <tbody>
             <tr v-for="it in items" :key="it.id">

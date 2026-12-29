@@ -140,6 +140,48 @@ export function isAwaitingCharge(week) {
   return ['scheduled', 'awaiting_charge', 'not_yet_charged'].includes(status) && !reason;
 }
 
+const paymentStateOf = (ctx = {}) => String(
+  ctx.payment_state || ctx.paymentState || ctx.charge_state || ''
+).trim().toLowerCase();
+const heldReasonOfCtx = (ctx = {}) => reasonCodeOf(ctx.held_reason || ctx.charge_reason || ctx.charge?.reason) || '';
+
+/**
+ * Bằng chứng đã trừ tiền thật thắng nhãn/trường cũ (held_reason,
+ * payment_state chờ trừ, pending count của snapshot cũ): charged_at,
+ * thanh toán trực tiếp, payment_state đã trừ, hoặc order_state đã vào
+ * LOCKED trở đi. Ngoại lệ: batch_locked_unpaid nói rõ lô chốt mà đơn
+ * chưa trả thì order_state LOCKED một mình không thành đã trừ.
+ */
+export function isChargedEvidence(ctx = {}) {
+  const state = paymentStateOf(ctx);
+  const held = heldReasonOfCtx(ctx);
+  const externalPaid = Number(ctx.external_paid_vnd ?? ctx.direct_paid_vnd ?? ctx.card_paid_vnd ?? ctx.bank_paid_vnd ?? 0) > 0;
+  if (ctx.charged_at || ctx.chargedAt || ctx.charge?.charged_at || externalPaid) return true;
+  if (['charged', 'paid', 'captured', 'completed', 'prepaid'].includes(state)) return true;
+  // order_state/status đã khóa chỉ là bằng chứng đã trừ khi không có bằng
+  // chứng chưa trả tường minh đi kèm; có cả hai mà thiếu charged_at/
+  // payment_state đã trừ thì backend phải trả thêm trường đó để phân biệt
+  // snapshot cũ với đơn khóa lô chưa trả thật.
+  const explicitUnpaid = ['batch_locked_unpaid', 'insufficient_credit', 'insufficient_balance',
+    'not_yet_charged', 'awaiting_charge', 'charge_scheduled', 'bank_transfer_pending'].includes(held)
+    || ['pending', 'awaiting_charge', 'not_yet_charged', 'insufficient_credit', 'insufficient_balance',
+      'unpaid', 'held', 'batch_locked_unpaid'].includes(state)
+    || Number(ctx.amount_needed_vnd ?? ctx.shortfall_vnd ?? 0) > 0;
+  if (explicitUnpaid) return false;
+  const status = String(ctx.status || '').toLowerCase();
+  const orderState = String(ctx.order_state || ctx.orderState || '').toUpperCase();
+  return CHARGED_STATUSES.includes(status) || CHARGED_ORDER_STATES.includes(orderState);
+}
+
+/** Bằng chứng đã chốt sổ (khóa lô) — tách khỏi mốc chốt trừ tiền. */
+export function isLockedEvidence(ctx = {}) {
+  if (ctx.locked_at || ctx.batch_locked_at || ctx.lock_at) return true;
+  const status = String(ctx.status || ctx.batch_status || '').toLowerCase();
+  const orderState = String(ctx.order_state || ctx.orderState || '').toUpperCase();
+  return ['locked', 'in_production', 'prepping', 'shipping', 'delivering', 'delivered', 'completed'].includes(status)
+    || CHARGED_ORDER_STATES.includes(orderState);
+}
+
 const CHARGED_STATUSES = ['charged', 'paid', 'locked', 'in_production', 'prepping', 'shipping', 'delivering', 'delivered', 'completed'];
 const CHARGED_ORDER_STATES = ['LOCKED', 'PREPPING', 'IN_TRANSIT', 'CROSS_DOCK', 'DELIVERING', 'COMPLETED'];
 
@@ -164,7 +206,10 @@ export function chargeDisplay(week, now = new Date()) {
   const atMs = atIso ? Date.parse(atIso) : NaN;
   const atPast = Number.isFinite(atMs) && Number.isFinite(nowMs) && atMs <= nowMs;
 
-  if (chargedAt || CHARGED_STATUSES.includes(status) || CHARGED_ORDER_STATES.includes(orderState)
+  const payState = paymentStateOf(w);
+  const externalPaid = Number(w.external_paid_vnd ?? w.direct_paid_vnd ?? w.card_paid_vnd ?? w.bank_paid_vnd ?? 0) > 0;
+  if (chargedAt || externalPaid || ['charged', 'paid', 'captured', 'completed'].includes(payState)
+    || CHARGED_STATUSES.includes(status) || CHARGED_ORDER_STATES.includes(orderState)
     || ['captured', 'charged', 'completed'].includes(state)) {
     return { kind: 'charged', atIso: chargedAt || (atPast ? atIso : null), reasonLabel: null };
   }
@@ -184,28 +229,34 @@ export function chargeDisplay(week, now = new Date()) {
 // "Chốt trừ tiền" = tiền đã trừ thật (capture). "Chốt sổ" = khóa lô giao để
 // sản xuất. "Chốt lô" là cách nói tắt gây nhầm hai mốc trên nên luôn đổi
 // thành "chốt sổ (khóa lô giao)". Nhãn máy chủ trả nguyên văn vẫn qua đây.
-const paymentStateOf = (ctx = {}) => String(
-  ctx.payment_state || ctx.paymentState || ctx.charge_state || ctx.charge?.state || ''
-).trim().toLowerCase();
-const heldReasonOfCtx = (ctx = {}) => reasonCodeOf(ctx.held_reason || ctx.charge_reason || ctx.charge?.reason) || '';
-
 export function normalizePaymentLockLabel(label, fallback = '', ctx = {}) {
   const raw = String(label ?? '').trim();
   const state = paymentStateOf(ctx);
   const held = heldReasonOfCtx(ctx);
   const amountNeeded = ctx.amount_needed_vnd ?? ctx.shortfall_vnd;
+  // Bằng chứng đã trừ/đã khóa (charged_at, order_state LOCKED, thanh toán
+  // trực tiếp) thắng held_reason/payment_state cũ của snapshot trước chốt
+  // sổ: đơn đã trừ không còn hiện "chưa trừ/chờ trừ" nữa.
+  if (isChargedEvidence(ctx)) {
+    return isLockedEvidence(ctx) || /chốt sổ|khóa lô|khoá lô|chốt lô/i.test(raw)
+      ? 'Đã chốt trừ tiền · đã chốt sổ (khóa lô giao)'
+      : 'Đã chốt trừ tiền (tiền đã trừ thật; chốt sổ sản xuất là mốc riêng)';
+  }
+  if (isLockedEvidence(ctx) && held === 'batch_locked_unpaid') {
+    return 'Đã chốt sổ (khóa lô giao) · chưa chốt trừ tiền';
+  }
   // Trạng thái máy chủ là nguồn sự thật: nhãn chữ mâu thuẫn (vd đơn chờ trừ
   // mà nhãn ghi "đã chốt") không được thắng payment_state/held_reason.
   if (held === 'insufficient_credit' || state === 'insufficient_credit' || state === 'insufficient_balance') {
     return amountNeeded != null && Number.isFinite(Number(amountNeeded))
-      ? `Chưa chốt trừ tiền — số dư chưa đủ, còn thiếu ${Number(amountNeeded).toLocaleString('vi-VN')}đ`
-      : 'Chưa chốt trừ tiền — số dư Fresh Credit chưa đủ';
+      ? `Số dư chưa đủ — chưa chốt trừ tiền, còn thiếu ${Number(amountNeeded).toLocaleString('vi-VN')}đ`
+      : 'Số dư chưa đủ — chưa chốt trừ tiền (Fresh Credit)';
   }
   if (['awaiting_charge', 'not_yet_charged', 'pending', 'scheduled', 'unpaid', 'held'].includes(state)
     || ['not_yet_charged', 'awaiting_charge', 'charge_scheduled', 'bank_transfer_pending', 'batch_locked_unpaid'].includes(held)) {
     return held === 'bank_transfer_pending'
       ? 'Chưa chốt trừ tiền — đang chờ chuyển khoản về'
-      : 'Chưa chốt trừ tiền — đang chờ tới mốc trừ/thanh toán';
+      : 'Chờ trừ tiền — chưa chốt trừ tiền, đang chờ tới mốc trừ/thanh toán';
   }
   if (['charged', 'paid', 'captured', 'completed'].includes(state) || ctx.charged_at) {
     return /chốt sổ|khóa lô|khoá lô|chốt lô/i.test(raw)
@@ -234,6 +285,10 @@ export function normalizeStatusLabel(label, status = '', ctx = {}) {
   const raw = String(label ?? '').trim();
   const state = paymentStateOf(ctx);
   const held = heldReasonOfCtx(ctx);
+  if (isLockedEvidence({ ...ctx, status })) {
+    return byStatus && !/đổi món|chờ|chưa/i.test(byStatus) ? byStatus : 'Đã chốt sổ';
+  }
+  if (isChargedEvidence({ ...ctx, status })) return 'Đã chốt trừ tiền';
   if (held === 'insufficient_credit' || state === 'insufficient_credit' || state === 'insufficient_balance') {
     return 'Chưa đủ số dư — chưa chốt trừ tiền';
   }
@@ -373,22 +428,131 @@ export function topupExplain(alert) {
   };
 }
 
+// ---- Phí giao: khách chỉ thấy phí + nhãn khoảng cách ngắn; admin thấy cơ sở ----
+// Bảng vùng giữ nguyên 15/25/35/50k tới hết vùng 4 phẳng; xa hơn thì tăng
+// theo km hiệu chuẩn báo giá Lalamove 19,9 km = 66.100đ, tức 3.320đ/km,
+// làm tròn tới 100đ gần nhất. 50.000đ phẳng tới ~15,1 km (50.000/3.320),
+// trên đó phí theo km thắng. Backend là nguồn sự thật cho phí khách trả:
+// web chỉ render phí máy chủ trả, hàm hiệu chuẩn dùng cho cơ sở admin và
+// cảnh báo lệch, không tự ghi đè phí khách.
+export const DELIVERY_FEE_CALIBRATION = {
+  rate_vnd_per_km: 3320,
+  reference_km: 19.9,
+  reference_fee_vnd: 66100,
+  rounding_vnd: 100
+};
+
+export function calibratedDeliveryFeeVnd(distanceKm) {
+  const km = distanceKm == null || distanceKm === '' ? null : Number(distanceKm);
+  if (km == null || !Number.isFinite(km) || km < 0) return null;
+  const zoneFee = zoneByDistance(km).fee_vnd;
+  if (km <= 12) return zoneFee;
+  const perKm = Math.round((km * DELIVERY_FEE_CALIBRATION.rate_vnd_per_km) / DELIVERY_FEE_CALIBRATION.rounding_vnd)
+    * DELIVERY_FEE_CALIBRATION.rounding_vnd;
+  return Math.max(zoneFee, perKm);
+}
+
+const feeNum = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+const kmText = (km) => `${String(Math.round(km * 10) / 10).replace('.', ',')} km`;
+
+/** Địa chỉ chưa đo khoảng cách/tọa độ hoặc máy chủ đánh dấu chưa xác nhận. */
+export function deliveryAddressNeedsConfirm(ctx = {}) {
+  if (ctx.address_confirmed === false || ctx.delivery_address_confirmed === false) return true;
+  const source = String(ctx.distance_source || ctx.delivery_distance_source || ctx.fee_basis || '').toLowerCase();
+  if (['unknown', 'default', 'unmeasured', 'not_measured', 'missing'].includes(source)) return true;
+  // Không khoảng cách/không vùng mà phí là mức phẳng cao nhất 50k thì
+  // đó là mặc định chưa đo; phí vùng thấp hơn vẫn render như máy chủ trả.
+  const fee = feeNum(ctx.delivery_fee_vnd ?? ctx.fee_vnd);
+  return feeNum(ctx.delivery_distance_km ?? ctx.distance_km) == null
+    && (ctx.delivery_fee_zone ?? ctx.fee_zone ?? ctx.zone) == null
+    && (fee == null || fee >= 50000);
+}
+
 /**
- * Phí giao theo vùng chỉ có 4 mức 15/25/35/50k. Số lớn hơn (vd 150k của
- * khuyến mãi Lan) không thể là phí giao một tuần: trả câu cảnh báo để
- * giao diện không gắn nhãn "phí giao" cho nguồn khuyến mãi/thanh toán.
+ * Nhãn phí cho khách: chỉ phí + khoảng cách ngắn, không giải thích kỹ,
+ * không lặp câu. Chưa đo địa chỉ thì nói cần xác nhận, không mặc định 50k.
+ * ctx: {delivery_fee_vnd, delivery_fee_zone, delivery_distance_km,
+ *       distance_source ('measured'|'estimated'|...), address_confirmed}
+ */
+export function deliveryFeeCustomerText(ctx = {}) {
+  const fee = feeNum(ctx.delivery_fee_vnd ?? ctx.fee_vnd);
+  const km = feeNum(ctx.delivery_distance_km ?? ctx.distance_km);
+  const estimated = /estimat|ước|approx/.test(String(ctx.distance_source || ctx.delivery_distance_source || '').toLowerCase());
+  if (fee == null || deliveryAddressNeedsConfirm(ctx)) {
+    return 'Cần xác nhận địa chỉ để tính phí giao';
+  }
+  const feeText = `${fee.toLocaleString('vi-VN')}đ`;
+  if (km != null) return `${feeText} · ${estimated ? 'ước tính ' : ''}${kmText(km)}`;
+  const info = deliveryFeeZoneInfo(ctx.delivery_fee_zone ?? ctx.fee_zone ?? ctx.zone, null, fee);
+  if (info?.zone) return `${feeText} · ${info.range}`;
+  return feeText;
+}
+
+/** Cơ sở tính phí cho admin: vùng, khoảng cách + nguồn, công thức, lệch. */
+export function deliveryFeeAdminText(ctx = {}) {
+  const fee = feeNum(ctx.delivery_fee_vnd ?? ctx.fee_vnd);
+  const km = feeNum(ctx.delivery_distance_km ?? ctx.distance_km);
+  const source = String(ctx.distance_source || ctx.delivery_distance_source || '').trim();
+  const sourceText = source
+    ? (/estimat|ước|approx/i.test(source) ? 'ước tính' : /measur|route|carrier|thật/i.test(source) ? 'đo thật/tuyến hãng' : source)
+    : 'máy chủ chưa trả nguồn khoảng cách';
+  if (km == null) {
+    return `Chưa đo khoảng cách/tọa độ (${sourceText}) — cần xác nhận địa chỉ, không mặc định 50.000đ`
+      + (fee != null ? `; phí máy chủ đang trả ${fee.toLocaleString('vi-VN')}đ chưa có cơ sở khoảng cách` : '; máy chủ chưa trả phí');
+  }
+  const zone = zoneByDistance(km);
+  const calibrated = calibratedDeliveryFeeVnd(km);
+  const basis = km <= 12
+    ? `vùng ${zone.zone} (${zone.range}) = ${zone.fee_vnd.toLocaleString('vi-VN')}đ`
+    : `vùng 4 (>12 km): 50.000đ phẳng tới ~15,1 km, xa hơn 3.320đ/km làm tròn 100đ `
+      + `(hiệu chuẩn Lalamove 19,9 km = 66.100đ) → ${calibrated.toLocaleString('vi-VN')}đ`;
+  const mismatch = fee != null && fee !== calibrated
+    ? `; phí máy chủ trả ${fee.toLocaleString('vi-VN')}đ lệch phí hiệu chuẩn ${calibrated.toLocaleString('vi-VN')}đ — backend cần tính lại theo khoảng cách`
+    : fee == null ? '; máy chủ chưa trả phí' : '';
+  return `Khoảng cách ${kmText(km)} (${sourceText}) · ${basis}${mismatch}`;
+}
+
+/** Ghép câu ghi chú một lần: bỏ câu trùng, chấm câu đúng, không dính câu. */
+export function joinSentences(...parts) {
+  const seen = new Set();
+  const out = [];
+  for (const part of parts) {
+    for (const sentence of String(part ?? '').split(/(?<=[.!?])\s+/)) {
+      const text = sentence.trim().replace(/\s+/g, ' ');
+      if (!text) continue;
+      const key = text.toLowerCase().replace(/[.!?]+$/, '');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(/[.!?]$/.test(text) ? text : `${text}.`);
+    }
+  }
+  return out.join(' ');
+}
+
+/**
+ * Cảnh báo phí cho admin. Phí >50k hợp lệ khi khoảng cách xa và khớp
+ * hiệu chuẩn theo km (19,9 km = 66.100đ); phí phẳng 50k ở khoảng cách
+ * xa là chưa tính lại. Số lạ không thuộc bảng/hiệu chuẩn thì cảnh báo.
  */
 export function deliveryFeeAnomalyText(feeVnd, zone = null, distanceKm = null) {
-  const fee = feeVnd == null || feeVnd === '' ? null : Number(feeVnd);
-  if (fee == null || !Number.isFinite(fee)) return '';
+  const fee = feeNum(feeVnd);
+  if (fee == null) return '';
+  const km = feeNum(distanceKm);
   const info = deliveryFeeZoneInfo(zone, distanceKm, fee);
   if (info?.distance_mismatch) {
-    return `Vùng phí máy chủ trả là vùng ${info.zone}, nhưng khoảng cách ${String(info.distance_km).replace('.', ',')} km thuộc vùng ${info.distance_zone} — cần máy chủ kiểm tra lại vùng/khoảng cách, giao diện không tự đổi vùng.`;
+    return `Vùng phí máy chủ trả là vùng ${info.zone}, nhưng khoảng cách ${kmText(info.distance_km)} thuộc vùng ${info.distance_zone} — cần máy chủ kiểm tra lại vùng/khoảng cách, giao diện không tự đổi vùng.`;
   }
-  if (info?.source !== 'fee' && info?.fee_vnd != null && fee !== info.fee_vnd) {
+  if (km != null) {
+    const calibrated = calibratedDeliveryFeeVnd(km);
+    if (fee !== calibrated) {
+      return `Phí máy chủ trả ${fee.toLocaleString('vi-VN')}đ chưa khớp cơ sở khoảng cách ${kmText(km)} (phí hiệu chuẩn ${calibrated.toLocaleString('vi-VN')}đ) — backend cần tính lại, giao diện không tự đổi phí khách.`;
+    }
+    return '';
+  }
+  if (info?.source !== 'fee' && info?.fee_vnd != null && fee !== info.fee_vnd && !(info.zone === 4 && fee > info.fee_vnd)) {
     return `Phí máy chủ trả ${fee.toLocaleString('vi-VN')}đ không khớp mức vùng ${info.zone} (${info.fee_vnd.toLocaleString('vi-VN')}đ) — cần kiểm tra lại, không tự coi phần chênh là phí giao.`;
   }
-  if (!DELIVERY_FEE_ZONES.some((z) => z.fee_vnd === fee) && fee !== 0) {
+  if (!DELIVERY_FEE_ZONES.some((z) => z.fee_vnd === fee) && fee !== 0 && info?.zone !== 4) {
     return `Số ${fee.toLocaleString('vi-VN')}đ không thuộc 4 mức phí giao theo vùng (15/25/35/50k) — đây có thể là nguồn khuyến mãi/thanh toán bị gắn nhầm nhãn phí giao, cần máy chủ kiểm tra lại.`;
   }
   return '';

@@ -44,12 +44,12 @@
       <button class="pl-btn primary" type="button" @click="store.openModal('topup')">{{ t('account.creditTab.buyPackBtn') }}</button>
     </section>
 
-    <section v-if="sum.alert" class="pl-panel warn" role="alert">
-      <b>{{ t('account.creditTab.alertTitle', { week: sum.alert.week_index + 1 }) }}</b>
-      <p class="num">{{ t('account.creditTab.alertBody', { need: fmt(topupExplain(sum.alert).need_vnd), shortfall: fmt(topupExplain(sum.alert).shortfall_vnd) }) }} <b>{{ sum.alert.charge_label }}</b>.</p>
+    <section v-if="effectiveAlert" class="pl-panel warn" role="alert" data-testid="credit-shortfall-alert">
+      <b>{{ t('account.creditTab.alertTitle', { week: effectiveAlert.week_index + 1 }) }}</b>
+      <p class="num">{{ t('account.creditTab.alertBody', { need: fmt(topupExplain(effectiveAlert).need_vnd), shortfall: fmt(topupExplain(effectiveAlert).shortfall_vnd) }) }} <b>{{ effectiveAlert.charge_label }}</b>.</p>
       <button class="pl-btn orange sm" type="button" data-testid="credit-topup-btn" @click="store.openModal('topup')">
-        <template v-if="sum.alert.suggested_topup">{{ t('account.creditTab.alertTopupBtn', { amount: fmt(topupExplain(sum.alert).pay_vnd) }) }} · còn thiếu {{ fmt(topupExplain(sum.alert).shortfall_vnd) }}</template>
-        <template v-else>Mua thêm Gói Fresh Credit · còn thiếu {{ fmt(topupExplain(sum.alert).shortfall_vnd) }}</template>
+        <template v-if="effectiveAlert.suggested_topup">{{ t('account.creditTab.alertTopupBtn', { amount: fmt(topupExplain(effectiveAlert).pay_vnd) }) }} · còn thiếu {{ fmt(topupExplain(effectiveAlert).shortfall_vnd) }}</template>
+        <template v-else>Mua thêm Gói Fresh Credit · còn thiếu {{ fmt(topupExplain(effectiveAlert).shortfall_vnd) }}</template>
       </button>
       <p v-if="topupNote" class="pl-note" data-testid="topup-explain">{{ topupNote }}</p>
     </section>
@@ -98,7 +98,7 @@
         <button class="pl-btn sm" type="submit" :disabled="loading">{{ t('account.creditTab.searchBtn') }}</button>
         <button v-if="orderCode" class="pl-btn sm" type="button" :disabled="loading" @click="clearSearch">{{ t('account.creditTab.viewAllBtn') }}</button>
       </form>
-      <p v-if="!sum.history.length" class="pl-note">{{ t('account.creditTab.noHistory') }}</p>
+      <p v-if="!sum.history.length" class="pl-note">{{ hasDirectPaid ? 'Chưa có giao dịch Fresh Credit — đơn đã thanh toán trực tiếp nên không phát sinh bút Fresh Credit; xem mục lịch sử thanh toán ở trên.' : t('account.creditTab.noHistory') }}</p>
       <ul v-else>
         <li v-for="h in sum.history" :key="h.id">
           <div>
@@ -151,11 +151,32 @@ const holdLabel = (s) => {
   const map = t('account.creditTab.holdLabels') || {};
   return map[s] || s;
 };
+const hasDirectPaid = computed(() => weekFlows.value.some((w) => w.hold_state === 'direct_paid' || w.external_paid_vnd > 0));
+// Máy chủ chưa trả alert mà dòng tiền tuần cho thấy payable > số dư +
+// đã trả trực tiếp/đã trừ: suy cảnh báo thiếu đúng số để có nút mua thêm.
+const effectiveAlert = computed(() => {
+  if (sum.value?.alert) return sum.value.alert;
+  const balance = sum.value?.balance?.total_vnd ?? 0;
+  const flow = weekFlows.value.find((w) => {
+    const payable = Number(w.payable_vnd ?? 0);
+    const paid = Number(w.external_paid_vnd || 0) + Number(w.captured_real_vnd || 0) + Number(w.captured_promo_vnd || 0);
+    return payable > 0 && paid === 0 && payable > balance && w.hold_state !== 'direct_paid';
+  });
+  if (!flow) return null;
+  return {
+    week_index: Math.max(0, Number(flow.week_index || 1) - 1),
+    amount_vnd: Number(flow.payable_vnd),
+    balance_vnd: balance,
+    shortfall_vnd: Number(flow.payable_vnd) - balance,
+    charge_label: flow.delivery_date ? fmtDay(flow.delivery_date) : '',
+    suggested_topup: null
+  };
+});
 
 const signed = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${fmt(Math.abs(v))}`;
 // Nút bổ sung là giá GÓI cố định, không phải số thiếu: nói rõ cả ba số.
 const topupNote = computed(() => {
-  const a = sum.value?.alert;
+  const a = effectiveAlert.value;
   if (!a) return '';
   if (!a.suggested_topup) return `Tuần này cần ${fmt(topupExplain(a).need_vnd)} · số dư hiện có ${fmt(topupExplain(a).balance_vnd)} · còn thiếu ${fmt(topupExplain(a).shortfall_vnd)}. Máy chủ chưa gợi ý gói cụ thể; chọn gói trong hộp mua gói.`;
   const x = topupExplain(a);

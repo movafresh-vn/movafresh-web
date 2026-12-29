@@ -474,16 +474,21 @@ export function parseAuditAt(value) {
 }
 
 export function auditTimeLabel(item) {
-  const backendLabel = String(item?.time_label_vi || item?.business_time_label_vi || item?.business_time_label || '').trim();
-  const at = parseAuditAt(auditBusinessAt(item));
-  if (!at) return backendLabel || '—';
-  const business = backendLabel || fmtDeadline(at);
-  const recorded = parseAuditAt(auditRecordedAt(item));
-  if (recorded && Math.abs(recorded.getTime() - at.getTime()) > 60 * 1000) {
-    const recordedLabel = String(item?.recorded_time_label_vi || item?.recorded_time_label || '').trim() || fmtDeadline(recorded);
-    return `${business} (giờ nghiệp vụ) · ghi lúc ${recordedLabel} (giờ VN)`;
-  }
-  return `${business} (giờ VN)`;
+  const it = item || {};
+  const detail = it.detail && typeof it.detail === 'object' ? it.detail : {};
+  // Chỉ trường nghiệp vụ tường minh mới là giờ nghiệp vụ; occurred_at/at/
+  // created_at là giờ ghi thật. Không mượn một phía giả danh phía kia.
+  const businessRaw = it.at_business || it.business_at || it.business_time
+    || detail.business_at || detail.business_time || detail.at_business || null;
+  const recordedRaw = it.recorded_at || it.created_at || it.inserted_at || it.occurred_at || it.at
+    || detail.recorded_at || detail.created_at || null;
+  const businessLabel = String(it.business_time_label_vi || it.business_time_label || it.time_label_vi || '').trim()
+    || (parseAuditAt(businessRaw) ? fmtDeadline(parseAuditAt(businessRaw)) : '');
+  const recordedLabel = String(it.recorded_time_label_vi || it.recorded_time_label || '').trim()
+    || (parseAuditAt(recordedRaw) ? fmtDeadline(parseAuditAt(recordedRaw)) : '');
+  const business = businessLabel || 'chưa rõ (máy chủ chưa trả giờ nghiệp vụ riêng)';
+  const recorded = recordedLabel || 'chưa rõ (máy chủ chưa trả giờ ghi thật riêng)';
+  return `Giờ nghiệp vụ: ${business} · ghi lúc ${recorded} (giờ ghi thật, giờ VN)`;
 }
 
 /** Ngày thao tác theo giờ Việt Nam (YYYY-MM-DD) của một dòng nhật ký. */

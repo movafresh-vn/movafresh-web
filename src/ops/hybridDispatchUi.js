@@ -4,6 +4,7 @@
 // dữ liệu thiếu/không đúng dạng thì trả giá trị rỗng rõ ràng, không ném lỗi,
 // và giá null luôn hiển thị "Chưa có báo giá", tuyệt đối không thành 0đ.
 import { carrierBadge, normalizePickupPoint } from './hybridConfigUi.js';
+import { isChargedEvidence, isLockedEvidence, normalizePaymentLockLabel } from '../shared/domain/chargeLabels.js';
 
 export const PLANS = ['A', 'B', 'C', 'D'];
 export const PLAN_LABELS = {
@@ -174,30 +175,50 @@ const PAYMENT_LABELS = {
 };
 
 function normalizeDispatchOrder(o) {
-  if (typeof o === 'string') return { order_code: o.trim(), payment_state: '', payment_label_vi: 'Chưa rõ trạng thái thanh toán (máy chủ chỉ trả mã đơn)', dispatchable: true, district: '', customer_name: '', phone_masked: '', delivery_fee_vnd: null, delivery_fee_zone: null, delivery_distance_km: null, delivery_address: '', delivery_address_source: '', delivery_window_label: '', plan: null, route_kind: '', amount_needed_vnd: null };
+  if (typeof o === 'string') return { order_code: o.trim(), payment_state: '', payment_label_vi: 'Chưa rõ trạng thái thanh toán (máy chủ chỉ trả mã đơn)', dispatchable: true, district: '', customer_name: '', phone_masked: '', delivery_fee_vnd: null, delivery_fee_zone: null, delivery_distance_km: null, distance_source: '', address_confirmed: null, delivery_address: '', delivery_address_source: '', delivery_window_label: '', plan: null, route_kind: '', amount_needed_vnd: null };
   if (!isObj(o)) return null;
-  const paymentState = strOr(pick(o, ['payment_state', 'payment_status', 'charge_state', 'state'])).toLowerCase();
+  const paymentState = strOr(pick(o, ['payment_state', 'payment_status', 'charge_state'])).toLowerCase();
   const heldReason = strOr(pick(o, ['held_reason', 'charge_reason'])).toLowerCase();
   const dispatchableRaw = pick(o, ['dispatchable', 'is_dispatchable', 'in_trip', 'included']);
   const serverLabel = strOr(pick(o, ['payment_label_vi', 'payment_label', 'payment_status_label_vi']));
-  const stateLabel = PAYMENT_LABELS[paymentState]
-    || (heldReason.includes('insufficient') ? PAYMENT_LABELS.insufficient_credit : '')
-    || (heldReason.includes('not_yet') || heldReason.includes('awaiting') ? PAYMENT_LABELS.awaiting_charge : '');
   const plan = planOrNull(pick(o, ['plan', 'dispatch_plan', 'route_plan', 'route_kind', 'delivery_plan', 'fulfillment_plan']));
+  const ctx = {
+    payment_state: paymentState,
+    held_reason: heldReason,
+    status: strOr(pick(o, ['status', 'week_status'])).toLowerCase(),
+    order_state: strOr(pick(o, ['order_state', 'orderState'])).toUpperCase(),
+    charged_at: pick(o, ['charged_at', 'chargedAt']) || o.charge?.charged_at || null,
+    locked_at: pick(o, ['locked_at', 'batch_locked_at', 'lock_at']) || null,
+    external_paid_vnd: numOrNull(pick(o, ['external_paid_vnd', 'direct_paid_vnd', 'card_paid_vnd', 'bank_paid_vnd'])),
+    amount_needed_vnd: numOrNull(pick(o, ['amount_needed_vnd', 'shortfall_vnd', 'missing_vnd']))
+  };
+  // Bằng chứng đã trừ/đã khóa thắng held_reason/payment_state/dispatchable
+  // của snapshot cũ: LOCKED 4 đơn đã trừ không còn cảnh báo chờ trừ.
+  const charged = isChargedEvidence(ctx);
+  const pending = !charged && (['pending', 'awaiting_charge', 'not_yet_charged', 'insufficient_credit', 'held', 'unpaid'].includes(paymentState)
+    || heldReason.includes('insufficient') || heldReason.includes('not_yet') || heldReason.includes('awaiting')
+    || dispatchableRaw === false);
   return {
     order_code: strOr(pick(o, ['order_code', 'orderCode', 'code', 'order_id', 'orderId', 'ref', 'order_ref'])),
     payment_state: paymentState,
     held_reason: heldReason,
-    // payment_state thắng nhãn chữ cũ: đơn chờ/thiếu tiền không hiện "đã trừ".
-    payment_label_vi: stateLabel || serverLabel || 'Chưa rõ trạng thái thanh toán',
-    dispatchable: dispatchableRaw !== false && !['pending', 'awaiting_charge', 'not_yet_charged', 'insufficient_credit', 'held', 'unpaid'].includes(paymentState)
-      && !heldReason.includes('insufficient'),
+    order_state: ctx.order_state,
+    status: ctx.status,
+    charged_at: ctx.charged_at,
+    locked_at: ctx.locked_at,
+    external_paid_vnd: ctx.external_paid_vnd,
+    charged,
+    locked: isLockedEvidence(ctx),
+    payment_label_vi: normalizePaymentLockLabel(serverLabel, PAYMENT_LABELS[paymentState] || 'Chưa rõ trạng thái thanh toán', ctx),
+    dispatchable: charged || !pending,
     district: strOr(pick(o, ['district', 'district_name', 'area', 'zone_name'])),
     customer_name: strOr(pick(o, ['customer_name', 'recipient_name', 'name'])),
     phone_masked: strOr(pick(o, ['phone_masked', 'phoneMasked', 'masked_phone'])),
     delivery_fee_vnd: numOrNull(pick(o, ['delivery_fee_vnd', 'delivery_fee', 'fee_vnd'])),
     delivery_fee_zone: pick(o, ['delivery_fee_zone', 'fee_zone', 'zone', 'delivery_zone']) ?? null,
     delivery_distance_km: numOrNull(pick(o, ['delivery_distance_km', 'distance_km', 'distance'])),
+    distance_source: strOr(pick(o, ['distance_source', 'delivery_distance_source', 'fee_basis', 'distance_basis'])),
+    address_confirmed: boolOrNull(pick(o, ['address_confirmed', 'delivery_address_confirmed'])),
     delivery_fee_note_vi: strOr(pick(o, ['delivery_fee_note_vi', 'fee_note_vi', 'delivery_fee_note'])),
     delivery_address: strOr(pick(o, ['delivery_address', 'recipient_address', 'address', 'customer_address'])),
     delivery_address_source: strOr(pick(o, ['delivery_address_source', 'address_source', 'delivery_source', 'address_origin'])),
@@ -205,7 +226,7 @@ function normalizeDispatchOrder(o) {
       || strOr(o.delivery_window?.label),
     plan,
     route_kind: strOr(pick(o, ['route_kind', 'delivery_route_kind'])),
-    amount_needed_vnd: numOrNull(pick(o, ['amount_needed_vnd', 'shortfall_vnd', 'missing_vnd']))
+    amount_needed_vnd: charged ? null : ctx.amount_needed_vnd
   };
 }
 
@@ -226,8 +247,18 @@ function normalizeGroup(raw, inherited = {}) {
     group_key: strOr(pick(r, ['group_key', 'group', 'cluster_key', 'cluster_id', 'id', 'key'])),
     label: strOr(pick(r, ['label', 'name', 'group_label', 'cluster_label', 'point_label', 'address']), 'Nhóm đơn'),
     order_count: orderCount,
-    dispatchable_order_count: numOrNull(r.dispatchable_order_count) ?? orders.filter((o) => o.dispatchable).length,
-    pending_order_count: numOrNull(r.pending_order_count) ?? orders.filter((o) => !o.dispatchable).length,
+    // Đủ danh sách đơn thì số suy từ từng đơn thắng pending/dispatchable
+    // count của snapshot cũ; thiếu đơn mới giữ số máy chủ đếm.
+    dispatchable_order_count: orders.length >= orderCount && orders.length > 0
+      ? orders.filter((o) => o.dispatchable).length
+      : numOrNull(r.dispatchable_order_count) ?? orders.filter((o) => o.dispatchable).length,
+    pending_order_count: orders.length >= orderCount && orders.length > 0
+      ? orders.filter((o) => !o.dispatchable).length
+      : numOrNull(r.pending_order_count) ?? orders.filter((o) => !o.dispatchable).length,
+    server_pending_order_count: numOrNull(r.pending_order_count),
+    pending_count_mismatch: orders.length >= orderCount && orders.length > 0
+      && numOrNull(r.pending_order_count) != null
+      && numOrNull(r.pending_order_count) !== orders.filter((o) => !o.dispatchable).length,
     order_codes: orderCodes,
     orders,
     // Số đơn máy chủ đếm nhưng chưa trả mã: giao diện phải nói rõ thiếu dữ
@@ -245,7 +276,11 @@ function normalizeGroup(raw, inherited = {}) {
       ? normalizeCustomerFees(pick(r, ['customer_fee_tiers', 'customer_fees', 'fee_tiers', 'tiers']))
       : (inherited.customer_fees || normalizeCustomerFees(null)),
     customer_fee_note: strOr(pick(r, ['customer_fee_note', 'fee_note'])),
-    warnings: normalizeWarnings(pick(r, ['warnings', 'alerts']))
+    warnings: normalizeWarnings(pick(r, ['warnings', 'alerts'])).filter((w) => !(
+      orders.length >= orderCount && orders.length > 0
+      && orders.every((o) => o.dispatchable)
+      && /chờ trừ|chưa trừ|pending.*charge|awaiting/i.test(w.message)
+    ))
   };
 }
 
@@ -297,7 +332,11 @@ export function normalizeDispatchResponse(raw) {
     pickup_point: normalizePickupPoint(root),
     customer_fees: rootFees,
     customer_fee_note: isObj(root) ? strOr(pick(root, ['customer_fee_note', 'fee_note'])) : '',
-    warnings: normalizeWarnings(isObj(root) ? pick(root, ['warnings', 'alerts']) : null)
+    warnings: normalizeWarnings(isObj(root) ? pick(root, ['warnings', 'alerts']) : null).filter((w) => !(
+      groups.length > 0
+      && groups.every((g) => g.orders.length >= g.order_count && g.pending_order_count === 0)
+      && /chờ trừ|chưa trừ|pending.*charge|awaiting/i.test(w.message)
+    ))
   };
 }
 

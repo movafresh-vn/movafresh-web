@@ -19,8 +19,7 @@
 
     <p v-if="heldText" class="pl-panel note" data-testid="week-held" :data-held="week.held_reason">{{ heldText }}</p>
     <p v-if="week.delivery_address" class="address-line" data-testid="week-delivery-address">
-      Địa chỉ giao: <b>{{ week.delivery_address }}</b><br />
-      <span class="muted">{{ deliveryAddressSourceText(week.delivery_address_source) }}</span>
+      Địa chỉ giao: <b>{{ week.delivery_address }}</b>
     </p>
     <button v-if="isInsufficient" class="pl-btn orange sm" type="button" data-testid="week-topup-btn" @click="store.openModal('topup')">
       Mua thêm Gói Fresh Credit<template v-if="shortfallVnd != null"> — còn thiếu {{ fmt(shortfallVnd) }}</template>
@@ -52,19 +51,10 @@
         <dt>{{ t('account.weekCard.weekAmountLabel') }}</dt>
         <dd>{{ fmt(week.amount_vnd) }}</dd>
       </div>
-      <div v-if="week.delivery_fee_vnd != null" data-testid="week-delivery-fee">
+      <div data-testid="week-delivery-fee">
         <dt>Phí giao</dt>
-        <dd>{{ fmt(week.delivery_fee_vnd) }}</dd>
+        <dd class="fee-sentence" data-testid="week-delivery-fee-zone">{{ deliveryFeeCustomerText(week) }}</dd>
       </div>
-      <div v-else data-testid="week-delivery-fee-missing">
-        <dt>Phí giao</dt><dd>Chưa rõ</dd>
-      </div>
-      <p class="fee-sentence" data-testid="week-delivery-fee-zone">
-        <template v-if="week.delivery_fee_vnd != null">Phí giao {{ fmt(week.delivery_fee_vnd) }} — {{ deliveryFeeZoneText(week.delivery_fee_zone, week.delivery_distance_km, week.delivery_fee_vnd) }}.</template>
-        <template v-else>Chưa rõ phí giao — máy chủ chưa trả phí/vùng giao cho tuần này.</template>
-        <template v-if="week.delivery_fee_note_vi"> {{ week.delivery_fee_note_vi }}</template>
-      </p>
-      <p v-if="feeAnomaly" class="pl-error" role="alert" data-testid="week-delivery-fee-anomaly">{{ feeAnomaly }}</p>
       <div v-if="week.payment_label_vi" data-testid="week-payment-state">
         <dt>Thanh toán</dt><dd>{{ normalizePaymentLockLabel(week.payment_label_vi, '', week) }}</dd>
       </div>
@@ -218,7 +208,7 @@ import { fmt } from '../../shared/utils/formatters';
 import { fmtDay, fmtDeadline, serverNow } from '../../shared/utils/time';
 import { useMovaStore } from '../../stores/useMovaStore';
 import PaymentBreakdown from '../shared/PaymentBreakdown.vue';
-import { chargeDisplay, deliveryAddressSourceText, deliveryFeeAnomalyText, deliveryFeeZoneText, normalizePaymentLockLabel, normalizeStatusLabel, reasonCodeOf } from '../../shared/domain/chargeLabels';
+import { chargeDisplay, deliveryFeeCustomerText, isChargedEvidence, isLockedEvidence, normalizePaymentLockLabel, normalizeStatusLabel, reasonCodeOf } from '../../shared/domain/chargeLabels';
 import { filterChefSuggestions } from '../../shared/domain/dishOptions';
 
 const { t, dishName, sauceDisplayName } = useI18n();
@@ -468,7 +458,7 @@ const onImgError = (id) => {
 // Chưa tới mốc trừ tiền thì không báo thiếu số dư.
 const heldText = computed(() => {
   // Đã chốt trừ tiền thì không hiện ghi chú giữ lại nữa (tránh mâu thuẫn nhãn).
-  if (chargeDisplay(props.week, serverNow())?.kind === 'charged') return null;
+  if (isChargedEvidence(props.week) || chargeDisplay(props.week, serverNow())?.kind === 'charged') return null;
   const reason = reasonCodeOf(props.week.held_reason) || props.week.held_reason;
   if (!reason) return null;
   const chargeAt = props.week.charge_at ? fmtDeadline(new Date(props.week.charge_at)) : null;
@@ -516,15 +506,20 @@ const chargeText = computed(() => {
   }
 });
 
-const isInsufficient = computed(() => {
-  const reason = reasonCodeOf(props.week.held_reason) || props.week.held_reason;
-  return reason === 'insufficient_credit' || props.week.payment_state === 'insufficient_credit';
-});
 const shortfallVnd = computed(() => {
-  const v = props.week.amount_needed_vnd ?? props.week.shortfall_vnd;
-  return v != null && Number.isFinite(Number(v)) ? Number(v) : null;
+  if (isChargedEvidence(props.week)) return null;
+  const server = props.week.amount_needed_vnd ?? props.week.shortfall_vnd;
+  const payable = Number(props.week.payable_vnd ?? props.week.amount_vnd ?? NaN);
+  const balance = Number(props.week.balance_vnd ?? NaN);
+  if (Number.isFinite(payable) && Number.isFinite(balance) && payable > balance) return payable - balance;
+  return server != null && Number.isFinite(Number(server)) && Number(server) > 0 ? Number(server) : null;
 });
-const feeAnomaly = computed(() => deliveryFeeAnomalyText(props.week.delivery_fee_vnd, props.week.delivery_fee_zone, props.week.delivery_distance_km));
+const isInsufficient = computed(() => {
+  if (isChargedEvidence(props.week)) return false;
+  const reason = reasonCodeOf(props.week.held_reason) || props.week.held_reason;
+  return reason === 'insufficient_credit' || props.week.payment_state === 'insufficient_credit'
+    || shortfallVnd.value != null;
+});
 // Chưa qua hạn đổi món mà editable=false (vd Hà/Bảo chưa trừ được tiền) thì
 // KHÔNG nói "nhà máy đã chốt sổ": chốt sổ là mốc deadline, còn khóa đổi
 // món/bổ sung lúc này là do thanh toán. Hai mốc tách rõ.
@@ -532,13 +527,16 @@ const deadlinePassed = computed(() => {
   const at = props.week.deadline_at ? Date.parse(props.week.deadline_at) : NaN;
   return Number.isFinite(at) && at <= serverNow().getTime();
 });
+const lockedEvidence = computed(() => isLockedEvidence(props.week));
 const deadlineTitle = computed(() => (props.week.editable
   ? t('account.weekCard.deadlineOpen')
-  : deadlinePassed.value ? t('account.weekCard.deadlineLocked') : 'Đổi món/bổ sung đang tạm khóa — hạn đổi món là'));
+  : lockedEvidence.value || deadlinePassed.value ? t('account.weekCard.deadlineLocked') : 'Đổi món/bổ sung đang tạm khóa — hạn đổi món là'));
 const deadlineNote = computed(() => {
   if (props.week.editable) return t('account.weekCard.deadlineOpenNote');
+  if (lockedEvidence.value) return 'Đã chốt sổ tại nhà máy đối tác KCN Hiệp Phước — đổi món và bổ sung bữa đã khóa cho tuần này.';
   if (deadlinePassed.value) return t('account.weekCard.deadlineLockedNote');
-  return 'Nhà máy chưa chốt sổ tuần này. Đổi món và nút bổ sung bữa chỉ mở khi đơn đã chốt trừ tiền/đủ số dư; bổ sung Fresh Credit hoặc chờ mốc trừ tiền rồi tải lại.';
+  if (isChargedEvidence(props.week)) return 'Đã chốt trừ tiền — đổi món/bổ sung đang khóa, nhà máy đối tác sẽ chốt sổ theo lịch giao.';
+  return 'Chưa tới mốc chốt sổ tuần này. Đổi món và nút bổ sung bữa chỉ mở khi đơn đã chốt trừ tiền/đủ số dư; bổ sung Fresh Credit hoặc chờ mốc trừ tiền rồi tải lại.';
 });
 
 // Chỉ nhắc lý do khi tuần còn đổi món được mà không tạm hoãn được (hết lượt)

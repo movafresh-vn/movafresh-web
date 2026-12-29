@@ -4,7 +4,7 @@
 // Trạng thái đơn backend: DRAFT | LOCKED | PREPPING | IN_TRANSIT | CROSS_DOCK
 // | DELIVERING | COMPLETED | FAILED. Trang theo dõi chỉ hiện 6 bước
 // locked → completed; FAILED hiện nhánh riêng, không gán vào bước nào.
-import { reasonCodeOf, sanitizeTechText } from '../../domain/chargeLabels';
+import { isChargedEvidence, reasonCodeOf, sanitizeTechText } from '../../domain/chargeLabels';
 import { dayKey } from '../../utils/time';
 
 export const TRACKING_STEP_KEYS = ['locked', 'prepping', 'in_transit', 'cross_dock', 'delivering', 'completed'];
@@ -36,6 +36,16 @@ export function currentStepKey(orderState) {
   }
 }
 
+/** Nhãn origin cũ (Đắk Lắk/Buôn Ma Thuột) đổi về nhà máy đối tác hiện tại. */
+export function cleanOriginText(value) {
+  if (!value) return null;
+  const text = sanitizeTechText(String(value));
+  if (/đắk lắk|dak lak|buôn ma thuột|buon ma thuot/i.test(text)) {
+    return /hiệp phước/i.test(text) ? text : 'Nhà máy đối tác KCN Hiệp Phước';
+  }
+  return text;
+}
+
 /**
  * Chuẩn hoá mảng steps backend về đủ 6 bước, mỗi bước có state
  * 'done' | 'current' | 'upcoming'. Backend đã gửi state thì giữ nguyên;
@@ -58,13 +68,15 @@ export function normalizeSteps(rawSteps, orderState) {
     }
     return {
       key,
-      label: raw.label_vi || raw.label || null,
+      label: cleanOriginText(raw.label_vi || raw.label || null),
       state,
-      state_label_vi: raw.state_label_vi || raw.state_label || null,
+      // Nhãn trạng thái mốc luôn suy từ state: done/current/upcoming của
+      // mọi khách cùng một bộ chữ, không theo state_label_vi lệch từng đơn.
+      state_label_vi: null,
       at: raw.at || raw.occurred_at || raw.completed_at || raw.time || null,
       expected_at: raw.expected_at || raw.eta_at || raw.scheduled_at || null,
-      location_name: raw.location_name || raw.location?.name || null,
-      location_address: raw.location_address || raw.address || raw.location?.address || null,
+      location_name: cleanOriginText(raw.location_name || raw.location?.name || null),
+      location_address: cleanOriginText(raw.location_address || raw.address || raw.location?.address || null),
       window_label: raw.window_label || raw.delivery_window_label || raw.slot_label || raw.window?.label || null,
       note: raw.note ? cleanNote(raw.note) : null
     };
@@ -172,13 +184,16 @@ export function safeCarrierTrackingUrl(value) {
 }
 
 export function normalizeFulfillmentLocation(raw) {
+  if (typeof raw === 'string' && raw.trim()) {
+    return { id: null, kind: null, name: cleanOriginText(raw), address: null, address_source: null, lat: null, lng: null, active: null };
+  }
   if (!raw || typeof raw !== 'object') return null;
   const { lat, lng } = coordOrNull(raw.lat ?? raw.latitude, raw.lng ?? raw.lon ?? raw.longitude);
   return {
     id: raw.id != null ? String(raw.id) : null,
     kind: codeOrNull(raw.kind || raw.type || raw.role),
-    name: textOrNull(raw.name || raw.label),
-    address: textOrNull(raw.address || raw.full_address),
+    name: cleanOriginText(raw.name || raw.label),
+    address: cleanOriginText(raw.address || raw.full_address),
     address_source: codeOrNull(raw.address_source || raw.source),
     lat,
     lng,
@@ -435,11 +450,27 @@ export function adaptTracking(raw, { now = null } = {}) {
     ...(Array.isArray(raw.milestones) ? raw.milestones : []),
     ...(Array.isArray(raw.events) ? raw.events : [])
   ]);
-  const locations = normalizeTrackingLocations(raw.locations || raw.fulfillment_locations || {
-    factory: raw.origin || raw.pickup_point || raw.factory_location,
-    collection_point: raw.collection_point || raw.hub_location,
-    customer: raw.destination || raw.customer_location
+  const chargedEvidence = isChargedEvidence(raw);
+  const stepKeys = new Set(steps.map((step) => step.key));
+  const dedupedEvents = shipmentEvents.filter((event) => {
+    if (event.type === 'batch_locked' && stepKeys.has('locked')) return false;
+    return true;
   });
+  const legOrigin = (Array.isArray(raw.route_legs) ? raw.route_legs : Array.isArray(raw.legs) ? raw.legs : [])
+    .map((leg) => leg?.origin || leg?.from || leg?.pickup_point || leg?.pickup).find(Boolean);
+  const baseLocations = normalizeTrackingLocations(raw.locations || raw.fulfillment_locations || {});
+  const fallbackLocations = normalizeTrackingLocations({
+    factory: raw.origin || raw.pickup_point || raw.pickup || raw.factory_location || raw.origin_location || legOrigin,
+    collection_point: raw.collection_point || raw.hub_location,
+    customer: raw.destination || raw.customer_location || raw.delivery_point
+  });
+  const locations = {
+    factory: baseLocations.factory || fallbackLocations.factory,
+    collection_point: baseLocations.collection_point || fallbackLocations.collection_point,
+    customer: baseLocations.customer || fallbackLocations.customer
+  };
+  locations.origin = locations.factory;
+  locations.destination = locations.customer;
   const numOrNull = (...values) => {
     for (const v of values) if (v != null && v !== '' && Number.isFinite(Number(v))) return Number(v);
     return null;
@@ -453,14 +484,14 @@ export function adaptTracking(raw, { now = null } = {}) {
   return {
     week_id: raw.week_id ?? null,
     // Hybrid manual tracking: thiếu field (backend cũ/cờ tắt) → rỗng/null.
-    substeps: shipmentEvents,
-    shipment_events: shipmentEvents,
+    substeps: dedupedEvents,
+    shipment_events: dedupedEvents,
     carrier: normalizeCarrier(raw.carrier),
     locations,
     delivery_issue: normalizeDeliveryIssue(raw.delivery_issue),
     order_code: raw.order_code || null,
     order_state: orderState,
-    status_label_vi: raw.status_label_vi || raw.order_status_label_vi || raw.status_label || null,
+    status_label_vi: cleanOriginText(raw.status_label_vi || raw.order_status_label_vi || raw.status_label || null),
     next_milestone_label_vi: raw.next_milestone_label_vi || raw.next_step_label_vi || null,
     delivery_date: raw.delivery_date || null,
     // Khung giờ giao đúng như máy chủ trả, để hiện lịch khi chưa tới ngày giao.
@@ -477,9 +508,14 @@ export function adaptTracking(raw, { now = null } = {}) {
     delivery_fee_zone: raw.delivery_fee_zone ?? raw.fee_zone ?? raw.delivery_zone ?? null,
     delivery_distance_km: raw.delivery_distance_km != null ? Number(raw.delivery_distance_km) : (raw.distance_km != null ? Number(raw.distance_km) : null),
     delivery_fee_note_vi: raw.delivery_fee_note_vi || null,
+    distance_source: raw.distance_source || raw.delivery_distance_source || raw.fee_basis || null,
+    address_confirmed: raw.address_confirmed ?? raw.delivery_address_confirmed ?? null,
+    locked_at: lockedAt,
+    external_paid_vnd: numOrNull(raw.external_paid_vnd, raw.direct_paid_vnd, raw.card_paid_vnd, raw.bank_paid_vnd),
+    route_kind: raw.route_kind || raw.plan || raw.dispatch_plan || null,
     payable_vnd: numOrNull(raw.payable_vnd, raw.amount_vnd, raw.week_amount_vnd, raw.total_vnd),
     balance_vnd: numOrNull(raw.balance_vnd, raw.current_balance_vnd, raw.available_vnd),
-    shortfall_vnd: numOrNull(raw.shortfall_vnd, raw.amount_needed_vnd, raw.missing_vnd),
+    shortfall_vnd: chargedEvidence ? null : numOrNull(raw.shortfall_vnd, raw.amount_needed_vnd, raw.missing_vnd),
     payment_state: raw.payment_state || raw.payment_status || raw.charge_state || null,
     payment_label_vi: raw.payment_label_vi || raw.payment_lock_label_vi || null,
     payment_lock_label_vi: raw.payment_lock_label_vi || raw.payment_label_vi || null,
@@ -523,8 +559,8 @@ export function adaptTracking(raw, { now = null } = {}) {
         }
       : null,
     // Đơn bị giữ: lý do + số tiền cần nạp + mốc trừ (backend cũ chưa có -> null, ẩn khối).
-    held_reason: heldReasonOf(raw),
-    amount_needed_vnd: numOrNull(raw.amount_needed_vnd, raw.shortfall_vnd, raw.missing_vnd),
+    held_reason: chargedEvidence ? null : heldReasonOf(raw),
+    amount_needed_vnd: chargedEvidence ? null : numOrNull(raw.amount_needed_vnd, raw.shortfall_vnd, raw.missing_vnd),
     charge_at: raw.charge_at || null,
     // Số tổng đài: chỉ dùng khi backend trả; không tự bịa số.
     switchboard_phone: raw.switchboard_phone || null,

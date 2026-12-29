@@ -94,12 +94,36 @@ export function adaptAlert(a) {
 /** GET /account/overview → api.customer.getAccount */
 export function adaptOverview(o) {
   const c = o.customer;
+  const credit = balanceOut(o.credit);
+  // Máy chủ không trả alert nhưng có tuần thiếu số dư: suy cảnh báo từ
+  // tuần + số dư nhìn thấy được (Bảo 498k, dư 111k, thiếu 387k) thay vì
+  // im lặng không cảnh báo/không nút mua thêm.
+  let alert = adaptAlert(o.alert);
+  if (!alert && Array.isArray(o.weeks)) {
+    const balance = credit.total_vnd ?? ((credit.real_vnd || 0) + (credit.promo_vnd || 0));
+    const week = o.weeks.find((w) => {
+      const payable = Number(w.payable_vnd ?? w.amount_vnd ?? 0);
+      const held = String(w.held_reason || w.charge_reason || w.payment_state || '').toLowerCase();
+      return payable > balance && !w.charged_at && held !== 'batch_locked_unpaid'
+        && !['LOCKED', 'PREPPING', 'IN_TRANSIT', 'CROSS_DOCK', 'DELIVERING', 'COMPLETED'].includes(String(w.order_state || '').toUpperCase());
+    });
+    if (week) {
+      alert = adaptAlert({
+        week_index: week.week_index,
+        amount_vnd: week.payable_vnd ?? week.amount_vnd,
+        balance_vnd: week.balance_vnd ?? balance,
+        shortfall_vnd: week.shortfall_vnd ?? week.amount_needed_vnd,
+        charge_at: week.charge_at || week.deadline_at,
+        suggested_pack: week.suggested_pack || week.suggested_topup || null
+      });
+    }
+  }
   return {
     customer: { ...c, zone_id: o.subscription ? o.subscription.zone_id : null, zone_name: o.subscription ? o.subscription.zone_name : '' },
     subscription: adaptSubscription(o.subscription),
     subscriptions: (o.subscriptions || (o.subscription ? [o.subscription] : [])).map(adaptSubscription),
-    credit: balanceOut(o.credit),
-    alert: adaptAlert(o.alert),
+    credit,
+    alert,
     activation_notice: o.activation_notice || o.activation_message || o.notice || o.subscription?.activation_notice || c.activation_notice || null,
     unread_notifications: o.unread_notifications,
     renewal: o.renewal ? { due: o.renewal.due, remaining_weeks: o.renewal.remaining_weeks } : null
@@ -108,6 +132,18 @@ export function adaptOverview(o) {
 
 /** Pha của một tuần theo mã trạng thái backend đã tính (editable | charged | locked | shipping | delivered ...). */
 const phaseOf = (w) => w.status;
+
+/** Số còn thiếu suy từ payable - số dư khi máy chủ chưa trả shortfall. */
+function derivedShortfall(w) {
+  const server = w.shortfall_vnd ?? w.amount_needed_vnd ?? w.missing_vnd ?? null;
+  const payable = Number(w.payable_vnd ?? w.amount_vnd ?? NaN);
+  const balance = Number(w.balance_vnd ?? w.current_balance_vnd ?? w.available_vnd ?? w.credit_balance_vnd ?? NaN);
+  if (Number.isFinite(payable) && Number.isFinite(balance)) {
+    const computed = Math.max(0, payable - balance);
+    return computed > 0 ? computed : (server != null && !w.charged_at ? Number(server) : null);
+  }
+  return server != null ? Number(server) : null;
+}
 
 /** GET /subscription/weeks → api.customer.myWeeks */
 export function adaptWeeks(r) {
@@ -193,13 +229,18 @@ export function adaptWeeks(r) {
       delivery_address: w.delivery_address || w.recipient_address || w.address || null,
       delivery_address_source: w.delivery_address_source || w.address_source || null,
       delivery_window_label: w.delivery_window_label || w.slot_label || w.window_label || w.delivery_window?.label || null,
-      balance_vnd: w.balance_vnd ?? w.current_balance_vnd ?? null,
-      shortfall_vnd: w.shortfall_vnd ?? w.amount_needed_vnd ?? null,
+      balance_vnd: w.balance_vnd ?? w.current_balance_vnd ?? w.available_vnd ?? w.credit_balance_vnd ?? null,
+      shortfall_vnd: derivedShortfall(w),
       charge: w.charge,
       held_reason: w.held_reason || w.charge_reason || null,
-      amount_needed_vnd: w.amount_needed_vnd ?? null,
+      amount_needed_vnd: derivedShortfall(w),
       charge_at: w.charge_at || null,
       charged_at: w.charged_at || (w.charge && w.charge.charged_at) || null,
+      locked_at: w.locked_at || w.batch_locked_at || w.lock_at || null,
+      batch_locked_at: w.batch_locked_at || w.locked_at || null,
+      external_paid_vnd: w.external_paid_vnd ?? w.direct_paid_vnd ?? w.card_paid_vnd ?? w.bank_paid_vnd ?? null,
+      distance_source: w.distance_source || w.delivery_distance_source || w.fee_basis || null,
+      address_confirmed: w.address_confirmed ?? w.delivery_address_confirmed ?? null,
       postponed_to_week: toViewIndex(w.postponed_to_week),
       moved_from_week: toViewIndex(w.moved_from_week),
       shifted_from: w.shifted_from || null, // tuần dời vì nghỉ lễ Tết: ngày giao khách chọn ban đầu
@@ -398,6 +439,33 @@ export function adaptHistory(ledger = []) {
     manual_reconciliation_required: Boolean(l.manual_reconciliation_required),
     at: l.created_at
   })).sort((a, b) => b.at.localeCompare(a.at));
+}
+
+/** Dòng tiền theo tuần: thanh toán trực tiếp không phải "chưa giữ tiền". */
+export function adaptWeekCashflow(raw) {
+  const data = raw && typeof raw === 'object' ? raw : {};
+  const list = Array.isArray(data.weeks) ? data.weeks : Array.isArray(raw) ? raw : [];
+  const num = (...values) => {
+    for (const v of values) if (v != null && v !== '' && Number.isFinite(Number(v))) return Number(v);
+    return 0;
+  };
+  return {
+    weeks: list.map((w) => {
+      const external = num(w.external_paid_vnd, w.direct_paid_vnd, w.card_paid_vnd, w.bank_paid_vnd, w.paid_external_vnd);
+      const captured = num(w.captured_real_vnd) + num(w.captured_promo_vnd);
+      const held = num(w.held_real_vnd) + num(w.held_promo_vnd);
+      let holdState = w.hold_state || w.holdState || 'none';
+      if (external > 0 && captured === 0 && held === 0) holdState = 'direct_paid';
+      else if (captured > 0) holdState = 'captured';
+      else if (held > 0) holdState = 'held';
+      return {
+        ...w,
+        week_index: w.week_index,
+        external_paid_vnd: external || null,
+        hold_state: holdState
+      };
+    })
+  };
 }
 
 /** Gói Suất ăn trả trước (GET /credit/packs) → thẻ chọn gói. */

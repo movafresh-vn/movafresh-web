@@ -39,7 +39,7 @@ export default {
     }
   },
   header: {
-    zonePrefix: 'Khu {zone}',
+    zonePrefix: 'Khu giao {zone}',
     freshCredit: 'Fresh Credit',
     mealBalance: 'Tiền ăn {amount}',
     yourPlan: 'Gói của bạn',
@@ -208,17 +208,17 @@ export default {
       tempValue: '{temp}°C'
     },
     steps: {
-      locked: 'Nhà máy chốt sổ',
-      prepping: 'Đóng gói / chế biến',
-      in_transit: 'Xe lạnh đang di chuyển',
-      cross_dock: 'Đã tới điểm gom, đang chia đơn',
+      locked: 'Chốt sổ tại nhà máy đối tác KCN Hiệp Phước',
+      prepping: 'Đóng gói tại nhà máy đối tác',
+      in_transit: 'Rời nhà máy đối tác KCN Hiệp Phước',
+      cross_dock: 'Chia đơn tại điểm gom',
       delivering: 'Shipper đang giao',
       completed: 'Khách đã nhận hàng'
     },
     stepState: { done: 'Đã xong', current: 'Đang thực hiện', upcoming: 'Chưa tới' },
     eventsTitle: 'Chi tiết hành trình',
     events: {
-      batch_locked: 'Đã chốt đơn, chuẩn bị sản xuất',
+      batch_locked: 'Đã chốt sổ, chuẩn bị sản xuất',
       production_started: 'Đang sơ chế',
       production_finished: 'Đã sơ chế xong',
       packed: 'Đã đóng hộp',
@@ -247,7 +247,7 @@ export default {
     carrierHandedOverAt: 'Bàn giao lúc {time}',
     carrierTrackBtn: 'Theo dõi trên trang đơn vị vận chuyển',
     locationsTitle: 'Địa điểm xử lý đơn',
-    factoryLocationLabel: 'Nhà máy',
+    factoryLocationLabel: 'Nhà máy đối tác KCN Hiệp Phước',
     collectionLocationLabel: 'Điểm gom',
     issueTitle: 'Giao chưa thành công',
     issueFailedAt: 'Giao chưa thành công lúc {time}',
@@ -488,7 +488,8 @@ export default {
       none: 'Chưa giữ tiền',
       held: 'Đang giữ tiền, chưa chốt trừ',
       captured: 'Đã chốt trừ tiền',
-      released: 'Đã giải tỏa tiền giữ'
+      released: 'Đã giải tỏa tiền giữ',
+      direct_paid: 'Đã thanh toán trực tiếp — không giữ Fresh Credit'
     }
   },
   rewardsTab: {

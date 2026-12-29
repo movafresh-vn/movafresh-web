@@ -69,7 +69,7 @@
         <div v-if="mode === 'plan' && r.status === 'planned' && canPlan" class="rb-assign-bar">
           <label class="ops-muted">Shipper:</label>
           <select class="ops-input ops-input-sm" :value="r.shipperId || ''" :aria-label="`Shipper cho ${routeDisplayLabel(r.id, s)}`" data-testid="rb-assign-shipper" @change="assignShipper(r, $event)">
-            <option value="">— Chưa gán shipper —</option>
+            <option value="">— Chưa gán shipper —</option><option v-if="r.shipperId && !board.shippers.some((sh) => sh.id === r.shipperId)" :value="r.shipperId">{{ r.shipperName || r.shipperId }} (đã gán)</option>
             <option v-for="sh in board.shippers" :key="sh.id" :value="sh.id">{{ sh.name }} ({{ sh.capacityBoxes }} thùng / {{ sh.maxWeightKg || 30 }}kg)</option>
           </select>
           <label class="ops-muted">Xuất từ Hub:</label>

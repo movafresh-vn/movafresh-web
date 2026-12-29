@@ -102,7 +102,22 @@ export function normalizeReconciliation(raw) {
     }
   }
   if (totals.expected < totals.received) { totals.expected = totals.received; mismatch = true; }
-  return { ...d, receipts, waiting, queue, txns, totals, totals_mismatch: mismatch, totals_derived: derived };
+  // Mặc định mọi khối template đọc tới: thiếu bank/cards/card/refunds
+  // không được làm vỡ render (màn kẹt "Đang tải" dù dữ liệu đã về).
+  const bank = d.bank && typeof d.bank === 'object' ? d.bank : { bankName: 'chưa rõ ngân hàng', accountNo: '' };
+  const cardsRaw = d.cards && typeof d.cards === 'object' ? d.cards : {};
+  const cards = {
+    success: Array.isArray(cardsRaw.success) ? cardsRaw.success : [],
+    failed: Array.isArray(cardsRaw.failed) ? cardsRaw.failed : [],
+    totals: { netVnd: 0, feeVnd: 0, ...(cardsRaw.totals || {}) }
+  };
+  const card = { feePct: 0, feeFixedVnd: 0, settleDays: 0, ...(d.card && typeof d.card === 'object' ? d.card : {}) };
+  return {
+    ...d, bank, cards, card, receipts, waiting, queue, txns, totals,
+    refunds: Array.isArray(d.refunds) ? d.refunds : d.refunds ?? null,
+    refundConfirmations: Array.isArray(d.refundConfirmations) ? d.refundConfirmations : d.refundConfirmations ?? null,
+    totals_mismatch: mismatch, totals_derived: derived
+  };
 }
 
 /**
