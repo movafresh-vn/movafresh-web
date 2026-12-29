@@ -146,7 +146,7 @@ describe('payment_shortfall backend + fallback một chỗ', () => {
         { week_index: 2, amount_vnd: 498000 }
       ]
     });
-    expect(derived).toMatchObject({ needs_topup: true, shortfall_vnd: 387000, source: 'derived' });
+    expect(derived).toMatchObject({ needs_topup: true, shortfall_vnd: 885000, total_unpaid_vnd: 996000, unpaid_week_count: 2, source: 'derived' });
     expect(derivePaymentShortfall({
       credit: { total_vnd: 111000 },
       weeks: [{ week_index: 1, amount_vnd: 498000, charged_at: '2027-01-02T08:00:00+07:00' }]
@@ -166,7 +166,7 @@ describe('payment_shortfall backend + fallback một chỗ', () => {
     expect(o.payment_shortfall.source).toBe('derived');
   });
 
-  it('backend needs_topup=false thì tin backend, không tự suy lại', () => {
+  it('backend cũ needs_topup=false nhưng tổng tuần > số dư thì vẫn cảnh báo (root cause Bảo)', () => {
     const o = adaptOverview({
       customer: { id: 'bao' }, subscription: null,
       credit: { real_vnd: 111000, promo_vnd: 0, total_vnd: 111000 },
@@ -174,8 +174,8 @@ describe('payment_shortfall backend + fallback một chỗ', () => {
       alert: null,
       weeks: [{ week_index: 1, amount_vnd: 498000, held_reason: 'insufficient_credit' }]
     });
-    expect(o.alert).toBeNull();
-    expect(o.payment_shortfall.needs_topup).toBe(false);
+    expect(o.alert.shortfall_vnd).toBe(387000);
+    expect(o.payment_shortfall.needs_topup).toBe(true);
   });
 
   it('Dashboard/WeekCard/CreditTab cùng render shortfall + nút mua thêm', () => {
@@ -233,7 +233,7 @@ describe('milestones: một chuỗi backend, dedupe semantic, không tự thêm 
   it('dedupe Đã chốt đơn/Đang sơ chế/Đang vận chuyển; giữ wording/payment/components backend', () => {
     const rows = normalizeMilestones(milestonesDup, { businessAt: CLOCK_DEV.business_at });
     expect(rows.map((r) => r.semantic)).toEqual(['locked', 'prepping', 'in_transit']);
-    expect(rows[0].label_vi).toBe('Đã chốt đơn');
+    expect(rows[0].label_vi).toBe('Lô giao đã chốt — đang chuẩn bị giao');
     expect(rows[0].payment_explanation_vi).toMatch(/498\.000đ/);
     expect(rows[0].components[0].amount_vnd).toBe(35000);
     expect(rows[0].at_real).toBe(CLOCK_DEV.real_at);

@@ -1,4 +1,6 @@
-// Phương án logistics tối ưu tuyến Đắk Lắk → TP.HCM (MOVA Fresh).
+// Phương án logistics hiện tại MOVA Fresh: origin luôn nhà máy đối tác
+// KCN Hiệp Phước. A/B giao trực tiếp không kho/cross-dock/hub; C qua điểm
+// gom Quận 7 (mốc trung gian); D kho trung chuyển/cross-dock khi đủ điều kiện.
 // Số liệu tham khảo cho phương án vận hành, không phải báo giá hay phí thu
 // từ khách. Các giả định cần được xác nhận bằng báo giá và chuyến chạy thử.
 
@@ -20,12 +22,12 @@ export const STANDARD_ORDER = {
 };
 
 /**
- * Phí giao hàng tính theo CỰ LY ĐƯỜNG THỰC TẾ từ điểm chia đơn (chành Quận 12
- * ở nấc A/B, hub Thủ Đức ở nấc C/D) tới địa chỉ khách. Tên quận/phường dưới
- * đây chỉ là ví dụ minh họa, không dùng tên quận để tính phí.
+ * Phí giao hàng tính theo khoảng cách đã đo từ pickup/origin nhà máy đối
+ * tác KCN Hiệp Phước (hoặc báo giá hãng) tới địa chỉ khách. Tên quận/phường
+ * chỉ là ví dụ minh họa, không dùng tên quận để tính phí.
  */
 export const FEE_ZONES = [
-  { id: 1, maxKm: 3, feeVnd: 15000, examples: 'Quanh điểm chia đơn ở Thủ Đức' },
+  { id: 1, maxKm: 3, feeVnd: 15000, examples: 'Quanh nhà máy đối tác KCN Hiệp Phước' },
   { id: 2, maxKm: 7, feeVnd: 25000, examples: 'Bình Thạnh, Gò Vấp, Quận 12 giáp ranh' },
   { id: 3, maxKm: 12, feeVnd: 35000, examples: 'Quận 1, Thảo Điền, Tân Phú, Tân Bình' },
   { id: 4, maxKm: Infinity, feeVnd: 50000, examples: 'Phú Mỹ Hưng (Quận 7 xa), Bình Tân xa' }
@@ -51,8 +53,8 @@ export const handlerPerOrderVnd = (customersPerTrip) =>
  * Nấc quy mô theo KHÁCH/CHUYẾN (1 chuyến = 1 xe đêm + 1 ngày giao; mỗi khách
  * nhận 1 đơn/tuần). Tổng logistics/đơn = chặng dài + thuê kho + nhân sự chia
  * đơn + chặng cuối + đóng gói; đóng góp = biên gộp ví dụ 223.400đ − tổng.
- * Thuê kho 0đ ở A/B chỉ là tiền thuê kho (mượn kho chành cross-dock), không
- * phải tổng chi phí điểm chia đơn — nhân sự chia đơn tính riêng.
+ * A/B không qua kho/cross-dock/hub nên tiền thuê kho 0đ; nhân sự chia đơn
+ * vẫn tính riêng. C chỉ điểm gom Quận 7; D mới kho trung chuyển.
  */
 export const TIERS = [
   {
@@ -66,7 +68,7 @@ export const TIERS = [
     longHaulVnd: 21600,
     longHaulNote: 'Chành thường 1.800đ/kg × 12kg',
     hubRentVnd: 0,
-    hubRentNote: '0đ * — chỉ tiền thuê kho; mượn kho chành cross-dock',
+    hubRentNote: '0đ — giao trực tiếp từ KCN Hiệp Phước, không qua kho/cross-dock/hub',
     lastMileVnd: 45000,
     lastMileNote: 'App gọi theo đơn',
     packagingVnd: STANDARD_ORDER.packagingVnd
@@ -82,7 +84,7 @@ export const TIERS = [
     longHaulVnd: 21600,
     longHaulNote: 'Chành thường 1.800đ/kg × 12kg',
     hubRentVnd: 0,
-    hubRentNote: '0đ * — chỉ tiền thuê kho; mượn kho chành cross-dock',
+    hubRentNote: '0đ — giao trực tiếp từ KCN Hiệp Phước, không qua kho/cross-dock/hub',
     lastMileVnd: 20000,
     lastMileNote: 'App đa điểm',
     packagingVnd: STANDARD_ORDER.packagingVnd
@@ -98,7 +100,7 @@ export const TIERS = [
     longHaulVnd: 38400,
     longHaulNote: 'Ghép lạnh 3.200đ/kg × 12kg',
     hubRentVnd: 5200,
-    hubRentNote: '4,5tr/tháng ÷ ~870 đơn/tháng',
+    hubRentNote: 'Điểm gom Quận 7 (mốc trung gian): 4,5tr/tháng ÷ ~870 đơn/tháng',
     lastMileVnd: 15000,
     lastMileNote: 'Shipper ca 6h',
     packagingVnd: STANDARD_ORDER.packagingVnd,
@@ -115,7 +117,7 @@ export const TIERS = [
     longHaulVnd: 30000,
     longHaulNote: 'Ghép lạnh bulk 2.500đ/kg × 12kg',
     hubRentVnd: 3500,
-    hubRentNote: 'Hub Thủ Đức mở rộng ~20m³ ≈ 9tr/tháng ÷ ~2.598 đơn/tháng',
+    hubRentNote: 'Kho trung chuyển/cross-dock khi đủ ngưỡng ổn định: ~9tr/tháng ÷ ~2.598 đơn/tháng',
     lastMileVnd: 12000,
     lastMileNote: 'Shipper ca 6h',
     packagingVnd: STANDARD_ORDER.packagingVnd
@@ -155,24 +157,33 @@ export const HUB_BREAKEVEN = {
 /** Bao xe lạnh chỉ từ 250–300 khách/chuyến (3–3,6 tấn/chuyến, cần xe lạnh 3,5–5 tấn). */
 export const CHARTER_THRESHOLD = { customersPerTripMin: 250, customersPerTripMax: 300 };
 
-/** Điểm chia đơn: hub chính Thủ Đức; An Phú/Cát Lái chỉ là phương án tương lai (tạm hoãn). */
+/** Mốc vận hành hiện tại: origin Hiệp Phước; C điểm gom Q7; D kho trung chuyển. */
 export const HUBS = [
   {
-    id: 'thu_duc_bac',
-    name: 'Hub Thủ Đức Bắc',
-    area: 'QL13 – Phạm Văn Đồng – Linh Trung / Ngô Chí Quốc',
+    id: 'hiep_phuoc_origin',
+    name: 'Nhà máy đối tác KCN Hiệp Phước (điểm lấy hàng/origin)',
+    area: 'KCN Hiệp Phước',
     tempC: '0–4°C',
-    size: '~5–10m³',
-    mode: 'Thuê theo pallet/m³, cross-dock trong ngày, không tồn qua đêm',
+    size: '—',
+    mode: 'Origin của mọi phương án A/B/C/D; A/B giao trực tiếp từ đây, không qua kho/cross-dock/hub',
     status: 'main'
   },
   {
-    id: 'an_phu_cat_lai',
-    name: 'Hub An Phú / Cát Lái',
-    area: 'An Phú / Thủ Thiêm / Cát Lái',
+    id: 'collection_q7',
+    name: 'Điểm gom Quận 7 (phương án C)',
+    area: 'Quận 7',
     tempC: '0–4°C',
     size: '~3–5m³',
-    mode: 'Phương án tương lai (tạm hoãn) — khách cao cấp tạm gộp vào giá theo cự ly như khách thường',
+    mode: 'Chỉ là mốc trung gian khi phương án C được chọn và có vận hành/sự kiện thật; không phải kho của A/B',
+    status: 'collection'
+  },
+  {
+    id: 'crossdock_d',
+    name: 'Kho trung chuyển/cross-dock (phương án D)',
+    area: 'Theo quyết định vận hành',
+    tempC: '0–4°C',
+    size: '~5–10m³',
+    mode: 'Chỉ khi vượt ngưỡng cao ổn định và có quyết định; hệ thống không tự thuê kho. An Phú/Cát Lái không phải mốc kho của phương án B hiện tại',
     status: 'deferred'
   }
 ];
@@ -195,7 +206,7 @@ export const DELIVERY_WINDOWS = {
     }
   },
   cd: {
-    title: 'Nấc C/D — hub lạnh 0–4°C',
+    title: 'Nấc C/D — điểm gom/kho trung chuyển lạnh 0–4°C (chỉ khi vận hành thật)',
     windows: [
       { label: 'Sáng', time: '06h30–08h30', note: 'Hộ đi làm — tủ lạnh nhà khách tiếp quản từ ~07h00' },
       { label: 'Ngày', time: '09h00–16h00', note: 'Lấy hàng theo đợt ~09h00, ~11h00, ~14h00; mỗi tuyến xong trong 1–2 giờ sau khi lấy hàng' }
@@ -204,14 +215,13 @@ export const DELIVERY_WINDOWS = {
   }
 };
 
-/** Trục thời gian vận hành (lặp lại mỗi ngày giao; giờ chốt sổ ~17h00 là giả định). */
+/** Trục thời gian vận hành từ origin KCN Hiệp Phước. */
 export const MASTER_TIMELINE = [
-  { time: '~17h00', step: 'Nhà máy chốt sổ (giả định) — sơ chế, làm lạnh 0–4°C, đóng gói, dán nhãn theo khách + theo quận' },
-  { time: '17h00–19h30', step: 'Làm lạnh/đóng gói/xếp xe, gắn nhiệt kế log mỗi thùng' },
-  { time: '19h30–20h00', step: 'Xe xuất phát Buôn Ma Thuột → QL14 → Chơn Thành → QL13' },
-  { time: '23h30–23h45', step: 'Nghỉ bắt buộc 15 phút sau 4 giờ lái liên tục' },
-  { time: '03h30–05h00', step: 'Xe tới hub Thủ Đức / chành Quận 12 — dỡ hàng, kiểm đếm, đọc logger, tách thùng lệch 0–4°C' },
-  { time: '05h00–07h00', step: 'Cross-dock chia đơn theo quận (xe nặng đậu yên, dỡ xong trước 06h00; không tồn qua đêm)' },
+  { time: '08h00 D-2', step: 'Chốt lô giao — nhà máy đối tác KCN Hiệp Phước sơ chế, làm lạnh 0–4°C, đóng gói, dán nhãn theo khách' },
+  { time: 'Trước giờ giao', step: 'Kiểm đếm, đọc logger, tách thùng lệch 0–4°C tại nhà máy đối tác KCN Hiệp Phước' },
+  { time: 'A/B', step: 'Giao trực tiếp từ nhà máy đối tác KCN Hiệp Phước tới khách/điểm nhận tập trung hoặc qua hãng vận chuyển — không qua kho/cross-dock/hub' },
+  { time: 'C', step: 'Qua điểm gom Quận 7 như mốc trung gian rồi giao chặng cuối, chỉ khi có vận hành thật' },
+  { time: 'D', step: 'Qua kho trung chuyển/cross-dock trong ngày, chỉ khi đủ ngưỡng ổn định và có quyết định' },
   { time: '06h30–08h30', step: 'Khung sáng — giao trong 1–2 giờ sau khi lấy hàng' },
   { time: '09h00–16h00', step: 'Khung ngày — lấy hàng theo đợt, tối đa ~8 điểm/tuyến' }
 ];
@@ -232,9 +242,9 @@ export const BANNED_CHANNELS = [
 /** 6 nguyên tắc cứng của phương án. */
 export const HARD_RULES = [
   'Không giao chặng cuối khi thùng không có đá gel.',
-  'Không ghi 0đ cho điểm chia đơn — 0đ ở nấc A/B chỉ là tiền thuê kho (mượn kho chành); nhân sự chia đơn tính riêng.',
+  'A/B giao trực tiếp từ nhà máy đối tác KCN Hiệp Phước, không qua kho/cross-dock/hub; tiền thuê kho 0đ, nhân sự chia đơn tính riêng.',
   'Chi phí chưa có báo giá thì ghi "chưa có báo giá — hỏi khi gọi", không bao giờ ghi 0đ.',
   'Khung tối 17h30–19h30 ở nấc A/B chỉ là ngoại lệ có điều kiện (đủ 3 điều kiện mới mở).',
-  'Phí giao tính theo cự ly đường thực tế từ điểm chia đơn tới địa chỉ khách, không tính theo tên quận.',
-  'Không tồn hàng qua đêm tại hub — cross-dock trong ngày.'
+  'Phí giao tính theo khoảng cách đã đo từ pickup/origin KCN Hiệp Phước hoặc báo giá hãng tới địa chỉ khách, không tính theo tên quận.',
+  'Kho/điểm gom chỉ là mốc trung gian khi phương án C/D được chọn và có sự kiện thật; không tồn hàng qua đêm, cross-dock trong ngày.'
 ];

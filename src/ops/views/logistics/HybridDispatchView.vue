@@ -142,6 +142,7 @@
               <span v-if="o.amount_needed_vnd != null"> · còn thiếu {{ fmt(o.amount_needed_vnd) }}</span>
               <span v-if="o.plan"> · {{ PLAN_LABELS[o.plan] }}</span>
               <span v-if="o.delivery_window_label"> · khung {{ o.delivery_window_label }}</span>
+              <span class="hd-order-distance" data-testid="hd-order-distance">{{ dispatchDistanceText(o) }}</span>
               <span class="hd-order-fee" data-testid="hd-order-fee-basis">
                 {{ joinSentences(`Phí giao khách trả: ${deliveryFeeAmountText(o)}`, `Cơ sở tính: ${deliveryFeeAdminText(o)}`, o.delivery_fee_note_vi) }}
               </span>
@@ -232,7 +233,7 @@ import { dayKey, serverNow } from '../../../shared/utils/time';
 import { logisticsError } from '../../logisticsUi';
 import {
   DISPATCH_STATUS_LABELS, PLAN_LABELS, PLAN_SHORT, PLANS, cheapestPricedPlan, costCellText,
-  isRescueWarning, layerText, normalizeDispatchResponse, pctText, validateOverride
+  dispatchDistanceText, isRescueWarning, layerText, normalizeDispatchResponse, pctText, validateOverride
 } from '../../hybridDispatchUi';
 import { normalizePickupPoint, pickupPointText } from '../../hybridConfigUi';
 import { deliveryAddressSourceText, deliveryFeeAdminText, deliveryFeeAmountText, joinSentences } from '../../../shared/domain/chargeLabels';

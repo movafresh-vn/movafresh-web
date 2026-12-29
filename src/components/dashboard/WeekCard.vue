@@ -21,6 +21,7 @@
     <p v-if="week.delivery_address" class="address-line" data-testid="week-delivery-address">
       Địa chỉ giao: <b>{{ week.delivery_address }}</b>
     </p>
+    <p v-if="isInsufficient && shortfallLabel" class="pl-panel warn" role="alert" data-testid="week-shortfall-alert">{{ shortfallLabel }}</p>
     <button v-if="isInsufficient" class="pl-btn orange sm" type="button" data-testid="week-topup-btn" @click="store.openModal('topup')">
       {{ week.payment_shortfall?.action_label_vi || 'Mua thêm Gói Fresh Credit' }}<template v-if="shortfallVnd != null"> — còn thiếu {{ fmt(shortfallVnd) }}</template>
     </button>
@@ -207,7 +208,7 @@ import { fmt } from '../../shared/utils/formatters';
 import { fmtDay, fmtDeadline, serverNow } from '../../shared/utils/time';
 import { useMovaStore } from '../../stores/useMovaStore';
 import PaymentBreakdown from '../shared/PaymentBreakdown.vue';
-import { chargeDisplay, deliveryFeeCustomerText, isChargedEvidence, isLockedEvidence, normalizePaymentLockLabel, normalizeStatusLabel, reasonCodeOf } from '../../shared/domain/chargeLabels';
+import { chargeDisplay, deliveryFeeCustomerText, isChargedEvidence, isLockedEvidence, normalizePaymentLockLabel, normalizeStatusLabel, reasonCodeOf, shortfallLabelVi } from '../../shared/domain/chargeLabels';
 import { filterChefSuggestions } from '../../shared/domain/dishOptions';
 
 const { t, dishName, sauceDisplayName } = useI18n();
@@ -516,6 +517,7 @@ const shortfallVnd = computed(() => {
   if (Number.isFinite(payable) && Number.isFinite(balance) && payable > balance) return payable - balance;
   return server != null && Number.isFinite(Number(server)) && Number(server) > 0 ? Number(server) : null;
 });
+const shortfallLabel = computed(() => shortfallLabelVi(props.week.payment_shortfall, fmt));
 const isInsufficient = computed(() => {
   if (props.week.payment_shortfall) return Boolean(props.week.payment_shortfall.needs_topup);
   if (isChargedEvidence(props.week)) return false;
@@ -536,7 +538,7 @@ const deadlineTitle = computed(() => (props.week.editable
   : lockedEvidence.value || deadlinePassed.value ? t('account.weekCard.deadlineLocked') : 'Đổi món/bổ sung đang tạm khóa — hạn đổi món là'));
 const deadlineNote = computed(() => {
   if (props.week.editable) return t('account.weekCard.deadlineOpenNote');
-  if (lockedEvidence.value) return 'Đã chốt sổ tại nhà máy đối tác KCN Hiệp Phước — đổi món và bổ sung bữa đã khóa cho tuần này.';
+  if (lockedEvidence.value) return 'Lô giao đã chốt tại nhà máy đối tác KCN Hiệp Phước — đang chuẩn bị giao; đổi món và bổ sung bữa đã khóa cho tuần này.';
   if (deadlinePassed.value) return t('account.weekCard.deadlineLockedNote');
   if (isChargedEvidence(props.week)) return 'Đã chốt trừ tiền — đổi món/bổ sung đang khóa, nhà máy đối tác sẽ chốt sổ theo lịch giao.';
   return 'Chưa tới mốc chốt sổ tuần này. Đổi món và nút bổ sung bữa chỉ mở khi đơn đã chốt trừ tiền/đủ số dư; bổ sung Fresh Credit hoặc chờ mốc trừ tiền rồi tải lại.';

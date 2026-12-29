@@ -47,7 +47,7 @@
     <p v-if="devClockBanner" class="pl-panel note" role="status" data-testid="dev-clock-banner">{{ devClockBanner }}</p>
     <section v-if="effectiveAlert" class="pl-panel warn" role="alert" data-testid="credit-shortfall-alert">
       <b>{{ t('account.creditTab.alertTitle', { week: (effectiveAlert.week_index ?? 0) + 1 }) }}</b>
-      <p class="num">{{ t('account.creditTab.alertBody', { need: fmt(topupExplain(effectiveAlert).need_vnd), shortfall: fmt(topupExplain(effectiveAlert).shortfall_vnd) }) }} <b>{{ effectiveAlert.charge_label }}</b>.</p>
+      <p class="num">{{ shortfallLabelVi(effectiveAlert, fmt) || t('account.creditTab.alertBody', { need: fmt(topupExplain(effectiveAlert).need_vnd), shortfall: fmt(topupExplain(effectiveAlert).shortfall_vnd) }) }} <b>{{ effectiveAlert.charge_label }}</b></p>
       <button class="pl-btn orange sm" type="button" data-testid="credit-topup-btn" @click="store.openModal('topup')">
         <template v-if="effectiveAlert.suggested_topup">{{ t('account.creditTab.alertTopupBtn', { amount: fmt(topupExplain(effectiveAlert).pay_vnd) }) }} · còn thiếu {{ fmt(topupExplain(effectiveAlert).shortfall_vnd) }}</template>
         <template v-else>{{ effectiveAlert.action_label_vi || 'Mua thêm Gói Fresh Credit' }} · còn thiếu {{ fmt(topupExplain(effectiveAlert).shortfall_vnd) }}</template>
@@ -129,7 +129,7 @@ import { useI18n } from '../../shared/i18n';
 import { fmt } from '../../shared/utils/formatters';
 import { fmtDay, fmtDeadline } from '../../shared/utils/time';
 import { useMovaStore } from '../../stores/useMovaStore';
-import { clockBannerText, derivePaymentShortfall, topupExplain } from '../../shared/domain/chargeLabels';
+import { clockBannerText, derivePaymentShortfall, shortfallLabelVi, topupExplain } from '../../shared/domain/chargeLabels';
 import { adaptAlert } from '../../shared/api/adapters/account';
 import PayOsQrPanel from '../common/PayOsQrPanel.vue';
 import PaymentBreakdown from '../shared/PaymentBreakdown.vue';
@@ -161,6 +161,9 @@ const hasDirectPaid = computed(() => weekFlows.value.some((w) => w.hold_state ==
 const devClockBanner = computed(() => clockBannerText(sum.value?.clock, (iso) => fmtDeadline(new Date(iso))));
 const effectiveAlert = computed(() => {
   if (sum.value?.alert) return sum.value.alert;
+  if (sum.value?.payment_shortfall?.needs_topup) return adaptAlert(sum.value.payment_shortfall);
+  const sup = sum.value?.supplementary_payment;
+  if (sup?.payment_shortfall?.needs_topup) return adaptAlert(sup.payment_shortfall);
   if (cashflowShortfall.value?.needs_topup) return adaptAlert(cashflowShortfall.value);
   const flowShortfall = weekFlows.value.find((w) => w.payment_shortfall?.needs_topup)?.payment_shortfall;
   if (flowShortfall) return adaptAlert(flowShortfall);
@@ -176,16 +179,16 @@ const signed = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${fmt(Math.abs(v))}`;
 const topupNote = computed(() => {
   const a = effectiveAlert.value;
   if (!a) return '';
-  if (!a.suggested_topup) return `Tuần này cần ${fmt(topupExplain(a).need_vnd)} · số dư hiện có ${fmt(topupExplain(a).balance_vnd)} · còn thiếu ${fmt(topupExplain(a).shortfall_vnd)}. Máy chủ chưa gợi ý gói cụ thể; chọn gói trong hộp mua gói.`;
+  if (!a.suggested_topup) return `${shortfallLabelVi(a, fmt)} Máy chủ chưa gợi ý gói cụ thể; chọn gói trong hộp mua gói.`;
   const x = topupExplain(a);
   const parts = [];
-  if (x.need_vnd != null) parts.push(`Tuần này cần ${fmt(x.need_vnd)}`);
+  if (x.need_vnd != null) parts.push(`${x.unpaid_week_count ?? ''} tuần còn lại cần ${fmt(x.total_unpaid_vnd ?? x.need_vnd)}`);
   if (x.balance_vnd != null) parts.push(`số dư hiện có ${fmt(x.balance_vnd)}`);
   if (x.shortfall_vnd != null) parts.push(`còn thiếu ${fmt(x.shortfall_vnd)}`);
   parts.push(`số trên nút ${fmt(x.pay_vnd)} là giá gói trả trước cố định (không phải số thiếu)`);
   if (x.credit_received_vnd != null) parts.push(`gói cộng ${fmt(x.credit_received_vnd)} Fresh Credit${x.bonus_vnd ? ` (gồm ưu đãi ${fmt(x.bonus_vnd)})` : ''}`);
   if (x.remaining_shortfall_vnd > 0) parts.push(`mua gói này xong vẫn còn thiếu ${fmt(x.remaining_shortfall_vnd)}`);
-  else if (x.surplus_vnd > 0) parts.push(`sau khi trừ tuần này còn dư ${fmt(x.surplus_vnd)} cho tuần sau`);
+  else if (x.surplus_vnd > 0) parts.push(`sau khi trừ các tuần còn lại còn dư ${fmt(x.surplus_vnd)} cho tuần sau`);
   return `${parts.join(' · ')}.`;
 });
 // Phí giao trong bút chỉ hiện khi hợp lý: không lớn hơn số tiền của bút và

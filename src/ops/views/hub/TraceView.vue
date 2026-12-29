@@ -122,7 +122,7 @@ const GROUPS = [
   { id: 'delivered', label: 'Đã giao' }
 ];
 const KIND = { htx: 'Hợp tác xã', nong_ho: 'Nông hộ', lo_mo: 'Lò mổ' };
-const STATUS = { locked: 'Đã chốt sổ', in_production: 'Đang sản xuất', shipped: 'Đang giao', delivered: 'Đã giao' };
+const STATUS = { locked: 'Lô giao đã chốt', in_production: 'Đang sản xuất', shipped: 'Đang giao', delivered: 'Đã giao' };
 
 const shownOrders = computed(() => (t.value ? t.value.orders.filter((o) => !grp.value || o.group === grp.value) : []));
 const qrUrl = computed(() => `${window.location.origin}/q/${t.value ? t.value.lotCode : ''}`);

@@ -218,7 +218,7 @@ export default {
     stepState: { done: 'Đã xong', current: 'Đang thực hiện', upcoming: 'Chưa tới' },
     eventsTitle: 'Chi tiết hành trình',
     events: {
-      batch_locked: 'Đã chốt sổ, chuẩn bị sản xuất',
+      batch_locked: 'Lô giao đã chốt — đang chuẩn bị giao',
       production_started: 'Đang sơ chế',
       production_finished: 'Đã sơ chế xong',
       packed: 'Đã đóng hộp',

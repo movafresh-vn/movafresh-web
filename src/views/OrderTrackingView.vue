@@ -21,7 +21,7 @@
           </p>
           <dl class="facts">
             <div v-if="tracking.phase_label_vi || tracking.status_label_vi || tracking.order_state" data-testid="tracking-status">
-              <dt>Trạng thái đơn</dt><dd>{{ tracking.phase_label_vi || tracking.status_label_vi || orderStateLabel }}</dd>
+              <dt>Trạng thái đơn</dt><dd>{{ tracking.status_label_vi || tracking.phase_label_vi || orderStateLabel }}</dd>
             </div>
             <div v-if="tracking.next_milestone_label_vi"><dt>Mốc tiếp theo</dt><dd>{{ tracking.next_milestone_label_vi }}</dd></div>
             <div v-if="tracking.delivery_date">
@@ -52,6 +52,7 @@
             </div>
           </dl>
           <p v-if="devClockBanner" class="pl-panel note" role="status" data-testid="dev-clock-banner">{{ devClockBanner }}</p>
+          <p v-if="tracking.payment_shortfall?.needs_topup" class="pl-panel warn" role="alert" data-testid="tracking-shortfall-alert">{{ shortfallLabelVi(tracking.payment_shortfall, fmt) }}</p>
           <div v-if="tracking.payment_shortfall?.needs_topup" class="head-actions">
             <router-link class="pl-btn orange sm" to="/account?tab=credit" data-testid="tracking-topup-btn">{{ tracking.payment_shortfall.action_label_vi || 'Mua thêm Gói Fresh Credit' }} — còn thiếu {{ fmt(tracking.payment_shortfall.shortfall_vnd) }}</router-link>
           </div>
@@ -161,7 +162,7 @@ import { fmt } from '../shared/utils/formatters';
 import { pollIntervalFor, trackingErrorKey } from '../shared/api/adapters/tracking';
 import { useMovaStore } from '../stores/useMovaStore';
 import { dedupeAddress } from '../shared/domain/address';
-import { clockBannerText, deliveryFeeCustomerText, normalizePaymentLockLabel, weekStatusLabel } from '../shared/domain/chargeLabels';
+import { clockBannerText, deliveryFeeCustomerText, normalizePaymentLockLabel, shortfallLabelVi, weekStatusLabel } from '../shared/domain/chargeLabels';
 import { phoneHref } from '../shared/utils/phone';
 import TrackingTimeline from '../components/tracking/TrackingTimeline.vue';
 import TrackingMap from '../components/tracking/TrackingMap.vue';

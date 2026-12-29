@@ -1,8 +1,8 @@
 <template>
   <section>
-    <h1>Phương án Logistics HCM (Đắk Lắk → TP.HCM)</h1>
+    <h1>Phương án Logistics HCM — origin nhà máy đối tác KCN Hiệp Phước</h1>
     <p class="ops-muted proc-note">
-      Phương án tham khảo ngày 04/12/2026; giá và vận hành cần xác nhận. Đơn mẫu <b>798.000đ/tuần</b> (20 suất · 4 người × 5 bữa) · tuần đầu khuyến mãi 711.000đ ·
+      Semantics hiện tại: A/B giao trực tiếp từ nhà máy đối tác KCN Hiệp Phước, không qua kho/cross-dock/hub; C qua điểm gom Quận 7 như mốc trung gian; D kho trung chuyển/cross-dock chỉ khi đủ ngưỡng ổn định và có quyết định. An Phú/Cát Lái không phải mốc kho của phương án B. Số liệu chi phí là tham khảo lập kế hoạch, giá và vận hành cần xác nhận. Đơn mẫu <b>798.000đ/tuần</b> (20 suất · 4 người × 5 bữa) · tuần đầu khuyến mãi 711.000đ ·
       trọng lượng giao hàng 12kg/đơn (0,6kg/suất) · đóng gói 19.500đ/đơn (1 bộ thùng + gel, cần kiểm chứng trong chuyến chạy thử).
       Các số liệu dưới đây chỉ dùng lập kế hoạch; phí giao thanh toán do backend tính theo địa chỉ.
     </p>
@@ -12,7 +12,7 @@
       <h2 class="plan-h2">Tra cứu nhanh</h2>
       <div class="field-grid">
         <div>
-          <label for="lp-distance">Cự ly đường đã đo từ điểm chia đơn (km)</label>
+          <label for="lp-distance">Khoảng cách đã đo từ pickup/origin KCN Hiệp Phước (km)</label>
           <input
             id="lp-distance"
             v-model.number="roadDistance"
@@ -29,7 +29,7 @@
           <p v-else-if="roadDistance !== '' && roadDistance !== null" class="ops-error" role="status" data-testid="lp-fee-result">
             Cự ly phải là số không âm và hữu hạn.
           </p>
-          <p v-else class="ops-muted">Nhập cự ly đường thực tế đã đo từ chành Q.12 (A/B) hoặc hub Thủ Đức (C/D); không suy từ quận/phường.</p>
+          <p v-else class="ops-muted">Nhập khoảng cách đã đo từ pickup/origin nhà máy đối tác KCN Hiệp Phước hoặc báo giá hãng; không suy từ quận/phường.</p>
         </div>
         <div>
           <label for="lp-customers">Nấc theo số khách/chuyến</label>
@@ -83,7 +83,7 @@
       </div>
       <p class="ops-muted">
         Tạm xếp 40 khách/chuyến vào B và 41 vào C; cần thống nhất lại ranh giới với phương án trước khi áp dụng.
-        * 0đ ở nấc A/B chỉ là tiền thuê kho (mượn kho chành cross-dock trong ngày); nhân sự chia đơn tính riêng ở cột bên cạnh.
+        * 0đ ở nấc A/B vì giao trực tiếp từ KCN Hiệp Phước, không qua kho/cross-dock/hub; nhân sự chia đơn tính riêng ở cột bên cạnh.
         Đóng góp = biên gộp ví dụ {{ fmt(STANDARD_ORDER.grossMarginVnd) }}/đơn (28% × 798.000đ) − tổng logistics.
         Điểm hòa vốn thuê hub: <b>{{ HUB_BREAKEVEN.ordersPerWeekMin }}–{{ HUB_BREAKEVEN.ordersPerWeekMax }} đơn/tuần</b>
         = {{ HUB_BREAKEVEN.customersPerTripMin }}–{{ HUB_BREAKEVEN.customersPerTripMax }} khách/chuyến ở {{ HUB_BREAKEVEN.tripsPerWeek }} chuyến/tuần.
@@ -109,7 +109,7 @@
       </div>
       <p class="ops-muted">
         {{ FEE_REFERENCE_NOTE }}. Khách cao cấp (Quận 1, Phú Mỹ Hưng, Thảo Điền) <b>tạm gộp</b> vào giá theo cự ly như khách thường —
-        không mở hub An Phú riêng cho tới khi đủ đơn hòa vốn thuê hub. Phí tính theo cự ly đường thực tế, không theo tên quận.
+        An Phú/Cát Lái không phải mốc kho của phương án B hiện tại; kho trung chuyển chỉ thuộc phương án D khi đủ điều kiện. Phí tính theo cự ly đường thực tế, không theo tên quận.
       </p>
     </section>
 

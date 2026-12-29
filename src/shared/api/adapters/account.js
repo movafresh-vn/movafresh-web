@@ -82,6 +82,13 @@ export function adaptAlert(a, { now = null } = {}) {
     amount_vnd: shortfall.amount_vnd,
     balance_vnd: shortfall.balance_vnd,
     shortfall_vnd: shortfall.shortfall_vnd,
+    scope: shortfall.scope,
+    unpaid_week_count: shortfall.unpaid_week_count,
+    total_unpaid_vnd: shortfall.total_unpaid_vnd,
+    shortfall_total_vnd: shortfall.shortfall_total_vnd,
+    balance_total_vnd: shortfall.balance_total_vnd,
+    first_shortfall_week_index: shortfall.first_shortfall_week_index,
+    label_vi: shortfall.label_vi,
     server_shortfall_vnd: shortfall.server_shortfall_vnd,
     action: shortfall.action,
     action_label_vi: shortfall.action_label_vi,
@@ -97,16 +104,41 @@ export function adaptAlert(a, { now = null } = {}) {
   };
 }
 
+/** Chọn payment_shortfall cumulative từ mọi vị trí backend có thể trả. */
+export function pickPaymentShortfall(o) {
+  if (!o || typeof o !== 'object') return null;
+  const sup = o.supplementary_payment || o.supplementary || null;
+  return o.payment_shortfall
+    ?? o.remaining_weeks_shortfall
+    ?? sup?.payment_shortfall
+    ?? sup?.remaining_weeks_shortfall
+    ?? o.alert?.payment_shortfall
+    ?? (sup && (sup.shortfall_total_vnd > 0 || sup.needs_topup)
+      ? {
+          needs_topup: true, scope: 'remaining_weeks',
+          unpaid_week_count: sup.unpaid_weeks?.length ?? sup.unpaid_week_count ?? null,
+          total_unpaid_vnd: sup.total_unpaid_vnd ?? null,
+          shortfall_total_vnd: sup.shortfall_total_vnd ?? null,
+          balance_total_vnd: sup.balance_total_vnd ?? sup.balance_vnd ?? null,
+          amount_vnd: sup.total_unpaid_vnd ?? null,
+          balance_vnd: sup.balance_total_vnd ?? sup.balance_vnd ?? null,
+          shortfall_vnd: sup.shortfall_total_vnd ?? null,
+          suggested_pack: sup.suggested_pack ?? sup.suggested_topup ?? null,
+          action: 'buy_pack'
+        }
+      : null);
+}
+
 /** GET /account/overview → api.customer.getAccount */
 export function adaptOverview(o) {
   const c = o.customer;
   const credit = balanceOut(o.credit);
   const clock = normalizeClock(o);
   const now = clock?.business_at || null;
-  // Ưu tiên payment_shortfall backend; backend nói needs_topup=false thì
-  // tin backend, không tự suy lại. Thiếu hẳn field mới fallback một chỗ:
-  // derivePaymentShortfall(credit + tuần chưa trừ) — Bảo 498k-111k=387k.
-  const rawShortfall = o.payment_shortfall ?? o.alert?.payment_shortfall ?? null;
+  // Ưu tiên payment_shortfall cumulative backend (kể cả chỉ nằm trong
+  // supplementary_payment — vòng trước bỏ qua nên Bảo không thấy cảnh báo).
+  // needs_topup=false của tuần kế không được che tổng thiếu nhiều tuần.
+  const rawShortfall = pickPaymentShortfall(o);
   let paymentShortfall = rawShortfall ? normalizePaymentShortfall(rawShortfall, { now }) : null;
   let alert = paymentShortfall
     ? adaptAlert({ ...rawShortfall, week_index: rawShortfall.week_index ?? o.alert?.week_index }, { now })
@@ -126,6 +158,7 @@ export function adaptOverview(o) {
     credit,
     alert,
     payment_shortfall: paymentShortfall,
+    supplementary_payment: o.supplementary_payment || null,
     clock,
     phase_label_vi: o.phase_label_vi || null,
     activation_notice: o.activation_notice || o.activation_message || o.notice || o.subscription?.activation_notice || c.activation_notice || null,
@@ -157,7 +190,8 @@ export function adaptWeeks(r) {
   const rawWeeks = r.weeks || [];
   // payment_shortfall: ưu tiên backend (top-level hoặc từng tuần); thiếu hẳn
   // mới suy một lần từ credit + tuần chưa trừ, gắn vào đúng tuần đó.
-  const topShortfall = r.payment_shortfall ? normalizePaymentShortfall(r.payment_shortfall, { now }) : null;
+  const rawTop = pickPaymentShortfall(r);
+  const topShortfall = rawTop ? normalizePaymentShortfall(rawTop, { now }) : null;
   const hasWeekShortfall = rawWeeks.some((w) => w.payment_shortfall);
   const derivedShortfallOnce = !topShortfall && !hasWeekShortfall
     ? derivePaymentShortfall({
@@ -225,13 +259,15 @@ export function adaptWeeks(r) {
       redelivery: null
     };
     const plan = normalizeDispatchPlan(w);
-    const weekShortfall = w.payment_shortfall
-      ? normalizePaymentShortfall(w.payment_shortfall, { now })
-      : topShortfall && (topShortfall.week_index == null || Number(topShortfall.week_index) === Number(w.week_index))
-        ? topShortfall
-        : derivedShortfallOnce && Number(derivedShortfallOnce.week_index) === Number(w.week_index)
-          ? derivedShortfallOnce
-          : null;
+    const baseWeekShortfall = w.payment_shortfall
+      ? normalizePaymentShortfall(w.payment_shortfall, { now }) : null;
+    const isFirstShortWeek = topShortfall && topShortfall.needs_topup
+      && (Number(topShortfall.first_shortfall_week_index ?? topShortfall.week_index) === Number(w.week_index));
+    const weekShortfall = isFirstShortWeek
+      ? normalizePaymentShortfall({ ...(baseWeekShortfall || {}), ...topShortfall, week_index: w.week_index }, { now })
+      : baseWeekShortfall
+        || (topShortfall && (topShortfall.week_index == null || Number(topShortfall.week_index) === Number(w.week_index)) ? topShortfall : null)
+        || (derivedShortfallOnce && Number(derivedShortfallOnce.week_index) === Number(w.week_index) ? derivedShortfallOnce : null);
     const shortfallVnd = weekShortfall
       ? (weekShortfall.needs_topup ? weekShortfall.shortfall_vnd : null)
       : derivedShortfall(w);
@@ -296,6 +332,7 @@ export function adaptWeeks(r) {
     now: now || r.now, clock,
     payment_shortfall: topShortfall || derivedShortfallOnce
       || weeks.find((w) => w.payment_shortfall?.needs_topup)?.payment_shortfall || null,
+    remaining_weeks_shortfall: topShortfall || derivedShortfallOnce || null,
     phase_label_vi: r.phase_label_vi || null
   };
 }
@@ -498,8 +535,10 @@ export function adaptWeekCashflow(raw) {
   const clock = normalizeClock(data);
   return {
     clock,
-    payment_shortfall: data.payment_shortfall
-      ? normalizePaymentShortfall(data.payment_shortfall, { now: clock?.business_at || null }) : null,
+    payment_shortfall: pickPaymentShortfall(data)
+      ? normalizePaymentShortfall(pickPaymentShortfall(data), { now: clock?.business_at || null }) : null,
+    remaining_weeks_shortfall: pickPaymentShortfall(data)
+      ? normalizePaymentShortfall(pickPaymentShortfall(data), { now: clock?.business_at || null }) : null,
     phase_label_vi: data.phase_label_vi || null,
     weeks: list.map((w) => {
       const external = num(w.external_paid_vnd, w.direct_paid_vnd, w.card_paid_vnd, w.bank_paid_vnd, w.paid_external_vnd);
@@ -543,11 +582,11 @@ export function adaptCreditSummary({ account, packs, overview, alert_unavailable
   const balance = balanceOut(bal);
   const clock = normalizeClock(overview || account);
   const now = clock?.business_at || null;
-  const rawShortfall = overview?.payment_shortfall ?? overview?.alert?.payment_shortfall ?? null;
+  const rawShortfall = pickPaymentShortfall(overview) ?? pickPaymentShortfall(account);
   let paymentShortfall = rawShortfall ? normalizePaymentShortfall(rawShortfall, { now }) : null;
   let alert = paymentShortfall
-    ? adaptAlert({ ...rawShortfall, week_index: rawShortfall.week_index ?? overview?.alert?.week_index }, { now })
-    : overview ? adaptAlert(overview.alert, { now }) : null;
+    ? adaptAlert({ ...rawShortfall, week_index: rawShortfall.week_index ?? overview?.alert?.week_index ?? account?.alert?.week_index }, { now })
+    : adaptAlert(overview?.alert || account?.alert, { now });
   if (!alert && overview && !rawShortfall && !overview.alert && Array.isArray(overview.weeks)) {
     const derived = derivePaymentShortfall({ credit: balance, weeks: overview.weeks, now });
     if (derived) { paymentShortfall = derived; alert = adaptAlert(derived, { now }); }
@@ -559,8 +598,9 @@ export function adaptCreditSummary({ account, packs, overview, alert_unavailable
     reconciliation: account.reconciliation ?? { unallocated_real_vnd: 0, manual_reconciliation_required: false },
     alert,
     payment_shortfall: paymentShortfall,
+    supplementary_payment: account?.supplementary_payment || overview?.supplementary_payment || null,
     clock,
-    alert_unavailable,
+    alert_unavailable: alert_unavailable || account?.alert_unavailable === true,
     history: adaptHistory(account.ledger),
     next_cursor: account.next_cursor || null,
     packs: list,

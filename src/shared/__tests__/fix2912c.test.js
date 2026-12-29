@@ -37,7 +37,7 @@ describe('dispatch: LOCKED/đã trừ thắng snapshot cũ', () => {
     expect(d.warnings).toHaveLength(0);
     for (const o of g.orders) {
       expect(o.dispatchable).toBe(true);
-      expect(o.payment_label_vi).toMatch(/Đã chốt trừ tiền · đã chốt sổ/);
+      expect(o.payment_label_vi).toMatch(/Đã thanh toán — lô giao đã chốt, đang chuẩn bị giao/);
       expect(o.payment_label_vi).not.toMatch(/chưa trừ|chờ trừ/);
       expect(o.amount_needed_vnd).toBeNull();
     }
@@ -59,9 +59,9 @@ describe('dispatch: LOCKED/đã trừ thắng snapshot cũ', () => {
     // batch_locked_unpaid: chốt sổ thật nhưng chưa trừ, không giả đã trừ
     expect(isChargedEvidence({ order_state: 'LOCKED', held_reason: 'batch_locked_unpaid' })).toBe(false);
     expect(normalizePaymentLockLabel('', '', { order_state: 'LOCKED', held_reason: 'batch_locked_unpaid' }))
-      .toMatch(/Đã chốt sổ.*chưa chốt trừ tiền/);
+      .toMatch(/Lô giao đã chốt — đang chuẩn bị giao.*chưa trừ được tiền/);
     expect(isLockedEvidence({ status: 'locked' })).toBe(true);
-    expect(normalizeStatusLabel('Chờ trừ tiền', 'locked', { held_reason: 'insufficient_credit' })).toBe('Đã chốt sổ');
+    expect(normalizeStatusLabel('Chờ trừ tiền', 'locked', { held_reason: 'insufficient_credit' })).toBe('Lô giao đã chốt — đang chuẩn bị giao');
   });
 });
 
@@ -95,8 +95,9 @@ describe('phí giao: khách ngắn gọn, admin cơ sở, hiệu chuẩn km', ()
     expect(admin).toMatch(/19,9 km \(ước tính\)/);
     expect(admin).toMatch(/3\.320đ\/km làm tròn 100đ/);
     expect(admin).toMatch(/66\.100đ/);
-    expect(admin).toMatch(/backend cần tính lại/);
-    expect(deliveryFeeAdminText({ delivery_fee_vnd: 50000 })).toMatch(/không mặc định 50\.000đ/);
+    expect(admin).toMatch(/giao diện không tự đổi phí/);
+    expect(deliveryFeeAdminText({ delivery_fee_vnd: 50000 })).toMatch(/Chưa đo khoảng cách/);
+    expect(deliveryFeeAdminText({ delivery_fee_vnd: 50000 })).toMatch(/phí đã lưu 50\.000đ giữ nguyên/);
     expect(deliveryFeeAnomalyText(66100, 4, 19.9)).toBe('');
     expect(deliveryFeeAnomalyText(50000, 4, 19.9)).toMatch(/66\.100đ/);
     expect(joinSentences('Phí giao 35.000đ', 'Phí giao 35.000đ.', 'Cơ sở tính: vùng 3'))
@@ -163,7 +164,7 @@ describe('khách: banner chốt sổ, Hà trực tiếp, Bảo thiếu 387k', ()
     expect(out.weeks[0]).toMatchObject({ locked_at: '2027-01-02T08:00:00+07:00', external_paid_vnd: 289000, order_state: 'LOCKED' });
     expect(isLockedEvidence(out.weeks[0])).toBe(true);
     const weekCard = read('components/dashboard/WeekCard.vue');
-    expect(weekCard).toContain('Đã chốt sổ tại nhà máy đối tác KCN Hiệp Phước');
+    expect(weekCard).toContain('Lô giao đã chốt tại nhà máy đối tác KCN Hiệp Phước');
     expect(weekCard).not.toContain('Nhà máy chưa chốt sổ');
     expect(weekCard).not.toContain('deliveryAddressSourceText');
     expect(weekCard).toContain('deliveryFeeCustomerText(week)');

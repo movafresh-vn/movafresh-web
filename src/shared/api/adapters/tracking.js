@@ -554,7 +554,10 @@ export function adaptTracking(raw, { now = null } = {}) {
   }
   if (chargedEvidence && paymentShortfall) paymentShortfall = { ...paymentShortfall, needs_topup: false, shortfall_vnd: null };
   const warehouseLabel = (label) => Boolean(label) && isWarehouseSemantic({ label_vi: label });
-  let phaseLabelVi = cleanOriginText(raw.phase_label_vi || raw.status_label_vi || raw.order_status_label_vi || raw.status_label || null);
+  let phaseLabelVi = cleanOriginText(raw.status_label_vi || raw.phase_label_vi || raw.order_status_label_vi || raw.status_label || null);
+  if (phaseLabelVi && /^đã chốt sổ$/i.test(phaseLabelVi.trim())) {
+    phaseLabelVi = 'Lô giao đã chốt — đang chuẩn bị giao';
+  }
   if (!usesWarehouse && warehouseLabel(phaseLabelVi)) {
     phaseLabelVi = milestones.find((m) => m.temporal_state === 'current')?.label_vi
       || (['IN_TRANSIT', 'DELIVERING', 'CROSS_DOCK'].includes(orderState) ? 'Đang vận chuyển' : null);

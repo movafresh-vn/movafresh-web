@@ -8,11 +8,26 @@ import { isChargedEvidence, isLockedEvidence, normalizePaymentLockLabel } from '
 
 export const PLANS = ['A', 'B', 'C', 'D'];
 export const PLAN_LABELS = {
-  A: 'A · Giao thẳng điểm tòa/điểm gom khách tập trung',
-  B: 'B · Tuyến trực tiếp phân tán',
-  C: 'C · Hybrid qua điểm gom Quận 7',
-  D: 'D · Cross-dock/kho lạnh cố định'
+  A: 'A · Giao thẳng từ nhà máy đối tác KCN Hiệp Phước tới điểm tòa/điểm nhận tập trung (không qua kho)',
+  B: 'B · Tuyến trực tiếp phân tán/carrier từ nhà máy đối tác KCN Hiệp Phước (không qua kho/cross-dock/hub)',
+  C: 'C · Hybrid qua điểm gom Quận 7 (chỉ là mốc trung gian khi có vận hành thật)',
+  D: 'D · Kho trung chuyển/cross-dock (chỉ khi đủ ngưỡng ổn định và có quyết định)'
 };
+/** Khoảng cách từng đơn cho Admin: km + nguồn + thời điểm, không bịa. */
+export function dispatchDistanceText(o = {}) {
+  const km = o.delivery_fee_distance_km ?? o.delivery_distance_km
+    ?? (o.delivery_fee_distance_m != null ? o.delivery_fee_distance_m / 1000 : null);
+  const source = o.delivery_fee_distance_source_label_vi || o.distance_source_label_vi
+    || (o.distance_source === 'carrier_quote' ? 'khoảng cách từ báo giá hãng vận chuyển'
+      : o.distance_source === 'straight_line_estimate' ? 'ước tính chim bay từ tọa độ (chưa phải khoảng cách đường)'
+      : o.distance_source === 'road_distance' ? 'khoảng cách đường bộ đã đo'
+      : o.distance_source === 'manual_ops' ? 'khoảng cách điều phối nhập thủ công'
+      : o.distance_source || '');
+  const measured = o.delivery_fee_distance_measured_at || o.distance_measured_at || '';
+  if (km == null) return 'Chưa đo khoảng cách — chưa có báo giá hãng/tọa độ đủ để đo, không bịa km';
+  const kmText = String(Math.round(Number(km) * 10) / 10).replace('.', ',');
+  return `Khoảng cách: ${kmText} km${source ? ` · nguồn: ${source}` : ''}${measured ? ` · đo/ghi lúc ${String(measured).slice(0, 16).replace('T', ' ')}` : ''}`;
+}
 export const PLAN_SHORT = { A: 'A giao thẳng', B: 'B tuyến trực tiếp', C: 'C hybrid Quận 7', D: 'D cross-dock' };
 export const DISPATCH_STATUS_LABELS = {
   forecast: 'Chưa chốt (dự kiến)',
@@ -216,8 +231,21 @@ function normalizeDispatchOrder(o) {
     phone_masked: strOr(pick(o, ['phone_masked', 'phoneMasked', 'masked_phone'])),
     delivery_fee_vnd: numOrNull(pick(o, ['delivery_fee_vnd', 'delivery_fee', 'fee_vnd'])),
     delivery_fee_zone: pick(o, ['delivery_fee_zone', 'fee_zone', 'zone', 'delivery_zone']) ?? null,
-    delivery_distance_km: numOrNull(pick(o, ['delivery_distance_km', 'distance_km', 'distance'])),
-    distance_source: strOr(pick(o, ['distance_source', 'delivery_distance_source', 'fee_basis', 'distance_basis'])),
+    // Backend Admin trả delivery_fee_distance_*; vòng trước chỉ đọc alias
+    // delivery_distance_km nên cột khoảng cách luôn "chưa đo".
+    delivery_distance_km: numOrNull(pick(o, ['delivery_fee_distance_km', 'delivery_distance_km', 'distance_km', 'distance']))
+      ?? (numOrNull(pick(o, ['delivery_fee_distance_m', 'distance_m'])) != null
+        ? numOrNull(pick(o, ['delivery_fee_distance_m', 'distance_m'])) / 1000 : null),
+    delivery_fee_distance_km: numOrNull(pick(o, ['delivery_fee_distance_km', 'delivery_distance_km', 'distance_km'])),
+    delivery_fee_distance_m: numOrNull(pick(o, ['delivery_fee_distance_m', 'distance_m'])),
+    distance_source: strOr(pick(o, ['delivery_fee_distance_source', 'distance_source', 'delivery_distance_source', 'fee_basis', 'distance_basis'])),
+    delivery_fee_distance_source: strOr(pick(o, ['delivery_fee_distance_source', 'distance_source'])),
+    distance_source_label_vi: strOr(pick(o, ['delivery_fee_distance_source_label_vi', 'distance_source_label_vi'])),
+    delivery_fee_distance_source_label_vi: strOr(pick(o, ['delivery_fee_distance_source_label_vi', 'distance_source_label_vi'])),
+    distance_measured_at: strOr(pick(o, ['delivery_fee_distance_measured_at', 'distance_measured_at', 'measured_at'])),
+    delivery_fee_distance_measured_at: strOr(pick(o, ['delivery_fee_distance_measured_at', 'distance_measured_at'])),
+    delivery_fee_basis: strOr(pick(o, ['delivery_fee_basis', 'fee_basis'])),
+    carrier_reference: strOr(pick(o, ['carrier_reference', 'carrier_quote_reference', 'quote_reference'])),
     address_confirmed: boolOrNull(pick(o, ['address_confirmed', 'delivery_address_confirmed'])),
     delivery_fee_note_vi: strOr(pick(o, ['delivery_fee_note_vi', 'fee_note_vi', 'delivery_fee_note'])),
     delivery_address: strOr(pick(o, ['delivery_address', 'recipient_address', 'address', 'customer_address'])),

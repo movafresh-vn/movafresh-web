@@ -65,7 +65,7 @@
         <section class="ops-card ops-noprint" aria-label="Chốt sổ một chạm" data-testid="cutoff-card">
           <h2 class="plan-h2">Chốt sổ <span class="ops-pill" :class="cs.phase === 'open' ? 'ops-pill-warn' : 'ops-pill-ok'" data-testid="batch-status">{{ phaseLabel }}</span></h2>
           <p class="ops-muted">
-            <template v-if="batch && batch.locked_at">Đã chốt sổ lúc <strong data-testid="locked-at">{{ fmtDeadline(new Date(batch.locked_at)) }}</strong> (giờ chốt thật).</template>
+            <template v-if="batch && batch.locked_at">Đã chốt lô giao lúc <strong data-testid="locked-at">{{ fmtDeadline(new Date(batch.locked_at)) }}</strong> (giờ chốt thật).</template>
             <template v-else>Giờ chốt sổ dự kiến: <strong data-testid="cutoff-at">{{ fmtDeadline(new Date(ov.detail.cutoffAt)) }}</strong>.</template>
             Chốt sổ khóa các đơn đã trả tiền, bóc BOM ra gram thô chính xác, lập lệnh mua cho Đắk Lắk và chia tuyến. Tiền về sau khi đã chốt không tự vào lô: admin duyệt ở mục Thanh toán muộn.
           </p>
