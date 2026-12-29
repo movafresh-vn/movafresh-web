@@ -306,6 +306,7 @@ function refresh() {
   void load(false);
 }
 
+watch(weekId, (next, prev) => { if (next !== prev) { clearTracking(''); void load(true); } });
 onMounted(() => { void load(true); });
 onBeforeUnmount(() => { clearPoll(); });
 </script>

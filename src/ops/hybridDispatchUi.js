@@ -504,7 +504,7 @@ export function normalizeCarrierSettings(raw) {
 }
 
 /** Chỉ bật báo giá/đặt/huỷ khi hãng đã kết nối API và đang bật (không tắt khẩn). */
-export const carrierCanBook = (c) => Boolean(c && c.from_backend && c.api_status === 'connected' && c.is_active);
+export const carrierCanBook = (c) => Boolean(c && c.from_backend && c.api_status === 'connected' && c.is_active && (c.environment === 'sandbox' || c.environment === 'production'));
 
 export function validateCarrierAction({ order_code, reason } = {}, action) {
   const errors = {};

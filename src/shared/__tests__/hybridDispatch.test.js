@@ -160,7 +160,7 @@ describe('hãng chặng cuối & API', () => {
   it('chỉ đặt được khi connected + đang bật; tắt khẩn thì chặn; alias grab_express khớp', () => {
     const carriers = normalizeCarrierSettings({
       carrier_settings: [
-        { carrier_key: 'ahamove', display_name: 'Ahamove', api_status: 'connected', is_active: true, max_fee_vnd: 40000 },
+        { carrier_key: 'ahamove', display_name: 'Ahamove', api_status: 'connected', is_active: true, max_fee_vnd: 40000, environment: 'sandbox' },
         { carrier_key: 'grab_express', display_name: 'GrabExpress', api_status: 'connected', is_active: false },
         { carrier_key: 'lalamove', display_name: 'Lalamove', api_status: 'has_account', is_active: true }
       ]
