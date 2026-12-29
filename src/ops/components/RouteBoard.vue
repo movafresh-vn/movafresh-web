@@ -2,7 +2,6 @@
   <section class="rb">
     <p v-if="error" class="ops-error" role="alert" data-testid="rb-error">{{ error }}</p>
     <p v-if="ok" class="ops-ok" role="status" data-testid="rb-ok">{{ ok }}</p>
-
     <section v-if="board && board.days.length" class="ops-card ops-noprint chips-card" aria-label="Ngày giao">
       <div class="daytrip-row">
         <span class="daytrip-label">Ngày giao</span>
@@ -15,13 +14,11 @@
       <h2>Chưa có ngày nào chốt sổ</h2>
       <p class="ops-muted">Tuyến chỉ lập cho các đơn đã chốt sổ và đã về kho phụ (xe lạnh đã nhận xong).</p>
     </section>
-
     <LastMileMonitorBar v-if="mode === 'plan'" :monitor="monitor" />
 
     <section v-if="board && board.day && mode === 'plan'" class="alert-ok mock-note" data-testid="mock-note">
       <strong>Lập tuyến theo cụm &amp; chuẩn lạnh 0–4°C.</strong> {{ board.engine }}
     </section>
-
     <section v-for="s in board ? board.slots : []" :key="s.slotId" class="ops-card rb-slot" :class="{ 'ops-noprint': sheet }" :data-slot="s.slotId">
       <div class="head-row">
         <h2 class="plan-h2">{{ s.label }}</h2>
@@ -59,7 +56,7 @@
           <b>{{ r.shipperName || 'Chưa gán shipper' }}</b> · {{ r.boxes }} / {{ r.capacityBoxes || '—' }} thùng
           · {{ r.estimatedWeightKg != null ? r.estimatedWeightKg : (r.boxes * 3.5).toFixed(1) }} / {{ r.maxWeightKg || 30 }} kg
           · {{ r.gelPacksTotal || r.stops.length }} túi gel 500g
-          · <span class="ops-pill">{{ HUB_LABEL[r.hubCode] || r.hubCode || 'Hub Thủ Đức Bắc' }}</span>
+          · <span class="ops-pill">{{ HUB_LABEL[r.hubCode] || r.hubCode || 'Chưa rõ hub' }}</span>
           · ước tính {{ r.estMinutes }} phút
           <span v-if="!r.fitsWindow" class="ops-pill ops-pill-bad">dài hơn khung giờ</span>
           <span v-if="r.mock" class="ops-pill" title="Thứ tự điểm theo cụm khu - phường, chưa tối ưu theo bản đồ">cụm khu</span>
@@ -76,7 +73,9 @@
             <option v-for="sh in board.shippers" :key="sh.id" :value="sh.id">{{ sh.name }} ({{ sh.capacityBoxes }} thùng / {{ sh.maxWeightKg || 30 }}kg)</option>
           </select>
           <label class="ops-muted">Xuất từ Hub:</label>
-          <select class="ops-input ops-input-sm" :value="r.hubCode || 'thu_duc_bac'" :aria-label="`Hub cho ${routeDisplayLabel(r.id, s)}`" data-testid="rb-assign-hub" @change="assignHub(r, $event)">
+          <select class="ops-input ops-input-sm" :value="r.hubCode || ''" :aria-label="`Hub cho ${routeDisplayLabel(r.id, s)}`" data-testid="rb-assign-hub" @change="assignHub(r, $event)">
+            <option value="">— Chưa rõ hub —</option>
+            <option v-if="r.hubCode && !HUB_LABEL[r.hubCode]" :value="r.hubCode">{{ r.hubCode }}</option>
             <option v-for="(label, code) in HUB_LABEL" :key="code" :value="code">{{ label }}</option>
           </select>
         </div>
@@ -227,8 +226,9 @@ async function load() {
     board.value = b;
     monitor.value = mon;
     sel.value = b.day;
-    if (!chosenInit && b.shippers) {
-      chosen.value = b.shippers.map((x) => x.id);
+    if (b.shippers) {
+      const ids = b.shippers.map((x) => String(x.id));
+      chosen.value = chosenInit ? chosen.value.map(String).filter((id) => ids.includes(id)) : ids;
       chosenInit = true;
     }
     for (const s of b.slots) {

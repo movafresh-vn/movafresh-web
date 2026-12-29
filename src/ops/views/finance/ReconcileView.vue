@@ -1,11 +1,13 @@
 <template>
-  <section>
+  <section :aria-busy="loading || refreshing">
     <h1>Thu tiền & đối soát</h1>
     <p class="ops-muted fin-note">
       Tiền khách chuyển khoản (VietQR) về <strong>{{ data ? `${data.bank.bankName} ${data.bank.accountNo}` : '' }}</strong>. Mỗi giao dịch ngân hàng (webhook) tự khớp theo <strong>mã đối soát trong nội dung chuyển khoản</strong>
       (<span class="mono">MOVA-…</span> của gói đăng ký, <span class="mono">NAP…</span> của lần nạp). Không thấy mã, lệch số tiền hoặc mã đã khớp trước đó thì vào <strong>hàng chờ khớp tay</strong>.
     </p>
-    <p v-if="error" class="ops-error" role="alert">{{ error }}</p>
+    <p v-if="loading && !data" class="ops-muted" role="status" data-testid="rec-loading">Đang tải dữ liệu đối soát…</p>
+    <p v-else-if="refreshing" class="ops-muted" role="status" data-testid="rec-refreshing">Đang cập nhật đối soát… số đang hiện là bản tải gần nhất.</p>
+    <p v-if="error" class="ops-error" role="alert">{{ error }} <button class="ops-btn" type="button" :disabled="loading || refreshing" data-testid="rec-retry" @click="load">Thử tải lại</button></p>
     <p v-if="actionError" class="ops-error" role="alert" data-testid="rec-error">{{ actionError }}</p>
     <p v-if="msg" class="ops-ok" role="status" data-testid="rec-msg">{{ msg }}</p>
     <template v-if="data">
@@ -181,6 +183,9 @@ import { useLive } from '../../useLive';
 import { financeError, normalizeReconciliation } from '../../financeUi';
 
 const data = ref(null);
+const loading = ref(true);
+const refreshing = ref(false);
+let loadPromise = null;
 const summary = computed(() => reconcileSummary(data.value));
 const error = ref('');
 const msg = ref('');
@@ -193,12 +198,23 @@ const refundBusy = reactive({});
 const line = reactive({ txnId: '', amountVnd: null, content: '' });
 
 async function load() {
-  try {
-    data.value = normalizeReconciliation(await api.ops.finance.reconciliation(ctx.value));
-    error.value = '';
-  } catch (e) {
-    error.value = financeError(e);
-  }
+  if (loadPromise) return loadPromise;
+  if (data.value) refreshing.value = true;
+  else loading.value = true;
+  loadPromise = (async () => {
+    try {
+      data.value = normalizeReconciliation(await api.ops.finance.reconciliation(ctx.value));
+      error.value = '';
+    } catch (e) {
+      // Polling lỗi không xoá bản đang hiện; chỉ báo lỗi + nút thử lại.
+      error.value = financeError(e);
+    } finally {
+      loading.value = false;
+      refreshing.value = false;
+      loadPromise = null;
+    }
+  })();
+  return loadPromise;
 }
 useLive(load, { every: 6000 });
 

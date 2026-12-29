@@ -41,11 +41,12 @@
         <section v-if="alert" class="pl-panel warn alert" role="alert">
           <b>{{ t('account.dashView.alertTitle', { week: alert.week_index + 1 }) }}</b>
           <p class="num">
-            {{ t('account.dashView.alertBody', { need: fmt(alert.amount_vnd), balance: fmt(alert.balance_vnd), shortfall: fmt(alert.shortfall_vnd), time: alert.charge_label }) }}
+            {{ t('account.dashView.alertBody', { need: fmt(alertExplain.need_vnd), balance: fmt(alertExplain.balance_vnd), shortfall: fmt(alertExplain.shortfall_vnd), time: alert.charge_label }) }}
           </p>
-          <button class="pl-btn orange sm" type="button" @click="store.openModal('topup')">{{ t('account.dashView.topupBtn') }}<template v-if="alert.suggested_topup"> {{ fmt(alert.suggested_topup.pay_vnd) }}</template></button>
-          <p v-if="alert.suggested_topup" class="pl-note" data-testid="dash-topup-explain">
-            Số trên nút là giá gói trả trước cố định, không phải số còn thiếu {{ fmt(alert.shortfall_vnd) }} của tuần (tuần cần {{ fmt(alert.amount_vnd) }}, số dư {{ fmt(alert.balance_vnd) }}). Gói cộng {{ fmt(alert.suggested_topup.credit_received_vnd) }} Fresh Credit<template v-if="topupSurplus > 0">, sau tuần này còn dư {{ fmt(topupSurplus) }}</template><template v-if="topupRemaining > 0">, mua xong vẫn còn thiếu {{ fmt(topupRemaining) }}</template>.
+          <button class="pl-btn orange sm" type="button" data-testid="dash-topup-btn" @click="store.openModal('topup')">{{ t('account.dashView.topupBtn') }}<template v-if="alert.suggested_topup"> — gói {{ fmt(alertExplain.pay_vnd) }}</template><template v-if="alertExplain.shortfall_vnd != null"> · còn thiếu {{ fmt(alertExplain.shortfall_vnd) }}</template></button>
+          <p class="pl-note" data-testid="dash-topup-explain">
+            <template v-if="alert.suggested_topup">Số {{ fmt(alertExplain.pay_vnd) }} trên nút là giá gói trả trước cố định, không phải số còn thiếu {{ fmt(alertExplain.shortfall_vnd) }} của tuần (tuần cần {{ fmt(alertExplain.need_vnd) }}, số dư {{ fmt(alertExplain.balance_vnd) }}). Gói cộng {{ fmt(alertExplain.credit_received_vnd) }} Fresh Credit<template v-if="topupSurplus > 0">, sau tuần này còn dư {{ fmt(topupSurplus) }}</template><template v-if="topupRemaining > 0">, mua xong vẫn còn thiếu {{ fmt(topupRemaining) }}</template>.</template>
+            <template v-else>Máy chủ chưa gợi ý gói bổ sung cụ thể; bấm nút để chọn gói. Số còn thiếu của tuần là {{ fmt(alertExplain.shortfall_vnd) }} (tuần cần {{ fmt(alertExplain.need_vnd) }}, số dư {{ fmt(alertExplain.balance_vnd) }}).</template>
           </p>
         </section>
 
@@ -96,8 +97,9 @@ const router = useRouter();
 const tab = ref(TAB_IDS.includes(route.query.tab) ? route.query.tab : 'weeks');
 const supportOpened = ref(tab.value === 'support');
 const alert = computed(() => (store.account ? store.account.alert : null));
-const topupSurplus = computed(() => topupExplain(alert.value).surplus_vnd || 0);
-const topupRemaining = computed(() => topupExplain(alert.value).remaining_shortfall_vnd || 0);
+const alertExplain = computed(() => topupExplain(alert.value));
+const topupSurplus = computed(() => alertExplain.value.surplus_vnd || 0);
+const topupRemaining = computed(() => alertExplain.value.remaining_shortfall_vnd || 0);
 const activationNotice = computed(() => {
   const a = store.account;
   const raw = a?.activation_notice || a?.subscription?.activation_notice || a?.customer?.activation_notice;

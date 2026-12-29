@@ -43,13 +43,13 @@ describe('regression quote Sandbox PASS 66.100đ: contract request không đổi
     expect(payload.pickup_point).toMatchObject({ is_dev: true, lat: 10.629907, lng: 106.758138 });
   });
 
-  it('pickup payload: SĐT nội địa được chuẩn hoá +84, số sai bị chặn ở form', () => {
+  it('pickup payload: giữ nguyên SĐT đã nhập, số sai bị chặn ở form', () => {
     const payload = buildPickupPointPayload({
       name: 'A', address: 'B', lat: 10.6, lng: 106.7, is_dev: true, phone: '0901 234 567'
     });
-    expect(payload.pickup_point.phone).toBe('+84901234567');
+    expect(payload.pickup_point.phone).toBe('0901 234 567');
     expect(validatePickupPoint({ name: 'A', address: 'B', lat: 10.6, lng: 106.7, is_dev: true, phone: '123' }).phone)
-      .toMatch(/\+84/);
+      .toMatch(/số Việt Nam/);
     expect(validatePickupPoint({ name: 'A', address: 'B', lat: 10.6, lng: 106.7, is_dev: true, phone: '' }).phone)
       .toBeUndefined();
   });

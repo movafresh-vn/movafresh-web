@@ -50,9 +50,15 @@ const strOr = (v, fallback = '') => (v == null ? fallback : String(v).trim() || 
 const boolOrNull = (v) => (typeof v === 'boolean' ? v : v === 'true' ? true : v === 'false' ? false : null);
 
 /** Mã phương án hợp lệ A/B/C/D (chấp nhận chữ thường), còn lại null. */
+const PLAN_ALIASES = {
+  A: 'A', CONCENTRATED: 'A', BUILDING_POINT: 'A', FACTORY_TO_BUILDING_POINT: 'A', DIRECT_TO_BUILDING: 'A',
+  B: 'B', DIRECT: 'B', DIRECT_ROUTE: 'B', DISPERSED: 'B', FACTORY_TO_CUSTOMER: 'B', DIRECT_TO_CUSTOMER: 'B',
+  C: 'C', HYBRID: 'C', COLLECTION_POINT: 'C', FACTORY_TO_COLLECTION_POINT: 'C',
+  D: 'D', CROSS_DOCK: 'D', CROSSDOCK: 'D', FACTORY_TO_CROSSDOCK: 'D', FACTORY_TO_CROSS_DOCK: 'D'
+};
 export function planOrNull(v) {
-  const p = strOr(v).toUpperCase();
-  return PLANS.includes(p) ? p : null;
+  const key = strOr(v).toUpperCase().replace(/[\s-]+/g, '_');
+  return PLAN_ALIASES[key] || null;
 }
 
 const STATUS_ALIASES = {
@@ -168,25 +174,38 @@ const PAYMENT_LABELS = {
 };
 
 function normalizeDispatchOrder(o) {
-  if (typeof o === 'string') return { order_code: o.trim(), payment_state: '', payment_label_vi: 'Chưa rõ trạng thái thanh toán (máy chủ chỉ trả mã đơn)', dispatchable: true, district: '', customer_name: '', phone_masked: '', delivery_fee_vnd: null, delivery_fee_zone: null, delivery_distance_km: null };
+  if (typeof o === 'string') return { order_code: o.trim(), payment_state: '', payment_label_vi: 'Chưa rõ trạng thái thanh toán (máy chủ chỉ trả mã đơn)', dispatchable: true, district: '', customer_name: '', phone_masked: '', delivery_fee_vnd: null, delivery_fee_zone: null, delivery_distance_km: null, delivery_address: '', delivery_address_source: '', delivery_window_label: '', plan: null, route_kind: '', amount_needed_vnd: null };
   if (!isObj(o)) return null;
   const paymentState = strOr(pick(o, ['payment_state', 'payment_status', 'charge_state', 'state'])).toLowerCase();
+  const heldReason = strOr(pick(o, ['held_reason', 'charge_reason'])).toLowerCase();
   const dispatchableRaw = pick(o, ['dispatchable', 'is_dispatchable', 'in_trip', 'included']);
+  const serverLabel = strOr(pick(o, ['payment_label_vi', 'payment_label', 'payment_status_label_vi']));
+  const stateLabel = PAYMENT_LABELS[paymentState]
+    || (heldReason.includes('insufficient') ? PAYMENT_LABELS.insufficient_credit : '')
+    || (heldReason.includes('not_yet') || heldReason.includes('awaiting') ? PAYMENT_LABELS.awaiting_charge : '');
+  const plan = planOrNull(pick(o, ['plan', 'dispatch_plan', 'route_plan', 'route_kind', 'delivery_plan', 'fulfillment_plan']));
   return {
     order_code: strOr(pick(o, ['order_code', 'orderCode', 'code', 'order_id', 'orderId', 'ref', 'order_ref'])),
     payment_state: paymentState,
-    // Thiếu nhãn máy chủ thì suy từ trạng thái; tuyệt đối không mặc định
-    // "Đã trừ tiền" cho đơn đang chờ (root cause nhãn mâu thuẫn).
-    payment_label_vi: strOr(pick(o, ['payment_label_vi', 'payment_label', 'payment_status_label_vi']))
-      || PAYMENT_LABELS[paymentState] || 'Chưa rõ trạng thái thanh toán',
-    dispatchable: dispatchableRaw !== false && !['pending', 'awaiting_charge', 'not_yet_charged', 'insufficient_credit', 'held', 'unpaid'].includes(paymentState),
+    held_reason: heldReason,
+    // payment_state thắng nhãn chữ cũ: đơn chờ/thiếu tiền không hiện "đã trừ".
+    payment_label_vi: stateLabel || serverLabel || 'Chưa rõ trạng thái thanh toán',
+    dispatchable: dispatchableRaw !== false && !['pending', 'awaiting_charge', 'not_yet_charged', 'insufficient_credit', 'held', 'unpaid'].includes(paymentState)
+      && !heldReason.includes('insufficient'),
     district: strOr(pick(o, ['district', 'district_name', 'area', 'zone_name'])),
     customer_name: strOr(pick(o, ['customer_name', 'recipient_name', 'name'])),
     phone_masked: strOr(pick(o, ['phone_masked', 'phoneMasked', 'masked_phone'])),
     delivery_fee_vnd: numOrNull(pick(o, ['delivery_fee_vnd', 'delivery_fee', 'fee_vnd'])),
-    // Vùng có thể là số 1-4 hoặc chuỗi "7-12km": giữ nguyên, không ép số làm mất vùng.
     delivery_fee_zone: pick(o, ['delivery_fee_zone', 'fee_zone', 'zone', 'delivery_zone']) ?? null,
-    delivery_distance_km: numOrNull(pick(o, ['delivery_distance_km', 'distance_km', 'distance']))
+    delivery_distance_km: numOrNull(pick(o, ['delivery_distance_km', 'distance_km', 'distance'])),
+    delivery_fee_note_vi: strOr(pick(o, ['delivery_fee_note_vi', 'fee_note_vi', 'delivery_fee_note'])),
+    delivery_address: strOr(pick(o, ['delivery_address', 'recipient_address', 'address', 'customer_address'])),
+    delivery_address_source: strOr(pick(o, ['delivery_address_source', 'address_source', 'delivery_source', 'address_origin'])),
+    delivery_window_label: strOr(pick(o, ['delivery_window_label', 'window_label', 'slot_label', 'delivery_slot_label']))
+      || strOr(o.delivery_window?.label),
+    plan,
+    route_kind: strOr(pick(o, ['route_kind', 'delivery_route_kind'])),
+    amount_needed_vnd: numOrNull(pick(o, ['amount_needed_vnd', 'shortfall_vnd', 'missing_vnd']))
   };
 }
 
@@ -198,8 +217,8 @@ function normalizeGroup(raw, inherited = {}) {
   const orderCodes = Array.isArray(rawCodes) ? rawCodes.map(String).filter(Boolean) : orders.map((o) => o.order_code);
   const orderCount = numOrNull(pick(r, ['order_count', 'count', 'orderCount', 'total_orders', 'customers', 'boxes', 'total_boxes']))
     ?? numOrNull(r.orders) ?? Math.max(orderCodes.length, orders.length);
-  const proposed = planOrNull(pick(r, ['proposed_plan', 'recommended_plan', 'suggested_plan', 'proposal']));
-  const plan = planOrNull(pick(r, ['plan', 'current_plan', 'selected_plan', 'chosen_plan', 'effective_plan'])) || proposed;
+  const proposed = planOrNull(pick(r, ['proposed_plan', 'recommended_plan', 'suggested_plan', 'proposal', 'proposed_route_kind']));
+  const plan = planOrNull(pick(r, ['plan', 'current_plan', 'selected_plan', 'chosen_plan', 'effective_plan', 'route_kind', 'dispatch_plan'])) || proposed;
   const windowKey = strOr(pick(r, ['window_key', 'window', 'slot_id', 'slot', 'window_id']), inherited.window_key || '');
   return {
     window_key: windowKey,
@@ -540,29 +559,111 @@ export function validateCarrierAction({ order_code, reason } = {}, action) {
   return errors;
 }
 
-/** Kết quả báo giá/đặt/huỷ: chỉ hiện phí khi backend thật sự trả phí. */
+function normalizeRoutePoint(raw) {
+  if (!isObj(raw)) return null;
+  return {
+    name: strOr(pick(raw, ['name', 'label'])),
+    address: strOr(pick(raw, ['address', 'full_address'])),
+    address_source: strOr(pick(raw, ['address_source', 'delivery_address_source', 'source'])),
+    lat: numOrNull(pick(raw, ['lat', 'latitude'])),
+    lng: numOrNull(pick(raw, ['lng', 'lon', 'longitude'])),
+    // Hiển thị nguyên dạng backend trả; web không đổi storage/display phone.
+    phone: strOr(pick(raw, ['phone', 'phone_number', 'contact_phone'])),
+    is_dev: raw.is_dev === true || raw.isDev === true
+  };
+}
+
+function etaMinutesOf(root) {
+  const minutes = numOrNull(pick(root, ['eta_minutes', 'eta_min', 'duration_minutes', 'estimated_minutes', 'estimated_duration_minutes', 'travel_time_minutes', 'duration_min']));
+  if (minutes != null) return Math.round(minutes);
+  const seconds = numOrNull(pick(root, ['eta_seconds', 'eta_sec', 'duration_seconds', 'estimated_duration_seconds', 'travel_time_seconds', 'duration_sec']));
+  if (seconds != null) return Math.max(1, Math.round(seconds / 60));
+  const eta = pick(root, ['eta', 'estimated_duration']);
+  if (isObj(eta)) return etaMinutesOf(eta);
+  return null;
+}
+
+/** Kết quả báo giá/đặt/huỷ: chỉ hiện phí/ETA khi backend thật sự trả. */
 export function normalizeCarrierActionResult(raw) {
   const unwrapped = unwrap(raw);
-  const root = isObj(unwrapped) && isObj(pick(unwrapped, ['quote', 'booking', 'result']))
-    ? { ...unwrapped, ...pick(unwrapped, ['quote', 'booking', 'result']) } : unwrapped;
-  if (!isObj(root)) return { fee_vnd: null, tracking_code: '', status: '', message: strOr(root) };
+  const nested = isObj(unwrapped) ? pick(unwrapped, ['quote', 'booking', 'result', 'data']) : null;
+  const root = isObj(unwrapped) && isObj(nested) ? { ...unwrapped, ...nested } : unwrapped;
+  if (!isObj(root)) return { fee_vnd: null, tracking_code: '', status: '', status_label_vi: '', message: strOr(root), eta_minutes: null, eta_at: '', route: null, pickup_point: null, duplicate: false };
   const badge = carrierBadge(root);
+  const routeRaw = isObj(root.route) ? root.route : {};
+  const pickup = normalizeRoutePoint(routeRaw.pickup || routeRaw.origin || root.pickup || root.origin);
+  const dropoff = normalizeRoutePoint(routeRaw.dropoff || routeRaw.destination || root.dropoff || root.destination);
   return {
     fee_vnd: numOrNull(pick(root, ['fee_vnd', 'price_vnd', 'amount_vnd', 'total_vnd', 'quoted_fee_vnd', 'cost_vnd', 'fee', 'price'])),
     tracking_code: strOr(pick(root, ['external_tracking_code', 'tracking_code', 'carrier_order_code', 'booking_code'])),
     status: strOr(pick(root, ['status', 'state', 'booking_status'])),
-    message: strOr(pick(root, ['message', 'note'])),
-    quote_id: strOr(pick(root, ['quote_id', 'quoteId', 'quotation_id', 'id'])),
+    status_label_vi: strOr(pick(root, ['status_label_vi', 'status_label', 'booking_status_label_vi'])),
+    message: strOr(pick(root, ['message', 'note', 'message_vi'])),
+    quote_id: strOr(pick(root, ['quote_id', 'quoteId', 'quotation_id', 'quotationId'])),
     environment: badge.environment || '',
     badge_label: badge.connected || badge.environment ? badge.label : strOr(root.badge_label),
-    expires_at: strOr(pick(root, ['expires_at', 'expired_at', 'expiry'])),
+    expires_at: strOr(pick(root, ['expires_at', 'expired_at', 'expiry', 'quote_expires_at'])),
     service_type: strOr(pick(root, ['service_type', 'service', 'vehicle_type'])),
     vehicle_label_vi: strOr(pick(root, ['vehicle_label_vi', 'vehicle_label', 'service_label_vi']), strOr(pick(root, ['service_type', 'vehicle_type']))),
     distance_m: numOrNull(pick(root, ['distance_m', 'distance_meters'])) ?? (numOrNull(root.distance_km) != null ? Math.round(numOrNull(root.distance_km) * 1000) : null),
-    eta_minutes: numOrNull(pick(root, ['eta_minutes', 'eta_min', 'duration_minutes', 'estimated_minutes'])),
+    eta_minutes: etaMinutesOf(root),
+    eta_at: strOr(pick(root, ['eta_at', 'estimated_arrival_at', 'arrival_at', 'dropoff_at'])),
     pickup_point: normalizePickupPoint(root),
-    route: isObj(root.route) ? root.route : null
+    route: pickup || dropoff ? { pickup, dropoff } : null,
+    duplicate: root.duplicate === true || root.is_duplicate === true || root.replayed === true
   };
+}
+
+const sentenceKey = (v) => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.\s]+$/, '');
+
+/**
+ * Câu kết quả hãng một lần, không lặp badge/message/ETA: báo giá nói rõ
+ * CHƯA đặt hãng; đặt hãng mới nói đã tạo yêu cầu; duplicate nói không tạo mới.
+ */
+export function carrierActionResultText(result, { action = 'quote', carrierName = 'hãng', orderCode = '', fmt, fmtTime } = {}) {
+  const r = result || {};
+  const money = typeof fmt === 'function' ? fmt : (v) => `${Number(v).toLocaleString('vi-VN')}đ`;
+  const time = typeof fmtTime === 'function' ? fmtTime : (v) => String(v || '');
+  const head = action === 'quote'
+    ? `Báo giá ${carrierName} cho đơn ${orderCode} thành công — đây chỉ là báo giá, chưa đặt hãng và chưa tạo đơn giao.`
+    : action === 'book'
+      ? (r.duplicate
+        ? `Yêu cầu đặt ${carrierName} cho đơn ${orderCode} đã có từ trước — gửi trùng an toàn, không tạo thêm đơn hãng.`
+        : `Đã gửi yêu cầu đặt ${carrierName} cho đơn ${orderCode}.`)
+      : `Đã gửi yêu cầu huỷ đặt ${carrierName} cho đơn ${orderCode}.`;
+  const parts = [head];
+  const push = (text) => {
+    const value = String(text || '').trim();
+    if (!value) return;
+    const key = sentenceKey(value);
+    if (parts.some((part) => sentenceKey(part) === key || sentenceKey(part).includes(key))) return;
+    parts.push(value.endsWith('.') ? value : `${value}.`);
+  };
+  if (r.fee_vnd != null) push(action === 'quote' ? `Phí báo giá: ${money(r.fee_vnd)}` : `Phí hãng trả về: ${money(r.fee_vnd)}`);
+  else if (action === 'quote') push('Máy chủ không trả phí báo giá nên không hiển thị giá ước tính');
+  if (r.environment) push(`Môi trường: ${r.environment === 'sandbox' ? 'Sandbox (thử, không tạo đơn thật)' : 'Production (đơn thật)'}`);
+  else if (r.badge_label) push(r.badge_label);
+  if (r.quote_id) push(`Mã báo giá: ${r.quote_id}`);
+  if (r.vehicle_label_vi) push(`Loại xe/dịch vụ: ${r.vehicle_label_vi}`);
+  if (r.distance_m != null) push(`Quãng đường hãng trả: ${(r.distance_m / 1000).toFixed(1).replace('.', ',')} km`);
+  if (r.eta_minutes != null) push(`Thời gian dự kiến hãng trả: khoảng ${r.eta_minutes} phút`);
+  if (r.eta_at) push(`Dự kiến tới lúc ${time(r.eta_at)} (giờ VN)`);
+  if (r.eta_minutes == null && !r.eta_at && action === 'quote') push('Hãng không trả thời gian dự kiến (ETA) trong báo giá này');
+  if (r.expires_at) push(`Báo giá hết hạn lúc ${time(r.expires_at)} (giờ VN)`);
+  const pickup = r.route?.pickup;
+  if (pickup && (pickup.name || pickup.address)) {
+    push(`Điểm lấy: ${[pickup.name, pickup.address].filter(Boolean).join(' — ')}${pickup.lat != null && pickup.lng != null ? ` (${pickup.lat}, ${pickup.lng})` : ''}${pickup.phone ? ` · SĐT ${pickup.phone}` : ' · chưa có SĐT điểm lấy trong phản hồi'}${pickup.is_dev ? ' [DEV]' : ''}`);
+  } else if (r.pickup_point) {
+    const point = r.pickup_point;
+    push(`Điểm lấy: ${[point.name, point.address].filter(Boolean).join(' — ')}${point.phone ? ` · SĐT ${point.phone}` : ' · chưa có SĐT điểm lấy trong phản hồi'}${point.is_dev ? ' [DEV]' : ''}`);
+  }
+  const dropoff = r.route?.dropoff;
+  if (dropoff?.address) push(`Điểm giao: ${dropoff.address}`);
+  if (r.tracking_code) push(`Mã hãng: ${r.tracking_code}`);
+  if (r.status_label_vi) push(`Trạng thái: ${r.status_label_vi}`);
+  else if (r.status) push(`Trạng thái máy chủ trả: ${r.status}`);
+  if (r.message) push(r.message);
+  return parts.join(' ');
 }
 
 /** Lỗi backend: có HTTP status thì "HTTP 401 · VALIDATION_ERROR · Invalid data" (mỗi phần một lần); không có status giữ dạng cũ "message (CODE)". */
@@ -593,7 +694,7 @@ export function carrierActionErrorText(e, { carrierName = 'hãng', actionLabel =
 export function normalizeCarrierCalls(raw) {
   const root = unwrap(raw);
   const list = Array.isArray(root) ? root : pick(root, ['calls', 'items', 'logs', 'entries', 'carrier_calls']);
-  return (Array.isArray(list) ? list : []).filter(isObj).map((c, i) => {
+  const rows = (Array.isArray(list) ? list : []).filter(isObj).map((c, i) => {
     const summary = isObj(c.response_summary) ? c.response_summary : isObj(c.summary) ? c.summary : {};
     const okRaw = pick(c, ['ok', 'success', 'is_success']);
     const status = numOrNull(pick(c, ['http_status', 'status_code', 'response_status'])) ?? numOrNull(summary.http_status);
@@ -610,7 +711,18 @@ export function normalizeCarrierCalls(raw) {
       environment: strOr(summary.environment || c.environment),
       quote_id: strOr(summary.quote_id || c.quote_id),
       fee_vnd: numOrNull(summary.fee_vnd ?? c.fee_vnd),
-      response_summary: summary
+      response_summary: summary,
+      eta_minutes: etaMinutesOf({ ...summary, ...c }),
+      eta_at: strOr(summary.eta_at || c.eta_at || summary.estimated_arrival_at || c.estimated_arrival_at)
     };
+  });
+  const seen = new Set();
+  return rows.filter((row) => {
+    const key = row.id && !/^call-\d+$/.test(row.id)
+      ? `id:${row.id}`
+      : [row.created_at, row.carrier_key, row.action, row.order_code, row.ok, row.http_status, row.error_code, row.quote_id, row.fee_vnd].join('|');
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
   });
 }

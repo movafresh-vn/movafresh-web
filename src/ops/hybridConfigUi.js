@@ -1,4 +1,3 @@
-import { isE164VnPhone, normalizeVnPhone } from './phoneMask.js';
 
 // Cấu hình Logistics hybrid (bước 1): nhãn + kiểm tra form phía web.
 // Máy chủ vẫn là nơi quyết định; kiểm tra ở đây chỉ để báo đúng trường sai ngay tại form.
@@ -81,6 +80,25 @@ export function coordOrNull(v) {
 }
 const boolField = (v) => (typeof v === 'boolean' ? v : v === 'true' ? true : v === 'false' ? false : null);
 
+/** Số pickup Việt Nam hợp lệ ở dạng lưu trữ hiện có; không tự đổi dạng. */
+export function isValidVnPickupPhone(phone) {
+  const compact = String(phone ?? '').replace(/[\s.()-]/g, '');
+  return /^0\d{9}$/.test(compact) || /^84\d{9}$/.test(compact) || /^\+84\d{9}$/.test(compact);
+}
+
+/** Điểm lấy còn thiếu gì trước khi ĐẶT hãng (quote Sandbox vẫn giữ contract cũ). */
+export function pickupBookBlockers(point) {
+  if (!point) return ['chưa có điểm lấy hàng'];
+  const blockers = [];
+  if (!String(point.name || '').trim()) blockers.push('tên điểm lấy');
+  if (!String(point.address || '').trim()) blockers.push('địa chỉ điểm lấy');
+  if (point.lat == null) blockers.push('vĩ độ');
+  if (point.lng == null) blockers.push('kinh độ');
+  if (!String(point.phone || '').trim()) blockers.push('SĐT điểm lấy');
+  else if (!isValidVnPickupPhone(point.phone)) blockers.push('SĐT điểm lấy đúng dạng số Việt Nam');
+  return blockers;
+}
+
 /**
  * Chuẩn hoá điểm lấy hàng từ config, từ gốc phản hồi, hoặc chính object điểm.
  * Trả null khi backend chưa trả điểm nào (không bịa tọa độ).
@@ -98,7 +116,7 @@ export function normalizePickupPoint(raw) {
   const lng = coordOrNull(pickField(point, ['lng', 'lon', 'longitude']));
   const isDev = boolField(pickField(point, ['is_dev', 'isDev', 'dev', 'is_assumed', 'assumed']));
   if (!name && !address && lat == null && lng == null) return null;
-  return { name, address, lat, lng, is_dev: isDev === true, phone: normalizeVnPhone(pickField(point, ['phone', 'phone_number', 'contact_phone']) ?? '') };
+  return { name, address, lat, lng, is_dev: isDev === true, phone: String(pickField(point, ['phone', 'phone_number', 'contact_phone']) ?? '').trim() };
 }
 
 /** Kiểm tra form điểm lấy hàng, lỗi đúng từng trường. */
@@ -114,9 +132,9 @@ export function validatePickupPoint(f = {}) {
   const lng = coordOrNull(f.lng);
   if (f.lng === '' || f.lng == null) errors.lng = 'Nhập kinh độ (lng) của điểm lấy hàng.';
   else if (lng == null || lng < -180 || lng > 180) errors.lng = 'Kinh độ phải là số từ -180 đến 180 (ví dụ 106.758138).';
-  const phone = normalizeVnPhone(f.phone ?? '');
-  if (phone && !isE164VnPhone(phone)) {
-    errors.phone = 'SĐT điểm lấy phải là số Việt Nam dạng +84xxxxxxxxx (ví dụ +84901234567), hoặc để trống để giữ nguyên SĐT máy chủ đang có.';
+  const phone = String(f.phone ?? '').trim();
+  if (phone && !isValidVnPickupPhone(phone)) {
+    errors.phone = 'SĐT điểm lấy phải là số Việt Nam 0xxxxxxxxx, 84xxxxxxxxx hoặc +84xxxxxxxxx, hoặc để trống để giữ nguyên SĐT máy chủ đang có. Số được lưu/hiển thị nguyên dạng đã nhập; backend chỉ đổi sang +84 khi tạo payload Lalamove.';
   }
   if (typeof f.is_dev !== 'boolean') errors.is_dev = 'Chọn điểm này là DEV-giả định hay điểm thật.';
   else if (!f.is_dev && /\[dev\]/i.test(`${name} ${address}`)) {
@@ -127,7 +145,7 @@ export function validatePickupPoint(f = {}) {
 
 /** Thân PATCH cấu hình cho điểm lấy hàng (snake_case đúng hợp đồng). */
 export function buildPickupPointPayload(f = {}) {
-  const phone = normalizeVnPhone(f.phone ?? '');
+  const phone = String(f.phone ?? '').trim();
   return {
     pickup_point: {
       name: String(f.name || '').trim(),
@@ -135,9 +153,9 @@ export function buildPickupPointPayload(f = {}) {
       lat: coordOrNull(f.lat),
       lng: coordOrNull(f.lng),
       is_dev: f.is_dev === true,
-      // Contract PASS cũ (5ae18d1): không gửi khóa phone khi ô trống.
-      // Gửi phone:null (dfc9b74) có thể ghi đè SĐT hợp lệ máy chủ đang giữ
-      // thành rỗng/thiếu dấu +, làm báo giá hãng trả VALIDATION_ERROR.
+      // Không gửi khóa phone khi ô trống để không ghi đè SĐT máy chủ đang
+      // giữ. Có số thì gửi nguyên dạng đã nhập/lưu; chỉ payload Lalamove ở
+      // backend mới chuẩn hoá E.164 (+84), web không đổi storage/display.
       ...(phone ? { phone } : {})
     }
   };
@@ -148,9 +166,9 @@ export function pickupPointText(point) {
   if (!point) return 'Chưa có điểm lấy hàng trong cấu hình.';
   const coords = point.lat != null && point.lng != null ? ` (${point.lat}, ${point.lng})` : '';
   const flag = point.is_dev ? ' · DEV-giả định (chỉ Sandbox)' : ' · điểm thật';
-  const phone = normalizeVnPhone(point.phone ?? '');
+  const phone = String(point.phone ?? '').trim();
   const phoneText = phone
-    ? ` · SĐT ${phone}${isE164VnPhone(phone) ? '' : ' (chưa đúng dạng +84 — lưu lại điểm lấy để chuẩn hoá trước khi báo giá)'}`
+    ? ` · SĐT ${phone}${isValidVnPickupPhone(phone) ? '' : ' (chưa đúng dạng số Việt Nam — sửa trước khi đặt hãng)'}`
     : ' · chưa có SĐT điểm lấy trong cấu hình (máy chủ có thể đang giữ số mặc định)';
   return `${point.name || 'Điểm lấy hàng'}${point.address ? ` — ${point.address}` : ''}${coords}${phoneText}${flag}`;
 }

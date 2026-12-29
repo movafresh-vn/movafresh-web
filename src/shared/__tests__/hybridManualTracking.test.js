@@ -58,7 +58,7 @@ describe('hybrid manual tracking adapter', () => {
     const t = adaptTracking({ order_state: 'LOCKED', substeps: [], shipment_events: [], carrier: null, locations: { factory: null, collection_point: null }, delivery_issue: null });
     expect(t.substeps).toEqual([]);
     expect(t.carrier).toBeNull();
-    expect(t.locations).toEqual({ factory: null, collection_point: null });
+    expect(t.locations).toMatchObject({ factory: null, collection_point: null, origin: null, destination: null, customer: null });
     expect(t.delivery_issue).toBeNull();
     const old = adaptTracking({ order_state: 'DRAFT' });
     expect(old.substeps).toEqual([]);

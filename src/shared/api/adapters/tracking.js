@@ -42,12 +42,15 @@ export function currentStepKey(orderState) {
  * thiếu bước thì suy từ order_state để giao diện không vỡ.
  */
 export function normalizeSteps(rawSteps, orderState) {
-  const byKey = new Map((Array.isArray(rawSteps) ? rawSteps : []).map((s) => [s.key, s]));
+  const byKey = new Map((Array.isArray(rawSteps) ? rawSteps : []).map((s) => [s.key || s.step_key || s.code, s]));
   const current = currentStepKey(orderState);
   const currentIdx = current ? TRACKING_STEP_KEYS.indexOf(current) : -1;
   return TRACKING_STEP_KEYS.map((key, i) => {
     const raw = byKey.get(key) || {};
-    let state = raw.state;
+    let state = raw.state || raw.status;
+    if (state === 'completed' || state === 'complete') state = 'done';
+    if (state === 'in_progress' || state === 'active') state = 'current';
+    if (state === 'pending' || state === 'scheduled') state = 'upcoming';
     if (!['done', 'current', 'upcoming'].includes(state)) {
       if (orderState === 'COMPLETED') state = 'done';
       else if (currentIdx >= 0) state = i < currentIdx ? 'done' : i === currentIdx ? 'current' : 'upcoming';
@@ -55,9 +58,14 @@ export function normalizeSteps(rawSteps, orderState) {
     }
     return {
       key,
-      label: raw.label || null,
+      label: raw.label_vi || raw.label || null,
       state,
-      at: raw.at || null,
+      state_label_vi: raw.state_label_vi || raw.state_label || null,
+      at: raw.at || raw.occurred_at || raw.completed_at || raw.time || null,
+      expected_at: raw.expected_at || raw.eta_at || raw.scheduled_at || null,
+      location_name: raw.location_name || raw.location?.name || null,
+      location_address: raw.location_address || raw.address || raw.location?.address || null,
+      window_label: raw.window_label || raw.delivery_window_label || raw.slot_label || raw.window?.label || null,
       note: raw.note ? cleanNote(raw.note) : null
     };
   });
@@ -165,12 +173,13 @@ export function safeCarrierTrackingUrl(value) {
 
 export function normalizeFulfillmentLocation(raw) {
   if (!raw || typeof raw !== 'object') return null;
-  const { lat, lng } = coordOrNull(raw.lat, raw.lng);
+  const { lat, lng } = coordOrNull(raw.lat ?? raw.latitude, raw.lng ?? raw.lon ?? raw.longitude);
   return {
     id: raw.id != null ? String(raw.id) : null,
-    kind: codeOrNull(raw.kind),
-    name: textOrNull(raw.name),
-    address: textOrNull(raw.address),
+    kind: codeOrNull(raw.kind || raw.type || raw.role),
+    name: textOrNull(raw.name || raw.label),
+    address: textOrNull(raw.address || raw.full_address),
+    address_source: codeOrNull(raw.address_source || raw.source),
     lat,
     lng,
     active: raw.active == null ? null : Boolean(raw.active)
@@ -179,26 +188,42 @@ export function normalizeFulfillmentLocation(raw) {
 
 /** locations {factory, collection_point} — chịu cả mảng fulfillment_locations. */
 export function normalizeTrackingLocations(raw) {
-  const empty = { factory: null, collection_point: null };
+  const empty = { factory: null, collection_point: null, origin: null, destination: null, customer: null };
   if (!raw || typeof raw !== 'object') return empty;
   if (Array.isArray(raw)) {
-    const byKind = (kind) => normalizeFulfillmentLocation(raw.find((x) => x && x.kind === kind));
-    return { factory: byKind('factory'), collection_point: byKind('collection_point') };
+    const byKind = (...kinds) => normalizeFulfillmentLocation(raw.find((x) => x && kinds.includes(x.kind || x.type || x.role)));
+    const factory = byKind('factory', 'origin', 'pickup', 'partner_factory');
+    const customer = byKind('customer', 'destination', 'dropoff', 'delivery');
+    return {
+      factory,
+      collection_point: byKind('collection_point', 'collection', 'hub'),
+      origin: factory,
+      destination: customer,
+      customer
+    };
   }
+  const factory = normalizeFulfillmentLocation(raw.factory || raw.origin || raw.pickup_point || raw.pickup);
+  const customer = normalizeFulfillmentLocation(raw.customer || raw.destination || raw.dropoff || raw.delivery_point);
   return {
-    factory: normalizeFulfillmentLocation(raw.factory),
-    collection_point: normalizeFulfillmentLocation(raw.collection_point || raw.collectionPoint)
+    factory,
+    collection_point: normalizeFulfillmentLocation(raw.collection_point || raw.collectionPoint || raw.hub),
+    origin: factory,
+    destination: customer,
+    customer
   };
 }
 
 export function normalizeCarrier(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const carrier = {
-    name: textOrNull(raw.name),
-    external_tracking_code: codeOrNull(raw.external_tracking_code),
+    name: textOrNull(raw.name || raw.carrier_name),
+    external_tracking_code: codeOrNull(raw.external_tracking_code || raw.tracking_code),
     tracking_url: safeCarrierTrackingUrl(raw.tracking_url),
-    handed_over_at: raw.handed_over_at || null,
-    last_status: codeOrNull(raw.last_status)
+    handed_over_at: raw.handed_over_at || raw.handover_at || null,
+    last_status: codeOrNull(raw.last_status || raw.status),
+    last_status_label_vi: textOrNull(raw.last_status_label_vi || raw.status_label_vi || raw.status_label),
+    eta_minutes: raw.eta_minutes != null ? Number(raw.eta_minutes) : null,
+    eta_at: raw.eta_at || raw.estimated_arrival_at || null
   };
   return Object.values(carrier).some((v) => v != null) ? carrier : null;
 }
@@ -212,23 +237,39 @@ export const SHIPMENT_EVENT_TYPES = [
   'temp_exception', 'qc_discard'
 ];
 
-/** substeps/shipment_events → mảng sự kiện đã chuẩn hoá, xếp theo thời gian. */
+/** substeps/shipment_events → sự kiện chuẩn hoá, gộp trùng, xếp theo thời gian. */
 export function normalizeShipmentEvents(raw) {
-  const list = Array.isArray(raw) ? raw : [];
-  return list
-    .filter((e) => e && typeof e === 'object' && (e.type || e.event_type || e.label))
+  const list = Array.isArray(raw) ? raw.flat(Infinity) : [];
+  const rows = list
+    .filter((e) => e && typeof e === 'object' && (e.type || e.event_type || e.label || e.label_vi))
     .map((e) => ({
-      type: codeOrNull(e.type || e.event_type),
-      label: textOrNull(e.label),
-      at: e.at || e.created_at || null,
-      location_name: textOrNull(e.location_name || e.locationName)
-    }))
-    .sort((a, b) => {
-      const ta = Date.parse(a.at || '');
-      const tb = Date.parse(b.at || '');
-      if (Number.isFinite(ta) && Number.isFinite(tb)) return ta - tb;
-      return 0;
-    });
+      id: e.id != null ? String(e.id) : null,
+      type: codeOrNull(e.type || e.event_type || e.code),
+      label: textOrNull(e.label_vi || e.label),
+      at: e.at || e.occurred_at || e.created_at || e.time || null,
+      expected_at: e.expected_at || e.eta_at || e.scheduled_at || null,
+      location_name: textOrNull(e.location_name || e.locationName || e.location?.name),
+      location_address: textOrNull(e.location_address || e.address || e.location?.address),
+      address_source: codeOrNull(e.address_source || e.location?.address_source),
+      window_label: textOrNull(e.window_label || e.delivery_window_label || e.slot_label || e.window?.label),
+      status: codeOrNull(e.status || e.state),
+      status_label_vi: textOrNull(e.status_label_vi || e.status_label),
+      note: e.note ? cleanNote(e.note) : null
+    }));
+  const seen = new Set();
+  return rows.filter((e) => {
+    const key = e.id ? `id:${e.id}` : [e.type, e.at, e.location_name, e.location_address, e.label].join('|');
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).sort((a, b) => {
+    const ta = Date.parse(a.at || a.expected_at || '');
+    const tb = Date.parse(b.at || b.expected_at || '');
+    if (Number.isFinite(ta) && Number.isFinite(tb) && ta !== tb) return ta - tb;
+    if (Number.isFinite(ta) && !Number.isFinite(tb)) return -1;
+    if (!Number.isFinite(ta) && Number.isFinite(tb)) return 1;
+    return 0;
+  });
 }
 
 export function normalizeDeliveryIssue(raw) {
@@ -388,30 +429,47 @@ export function adaptTracking(raw, { now = null } = {}) {
       return step;
     });
   }
-  const shipmentEvents = normalizeShipmentEvents(
-    Array.isArray(raw.shipment_events) && raw.shipment_events.length ? raw.shipment_events : raw.substeps
-  );
+  const shipmentEvents = normalizeShipmentEvents([
+    ...(Array.isArray(raw.shipment_events) ? raw.shipment_events : []),
+    ...(Array.isArray(raw.substeps) ? raw.substeps : []),
+    ...(Array.isArray(raw.milestones) ? raw.milestones : []),
+    ...(Array.isArray(raw.events) ? raw.events : [])
+  ]);
+  const locations = normalizeTrackingLocations(raw.locations || raw.fulfillment_locations || {
+    factory: raw.origin || raw.pickup_point || raw.factory_location,
+    collection_point: raw.collection_point || raw.hub_location,
+    customer: raw.destination || raw.customer_location
+  });
+  const numOrNull = (...values) => {
+    for (const v of values) if (v != null && v !== '' && Number.isFinite(Number(v))) return Number(v);
+    return null;
+  };
+  const etaSeconds = numOrNull(raw.eta_seconds, raw.duration_seconds, raw.estimated_duration_seconds, raw.carrier?.eta_seconds);
+  const etaMinutes = numOrNull(raw.eta_minutes, raw.eta_min, raw.duration_minutes, raw.estimated_minutes, raw.carrier?.eta_minutes)
+    ?? (etaSeconds != null ? Math.max(1, Math.round(etaSeconds / 60)) : null);
+  const windowRaw = raw.delivery_window && typeof raw.delivery_window === 'object' ? raw.delivery_window : {};
+  const deliveryWindowLabel = raw.delivery_window_label || raw.slot_label || raw.delivery_slot_label || raw.window_label
+    || windowRaw.label || windowRaw.label_vi || null;
   return {
     week_id: raw.week_id ?? null,
     // Hybrid manual tracking: thiếu field (backend cũ/cờ tắt) → rỗng/null.
     substeps: shipmentEvents,
     shipment_events: shipmentEvents,
     carrier: normalizeCarrier(raw.carrier),
-    locations: normalizeTrackingLocations(raw.locations),
+    locations,
     delivery_issue: normalizeDeliveryIssue(raw.delivery_issue),
     order_code: raw.order_code || null,
     order_state: orderState,
+    status_label_vi: raw.status_label_vi || raw.order_status_label_vi || raw.status_label || null,
+    next_milestone_label_vi: raw.next_milestone_label_vi || raw.next_step_label_vi || null,
     delivery_date: raw.delivery_date || null,
     // Khung giờ giao đúng như máy chủ trả, để hiện lịch khi chưa tới ngày giao.
-    delivery_window_label: raw.delivery_window_label || raw.slot_label || raw.delivery_slot_label || raw.window_label
-      || (raw.delivery_window && (raw.delivery_window.label || null)) || null,
-    delivery_window: raw.delivery_window && typeof raw.delivery_window === 'object'
-      ? {
-          label: raw.delivery_window.label || null,
-          start_at: raw.delivery_window.start_at || raw.delivery_window.startAt || null,
-          end_at: raw.delivery_window.end_at || raw.delivery_window.endAt || null
-        }
-      : null,
+    delivery_window_label: deliveryWindowLabel,
+    delivery_window: {
+      label: deliveryWindowLabel,
+      start_at: windowRaw.start_at || windowRaw.startAt || raw.delivery_window_start_at || null,
+      end_at: windowRaw.end_at || windowRaw.endAt || raw.delivery_window_end_at || null
+    },
     business_now: raw.business_now || raw.server_now || raw.now || null,
     before_delivery_day: beforeDeliveryDay,
     charged_at: raw.charged_at || null,
@@ -419,9 +477,14 @@ export function adaptTracking(raw, { now = null } = {}) {
     delivery_fee_zone: raw.delivery_fee_zone ?? raw.fee_zone ?? raw.delivery_zone ?? null,
     delivery_distance_km: raw.delivery_distance_km != null ? Number(raw.delivery_distance_km) : (raw.distance_km != null ? Number(raw.distance_km) : null),
     delivery_fee_note_vi: raw.delivery_fee_note_vi || null,
-    payable_vnd: raw.payable_vnd != null ? Number(raw.payable_vnd) : null,
-    payment_lock_label_vi: raw.payment_lock_label_vi || null,
-    delivery_address: raw.delivery_address || null,
+    payable_vnd: numOrNull(raw.payable_vnd, raw.amount_vnd, raw.week_amount_vnd, raw.total_vnd),
+    balance_vnd: numOrNull(raw.balance_vnd, raw.current_balance_vnd, raw.available_vnd),
+    shortfall_vnd: numOrNull(raw.shortfall_vnd, raw.amount_needed_vnd, raw.missing_vnd),
+    payment_state: raw.payment_state || raw.payment_status || raw.charge_state || null,
+    payment_label_vi: raw.payment_label_vi || raw.payment_lock_label_vi || null,
+    payment_lock_label_vi: raw.payment_lock_label_vi || raw.payment_label_vi || null,
+    delivery_address: raw.delivery_address || raw.recipient_address || raw.address || locations.customer?.address || null,
+    delivery_address_source: raw.delivery_address_source || raw.address_source || locations.customer?.address_source || null,
     steps,
     shipper: raw.shipper && raw.shipper.name ? { name: raw.shipper.name } : null,
     // KHÔNG có số điện thoại shipper: API không trả, giao diện không được tự thêm.
@@ -442,8 +505,9 @@ export function adaptTracking(raw, { now = null } = {}) {
     delivery_location: raw.delivery_location && Number.isFinite(Number(raw.delivery_location.lat)) && Number.isFinite(Number(raw.delivery_location.lng))
       ? { lat: Number(raw.delivery_location.lat), lng: Number(raw.delivery_location.lng) }
       : null,
-    eta_minutes: beforeDeliveryDay ? null : (raw.eta_minutes != null ? Number(raw.eta_minutes) : null),
-    eta_label: beforeDeliveryDay ? null : (raw.eta_label ? sanitizeTechText(raw.eta_label) : null),
+    eta_minutes: beforeDeliveryDay ? null : etaMinutes,
+    eta_at: beforeDeliveryDay ? null : (raw.eta_at || raw.estimated_arrival_at || raw.arrival_at || raw.carrier?.eta_at || null),
+    eta_label: beforeDeliveryDay ? null : (raw.eta_label_vi || raw.eta_label ? sanitizeTechText(raw.eta_label_vi || raw.eta_label) : null),
     delivery_proof: raw.delivery_proof
       ? {
           photo_url: raw.delivery_proof.photo_url || null,
@@ -460,11 +524,12 @@ export function adaptTracking(raw, { now = null } = {}) {
       : null,
     // Đơn bị giữ: lý do + số tiền cần nạp + mốc trừ (backend cũ chưa có -> null, ẩn khối).
     held_reason: heldReasonOf(raw),
-    amount_needed_vnd: raw.amount_needed_vnd != null && Number.isFinite(Number(raw.amount_needed_vnd)) ? Number(raw.amount_needed_vnd) : null,
+    amount_needed_vnd: numOrNull(raw.amount_needed_vnd, raw.shortfall_vnd, raw.missing_vnd),
     charge_at: raw.charge_at || null,
     // Số tổng đài: chỉ dùng khi backend trả; không tự bịa số.
     switchboard_phone: raw.switchboard_phone || null,
-    route: raw.route || null
+    route: raw.route || null,
+    route_legs: Array.isArray(raw.route_legs) ? raw.route_legs : (Array.isArray(raw.legs) ? raw.legs : [])
   };
 }
 

@@ -126,7 +126,9 @@
           </div>
           <div>
             <label for="hc-pickup-phone">SĐT điểm lấy hàng (gửi hãng khi đặt)</label>
-            <input id="hc-pickup-phone" v-model="pickupForm.phone" class="ops-input" data-testid="hc-pickup-phone" placeholder="+84…" />
+            <input id="hc-pickup-phone" v-model="pickupForm.phone" class="ops-input" type="tel" inputmode="tel" autocomplete="tel" data-testid="hc-pickup-phone" placeholder="0901 234 567 hoặc +84901234567" />
+            <p class="ops-muted">Giữ nguyên dạng số đã lưu/hiển thị. Backend chỉ đổi sang +84 trong payload gửi Lalamove; để trống là giữ nguyên SĐT máy chủ đang có.</p>
+            <p v-if="pickupErrors.phone" class="ops-error" role="alert" data-testid="hc-pickup-phone-error">{{ pickupErrors.phone }}</p>
           </div>
           <div>
             <label for="hc-pickup-dev">Cờ DEV-giả định</label>

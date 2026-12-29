@@ -62,12 +62,32 @@ export function adaptSubscription(s) {
 
 export function adaptAlert(a) {
   if (!a) return null;
-  const pack = a.suggested_pack;
+  const pack = a.suggested_pack || a.suggested_topup || a.suggestedTopup || a.pack || null;
+  const num = (...values) => {
+    for (const v of values) if (v != null && v !== '' && Number.isFinite(Number(v))) return Number(v);
+    return null;
+  };
+  const amount = num(a.amount_vnd, a.need_vnd, a.payable_vnd, a.week_amount_vnd, a.required_vnd);
+  const balance = num(a.balance_vnd, a.current_balance_vnd, a.available_vnd, a.credit_balance_vnd);
+  const serverShortfall = num(a.shortfall_vnd, a.amount_needed_vnd, a.missing_vnd, a.need_more_vnd);
+  const shortfall = amount != null && balance != null ? Math.max(0, amount - balance) : serverShortfall;
+  const pay = pack ? num(pack.pay_vnd, pack.price_vnd, pack.amount_vnd) : null;
+  const credit = pack ? num(pack.credit_received_vnd, pack.value_vnd, pack.credit_vnd, pack.received_vnd) : null;
   return {
     ...a,
     week_index: toViewIndex(a.week_index),
-    charge_label: fmtDeadline(new Date(a.charge_at)),
-    suggested_topup: pack ? { pack_id: pack.pack_id, pay_vnd: pack.pay_vnd, credit_received_vnd: pack.credit_received_vnd, bonus_vnd: pack.credit_received_vnd - pack.pay_vnd } : null
+    amount_vnd: amount,
+    balance_vnd: balance,
+    shortfall_vnd: shortfall,
+    server_shortfall_vnd: serverShortfall,
+    charge_at: a.charge_at || a.chargeAt || null,
+    charge_label: a.charge_label_vi || a.charge_label || (a.charge_at ? fmtDeadline(new Date(a.charge_at)) : ''),
+    suggested_topup: pack ? {
+      pack_id: pack.pack_id || pack.id,
+      pay_vnd: pay,
+      credit_received_vnd: credit,
+      bonus_vnd: num(pack.bonus_vnd, pack.discount_vnd) ?? (credit != null && pay != null ? credit - pay : null)
+    } : null
   };
 }
 
@@ -169,6 +189,12 @@ export function adaptWeeks(r) {
       delivery_fee_note_vi: w.delivery_fee_note_vi || null,
       payment_state: w.payment_state || null,
       payment_label_vi: w.payment_label_vi || w.payment_lock_label_vi || null,
+      order_state: w.order_state || null,
+      delivery_address: w.delivery_address || w.recipient_address || w.address || null,
+      delivery_address_source: w.delivery_address_source || w.address_source || null,
+      delivery_window_label: w.delivery_window_label || w.slot_label || w.window_label || w.delivery_window?.label || null,
+      balance_vnd: w.balance_vnd ?? w.current_balance_vnd ?? null,
+      shortfall_vnd: w.shortfall_vnd ?? w.amount_needed_vnd ?? null,
       charge: w.charge,
       held_reason: w.held_reason || w.charge_reason || null,
       amount_needed_vnd: w.amount_needed_vnd ?? null,
@@ -340,7 +366,8 @@ export function adaptRenewalOffer(r) {
       delivery_fee_note_vi: w.delivery_fee_note_vi || null,
       payment_state: w.payment_state || null,
       payment_label_vi: w.payment_label_vi || w.payment_lock_label_vi || null,
-      delivery_fee_vnd: w.delivery_fee_vnd,
+      delivery_address: w.delivery_address || w.recipient_address || w.address || null,
+      delivery_address_source: w.delivery_address_source || w.address_source || null,
       items: w.items,
       delivery_date: w.delivery_date,
       delivery_label: fmtDay(w.delivery_date),

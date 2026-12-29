@@ -45,10 +45,13 @@
         <p v-if="c.reference_price_note" class="ops-muted">Giá tham khảo (không phải giá thật): {{ c.reference_price_note }}</p>
         <p v-if="!carrierCanBook(c)" class="ops-error" role="alert" :data-testid="`carrier-blocked-${c.key}`">{{ carrierBlockedText(c) }}</p>
         <p v-else class="ops-muted">Môi trường: <b>{{ c.environment === 'sandbox' ? 'Sandbox (thử, không tạo đơn thật)' : 'Production (đơn thật)' }}</b>.</p>
+        <p v-if="bookBlockers.length" class="ops-error" role="alert" :data-testid="`carrier-book-pickup-blocked-${c.key}`">
+          Chưa đặt hãng được vì điểm lấy còn thiếu {{ bookBlockers.join(', ') }}. Bổ sung ở Cấu hình hybrid; báo giá Sandbox vẫn giữ nguyên cách gọi cũ.
+        </p>
         <div class="hd-actions">
-          <button class="ops-btn" type="button" :disabled="!carrierCanBook(c) || busy[c.key]" :data-testid="`carrier-quote-${c.key}`" @click="runAction(c, 'quote')">Báo giá</button>
-          <button class="ops-btn ops-btn-primary" type="button" :disabled="!carrierCanBook(c) || busy[c.key]" :data-testid="`carrier-book-${c.key}`" @click="runAction(c, 'book')">Đặt hãng</button>
-          <button class="ops-btn" type="button" :disabled="!carrierCanBook(c) || busy[c.key]" :data-testid="`carrier-cancel-${c.key}`" @click="runAction(c, 'cancel')">Huỷ đặt</button>
+          <button class="ops-btn" type="button" :disabled="!carrierCanBook(c) || busy[c.key]" :data-testid="`carrier-quote-${c.key}`" @click="runAction(c, 'quote')">{{ busyAction[c.key] === 'quote' ? 'Đang báo giá…' : 'Báo giá' }}</button>
+          <button class="ops-btn ops-btn-primary" type="button" :disabled="!carrierCanBook(c) || busy[c.key] || bookBlockers.length" :data-testid="`carrier-book-${c.key}`" @click="runAction(c, 'book')">{{ busyAction[c.key] === 'book' ? 'Đang đặt hãng…' : 'Đặt hãng' }}</button>
+          <button class="ops-btn" type="button" :disabled="!carrierCanBook(c) || busy[c.key]" :data-testid="`carrier-cancel-${c.key}`" @click="runAction(c, 'cancel')">{{ busyAction[c.key] === 'cancel' ? 'Đang huỷ…' : 'Huỷ đặt' }}</button>
           <button
             v-if="c.from_backend"
             class="ops-btn" type="button" :disabled="busy[c.key]"
@@ -67,7 +70,7 @@
 
     <section aria-label="Nhật ký gọi hãng" data-testid="carrier-calls">
       <h3>Nhật ký báo giá/đặt/huỷ hãng</h3>
-      <button class="ops-btn" type="button" data-testid="carrier-calls-reload" @click="loadCalls">Tải nhật ký</button>
+      <button class="ops-btn" type="button" :disabled="callsLoading" data-testid="carrier-calls-reload" @click="loadCalls">{{ callsLoading ? 'Đang tải nhật ký…' : 'Tải nhật ký' }}</button>
       <p v-if="callsError" class="ops-error">{{ callsError }}</p>
       <ul v-if="calls.length">
         <li v-for="c in calls" :key="c.id" :data-testid="c.ok ? 'carrier-call-ok' : 'carrier-call-fail'">
@@ -76,6 +79,8 @@
           <span v-if="c.environment"> · {{ c.environment }}</span>
           <span v-if="c.quote_id"> · mã báo giá {{ c.quote_id }}</span>
           <span v-if="c.fee_vnd != null"> · {{ fmt(c.fee_vnd) }}</span>
+          <span v-if="c.eta_minutes != null"> · ETA khoảng {{ c.eta_minutes }} phút</span>
+          <span v-else-if="c.eta_at"> · ETA {{ callTime(c.eta_at) }} (giờ VN)</span>
         </li>
       </ul>
       <p v-else-if="callsLoaded" class="ops-muted" data-testid="carrier-calls-empty">Nhật ký trống: máy chủ chưa ghi dòng báo giá/đặt/huỷ nào cho lựa chọn này. Nếu vừa báo giá lỗi mà nhật ký vẫn trống, backend chưa ghi carrier_calls cho lần lỗi — cần backend ghi cả quote fail.</p>
@@ -86,15 +91,14 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { api } from '../../shared/api';
 import { ctx } from '../session';
 import { fmt } from '../../shared/utils/formatters';
-import { carrierCheckErrorText, normalizeCarrierCheckResult, normalizePickupPoint, pickupPointText } from '../hybridConfigUi';
+import { carrierCheckErrorText, normalizeCarrierCheckResult, normalizePickupPoint, pickupBookBlockers, pickupPointText } from '../hybridConfigUi';
 import { fmtDeadline } from '../../shared/utils/time';
-import { formatPhoneDisplay } from '../../shared/utils/phone';
 import {
-  backendErrorText, carrierActionErrorText, carrierCanBook, normalizeCarrierActionResult,
+  backendErrorText, carrierActionErrorText, carrierActionResultText, carrierCanBook, normalizeCarrierActionResult,
   normalizeCarrierCalls, normalizeCarrierSettings, validateCarrierAction
 } from '../hybridDispatchUi';
 import ManualCarrierPanel from './ManualCarrierPanel.vue';
@@ -106,12 +110,17 @@ const orderCode = ref('');
 const cancelReason = ref('');
 const errors = reactive({});
 const busy = reactive({});
+const busyAction = reactive({});
+const inFlight = new Set();
 const results = reactive({});
 const actionErrors = reactive({});
 const calls = ref([]);
 const callsError = ref('');
 const callsLoaded = ref(false);
+const callsLoading = ref(false);
+let callsPromise = null;
 const pickupPoint = ref(null);
+const bookBlockers = computed(() => pickupBookBlockers(pickupPoint.value));
 const errorSignatures = reactive({});
 const badgePill = (tone) => (tone === 'ok' ? 'ops-pill-ok' : tone === 'bad' ? 'ops-pill-bad' : 'ops-pill-warn');
 const callTime = (v) => (v && !Number.isNaN(Date.parse(v)) ? fmtDeadline(new Date(v)) : (v || 'chưa có giờ'));
@@ -142,60 +151,70 @@ onMounted(() => { void load(); void loadCalls(); });
 const ACTION_LABELS = { quote: 'Báo giá', book: 'Đặt hãng', cancel: 'Huỷ đặt' };
 
 async function runAction(c, action) {
+  const order_code = orderCode.value.trim();
+  const flightKey = `${c.key}|${action}|${order_code}`;
+  if (busy[c.key] || inFlight.has(flightKey)) return; // chống bấm đúp/Enter tạo quote trùng
   Object.keys(errors).forEach((k) => delete errors[k]);
-  Object.assign(errors, validateCarrierAction({ order_code: orderCode.value, reason: cancelReason.value }, action));
+  Object.assign(errors, validateCarrierAction({ order_code, reason: cancelReason.value }, action));
   if (Object.keys(errors).length) return;
+  if (action === 'book' && bookBlockers.value.length) {
+    actionErrors[c.key] = `Chưa đặt hãng được vì điểm lấy còn thiếu ${bookBlockers.value.join(', ')}. Bổ sung ở Cấu hình hybrid rồi đặt lại.`;
+    return;
+  }
+  inFlight.add(flightKey);
   busy[c.key] = true;
+  busyAction[c.key] = action;
   results[c.key] = '';
   actionErrors[c.key] = '';
   try {
-    const order_code = orderCode.value.trim();
     const raw = action === 'quote'
       ? await api.ops.logistics.carrierQuote(ctx.value, { key: c.key, order_code })
       : action === 'book'
         ? await api.ops.logistics.carrierBook(ctx.value, { key: c.key, order_code })
         : await api.ops.logistics.carrierCancel(ctx.value, { key: c.key, order_code, reason: cancelReason.value.trim() });
     const r = normalizeCarrierActionResult(raw);
-    const parts = [`${ACTION_LABELS[action]} ${c.name} cho đơn ${order_code}: máy chủ đã nhận.`];
-    if (r.fee_vnd != null) parts.push(`Phí hãng trả về: ${fmt(r.fee_vnd)}.`);
-    else if (action === 'quote') parts.push('Máy chủ không trả phí báo giá, không hiển thị giá ước tính.');
-    if (r.badge_label) parts.push(r.badge_label + '.');
-    else if (r.environment) parts.push(`Môi trường: ${r.environment}.`);
-    if (r.quote_id) parts.push(`Mã báo giá: ${r.quote_id}.`);
-    if (r.vehicle_label_vi) parts.push(`Loại xe/dịch vụ: ${r.vehicle_label_vi}.`);
-    if (r.distance_m != null) parts.push(`Quãng đường hãng trả: ${(r.distance_m / 1000).toFixed(1)} km.`);
-    if (r.eta_minutes != null) parts.push(`Thời gian dự kiến hãng trả: ${r.eta_minutes} phút.`);
-    else if (action === 'quote') parts.push('Hãng không trả thời gian dự kiến (ETA) trong báo giá này.');
-    if (r.expires_at) parts.push(`Báo giá hết hạn: ${r.expires_at}.`);
-    if (r.route?.pickup) parts.push(`Điểm lấy: ${r.route.pickup.name || ''} — ${r.route.pickup.address || ''} (${r.route.pickup.lat}, ${r.route.pickup.lng})${r.route.pickup.phone ? ` · SĐT ${formatPhoneDisplay(r.route.pickup.phone)}` : ''}${r.route.pickup.is_dev ? ' [DEV]' : ''}.`);
-    else if (r.pickup_point) parts.push(`Điểm lấy: ${pickupPointText(r.pickup_point)}.`);
-    if (r.route?.dropoff) parts.push(`Điểm giao: ${r.route.dropoff.address || ''}.`);
-    if (r.tracking_code) parts.push(`Mã hãng: ${r.tracking_code}.`);
-    if (r.status) parts.push(`Trạng thái: ${r.status}.`);
-    if (r.message) parts.push(r.message);
-    results[c.key] = parts.join(' ');
+    results[c.key] = carrierActionResultText(r, {
+      action,
+      carrierName: c.name,
+      orderCode: order_code,
+      fmt,
+      fmtTime: (v) => callTime(v)
+    });
     void loadCalls();
   } catch (e) {
-    // Lỗi giống nhau lặp lại chỉ hiện MỘT dòng kèm số lần thử.
-    const sig = `${action}|${orderCode.value.trim()}|${backendErrorText(e)}`;
+    const sig = `${action}|${order_code}|${backendErrorText(e)}`;
     const prev = errorSignatures[c.key];
     const repeatCount = prev && prev.sig === sig ? prev.count + 1 : 1;
     errorSignatures[c.key] = { sig, count: repeatCount };
-    actionErrors[c.key] = carrierActionErrorText(e, { carrierName: c.name, actionLabel: ACTION_LABELS[action], orderCode: orderCode.value.trim(), repeatCount });
+    actionErrors[c.key] = carrierActionErrorText(e, { carrierName: c.name, actionLabel: ACTION_LABELS[action], orderCode: order_code, repeatCount });
     void loadCalls();
   } finally {
+    inFlight.delete(flightKey);
     busy[c.key] = false;
+    busyAction[c.key] = '';
   }
 }
 
 async function loadCalls() {
+  if (callsPromise) return callsPromise;
+  callsLoading.value = true;
   callsError.value = '';
-  try {
-    const raw = await api.ops.logistics.carrierCalls(ctx.value, { order_code: orderCode.value.trim() || null });
-    calls.value = normalizeCarrierCalls(raw);
-    callsLoaded.value = true;
-  } catch (e) { callsError.value = `Chưa tải được nhật ký hãng: ${backendErrorText(e)}`; callsLoaded.value = true; }
+  callsPromise = (async () => {
+    try {
+      const raw = await api.ops.logistics.carrierCalls(ctx.value, { order_code: orderCode.value.trim() || null });
+      calls.value = normalizeCarrierCalls(raw);
+      callsLoaded.value = true;
+    } catch (e) {
+      callsError.value = `Chưa tải được nhật ký hãng: ${backendErrorText(e)}`;
+      callsLoaded.value = true;
+    } finally {
+      callsLoading.value = false;
+      callsPromise = null;
+    }
+  })();
+  return callsPromise;
 }
+
 async function toggleActive(c) {
   busy[c.key] = true;
   results[c.key] = '';

@@ -1,33 +1,43 @@
 <template>
   <ol class="tracking-timeline" aria-label="Tiến trình đơn hàng">
-    <li v-for="step in steps" :key="step.key" class="tl-step" :data-state="step.state">
-      <span class="tl-dot" aria-hidden="true">
-        <span v-if="step.state === 'done'">✓</span>
-        <span v-else-if="step.state === 'current'">●</span>
-      </span>
-      <div class="tl-body">
-        <p class="tl-label">
-          <b>{{ stepLabel(step) }}</b>
-          <span class="tl-state">{{ t(`account.tracking.stepState.${step.state}`) }}</span>
-        </p>
-        <p v-if="step.at" class="tl-time num">{{ fmtTime(step.at) }}</p>
-        <p v-if="step.note" class="tl-note">{{ step.note }}</p>
-      </div>
-    </li>
-    <li v-for="(event, i) in substeps" :key="`${event.type || 'event'}-${event.at || i}`" class="tl-step substep" data-testid="tracking-substep">
-      <span class="tl-dot small" aria-hidden="true">·</span>
-      <div class="tl-body">
-        <p class="tl-label"><b>{{ eventLabel(event) }}</b></p>
-        <p v-if="event.at" class="tl-time num">{{ fmtTime(event.at) }}</p>
-        <p v-if="event.location_name" class="tl-note">{{ event.location_name }}</p>
-      </div>
-    </li>
+    <template v-for="row in rows" :key="row.id">
+      <li v-if="row.kind === 'step'" class="tl-step" :data-state="row.step.state">
+        <span class="tl-dot" aria-hidden="true">
+          <span v-if="row.step.state === 'done'">✓</span>
+          <span v-else-if="row.step.state === 'current'">●</span>
+        </span>
+        <div class="tl-body">
+          <p class="tl-label">
+            <b>{{ stepLabel(row.step) }}</b>
+            <span class="tl-state">{{ row.step.state_label_vi || t(`account.tracking.stepState.${row.step.state}`) }}</span>
+          </p>
+          <p v-if="row.step.at" class="tl-time num">{{ fmtTime(row.step.at) }} (giờ VN)</p>
+          <p v-else-if="row.step.expected_at" class="tl-time num">Dự kiến {{ fmtTime(row.step.expected_at) }} (giờ VN)</p>
+          <p v-if="row.step.window_label" class="tl-note">Khung giờ: {{ row.step.window_label }}</p>
+          <p v-if="row.step.location_name || row.step.location_address" class="tl-note">
+            {{ [row.step.location_name, row.step.location_address].filter(Boolean).join(' · ') }}
+          </p>
+          <p v-if="row.step.note" class="tl-note">{{ row.step.note }}</p>
+        </div>
+      </li>
+      <li v-else class="tl-step substep" data-testid="tracking-substep">
+        <span class="tl-dot small" aria-hidden="true">·</span>
+        <div class="tl-body">
+          <p class="tl-label"><b>{{ eventLabel(row.event) }}</b><span v-if="row.event.status_label_vi" class="tl-state">{{ row.event.status_label_vi }}</span></p>
+          <p v-if="row.event.at" class="tl-time num">{{ fmtTime(row.event.at) }} (giờ VN)</p>
+          <p v-else-if="row.event.expected_at" class="tl-time num">Dự kiến {{ fmtTime(row.event.expected_at) }} (giờ VN)</p>
+          <p v-if="row.event.window_label" class="tl-note">Khung giờ: {{ row.event.window_label }}</p>
+          <p v-if="row.event.location_name || row.event.location_address" class="tl-note">
+            {{ [row.event.location_name, row.event.location_address].filter(Boolean).join(' · ') }}
+          </p>
+          <p v-if="row.event.note" class="tl-note">{{ row.event.note }}</p>
+        </div>
+      </li>
+    </template>
     <li v-if="failed" class="tl-step failed" data-state="failed">
       <span class="tl-dot" aria-hidden="true">!</span>
       <div class="tl-body">
-        <p class="tl-label">
-          <b>{{ t('account.tracking.failedTitle') }}</b>
-        </p>
+        <p class="tl-label"><b>{{ t('account.tracking.failedTitle') }}</b></p>
         <p class="tl-note">{{ t('account.tracking.failedNote') }}</p>
       </div>
     </li>
@@ -35,6 +45,7 @@
 </template>
 
 <script setup>
+import { computed } from 'vue';
 import { useI18n } from '../../shared/i18n';
 import { fmtDeadline } from '../../shared/utils/time';
 
@@ -48,6 +59,26 @@ const props = defineProps({
   failed: { type: Boolean, default: false }
 });
 
+const rows = computed(() => {
+  const stepRows = props.steps.map((step, index) => ({
+    kind: 'step', id: `step-${step.key}`, step,
+    at: Date.parse(step.at || step.expected_at || ''),
+    order: index * 2
+  }));
+  const eventRows = props.substeps.map((event, index) => ({
+    kind: 'event', id: `event-${event.id || index}-${event.type || 'event'}-${event.at || ''}`, event,
+    at: Date.parse(event.at || event.expected_at || ''),
+    order: 100 + index
+  }));
+  const timed = [...stepRows, ...eventRows].filter((row) => Number.isFinite(row.at));
+  const untimedSteps = stepRows.filter((row) => !Number.isFinite(row.at));
+  const untimedEvents = eventRows.filter((row) => !Number.isFinite(row.at));
+  if (!timed.length) return [...stepRows, ...eventRows];
+  timed.sort((a, b) => a.at - b.at || a.order - b.order);
+  // Bước chưa có giờ vẫn giữ thứ tự hành trình sau các mốc đã có giờ;
+  // sự kiện chưa có giờ ở cuối để không chen sai vị trí.
+  return [...timed, ...untimedSteps, ...untimedEvents];
+});
 const stepLabel = (step) => step.label || t(`account.tracking.steps.${step.key}`) || step.key;
 // Nhãn sự kiện: ưu tiên i18n theo type, thiếu thì dùng label API trả.
 const eventLabel = (event) => (event.type && t(`account.tracking.events.${event.type}`)) || event.label || event.type || '';
@@ -83,5 +114,5 @@ const fmtTime = (at) => {
 .tl-state { font-size: 14px; font-weight: 400; color: var(--muted); }
 .tl-step[data-state="current"] .tl-state { color: var(--orange-ink); font-weight: 700; }
 .tl-time { margin: 0; font-size: 14px; color: var(--muted); }
-.tl-note { margin: 0; font-size: 15px; color: var(--ink); }
+.tl-note { margin: 0; font-size: 15px; color: var(--ink); overflow-wrap: anywhere; }
 </style>

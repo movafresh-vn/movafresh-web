@@ -136,11 +136,19 @@
             {{ g.pending_order_count }} đơn chờ trừ tiền vẫn hiện ở đây nhưng chưa vào chuyến/snapshot chốt sổ.
           </p>
           <ul v-if="g.orders?.length" data-testid="hd-order-codes">
-            <li v-for="o in g.orders" :key="o.order_code">
+            <li v-for="o in g.orders" :key="o.order_code" class="hd-order">
               <b>{{ o.order_code }}</b><span v-if="o.customer_name"> · {{ o.customer_name }}</span> · {{ o.district || 'chưa rõ quận' }} ·
               <span class="ops-pill" :class="o.dispatchable ? 'ops-pill-ok' : 'ops-pill-warn'">{{ o.payment_label_vi }}</span>
-              <span v-if="o.delivery_fee_vnd != null"> · phí giao {{ fmt(o.delivery_fee_vnd) }} ({{ deliveryFeeZoneText(o.delivery_fee_zone, o.delivery_distance_km) }})</span>
-              <span v-else> · chưa rõ phí giao (máy chủ chưa trả delivery_fee_vnd)</span>
+              <span v-if="o.amount_needed_vnd != null"> · còn thiếu {{ fmt(o.amount_needed_vnd) }}</span>
+              <span v-if="o.plan"> · {{ PLAN_LABELS[o.plan] }}</span>
+              <span v-if="o.delivery_window_label"> · khung {{ o.delivery_window_label }}</span>
+              <span class="hd-order-fee">
+                <template v-if="o.delivery_fee_vnd != null">Phí giao {{ fmt(o.delivery_fee_vnd) }} — {{ deliveryFeeZoneText(o.delivery_fee_zone, o.delivery_distance_km, o.delivery_fee_vnd) }}.</template>
+                <template v-else>Chưa rõ phí giao — máy chủ chưa trả delivery_fee_vnd.</template>
+                <template v-if="o.delivery_fee_note_vi"> {{ o.delivery_fee_note_vi }}</template>
+              </span>
+              <span v-if="o.delivery_address" class="hd-order-address">Địa chỉ giao: {{ o.delivery_address }} · {{ deliveryAddressSourceText(o.delivery_address_source) }}</span>
+              <span v-else class="hd-order-address">Máy chủ chưa trả địa chỉ giao/nguồn địa chỉ cho đơn này.</span>
             </li>
           </ul>
           <p v-else-if="g.order_codes?.length" data-testid="hd-order-codes">Mã đơn: {{ g.order_codes.join(', ') }}</p>
@@ -229,7 +237,7 @@ import {
   isRescueWarning, layerText, normalizeDispatchResponse, pctText, validateOverride
 } from '../../hybridDispatchUi';
 import { normalizePickupPoint, pickupPointText } from '../../hybridConfigUi';
-import { deliveryFeeZoneText } from '../../../shared/domain/chargeLabels';
+import { deliveryAddressSourceText, deliveryFeeZoneText } from '../../../shared/domain/chargeLabels';
 import HybridCarrierPanel from '../../components/HybridCarrierPanel.vue';
 import HybridActualCostsPanel from '../../components/HybridActualCostsPanel.vue';
 
@@ -348,3 +356,8 @@ async function lock() {
   }
 }
 </script>
+
+<style scoped>
+.hd-order { overflow-wrap: anywhere; }
+.hd-order-fee, .hd-order-address { display: block; margin-top: 2px; overflow-wrap: anywhere; }
+</style>

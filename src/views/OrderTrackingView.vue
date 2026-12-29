@@ -20,30 +20,40 @@
             {{ t('account.tracking.orderCodeLabel') }} <b>{{ tracking.order_code }}</b>
           </p>
           <dl class="facts">
+            <div v-if="tracking.status_label_vi || tracking.order_state" data-testid="tracking-status">
+              <dt>Trạng thái đơn</dt><dd>{{ tracking.status_label_vi || orderStateLabel }}</dd>
+            </div>
+            <div v-if="tracking.next_milestone_label_vi"><dt>Mốc tiếp theo</dt><dd>{{ tracking.next_milestone_label_vi }}</dd></div>
             <div v-if="tracking.delivery_date">
               <dt>{{ t('account.tracking.deliveryDateLabel') }}</dt>
-              <dd class="num">{{ fmtDay(tracking.delivery_date) }}<template v-if="tracking.delivery_window_label"> · {{ tracking.delivery_window_label }}</template></dd>
+              <dd class="num">{{ fmtDay(tracking.delivery_date) }}</dd>
             </div>
-            <div v-if="tracking.delivery_window?.label || tracking.delivery_window_label">
-              <dt>Khung giờ giao</dt><dd>{{ tracking.delivery_window?.label || tracking.delivery_window_label }}</dd>
+            <div v-if="tracking.delivery_window_label">
+              <dt>Khung giờ giao</dt><dd>{{ tracking.delivery_window_label }}<template v-if="windowTimeText"> · {{ windowTimeText }}</template></dd>
             </div>
             <div v-if="tracking.delivery_fee_vnd != null" data-testid="tracking-delivery-fee">
-              <dt>Phí giao ({{ deliveryFeeZoneText(tracking.delivery_fee_zone, tracking.delivery_distance_km) }})</dt>
-              <dd class="num">{{ fmt(tracking.delivery_fee_vnd) }}</dd>
+              <dt>Phí giao</dt><dd class="num">{{ fmt(tracking.delivery_fee_vnd) }}</dd>
             </div>
             <div v-else data-testid="tracking-delivery-fee-missing">
-              <dt>Phí giao</dt><dd>Chưa rõ — máy chủ chưa trả phí/vùng giao cho đơn này</dd>
+              <dt>Phí giao</dt><dd>Chưa rõ</dd>
             </div>
-            <div v-if="tracking.delivery_fee_note_vi"><dt>Giải thích phí</dt><dd>{{ tracking.delivery_fee_note_vi }}</dd></div>
-            <div v-if="feeAnomaly"><dt>Kiểm tra phí</dt><dd class="pl-error">{{ feeAnomaly }}</dd></div>
-            <div v-if="tracking.payment_lock_label_vi"><dt>Thanh toán</dt><dd>{{ normalizePaymentLockLabel(tracking.payment_lock_label_vi) }}</dd></div>
+            <p class="fee-sentence" data-testid="tracking-delivery-fee-zone">
+              <template v-if="tracking.delivery_fee_vnd != null">Phí giao {{ fmt(tracking.delivery_fee_vnd) }} — {{ deliveryFeeZoneText(tracking.delivery_fee_zone, tracking.delivery_distance_km, tracking.delivery_fee_vnd) }}.</template>
+              <template v-else>Chưa rõ phí giao — máy chủ chưa trả phí/vùng giao cho đơn này.</template>
+              <template v-if="tracking.delivery_fee_note_vi"> {{ tracking.delivery_fee_note_vi }}</template>
+            </p>
+            <p v-if="feeAnomaly" class="pl-error fee-sentence">{{ feeAnomaly }}</p>
+            <div v-if="tracking.payable_vnd != null"><dt>Tổng tuần</dt><dd class="num">{{ fmt(tracking.payable_vnd) }}</dd></div>
+            <div v-if="tracking.balance_vnd != null"><dt>Số dư Fresh Credit</dt><dd class="num">{{ fmt(tracking.balance_vnd) }}</dd></div>
+            <div v-if="tracking.shortfall_vnd != null && tracking.shortfall_vnd > 0"><dt>Còn thiếu</dt><dd class="num">{{ fmt(tracking.shortfall_vnd) }}</dd></div>
+            <div v-if="tracking.payment_lock_label_vi || tracking.payment_state"><dt>Thanh toán</dt><dd>{{ normalizePaymentLockLabel(tracking.payment_lock_label_vi, '', tracking) }}</dd></div>
             <div v-if="tracking.delivery_address">
               <dt>{{ t('account.tracking.deliveryAddressLabel') }}</dt>
-              <dd>{{ dedupeAddress(tracking.delivery_address) }}</dd>
+              <dd>{{ dedupeAddress(tracking.delivery_address) }}<br /><small class="muted">{{ deliveryAddressSourceText(tracking.delivery_address_source) }}</small></dd>
             </div>
-            <div v-if="tracking.eta_label || tracking.eta_minutes != null">
+            <div v-if="tracking.eta_label || tracking.eta_minutes != null || tracking.eta_at">
               <dt>{{ t('account.tracking.etaLabel') }}</dt>
-              <dd>{{ tracking.eta_label || `~${tracking.eta_minutes} phút` }}</dd>
+              <dd>{{ tracking.eta_label || (tracking.eta_at ? `${fmtDeadline(new Date(tracking.eta_at))} (giờ VN)` : `khoảng ${tracking.eta_minutes} phút`) }}</dd>
             </div>
             <div v-if="tracking.stop">
               <dt>{{ t('account.tracking.stopLabel', { seq: tracking.stop.seq, total: tracking.stop.total ?? '?' }) }}</dt>
@@ -155,7 +165,7 @@ import { fmt } from '../shared/utils/formatters';
 import { pollIntervalFor, trackingErrorKey } from '../shared/api/adapters/tracking';
 import { useMovaStore } from '../stores/useMovaStore';
 import { dedupeAddress } from '../shared/domain/address';
-import { deliveryFeeZoneText, normalizePaymentLockLabel , deliveryFeeAnomalyText } from '../shared/domain/chargeLabels';
+import { deliveryAddressSourceText, deliveryFeeZoneText, normalizePaymentLockLabel, deliveryFeeAnomalyText, weekStatusLabel } from '../shared/domain/chargeLabels';
 import { phoneHref } from '../shared/utils/phone';
 import TrackingTimeline from '../components/tracking/TrackingTimeline.vue';
 import TrackingMap from '../components/tracking/TrackingMap.vue';
@@ -188,17 +198,25 @@ const lockedStepReached = computed(() => {
 // sản xuất (bước locked chưa tới) — nhãn tài khoản và tracking không mâu thuẫn.
 const chargedNotLocked = computed(() => Boolean(tracking.value?.charged_at) && !lockedStepReached.value);
 
+const orderStateLabel = computed(() => weekStatusLabel(String(tracking.value?.order_state || '').toLowerCase(), 'Đang xử lý'));
+const windowTimeText = computed(() => {
+  const w = tracking.value?.delivery_window;
+  if (!w?.start_at && !w?.end_at) return '';
+  const fmtAt = (v) => (v && Number.isFinite(Date.parse(v)) ? fmtDeadline(new Date(v)) : '');
+  return [fmtAt(w.start_at), fmtAt(w.end_at)].filter(Boolean).join(' – ');
+});
 const feeAnomaly = computed(() => deliveryFeeAnomalyText(tracking.value?.delivery_fee_vnd, tracking.value?.delivery_fee_zone, tracking.value?.delivery_distance_km));
 const carrierStatusText = computed(() => {
   const status = tracking.value?.carrier?.last_status;
   if (!status) return '';
-  return t(`account.tracking.events.${status}`) || status;
+  return tracking.value?.carrier?.last_status_label_vi || t(`account.tracking.events.${status}`) || status;
 });
 const locationRows = computed(() => {
   const locs = tracking.value?.locations || {};
   return [
-    { key: 'factory', label: t('account.tracking.factoryLocationLabel'), loc: locs.factory },
-    { key: 'collection_point', label: t('account.tracking.collectionLocationLabel'), loc: locs.collection_point }
+    { key: 'factory', label: t('account.tracking.factoryLocationLabel'), loc: locs.factory || locs.origin },
+    { key: 'collection_point', label: t('account.tracking.collectionLocationLabel'), loc: locs.collection_point },
+    { key: 'customer', label: 'Điểm giao của bạn', loc: locs.customer || locs.destination }
   ].filter((r) => r.loc && (r.loc.name || r.loc.address))
     .map((r) => ({ key: r.key, label: r.label, name: r.loc.name || r.label, address: r.loc.address }));
 });
@@ -323,7 +341,9 @@ onBeforeUnmount(() => { clearPoll(); });
 .facts { margin: 12px 0 0; display: grid; gap: 8px; }
 .facts > div { display: flex; justify-content: space-between; gap: 12px; font-size: 16px; }
 .facts dt { color: var(--muted); }
-.facts dd { margin: 0; font-weight: 700; text-align: right; }
+.facts dd { margin: 0; font-weight: 700; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.facts dt { min-width: 0; overflow-wrap: anywhere; }
+.fee-sentence { margin: 0; overflow-wrap: anywhere; line-height: 1.45; }
 .head-actions { margin-top: 12px; display: flex; gap: 8px; }
 .note { font-size: 16px; background: var(--butter); border-color: var(--amber-line); }
 .proof { display: grid; gap: 6px; margin-top: 12px; }

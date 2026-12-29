@@ -440,43 +440,56 @@ export function auditDetailSummary(detail) {
 /** Giờ nghiệp vụ thống nhất của một dòng nhật ký (ưu tiên business_at). */
 export function auditBusinessAt(item) {
   const it = item || {};
-  return it.at_business || it.business_at || it.business_time || it.at || it.occurred_at || it.created_at || null;
+  return it.at_business || it.business_at || it.business_time || it.occurred_at || it.at || it.created_at || null;
+}
+
+export function auditRecordedAt(item) {
+  const it = item || {};
+  return it.recorded_at || it.created_at || it.inserted_at || it.at || null;
 }
 
 /**
- * Parse mốc audit: chuỗi có múi giờ (Z/+07:00) giữ nguyên; chuỗi naive
- * "2026-12-29T08:00:00" là giờ tường Việt Nam của nghiệp vụ, không phải
- * giờ máy người xem (máy đặt UTC sẽ lệch 7 tiếng nếu parse thẳng).
+ * Parse mốc audit đồng bộ backend: epoch giây/ms, ISO có Z/+07:00/+0700,
+ * fractional seconds, và chuỗi naive là giờ tường Việt Nam.
  */
 export function parseAuditAt(value) {
   if (value == null || value === '') return null;
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
-  const raw = String(value).trim();
-  const naive = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(raw);
-  if (naive) {
-    const [, y, m, d, h, min, sec] = naive;
-    return new Date(Date.UTC(+y, +m - 1, +d, +h, +min, +(sec || 0)) - 7 * 3600 * 1000);
+  if (typeof value === 'number' || /^\d{10,13}$/.test(String(value).trim())) {
+    const n = Number(value);
+    const ms = n < 100000000000 ? n * 1000 : n;
+    const d = new Date(ms);
+    return Number.isNaN(d.getTime()) ? null : d;
   }
-  const t = Date.parse(raw);
+  const raw = String(value).trim();
+  const naive = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,6}))?)?)?$/.exec(raw);
+  if (naive) {
+    const [, y, m, d, h = '0', min = '0', sec = '0', frac = ''] = naive;
+    const ms = Number((frac + '000').slice(0, 3) || 0);
+    return new Date(Date.UTC(+y, +m - 1, +d, +h, +min, +sec, ms) - 7 * 3600 * 1000);
+  }
+  const normalized = raw.replace(/([+-]\d{2})(\d{2})$/, '$1:$2').replace(' ', 'T');
+  const t = Date.parse(normalized);
   return Number.isNaN(t) ? null : new Date(t);
 }
 
 export function auditTimeLabel(item) {
+  const backendLabel = String(item?.time_label_vi || item?.business_time_label_vi || item?.business_time_label || '').trim();
   const at = parseAuditAt(auditBusinessAt(item));
-  if (!at) return '—';
-  const business = fmtDeadline(at);
-  const recordedRaw = item && (item.created_at || item.recorded_at || item.at);
-  const recorded = parseAuditAt(recordedRaw);
-  // Đồng hồ dev nhảy giờ: giờ nghiệp vụ khác giờ ghi thật thì hiện cả hai,
-  // không để người đọc tưởng thao tác xảy ra ở tương lai/quá khứ.
+  if (!at) return backendLabel || '—';
+  const business = backendLabel || fmtDeadline(at);
+  const recorded = parseAuditAt(auditRecordedAt(item));
   if (recorded && Math.abs(recorded.getTime() - at.getTime()) > 60 * 1000) {
-    return `${business} (giờ nghiệp vụ) · ghi lúc ${fmtDeadline(recorded)}`;
+    const recordedLabel = String(item?.recorded_time_label_vi || item?.recorded_time_label || '').trim() || fmtDeadline(recorded);
+    return `${business} (giờ nghiệp vụ) · ghi lúc ${recordedLabel} (giờ VN)`;
   }
-  return business;
+  return `${business} (giờ VN)`;
 }
 
 /** Ngày thao tác theo giờ Việt Nam (YYYY-MM-DD) của một dòng nhật ký. */
 export function auditVnDateKey(item) {
+  const explicit = String(item?.business_date || item?.date_vn || item?.vn_date || '').trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(explicit)) return explicit;
   const at = parseAuditAt(auditBusinessAt(item));
   if (!at) return null;
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(at);
@@ -490,12 +503,13 @@ export function filterAuditByVnDate(items = [], date = null) {
   return items.filter((it) => auditVnDateKey(it) === date);
 }
 
-/** Sắp xếp nhật ký mới nhất trước theo giờ nghiệp vụ thống nhất. */
+/** Sắp xếp mới nhất trước theo giờ ghi thật, rồi giờ nghiệp vụ, rồi id. */
 export function sortAuditItems(items = []) {
   return [...items].sort((a, b) => {
+    const recorded = (parseAuditAt(auditRecordedAt(b))?.getTime() || 0) - (parseAuditAt(auditRecordedAt(a))?.getTime() || 0);
+    if (recorded) return recorded;
     const byTime = (parseAuditAt(auditBusinessAt(b))?.getTime() || 0) - (parseAuditAt(auditBusinessAt(a))?.getTime() || 0);
     if (byTime) return byTime;
-    // Cùng mốc giờ: bản ghi tạo sau (id lớn hơn) đứng trước, ổn định giữa các lần tải.
     return String(b.id ?? '').localeCompare(String(a.id ?? ''), undefined, { numeric: true });
   });
 }

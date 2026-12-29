@@ -9,7 +9,7 @@
           <span class="muted"> · {{ week.boxes?.[0]?.slot_label }}</span>
         </p>
       </div>
-      <span class="status" :class="week.status">{{ normalizeStatusLabel(week.status_label, week.status) }}</span>
+      <span class="status" :class="week.status">{{ normalizeStatusLabel(week.status_label, week.status, week) }}</span>
     </header>
 
     <!-- Khoản thanh toán đến sau giờ chốt sổ: Mova Fresh xem xét, báo kết quả cho khách -->
@@ -18,6 +18,13 @@
     </p>
 
     <p v-if="heldText" class="pl-panel note" data-testid="week-held" :data-held="week.held_reason">{{ heldText }}</p>
+    <p v-if="week.delivery_address" class="address-line" data-testid="week-delivery-address">
+      Địa chỉ giao: <b>{{ week.delivery_address }}</b><br />
+      <span class="muted">{{ deliveryAddressSourceText(week.delivery_address_source) }}</span>
+    </p>
+    <button v-if="isInsufficient" class="pl-btn orange sm" type="button" data-testid="week-topup-btn" @click="store.openModal('topup')">
+      Mua thêm Gói Fresh Credit<template v-if="shortfallVnd != null"> — còn thiếu {{ fmt(shortfallVnd) }}</template>
+    </button>
 
     <p v-if="week.postponed_to_week != null" class="pl-panel note">
       {{ t('account.weekCard.postponedNoticePre') }} <b>{{ t('account.weekCard.weekTitle', { n: week.postponed_to_week + 1 }) }}</b>{{ t('account.weekCard.postponedNoticePost') }}
@@ -46,16 +53,20 @@
         <dd>{{ fmt(week.amount_vnd) }}</dd>
       </div>
       <div v-if="week.delivery_fee_vnd != null" data-testid="week-delivery-fee">
-        <dt>Phí giao ({{ deliveryFeeZoneText(week.delivery_fee_zone, week.delivery_distance_km) }})</dt>
+        <dt>Phí giao</dt>
         <dd>{{ fmt(week.delivery_fee_vnd) }}</dd>
       </div>
       <div v-else data-testid="week-delivery-fee-missing">
-        <dt>Phí giao</dt><dd>Chưa rõ — máy chủ chưa trả phí/vùng giao</dd>
+        <dt>Phí giao</dt><dd>Chưa rõ</dd>
       </div>
-      <p v-if="week.delivery_fee_note_vi" class="muted" data-testid="week-delivery-fee-note">{{ week.delivery_fee_note_vi }}</p>
+      <p class="fee-sentence" data-testid="week-delivery-fee-zone">
+        <template v-if="week.delivery_fee_vnd != null">Phí giao {{ fmt(week.delivery_fee_vnd) }} — {{ deliveryFeeZoneText(week.delivery_fee_zone, week.delivery_distance_km, week.delivery_fee_vnd) }}.</template>
+        <template v-else>Chưa rõ phí giao — máy chủ chưa trả phí/vùng giao cho tuần này.</template>
+        <template v-if="week.delivery_fee_note_vi"> {{ week.delivery_fee_note_vi }}</template>
+      </p>
       <p v-if="feeAnomaly" class="pl-error" role="alert" data-testid="week-delivery-fee-anomaly">{{ feeAnomaly }}</p>
       <div v-if="week.payment_label_vi" data-testid="week-payment-state">
-        <dt>Thanh toán</dt><dd>{{ normalizePaymentLockLabel(week.payment_label_vi) }}</dd>
+        <dt>Thanh toán</dt><dd>{{ normalizePaymentLockLabel(week.payment_label_vi, '', week) }}</dd>
       </div>
       <div v-if="week.discount_vnd > 0 && week.status !== 'cancelled'">
         <dt>{{ t('account.weekCard.weekDiscountLabel') }}</dt>
@@ -207,7 +218,7 @@ import { fmt } from '../../shared/utils/formatters';
 import { fmtDay, fmtDeadline, serverNow } from '../../shared/utils/time';
 import { useMovaStore } from '../../stores/useMovaStore';
 import PaymentBreakdown from '../shared/PaymentBreakdown.vue';
-import { chargeDisplay, deliveryFeeAnomalyText, deliveryFeeZoneText, normalizePaymentLockLabel, normalizeStatusLabel, reasonCodeOf } from '../../shared/domain/chargeLabels';
+import { chargeDisplay, deliveryAddressSourceText, deliveryFeeAnomalyText, deliveryFeeZoneText, normalizePaymentLockLabel, normalizeStatusLabel, reasonCodeOf } from '../../shared/domain/chargeLabels';
 import { filterChefSuggestions } from '../../shared/domain/dishOptions';
 
 const { t, dishName, sauceDisplayName } = useI18n();
@@ -505,6 +516,14 @@ const chargeText = computed(() => {
   }
 });
 
+const isInsufficient = computed(() => {
+  const reason = reasonCodeOf(props.week.held_reason) || props.week.held_reason;
+  return reason === 'insufficient_credit' || props.week.payment_state === 'insufficient_credit';
+});
+const shortfallVnd = computed(() => {
+  const v = props.week.amount_needed_vnd ?? props.week.shortfall_vnd;
+  return v != null && Number.isFinite(Number(v)) ? Number(v) : null;
+});
 const feeAnomaly = computed(() => deliveryFeeAnomalyText(props.week.delivery_fee_vnd, props.week.delivery_fee_zone, props.week.delivery_distance_km));
 // Chưa qua hạn đổi món mà editable=false (vd Hà/Bảo chưa trừ được tiền) thì
 // KHÔNG nói "nhà máy đã chốt sổ": chốt sổ là mốc deadline, còn khóa đổi
@@ -553,8 +572,10 @@ const skipHint = computed(() => (props.week.editable && props.week.skip?.code ==
 
 .money { margin: 0; display: grid; }
 .money > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line-2); font-size: 16px; }
-.money dt { color: var(--muted); }
-.money dd { margin: 0; font-weight: 700; text-align: right; }
+.money dt { color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
+.fee-sentence, .address-line { overflow-wrap: anywhere; line-height: 1.45; }
+.fee-sentence { margin: 0; padding: 8px 0; border-bottom: 1px solid var(--line-2); color: var(--ink); }
+.money dd { margin: 0; font-weight: 700; text-align: right; min-width: 0; overflow-wrap: anywhere; }
 .money .good { color: var(--green-d); }
 .money .bad { color: var(--red); }
 

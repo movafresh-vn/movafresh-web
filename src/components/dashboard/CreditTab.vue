@@ -46,9 +46,10 @@
 
     <section v-if="sum.alert" class="pl-panel warn" role="alert">
       <b>{{ t('account.creditTab.alertTitle', { week: sum.alert.week_index + 1 }) }}</b>
-      <p class="num">{{ t('account.creditTab.alertBody', { need: fmt(sum.alert.amount_vnd), shortfall: fmt(sum.alert.shortfall_vnd) }) }} <b>{{ sum.alert.charge_label }}</b>.</p>
-      <button v-if="sum.alert.suggested_topup" class="pl-btn orange sm" type="button" @click="store.openModal('topup')">
-        {{ t('account.creditTab.alertTopupBtn', { amount: fmt(sum.alert.suggested_topup.pay_vnd) }) }}
+      <p class="num">{{ t('account.creditTab.alertBody', { need: fmt(topupExplain(sum.alert).need_vnd), shortfall: fmt(topupExplain(sum.alert).shortfall_vnd) }) }} <b>{{ sum.alert.charge_label }}</b>.</p>
+      <button class="pl-btn orange sm" type="button" data-testid="credit-topup-btn" @click="store.openModal('topup')">
+        <template v-if="sum.alert.suggested_topup">{{ t('account.creditTab.alertTopupBtn', { amount: fmt(topupExplain(sum.alert).pay_vnd) }) }} · còn thiếu {{ fmt(topupExplain(sum.alert).shortfall_vnd) }}</template>
+        <template v-else>Mua thêm Gói Fresh Credit · còn thiếu {{ fmt(topupExplain(sum.alert).shortfall_vnd) }}</template>
       </button>
       <p v-if="topupNote" class="pl-note" data-testid="topup-explain">{{ topupNote }}</p>
     </section>
@@ -155,7 +156,8 @@ const signed = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${fmt(Math.abs(v))}`;
 // Nút bổ sung là giá GÓI cố định, không phải số thiếu: nói rõ cả ba số.
 const topupNote = computed(() => {
   const a = sum.value?.alert;
-  if (!a?.suggested_topup) return '';
+  if (!a) return '';
+  if (!a.suggested_topup) return `Tuần này cần ${fmt(topupExplain(a).need_vnd)} · số dư hiện có ${fmt(topupExplain(a).balance_vnd)} · còn thiếu ${fmt(topupExplain(a).shortfall_vnd)}. Máy chủ chưa gợi ý gói cụ thể; chọn gói trong hộp mua gói.`;
   const x = topupExplain(a);
   const parts = [];
   if (x.need_vnd != null) parts.push(`Tuần này cần ${fmt(x.need_vnd)}`);

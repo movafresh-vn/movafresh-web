@@ -177,6 +177,7 @@ import { sanitizeTechText } from '../../../shared/domain/chargeLabels';
 import PhotoInput from '../../components/PhotoInput.vue';
 import BrandLogo from '../../../components/common/BrandLogo.vue';
 import PhotoThumbnail from '../../components/PhotoThumbnail.vue';
+import { normalizeShipperBoard } from '../../routeBoardUi';
 
 const data = ref(null);
 const error = ref('');
@@ -232,10 +233,14 @@ function needMoreCalls(st) {
 async function load() {
   try {
     nowMs.value = serverNow().getTime();
-    data.value = await api.ops.shipper.board(ctx.value, { asShipperId: asId.value || null });
+    data.value = normalizeShipperBoard(await api.ops.shipper.board(ctx.value, { asShipperId: asId.value || null }));
+    if (!isShipper.value && !asId.value && data.value.shipper?.id) asId.value = String(data.value.shipper.id);
     if (!isShipper.value && !asId.value && data.value.shippers.length) {
-      asId.value = data.value.shippers[0].id;
-      data.value = await api.ops.shipper.board(ctx.value, { asShipperId: asId.value });
+      asId.value = String(data.value.shippers[0].id);
+      data.value = normalizeShipperBoard(await api.ops.shipper.board(ctx.value, { asShipperId: asId.value }));
+    }
+    if (asId.value && data.value.shippers.length && !data.value.shippers.some((sh) => sh.id === String(asId.value))) {
+      asId.value = data.value.shipper?.id ? String(data.value.shipper.id) : '';
     }
     if (data.value && (data.value.now || data.value.server_now || data.value.business_now)) {
       syncServerTime(data.value.now || data.value.server_now || data.value.business_now);
