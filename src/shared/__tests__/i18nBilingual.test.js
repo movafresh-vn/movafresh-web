@@ -212,12 +212,11 @@ describe('i18n Bilingual (VI / EN) Verification', () => {
       }
     };
     const viText = await renderComp(component);
-    expect(viText).toContain('Trong khoản trừ này có phí giao hàng:');
-    expect(viText).toContain('16.000');
-    expect(viText).toContain('không trừ thêm');
-    expect(viText.match(/Trong khoản trừ này có phí giao hàng:/g)).toHaveLength(1);
+    expect(viText).toContain('Phí giao: 16.000đ');
+    expect(viText).not.toContain('không trừ thêm');
+    expect(viText.match(/Phí giao: 16\.000đ/g)).toHaveLength(1);
     setLocale('en');
-    expect(await renderComp(component)).toContain('This debit includes a delivery fee');
+    expect(await renderComp(component)).toContain('Delivery fee:');
   });
 
   it('100% key parity between vi.js and en.js with zero empty values', () => {

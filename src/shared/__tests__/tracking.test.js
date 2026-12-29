@@ -34,11 +34,11 @@ const raw = () => ({
 });
 
 describe('tracking adapter', () => {
-  it('adaptTracking: giữ đủ 6 bước, suy state cho bước backend chưa gửi', () => {
+  it('adaptTracking: suy state bước backend chưa gửi, không tự thêm mốc kho', () => {
     const t = adaptTracking(raw());
     expect(t.week_id).toBe('7');
-    expect(t.steps.map((s) => s.key)).toEqual(['locked', 'prepping', 'in_transit', 'cross_dock', 'delivering', 'completed']);
-    expect(t.steps.map((s) => s.state)).toEqual(['done', 'done', 'current', 'upcoming', 'upcoming', 'upcoming']);
+    expect(t.steps.map((s) => s.key)).toEqual(['locked', 'prepping', 'in_transit', 'delivering', 'completed']);
+    expect(t.steps.map((s) => s.state)).toEqual(['done', 'done', 'current', 'upcoming', 'upcoming']);
     expect(t.shipper.name).toBe('Anh Ba');
     expect(t.eta_minutes).toBe(45);
   });

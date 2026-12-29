@@ -20,8 +20,8 @@
             {{ t('account.tracking.orderCodeLabel') }} <b>{{ tracking.order_code }}</b>
           </p>
           <dl class="facts">
-            <div v-if="tracking.status_label_vi || tracking.order_state" data-testid="tracking-status">
-              <dt>Trạng thái đơn</dt><dd>{{ tracking.status_label_vi || orderStateLabel }}</dd>
+            <div v-if="tracking.phase_label_vi || tracking.status_label_vi || tracking.order_state" data-testid="tracking-status">
+              <dt>Trạng thái đơn</dt><dd>{{ tracking.phase_label_vi || tracking.status_label_vi || orderStateLabel }}</dd>
             </div>
             <div v-if="tracking.next_milestone_label_vi"><dt>Mốc tiếp theo</dt><dd>{{ tracking.next_milestone_label_vi }}</dd></div>
             <div v-if="tracking.delivery_date">
@@ -31,12 +31,12 @@
             <div v-if="tracking.delivery_window_label">
               <dt>Khung giờ giao</dt><dd>{{ tracking.delivery_window_label }}<template v-if="windowTimeText"> · {{ windowTimeText }}</template></dd>
             </div>
-            <div data-testid="tracking-delivery-fee">
-              <dt>Phí giao</dt><dd class="num fee-sentence" data-testid="tracking-delivery-fee-zone">{{ deliveryFeeCustomerText(tracking) }}</dd>
+            <div v-if="tracking.delivery_fee_vnd != null" data-testid="tracking-delivery-fee">
+              <dd class="num fee-sentence">{{ deliveryFeeCustomerText(tracking) }}</dd>
             </div>
             <div v-if="tracking.payable_vnd != null"><dt>Tổng tuần</dt><dd class="num">{{ fmt(tracking.payable_vnd) }}</dd></div>
             <div v-if="tracking.balance_vnd != null"><dt>Số dư Fresh Credit</dt><dd class="num">{{ fmt(tracking.balance_vnd) }}</dd></div>
-            <div v-if="tracking.shortfall_vnd != null && tracking.shortfall_vnd > 0"><dt>Còn thiếu</dt><dd class="num">{{ fmt(tracking.shortfall_vnd) }}</dd></div>
+            <div v-if="tracking.payment_shortfall?.needs_topup"><dt>Còn thiếu</dt><dd class="num">{{ fmt(tracking.payment_shortfall.shortfall_vnd) }}</dd></div>
             <div v-if="tracking.payment_lock_label_vi || tracking.payment_state"><dt>Thanh toán</dt><dd>{{ normalizePaymentLockLabel(tracking.payment_lock_label_vi, '', tracking) }}</dd></div>
             <div v-if="tracking.delivery_address">
               <dt>{{ t('account.tracking.deliveryAddressLabel') }}</dt>
@@ -51,6 +51,10 @@
               <dd v-if="tracking.shipper">{{ tracking.shipper.name }}</dd>
             </div>
           </dl>
+          <p v-if="devClockBanner" class="pl-panel note" role="status" data-testid="dev-clock-banner">{{ devClockBanner }}</p>
+          <div v-if="tracking.payment_shortfall?.needs_topup" class="head-actions">
+            <router-link class="pl-btn orange sm" to="/account?tab=credit" data-testid="tracking-topup-btn">{{ tracking.payment_shortfall.action_label_vi || 'Mua thêm Gói Fresh Credit' }} — còn thiếu {{ fmt(tracking.payment_shortfall.shortfall_vnd) }}</router-link>
+          </div>
           <div class="head-actions">
             <button class="pl-btn sm" type="button" :disabled="refreshing" @click="refresh">
               {{ refreshing ? t('account.tracking.refreshing') : t('account.tracking.refreshBtn') }}
@@ -60,7 +64,7 @@
 
         <section class="pl-card" aria-label="Tiến trình đơn hàng">
           <p class="journey" data-testid="tracking-journey"><b>Hành trình:</b> {{ journeyText }}</p>
-          <TrackingTimeline :steps="displaySteps" :substeps="tracking.substeps || []" :failed="tracking.order_state === 'FAILED'" />
+          <TrackingTimeline :steps="displaySteps" :substeps="tracking.substeps || []" :milestones="tracking.milestones || []" :clock="tracking.clock" :uses-warehouse="tracking.uses_warehouse" :failed="tracking.order_state === 'FAILED'" />
           <p v-if="heldMessage" class="pl-panel note" data-testid="held-message" :data-held="tracking.held_reason">
             <b>{{ heldMessage.title }}</b><br />{{ heldMessage.note }}
           </p>
@@ -157,7 +161,7 @@ import { fmt } from '../shared/utils/formatters';
 import { pollIntervalFor, trackingErrorKey } from '../shared/api/adapters/tracking';
 import { useMovaStore } from '../stores/useMovaStore';
 import { dedupeAddress } from '../shared/domain/address';
-import { deliveryFeeCustomerText, normalizePaymentLockLabel, weekStatusLabel } from '../shared/domain/chargeLabels';
+import { clockBannerText, deliveryFeeCustomerText, normalizePaymentLockLabel, weekStatusLabel } from '../shared/domain/chargeLabels';
 import { phoneHref } from '../shared/utils/phone';
 import TrackingTimeline from '../components/tracking/TrackingTimeline.vue';
 import TrackingMap from '../components/tracking/TrackingMap.vue';
@@ -174,17 +178,11 @@ const loadError = ref('');
 
 // Trước ngày giao, bước cuối chưa bắt đầu: nhãn không được nói "đang giao".
 const displaySteps = computed(() => {
-  let steps = tracking.value?.steps || [];
-  // Giao thẳng nhà máy đối tác → khách: không hiện mốc điểm gom Quận 7
-  // của logic cũ khi máy chủ không trả điểm gom/sự kiện tới điểm gom.
-  const hasCollection = Boolean(tracking.value?.locations?.collection_point)
-    || (tracking.value?.substeps || []).some((e) => e.type === 'collection_arrived');
-  if (!hasCollection) {
-    steps = steps.filter((step) => step.key !== 'cross_dock' || step.state === 'current');
-  }
+  const steps = tracking.value?.steps || [];
   if (!tracking.value?.before_delivery_day) return steps;
-  return steps.map((step) => (step.key === 'delivering' ? { ...step, label: t('account.tracking.scheduledTitle') } : step));
+  return steps.map((step) => (step.key === 'delivering' ? { ...step, label: t('account.tracking.scheduledTitle'), label_vi: t('account.tracking.scheduledTitle') } : step));
 });
+const devClockBanner = computed(() => clockBannerText(tracking.value?.clock, (iso) => fmtDeadline(new Date(iso))));
 const journeyText = computed(() => {
   const locs = tracking.value?.locations || {};
   const origin = locs.factory || locs.origin;
@@ -243,8 +241,8 @@ const heldMessage = computed(() => {
     case 'insufficient_credit':
       return {
         title: t('account.tracking.held.insufficientTitle'),
-        note: tr.amount_needed_vnd != null
-          ? t('account.tracking.held.insufficientNote', { amount: fmt(tr.amount_needed_vnd) })
+        note: (tr.payment_shortfall?.shortfall_vnd ?? tr.amount_needed_vnd) != null
+          ? t('account.tracking.held.insufficientNote', { amount: fmt(tr.payment_shortfall?.shortfall_vnd ?? tr.amount_needed_vnd) })
           : t('account.tracking.held.insufficientNoteNoAmount')
       };
     case 'no_active_token':

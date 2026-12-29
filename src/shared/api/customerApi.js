@@ -7,7 +7,8 @@ import { DISHES } from '../data/catalog';
 import { normalizeContact } from '../domain/leads';
 import { getAccessToken } from '../../services/supabase';
 import * as aiApi from '../../services/aiApi';
-import { dayKey, serverNow } from '../utils/time';
+import { dayKey, serverNow, syncServerTime } from '../utils/time';
+import { normalizeClock } from '../domain/chargeLabels';
 import { http as sharedHttp, HttpError } from './http';
 import { CUSTOMER_ROUTES, fillPath } from './routes';
 import { applyDishCatalog } from './adapters/dishes';
@@ -63,10 +64,13 @@ export function createCustomerApi(deps = {}) {
   const clock = deps.now || (() => serverNow());
   const drafts = deps.drafts || createPlanDrafts({ cfg, now: clock });
 
-  /** Gọi một đường trong bảng routes. */
-  const call = (name, { params, query, body, key } = {}) => {
+  /** Gọi một đường trong bảng routes; đồng bộ serverNow từ clock backend. */
+  const call = async (name, { params, query, body, key } = {}) => {
     const [method, path, opts] = CUSTOMER_ROUTES[name];
-    return http.request(method, fillPath(path, params), { query, body, key, auth: !(opts && opts.auth === false) });
+    const data = await http.request(method, fillPath(path, params), { query, body, key, auth: !(opts && opts.auth === false) });
+    const clock = normalizeClock(data);
+    if (clock?.business_at) syncServerTime(clock.business_at);
+    return data;
   };
   const authed = async () => Boolean(await tokenOf().catch(() => null));
   const needLogin = () => fail('AUTH_REQUIRED', 'Hãy xác thực số điện thoại để tiếp tục');

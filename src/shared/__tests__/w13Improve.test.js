@@ -158,7 +158,9 @@ describe('3. Chặn mềm xuất sớm + khách chưa bị báo đang giao trư�
     expect(tr.eta_label).toBeNull();
     expect(tr.delivery_window_label).toContain('18:30');
     expect(tr.steps.find((x) => x.key === 'delivering').state).toBe('upcoming');
-    expect(tr.steps.find((x) => x.key === 'cross_dock').state).toBe('current');
+    // Không plan/sự kiện kho: không tự thêm mốc cross_dock/kho.
+    expect(tr.steps.map((x) => x.key)).not.toContain('cross_dock');
+    expect(tr.uses_warehouse).toBe(false);
     const onDay = adaptTracking({ ...raw, business_now: '2026-12-21T12:00:00.000Z' });
     expect(onDay.before_delivery_day).toBe(false);
     expect(onDay.eta_minutes).toBe(30);

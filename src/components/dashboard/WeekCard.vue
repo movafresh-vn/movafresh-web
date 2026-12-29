@@ -9,7 +9,7 @@
           <span class="muted"> · {{ week.boxes?.[0]?.slot_label }}</span>
         </p>
       </div>
-      <span class="status" :class="week.status">{{ normalizeStatusLabel(week.status_label, week.status, week) }}</span>
+      <span class="status" :class="week.status">{{ week.phase_label_vi || normalizeStatusLabel(week.status_label, week.status, week) }}</span>
     </header>
 
     <!-- Khoản thanh toán đến sau giờ chốt sổ: Mova Fresh xem xét, báo kết quả cho khách -->
@@ -22,7 +22,7 @@
       Địa chỉ giao: <b>{{ week.delivery_address }}</b>
     </p>
     <button v-if="isInsufficient" class="pl-btn orange sm" type="button" data-testid="week-topup-btn" @click="store.openModal('topup')">
-      Mua thêm Gói Fresh Credit<template v-if="shortfallVnd != null"> — còn thiếu {{ fmt(shortfallVnd) }}</template>
+      {{ week.payment_shortfall?.action_label_vi || 'Mua thêm Gói Fresh Credit' }}<template v-if="shortfallVnd != null"> — còn thiếu {{ fmt(shortfallVnd) }}</template>
     </button>
 
     <p v-if="week.postponed_to_week != null" class="pl-panel note">
@@ -51,9 +51,8 @@
         <dt>{{ t('account.weekCard.weekAmountLabel') }}</dt>
         <dd>{{ fmt(week.amount_vnd) }}</dd>
       </div>
-      <div data-testid="week-delivery-fee">
-        <dt>Phí giao</dt>
-        <dd class="fee-sentence" data-testid="week-delivery-fee-zone">{{ deliveryFeeCustomerText(week) }}</dd>
+      <div v-if="week.delivery_fee_vnd != null" data-testid="week-delivery-fee">
+        <dd class="fee-sentence">{{ deliveryFeeCustomerText(week) }}</dd>
       </div>
       <div v-if="week.payment_label_vi" data-testid="week-payment-state">
         <dt>Thanh toán</dt><dd>{{ normalizePaymentLockLabel(week.payment_label_vi, '', week) }}</dd>
@@ -507,6 +506,9 @@ const chargeText = computed(() => {
 });
 
 const shortfallVnd = computed(() => {
+  if (props.week.payment_shortfall) {
+    return props.week.payment_shortfall.needs_topup ? props.week.payment_shortfall.shortfall_vnd : null;
+  }
   if (isChargedEvidence(props.week)) return null;
   const server = props.week.amount_needed_vnd ?? props.week.shortfall_vnd;
   const payable = Number(props.week.payable_vnd ?? props.week.amount_vnd ?? NaN);
@@ -515,6 +517,7 @@ const shortfallVnd = computed(() => {
   return server != null && Number.isFinite(Number(server)) && Number(server) > 0 ? Number(server) : null;
 });
 const isInsufficient = computed(() => {
+  if (props.week.payment_shortfall) return Boolean(props.week.payment_shortfall.needs_topup);
   if (isChargedEvidence(props.week)) return false;
   const reason = reasonCodeOf(props.week.held_reason) || props.week.held_reason;
   return reason === 'insufficient_credit' || props.week.payment_state === 'insufficient_credit'

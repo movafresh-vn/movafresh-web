@@ -32,6 +32,8 @@
           <button v-if="tab !== 'profile'" class="pl-btn primary sm" type="button" @click="setTab('profile')">{{ t('account.dashView.phoneLinkBtn') }}</button>
         </section>
 
+        <p v-if="devClockBanner" class="pl-panel note" role="status" data-testid="dev-clock-banner">{{ devClockBanner }}</p>
+
         <section v-if="activationNotice" class="pl-panel alert" role="status" data-testid="activation-notice">
           <b>{{ t('account.dashView.activationTitle') }}</b>
           <p>{{ activationNotice }}</p>
@@ -39,11 +41,12 @@
 
         <!-- Cảnh báo cần xử lý, hiện ở mọi tab -->
         <section v-if="alert" class="pl-panel warn alert" role="alert">
-          <b>{{ t('account.dashView.alertTitle', { week: alert.week_index + 1 }) }}</b>
+          <b>{{ t('account.dashView.alertTitle', { week: (alert.week_index ?? 0) + 1 }) }}</b>
           <p class="num">
             {{ t('account.dashView.alertBody', { need: fmt(alertExplain.need_vnd), balance: fmt(alertExplain.balance_vnd), shortfall: fmt(alertExplain.shortfall_vnd), time: alert.charge_label }) }}
           </p>
-          <button class="pl-btn orange sm" type="button" data-testid="dash-topup-btn" @click="store.openModal('topup')">{{ t('account.dashView.topupBtn') }}<template v-if="alert.suggested_topup"> — gói {{ fmt(alertExplain.pay_vnd) }}</template><template v-if="alertExplain.shortfall_vnd != null"> · còn thiếu {{ fmt(alertExplain.shortfall_vnd) }}</template></button>
+          <button class="pl-btn orange sm" type="button" data-testid="dash-topup-btn" @click="store.openModal('topup')">{{ alert.action_label_vi || alert.payment_shortfall?.action_label_vi || t('account.dashView.topupBtn') }}<template v-if="alert.suggested_topup"> — gói {{ fmt(alertExplain.pay_vnd) }}</template><template v-if="alertExplain.shortfall_vnd != null"> · còn thiếu {{ fmt(alertExplain.shortfall_vnd) }}</template></button>
+          <p v-if="alert.past_cutoff" class="pl-note" data-testid="dash-past-cutoff">Đã qua mốc chốt sổ<template v-if="alert.cutoff_label"> {{ alert.cutoff_label }}</template>.</p>
           <p class="pl-note" data-testid="dash-topup-explain">
             <template v-if="alert.suggested_topup">Số {{ fmt(alertExplain.pay_vnd) }} trên nút là giá gói trả trước cố định, không phải số còn thiếu {{ fmt(alertExplain.shortfall_vnd) }} của tuần (tuần cần {{ fmt(alertExplain.need_vnd) }}, số dư {{ fmt(alertExplain.balance_vnd) }}). Gói cộng {{ fmt(alertExplain.credit_received_vnd) }} Fresh Credit<template v-if="topupSurplus > 0">, sau tuần này còn dư {{ fmt(topupSurplus) }}</template><template v-if="topupRemaining > 0">, mua xong vẫn còn thiếu {{ fmt(topupRemaining) }}</template>.</template>
             <template v-else>Máy chủ chưa gợi ý gói bổ sung cụ thể; bấm nút để chọn gói. Số còn thiếu của tuần là {{ fmt(alertExplain.shortfall_vnd) }} (tuần cần {{ fmt(alertExplain.need_vnd) }}, số dư {{ fmt(alertExplain.balance_vnd) }}).</template>
@@ -76,7 +79,8 @@ import { useMovaStore } from '../stores/useMovaStore';
 import { useI18n } from '../shared/i18n';
 import { fmt } from '../shared/utils/formatters';
 import { formatPhoneDisplay } from '../shared/utils/phone';
-import { topupExplain } from '../shared/domain/chargeLabels';
+import { clockBannerText, topupExplain } from '../shared/domain/chargeLabels';
+import { fmtDeadline } from '../shared/utils/time';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
 import DashHeader from '../components/dashboard/DashHeader.vue';
@@ -97,6 +101,7 @@ const router = useRouter();
 const tab = ref(TAB_IDS.includes(route.query.tab) ? route.query.tab : 'weeks');
 const supportOpened = ref(tab.value === 'support');
 const alert = computed(() => (store.account ? store.account.alert : null));
+const devClockBanner = computed(() => clockBannerText(store.account?.clock, (iso) => fmtDeadline(new Date(iso))));
 const alertExplain = computed(() => topupExplain(alert.value));
 const topupSurplus = computed(() => alertExplain.value.surplus_vnd || 0);
 const topupRemaining = computed(() => alertExplain.value.remaining_shortfall_vnd || 0);

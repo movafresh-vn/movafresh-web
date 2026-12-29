@@ -4,6 +4,10 @@ import { BUSINESS } from '../../config/business';
 import { DISHES, SAUCES } from '../../data/catalog';
 import { t } from '../../i18n';
 import { fmtDay, fmtDeadline } from '../../utils/time';
+import {
+  derivePaymentShortfall, normalizeClock, normalizeDispatchPlan, normalizeMilestones,
+  normalizePaymentShortfall, trackingUsesWarehouse
+} from '../../domain/chargeLabels';
 
 /** Backend đánh số tuần từ 1; giao diện (từ bản giả lập) đánh số từ 0 và hiện "Tuần {index + 1}". */
 export const toViewIndex = (n) => (n === null || n === undefined ? null : Number(n) - 1);
@@ -60,34 +64,36 @@ export function adaptSubscription(s) {
   };
 }
 
-export function adaptAlert(a) {
+/**
+ * Alert cũ + payment_shortfall mới -> một hình dạng cảnh báo duy nhất cho
+ * Dashboard/WeekCard/CreditTab/TopupModal. week_index backend đánh từ 1,
+ * view đánh từ 0. needs_topup=false hoặc thiếu 0 -> null (không cảnh báo).
+ */
+export function adaptAlert(a, { now = null } = {}) {
   if (!a) return null;
-  const pack = a.suggested_pack || a.suggested_topup || a.suggestedTopup || a.pack || null;
-  const num = (...values) => {
-    for (const v of values) if (v != null && v !== '' && Number.isFinite(Number(v))) return Number(v);
-    return null;
-  };
-  const amount = num(a.amount_vnd, a.need_vnd, a.payable_vnd, a.week_amount_vnd, a.required_vnd);
-  const balance = num(a.balance_vnd, a.current_balance_vnd, a.available_vnd, a.credit_balance_vnd);
-  const serverShortfall = num(a.shortfall_vnd, a.amount_needed_vnd, a.missing_vnd, a.need_more_vnd);
-  const shortfall = amount != null && balance != null ? Math.max(0, amount - balance) : serverShortfall;
-  const pay = pack ? num(pack.pay_vnd, pack.price_vnd, pack.amount_vnd) : null;
-  const credit = pack ? num(pack.credit_received_vnd, pack.value_vnd, pack.credit_vnd, pack.received_vnd) : null;
+  const shortfall = normalizePaymentShortfall(a, { now });
+  if (!shortfall || !shortfall.needs_topup) return null;
+  const rawIndex = shortfall.week_index ?? a.week_index ?? null;
   return {
     ...a,
-    week_index: toViewIndex(a.week_index),
-    amount_vnd: amount,
-    balance_vnd: balance,
-    shortfall_vnd: shortfall,
-    server_shortfall_vnd: serverShortfall,
-    charge_at: a.charge_at || a.chargeAt || null,
-    charge_label: a.charge_label_vi || a.charge_label || (a.charge_at ? fmtDeadline(new Date(a.charge_at)) : ''),
-    suggested_topup: pack ? {
-      pack_id: pack.pack_id || pack.id,
-      pay_vnd: pay,
-      credit_received_vnd: credit,
-      bonus_vnd: num(pack.bonus_vnd, pack.discount_vnd) ?? (credit != null && pay != null ? credit - pay : null)
-    } : null
+    payment_shortfall: shortfall,
+    needs_topup: true,
+    week_index: rawIndex == null ? null : Number(rawIndex) >= 1 ? toViewIndex(rawIndex) : Number(rawIndex),
+    amount_vnd: shortfall.amount_vnd,
+    balance_vnd: shortfall.balance_vnd,
+    shortfall_vnd: shortfall.shortfall_vnd,
+    server_shortfall_vnd: shortfall.server_shortfall_vnd,
+    action: shortfall.action,
+    action_label_vi: shortfall.action_label_vi,
+    charge: shortfall.charge,
+    charge_at: shortfall.charge_at,
+    charge_label: shortfall.charge_label || (shortfall.charge_at ? fmtDeadline(new Date(shortfall.charge_at)) : ''),
+    cutoff: shortfall.cutoff,
+    cutoff_at: shortfall.cutoff_at,
+    cutoff_label: shortfall.cutoff_label || (shortfall.cutoff_at ? fmtDeadline(new Date(shortfall.cutoff_at)) : ''),
+    past_cutoff: shortfall.past_cutoff,
+    suggested_pack: shortfall.suggested_pack,
+    suggested_topup: shortfall.suggested_pack
   };
 }
 
@@ -95,35 +101,33 @@ export function adaptAlert(a) {
 export function adaptOverview(o) {
   const c = o.customer;
   const credit = balanceOut(o.credit);
-  // Máy chủ không trả alert nhưng có tuần thiếu số dư: suy cảnh báo từ
-  // tuần + số dư nhìn thấy được (Bảo 498k, dư 111k, thiếu 387k) thay vì
-  // im lặng không cảnh báo/không nút mua thêm.
-  let alert = adaptAlert(o.alert);
-  if (!alert && Array.isArray(o.weeks)) {
-    const balance = credit.total_vnd ?? ((credit.real_vnd || 0) + (credit.promo_vnd || 0));
-    const week = o.weeks.find((w) => {
-      const payable = Number(w.payable_vnd ?? w.amount_vnd ?? 0);
-      const held = String(w.held_reason || w.charge_reason || w.payment_state || '').toLowerCase();
-      return payable > balance && !w.charged_at && held !== 'batch_locked_unpaid'
-        && !['LOCKED', 'PREPPING', 'IN_TRANSIT', 'CROSS_DOCK', 'DELIVERING', 'COMPLETED'].includes(String(w.order_state || '').toUpperCase());
-    });
-    if (week) {
-      alert = adaptAlert({
-        week_index: week.week_index,
-        amount_vnd: week.payable_vnd ?? week.amount_vnd,
-        balance_vnd: week.balance_vnd ?? balance,
-        shortfall_vnd: week.shortfall_vnd ?? week.amount_needed_vnd,
-        charge_at: week.charge_at || week.deadline_at,
-        suggested_pack: week.suggested_pack || week.suggested_topup || null
-      });
+  const clock = normalizeClock(o);
+  const now = clock?.business_at || null;
+  // Ưu tiên payment_shortfall backend; backend nói needs_topup=false thì
+  // tin backend, không tự suy lại. Thiếu hẳn field mới fallback một chỗ:
+  // derivePaymentShortfall(credit + tuần chưa trừ) — Bảo 498k-111k=387k.
+  const rawShortfall = o.payment_shortfall ?? o.alert?.payment_shortfall ?? null;
+  let paymentShortfall = rawShortfall ? normalizePaymentShortfall(rawShortfall, { now }) : null;
+  let alert = paymentShortfall
+    ? adaptAlert({ ...rawShortfall, week_index: rawShortfall.week_index ?? o.alert?.week_index }, { now })
+    : adaptAlert(o.alert, { now });
+  if (!alert && !rawShortfall && !o.alert && Array.isArray(o.weeks)) {
+    const derived = derivePaymentShortfall({ credit, weeks: o.weeks, now });
+    if (derived) {
+      paymentShortfall = derived;
+      alert = adaptAlert(derived, { now });
     }
   }
+  if (alert && !paymentShortfall) paymentShortfall = alert.payment_shortfall;
   return {
     customer: { ...c, zone_id: o.subscription ? o.subscription.zone_id : null, zone_name: o.subscription ? o.subscription.zone_name : '' },
     subscription: adaptSubscription(o.subscription),
     subscriptions: (o.subscriptions || (o.subscription ? [o.subscription] : [])).map(adaptSubscription),
     credit,
     alert,
+    payment_shortfall: paymentShortfall,
+    clock,
+    phase_label_vi: o.phase_label_vi || null,
     activation_notice: o.activation_notice || o.activation_message || o.notice || o.subscription?.activation_notice || c.activation_notice || null,
     unread_notifications: o.unread_notifications,
     renewal: o.renewal ? { due: o.renewal.due, remaining_weeks: o.renewal.remaining_weeks } : null
@@ -148,7 +152,22 @@ function derivedShortfall(w) {
 /** GET /subscription/weeks → api.customer.myWeeks */
 export function adaptWeeks(r) {
   const sub = adaptSubscription(r.subscription);
-  const weeks = (r.weeks || []).map((w) => {
+  const clock = normalizeClock(r);
+  const now = clock?.business_at || r.now || null;
+  const rawWeeks = r.weeks || [];
+  // payment_shortfall: ưu tiên backend (top-level hoặc từng tuần); thiếu hẳn
+  // mới suy một lần từ credit + tuần chưa trừ, gắn vào đúng tuần đó.
+  const topShortfall = r.payment_shortfall ? normalizePaymentShortfall(r.payment_shortfall, { now }) : null;
+  const hasWeekShortfall = rawWeeks.some((w) => w.payment_shortfall);
+  const derivedShortfallOnce = !topShortfall && !hasWeekShortfall
+    ? derivePaymentShortfall({
+        credit: r.credit || r.balance || null,
+        balanceVnd: r.balance_vnd ?? r.credit_balance_vnd ?? null,
+        weeks: rawWeeks,
+        now
+      })
+    : null;
+  const weeks = rawWeeks.map((w) => {
     const idx = toViewIndex(w.week_index);
     const slotLabel = sub ? sub.slot_label : slotLabelOf(w.slot_id);
     const mealsByIndex = new Map();
@@ -192,7 +211,7 @@ export function adaptWeeks(r) {
       box_index: 0,
       status: w.order_state,
       phase,
-      phase_label: w.status_label,
+      phase_label: w.phase_label_vi || w.status_label_vi || w.status_label,
       delivery_date: w.delivery_date,
       delivery_label: fmtDay(w.delivery_date),
       delivery_at: null,
@@ -205,12 +224,35 @@ export function adaptWeeks(r) {
       delivery_issue: null,
       redelivery: null
     };
+    const plan = normalizeDispatchPlan(w);
+    const weekShortfall = w.payment_shortfall
+      ? normalizePaymentShortfall(w.payment_shortfall, { now })
+      : topShortfall && (topShortfall.week_index == null || Number(topShortfall.week_index) === Number(w.week_index))
+        ? topShortfall
+        : derivedShortfallOnce && Number(derivedShortfallOnce.week_index) === Number(w.week_index)
+          ? derivedShortfallOnce
+          : null;
+    const shortfallVnd = weekShortfall
+      ? (weekShortfall.needs_topup ? weekShortfall.shortfall_vnd : null)
+      : derivedShortfall(w);
+    const usesWarehouse = trackingUsesWarehouse({
+      plan,
+      milestones: Array.isArray(w.milestones) ? w.milestones : [],
+      events: [...(w.shipment_events || []), ...(w.substeps || [])],
+      collectionPoint: w.collection_point || w.locations?.collection_point || null
+    });
     return {
       week_index: idx,
       subscription_id: sub?.id || null,
       number: idx + 1,
       status: phase,
-      status_label: w.status_label,
+      status_label: w.phase_label_vi || w.status_label_vi || w.status_label,
+      phase_label_vi: w.phase_label_vi || w.status_label_vi || w.status_label || null,
+      clock,
+      plan,
+      route_kind: w.route_kind || w.plan || w.dispatch_plan || null,
+      milestones: normalizeMilestones(w.milestones, { businessAt: now, usesWarehouse }),
+      payment_shortfall: weekShortfall,
       editable: Boolean(w.editable),
       deadline_at: w.deadline_at,
       deadline_label: fmtDeadline(deadline),
@@ -219,10 +261,8 @@ export function adaptWeeks(r) {
       list_vnd: w.list_vnd,
       discount_vnd: w.discount_vnd,
       amount_vnd: w.amount_vnd,
+      // Khách chỉ nhận delivery_fee_vnd; vùng/km/ghi chú cơ sở là của admin.
       delivery_fee_vnd: w.delivery_fee_vnd ?? null,
-      delivery_fee_zone: w.delivery_fee_zone ?? w.fee_zone ?? w.delivery_zone ?? null,
-      delivery_distance_km: w.delivery_distance_km ?? w.distance_km ?? null,
-      delivery_fee_note_vi: w.delivery_fee_note_vi || null,
       payment_state: w.payment_state || null,
       payment_label_vi: w.payment_label_vi || w.payment_lock_label_vi || null,
       order_state: w.order_state || null,
@@ -230,17 +270,15 @@ export function adaptWeeks(r) {
       delivery_address_source: w.delivery_address_source || w.address_source || null,
       delivery_window_label: w.delivery_window_label || w.slot_label || w.window_label || w.delivery_window?.label || null,
       balance_vnd: w.balance_vnd ?? w.current_balance_vnd ?? w.available_vnd ?? w.credit_balance_vnd ?? null,
-      shortfall_vnd: derivedShortfall(w),
+      shortfall_vnd: shortfallVnd,
       charge: w.charge,
       held_reason: w.held_reason || w.charge_reason || null,
-      amount_needed_vnd: derivedShortfall(w),
+      amount_needed_vnd: shortfallVnd,
       charge_at: w.charge_at || null,
       charged_at: w.charged_at || (w.charge && w.charge.charged_at) || null,
       locked_at: w.locked_at || w.batch_locked_at || w.lock_at || null,
       batch_locked_at: w.batch_locked_at || w.locked_at || null,
       external_paid_vnd: w.external_paid_vnd ?? w.direct_paid_vnd ?? w.card_paid_vnd ?? w.bank_paid_vnd ?? null,
-      distance_source: w.distance_source || w.delivery_distance_source || w.fee_basis || null,
-      address_confirmed: w.address_confirmed ?? w.delivery_address_confirmed ?? null,
       postponed_to_week: toViewIndex(w.postponed_to_week),
       moved_from_week: toViewIndex(w.moved_from_week),
       shifted_from: w.shifted_from || null, // tuần dời vì nghỉ lễ Tết: ngày giao khách chọn ban đầu
@@ -253,7 +291,13 @@ export function adaptWeeks(r) {
       late_payment: adaptLatePayment(w.late_payment)
     };
   });
-  return { subscription: sub, weeks, renewal: r.renewal || null, now: r.now };
+  return {
+    subscription: sub, weeks, renewal: r.renewal || null,
+    now: now || r.now, clock,
+    payment_shortfall: topShortfall || derivedShortfallOnce
+      || weeks.find((w) => w.payment_shortfall?.needs_topup)?.payment_shortfall || null,
+    phase_label_vi: r.phase_label_vi || null
+  };
 }
 
 const LATE_TONE = {
@@ -402,9 +446,8 @@ export function adaptRenewalOffer(r) {
       number: Number(w.week_index),
       amount_vnd: w.amount_vnd,
       delivery_fee_vnd: w.delivery_fee_vnd ?? null,
-      delivery_fee_zone: w.delivery_fee_zone ?? w.fee_zone ?? w.delivery_zone ?? null,
-      delivery_distance_km: w.delivery_distance_km ?? w.distance_km ?? null,
-      delivery_fee_note_vi: w.delivery_fee_note_vi || null,
+      phase_label_vi: w.phase_label_vi || w.status_label_vi || null,
+      payment_shortfall: w.payment_shortfall ? normalizePaymentShortfall(w.payment_shortfall) : null,
       payment_state: w.payment_state || null,
       payment_label_vi: w.payment_label_vi || w.payment_lock_label_vi || null,
       delivery_address: w.delivery_address || w.recipient_address || w.address || null,
@@ -419,7 +462,10 @@ export function adaptRenewalOffer(r) {
     payment_method: r.payment_method,
     switched_from_bank: r.switched_from_bank,
     needs_credit: r.needs_credit,
-    balance: balanceOut(r.balance)
+    balance: balanceOut(r.balance),
+    clock: normalizeClock(r),
+    payment_shortfall: r.payment_shortfall ? normalizePaymentShortfall(r.payment_shortfall) : null,
+    phase_label_vi: r.phase_label_vi || null
   };
 }
 
@@ -449,7 +495,12 @@ export function adaptWeekCashflow(raw) {
     for (const v of values) if (v != null && v !== '' && Number.isFinite(Number(v))) return Number(v);
     return 0;
   };
+  const clock = normalizeClock(data);
   return {
+    clock,
+    payment_shortfall: data.payment_shortfall
+      ? normalizePaymentShortfall(data.payment_shortfall, { now: clock?.business_at || null }) : null,
+    phase_label_vi: data.phase_label_vi || null,
     weeks: list.map((w) => {
       const external = num(w.external_paid_vnd, w.direct_paid_vnd, w.card_paid_vnd, w.bank_paid_vnd, w.paid_external_vnd);
       const captured = num(w.captured_real_vnd) + num(w.captured_promo_vnd);
@@ -462,7 +513,10 @@ export function adaptWeekCashflow(raw) {
         ...w,
         week_index: w.week_index,
         external_paid_vnd: external || null,
-        hold_state: holdState
+        hold_state: holdState,
+        payment_shortfall: w.payment_shortfall
+          ? normalizePaymentShortfall(w.payment_shortfall, { now: clock?.business_at || null }) : null,
+        phase_label_vi: w.phase_label_vi || w.status_label_vi || null
       };
     })
   };
@@ -486,11 +540,26 @@ export function adaptPacks(packs = []) {
 export function adaptCreditSummary({ account, packs, overview, alert_unavailable = false }) {
   const bal = account.balance;
   const list = adaptPacks(packs);
+  const balance = balanceOut(bal);
+  const clock = normalizeClock(overview || account);
+  const now = clock?.business_at || null;
+  const rawShortfall = overview?.payment_shortfall ?? overview?.alert?.payment_shortfall ?? null;
+  let paymentShortfall = rawShortfall ? normalizePaymentShortfall(rawShortfall, { now }) : null;
+  let alert = paymentShortfall
+    ? adaptAlert({ ...rawShortfall, week_index: rawShortfall.week_index ?? overview?.alert?.week_index }, { now })
+    : overview ? adaptAlert(overview.alert, { now }) : null;
+  if (!alert && overview && !rawShortfall && !overview.alert && Array.isArray(overview.weeks)) {
+    const derived = derivePaymentShortfall({ credit: balance, weeks: overview.weeks, now });
+    if (derived) { paymentShortfall = derived; alert = adaptAlert(derived, { now }); }
+  }
+  if (alert && !paymentShortfall) paymentShortfall = alert.payment_shortfall;
   return {
-    balance: balanceOut(bal),
+    balance,
     spend_order: account.spend_order ?? null,
     reconciliation: account.reconciliation ?? { unallocated_real_vnd: 0, manual_reconciliation_required: false },
-    alert: overview ? adaptAlert(overview.alert) : null,
+    alert,
+    payment_shortfall: paymentShortfall,
+    clock,
     alert_unavailable,
     history: adaptHistory(account.ledger),
     next_cursor: account.next_cursor || null,

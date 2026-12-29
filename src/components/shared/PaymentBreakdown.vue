@@ -13,8 +13,7 @@
         <span>{{ discountLabel(discount) }}<template v-if="discount.code"> ({{ discount.code }})</template><small v-if="discountSource(discount)" class="discount-source">{{ discountSource(discount) }}</small></span>
         <b>−{{ fmt(discount.amount_vnd) }}</b>
       </div>
-      <div class="line"><span>{{ t('account.paymentBreakdown.delivery') }}</span><b>{{ fmt(data.delivery_fee_vnd) }}</b></div>
-      <p v-if="feeAnomaly" class="pl-error" role="alert">{{ feeAnomaly }}</p>
+      <div class="line"><span>{{ t('account.paymentBreakdown.delivery') }}</span><b>{{ data.delivery_fee_vnd != null ? fmt(data.delivery_fee_vnd) : '—' }}</b></div>
       <div v-if="data.delivery_discount_vnd > 0" class="line"><span>{{ t('account.paymentBreakdown.deliveryDiscount') }}</span><b>−{{ fmt(data.delivery_discount_vnd) }}</b></div>
     </template>
     <template v-else-if="kind === 'pack'">
@@ -45,7 +44,7 @@
             <span>{{ discountLabel(discount) }}<template v-if="discount.code"> ({{ discount.code }})</template><small v-if="discountSource(discount)" class="discount-source">{{ discountSource(discount) }}</small></span><b>−{{ fmt(discount.amount_vnd) }}</b>
           </div>
         </details>
-        <div class="line"><span>{{ t('account.paymentBreakdown.deliveryUnchanged') }}</span><b>{{ fmt(data.original_delivery_fee_vnd) }}</b></div>
+        <div v-if="data.original_delivery_fee_vnd != null" class="line"><span>{{ t('account.paymentBreakdown.deliveryUnchanged') }}</span><b>{{ fmt(data.original_delivery_fee_vnd) }}</b></div>
       </template>
       <div class="line"><span>{{ t('account.paymentBreakdown.previousTotal') }}</span><b>{{ fmt(data.previous_payable_vnd) }}</b></div>
       <div class="line"><span>{{ t('account.paymentBreakdown.newTotal') }}</span><b>{{ fmt(data.new_payable_vnd) }}</b></div>
@@ -63,8 +62,6 @@
 <script setup>
 import { useI18n } from '../../shared/i18n';
 import { fmt } from '../../shared/utils/formatters';
-import { computed } from 'vue';
-import { deliveryFeeAnomalyText } from '../../shared/domain/chargeLabels';
 
 const props = defineProps({
   data: { type: Object, required: true },
@@ -86,7 +83,6 @@ function discountSource(discount) {
     .map((v) => (typeof v === 'string' ? v.trim() : '')).filter(Boolean);
   return [...new Set(parts)].join(' · ');
 }
-const feeAnomaly = computed(() => deliveryFeeAnomalyText(props.data?.delivery_fee_vnd, props.data?.delivery_fee_zone, props.data?.delivery_distance_km));
 </script>
 
 <style scoped>

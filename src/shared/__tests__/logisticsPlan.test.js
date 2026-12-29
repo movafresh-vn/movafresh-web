@@ -108,29 +108,33 @@ describe('checkout không tự cộng phí giao chưa được máy chủ tính'
       }) });
       const html = await renderToString(app);
       expect(html.split('class="pay-sum"')[1]).toContain(`>${amount}</b>`);
-      expect(html).toContain('chưa xác định — liên hệ');
-      expect(html).toContain('Chưa thu phí giao hàng trong số tiền hiển thị');
+      // fee null: ẩn dòng phí, không bịa/giải thích.
+      expect(html).not.toContain('delivery-fee-line');
+      expect(html).not.toContain('chưa xác định');
       expect(html).not.toContain('Vùng 3');
     }
   });
 
-  it('hiển thị phí ước lượng của máy chủ thay vì tự suy từ địa chỉ', async () => {
+  it('chỉ hiện Phí giao: Xđ của máy chủ, không km/vùng/giải thích', async () => {
     setLocale('vi');
     const preview = { gift_total_vnd: 0, delivery_fee_per_week_vnd: 35000, delivery_fee_zone: 3, bank_transfer_4w: { pay_vnd: 3740000 }, card: { charge_now_vnd: 935000 }, fresh_credit: { covered: true, week1_payable_vnd: 935000 } };
     const app = createSSRApp({ render: () => h(CheckoutPayBar, { checkout: { method: 'bank_transfer_4w', district: 'Phú Nhuận' }, preview }) });
     const html = await renderToString(app);
-    expect(html).toContain('35.000đ / lần giao');
-    expect(html).toContain('ước lượng theo địa chỉ');
+    expect(html).toContain('Phí giao:');
+    expect(html).toContain('35.000đ');
+    expect(html).not.toContain('/ lần giao');
+    expect(html).not.toContain('ước lượng');
     expect(html).toContain('3.740.000đ');
   });
 
-  it('hiển thị rõ mức phí tạm khi máy chủ chưa xác định được vùng', async () => {
+  it('phí 50k hiện nguyên Phí giao: 50.000đ dù không có vùng', async () => {
     setLocale('vi');
     const preview = { gift_total_vnd: 0, delivery_fee_per_week_vnd: 50000, delivery_fee_zone: null, fresh_credit: { covered: true, week1_payable_vnd: 221000 } };
     const app = createSSRApp({ render: () => h(CheckoutPayBar, { checkout: { method: 'fresh_credit' }, preview }) });
     const html = await renderToString(app);
-    expect(html).toContain('50.000đ / lần giao');
-    expect(html).toContain('chưa phải phí chính thức');
+    expect(html).toContain('Phí giao:');
+    expect(html).toContain('50.000đ');
+    expect(html).not.toContain('chưa phải phí chính thức');
     expect(html).toContain('221.000đ');
   });
 });

@@ -43,9 +43,13 @@ const hybridRaw = () => ({
 describe('hybrid manual tracking adapter', () => {
   it('chuẩn hoá substeps/carrier/locations từ contract backend', () => {
     const t = adaptTracking(hybridRaw());
+    // factory_departed/collection_arrived trùng semantic với bước
+    // in_transit/cross_dock nên dedupe, chỉ giữ sự kiện chi tiết riêng.
     expect(t.substeps.map((e) => e.type)).toEqual([
-      'packed', 'qc_temp_pass', 'factory_departed', 'collection_arrived', 'carrier_handed_over'
+      'packed', 'qc_temp_pass', 'carrier_handed_over'
     ]);
+    expect(t.steps.map((s) => s.key)).toContain('cross_dock');
+    expect(t.uses_warehouse).toBe(true);
     expect(t.shipment_events).toEqual(t.substeps);
     expect(t.carrier).toMatchObject({ name: 'Carrier Mẫu', external_tracking_code: 'ABC-123', last_status: 'out_for_delivery' });
     expect(t.carrier.tracking_url).toContain('https://track.example.com/');

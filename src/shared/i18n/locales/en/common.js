@@ -311,7 +311,7 @@ export default {
       promo_charge: 'Promotion used for delivery week',
       gift_card: 'Gift card credited',
       voucher: 'Voucher credited',
-      delivery_fee: 'Delivery fee',
+      delivery_fee: 'Delivery fee:',
       topup_bonus: 'Bonus meal credit'
     },
     latePayment: {

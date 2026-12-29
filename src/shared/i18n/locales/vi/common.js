@@ -311,7 +311,7 @@ export default {
       promo_charge: 'Trừ khuyến mãi cho tuần giao',
       gift_card: 'Thẻ quà tặng được cộng',
       voucher: 'Voucher được cộng',
-      delivery_fee: 'Phí giao hàng',
+      delivery_fee: 'Phí giao:',
       topup_bonus: 'Thưởng nạp'
     },
     latePayment: {

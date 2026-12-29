@@ -21,7 +21,6 @@
       {{ t('account.renew.summaryNote', { total: fmt(offer.total_vnd), source: offer.payment_method === 'fresh_credit' ? t('account.renew.sourceCredit') : t('account.renew.sourceCard') }) }}
       <template v-if="offer.switched_from_bank">{{ t('account.renew.switchedFromBank') }}</template>
     </p>
-    <p class="pl-note">{{ t('account.renew.deliveryFeeNote') }}</p>
     <p class="pl-note">{{ t('plans.checkout.payBar.reviewNote') }}</p>
     <p v-if="offer.needs_credit && (offer.balance?.total_vnd ?? 0) < (offer.weeks?.[0]?.amount_vnd ?? 0)" class="pl-panel warn">
       {{ t('account.renew.shortCredit', { balance: fmt(offer.balance.total_vnd) }) }}

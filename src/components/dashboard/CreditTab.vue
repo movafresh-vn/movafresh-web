@@ -44,12 +44,13 @@
       <button class="pl-btn primary" type="button" @click="store.openModal('topup')">{{ t('account.creditTab.buyPackBtn') }}</button>
     </section>
 
+    <p v-if="devClockBanner" class="pl-panel note" role="status" data-testid="dev-clock-banner">{{ devClockBanner }}</p>
     <section v-if="effectiveAlert" class="pl-panel warn" role="alert" data-testid="credit-shortfall-alert">
-      <b>{{ t('account.creditTab.alertTitle', { week: effectiveAlert.week_index + 1 }) }}</b>
+      <b>{{ t('account.creditTab.alertTitle', { week: (effectiveAlert.week_index ?? 0) + 1 }) }}</b>
       <p class="num">{{ t('account.creditTab.alertBody', { need: fmt(topupExplain(effectiveAlert).need_vnd), shortfall: fmt(topupExplain(effectiveAlert).shortfall_vnd) }) }} <b>{{ effectiveAlert.charge_label }}</b>.</p>
       <button class="pl-btn orange sm" type="button" data-testid="credit-topup-btn" @click="store.openModal('topup')">
         <template v-if="effectiveAlert.suggested_topup">{{ t('account.creditTab.alertTopupBtn', { amount: fmt(topupExplain(effectiveAlert).pay_vnd) }) }} · còn thiếu {{ fmt(topupExplain(effectiveAlert).shortfall_vnd) }}</template>
-        <template v-else>Mua thêm Gói Fresh Credit · còn thiếu {{ fmt(topupExplain(effectiveAlert).shortfall_vnd) }}</template>
+        <template v-else>{{ effectiveAlert.action_label_vi || 'Mua thêm Gói Fresh Credit' }} · còn thiếu {{ fmt(topupExplain(effectiveAlert).shortfall_vnd) }}</template>
       </button>
       <p v-if="topupNote" class="pl-note" data-testid="topup-explain">{{ topupNote }}</p>
     </section>
@@ -128,7 +129,8 @@ import { useI18n } from '../../shared/i18n';
 import { fmt } from '../../shared/utils/formatters';
 import { fmtDay, fmtDeadline } from '../../shared/utils/time';
 import { useMovaStore } from '../../stores/useMovaStore';
-import { topupExplain } from '../../shared/domain/chargeLabels';
+import { clockBannerText, derivePaymentShortfall, topupExplain } from '../../shared/domain/chargeLabels';
+import { adaptAlert } from '../../shared/api/adapters/account';
 import PayOsQrPanel from '../common/PayOsQrPanel.vue';
 import PaymentBreakdown from '../shared/PaymentBreakdown.vue';
 
@@ -137,6 +139,7 @@ const store = useMovaStore();
 const sum = ref(null);
 const returnIntent = ref(null);
 const weekFlows = ref([]);
+const cashflowShortfall = ref(null);
 const payments = ref([]);
 const paymentCursor = ref(null);
 const paymentError = ref('');
@@ -152,25 +155,20 @@ const holdLabel = (s) => {
   return map[s] || s;
 };
 const hasDirectPaid = computed(() => weekFlows.value.some((w) => w.hold_state === 'direct_paid' || w.external_paid_vnd > 0));
-// Máy chủ chưa trả alert mà dòng tiền tuần cho thấy payable > số dư +
-// đã trả trực tiếp/đã trừ: suy cảnh báo thiếu đúng số để có nút mua thêm.
+// Đồng bộ Dashboard/WeekCard/CreditTab: ưu tiên payment_shortfall backend
+// (overview hoặc week-cashflow); thiếu hẳn mới suy một chỗ bằng
+// derivePaymentShortfall(credit + tuần chưa trừ).
+const devClockBanner = computed(() => clockBannerText(sum.value?.clock, (iso) => fmtDeadline(new Date(iso))));
 const effectiveAlert = computed(() => {
   if (sum.value?.alert) return sum.value.alert;
-  const balance = sum.value?.balance?.total_vnd ?? 0;
-  const flow = weekFlows.value.find((w) => {
-    const payable = Number(w.payable_vnd ?? 0);
-    const paid = Number(w.external_paid_vnd || 0) + Number(w.captured_real_vnd || 0) + Number(w.captured_promo_vnd || 0);
-    return payable > 0 && paid === 0 && payable > balance && w.hold_state !== 'direct_paid';
+  if (cashflowShortfall.value?.needs_topup) return adaptAlert(cashflowShortfall.value);
+  const flowShortfall = weekFlows.value.find((w) => w.payment_shortfall?.needs_topup)?.payment_shortfall;
+  if (flowShortfall) return adaptAlert(flowShortfall);
+  const derived = derivePaymentShortfall({
+    balanceVnd: sum.value?.balance?.total_vnd ?? null,
+    weeks: weekFlows.value
   });
-  if (!flow) return null;
-  return {
-    week_index: Math.max(0, Number(flow.week_index || 1) - 1),
-    amount_vnd: Number(flow.payable_vnd),
-    balance_vnd: balance,
-    shortfall_vnd: Number(flow.payable_vnd) - balance,
-    charge_label: flow.delivery_date ? fmtDay(flow.delivery_date) : '',
-    suggested_topup: null
-  };
+  return derived ? adaptAlert(derived) : null;
 });
 
 const signed = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${fmt(Math.abs(v))}`;
@@ -242,7 +240,10 @@ async function load(cursor = null) {
     if (!cursor) {
       await loadPayments();
       const wf = await api.customer.weekCashflow(orderCode.value ? { order_code: orderCode.value } : {});
-      if (seq === sequence && ownerId === store.customerId && wf.status === 'success') weekFlows.value = wf.data.weeks || [];
+      if (seq === sequence && ownerId === store.customerId && wf.status === 'success') {
+        weekFlows.value = wf.data.weeks || [];
+        cashflowShortfall.value = wf.data.payment_shortfall || null;
+      }
     }
   } catch {
     if (seq === sequence) error.value = t('account.creditTab.loadErr');
@@ -290,6 +291,7 @@ watch(() => store.customerId, (next, prev) => {
   sequence += 1;
   sum.value = null;
   weekFlows.value = [];
+  cashflowShortfall.value = null;
   payments.value = [];
   paymentCursor.value = null;
   returnIntent.value = null;

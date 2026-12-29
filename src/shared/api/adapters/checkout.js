@@ -244,7 +244,6 @@ export function adaptPreview(raw, ctx) {
     pay_all_vnd: payAll,
     week1_payable_vnd: week1Payable,
     delivery_fee_per_week_vnd: raw.delivery_fee_per_week_vnd ?? null,
-    delivery_fee_zone: raw.delivery_fee_zone ?? null,
     total_delivery_fee_vnd: raw.total_delivery_fee_vnd ?? null,
     referral: raw.referral || null,
     // Tuần dời vì nghỉ lễ (ví dụ Tết): ngày khách chọn ban đầu, null nếu không dời.

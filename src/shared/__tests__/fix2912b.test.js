@@ -251,7 +251,8 @@ describe('tracking logic cũ + origin Hiệp Phước hiện tại', () => {
     expect(t.steps.find((s) => s.key === 'in_transit')).toMatchObject({
       label: 'Xe lạnh rời KCN Hiệp Phước', location_address: 'KCN Hiệp Phước, Nhà Bè', window_label: '08:00–10:00'
     });
-    expect(t.substeps).toHaveLength(1);
+    // factory_departed trùng semantic in_transit với step: dedupe còn 0 substep.
+    expect(t.substeps).toHaveLength(0);
     expect(read('views/OrderTrackingView.vue')).not.toContain('DevSimulationPanel');
   });
 });

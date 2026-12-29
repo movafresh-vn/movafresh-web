@@ -10,7 +10,7 @@
       <template v-else-if="!intent">
         <p v-if="sum.alert_unavailable" class="pl-error" role="alert">{{ t('topup.alertUnavailable') }}</p>
         <p v-if="alert" class="pl-panel warn" role="status">
-          {{ t('topup.needPrefix', { week: alert.week_index + 1 }) }} <b class="num">{{ fmt(alertExplain.need_vnd) }}</b>{{ t('topup.currentPrefix') }} <b class="num">{{ fmt(alertExplain.balance_vnd) }}</b>, còn thiếu <b class="num">{{ fmt(alertExplain.shortfall_vnd) }}</b>.
+          {{ t('topup.needPrefix', { week: (alert.week_index ?? 0) + 1 }) }} <b class="num">{{ fmt(alertExplain.need_vnd) }}</b>{{ t('topup.currentPrefix') }} <b class="num">{{ fmt(alertExplain.balance_vnd) }}</b>, còn thiếu <b class="num">{{ fmt(alertExplain.shortfall_vnd) }}</b>.
           {{ t('topup.needSuffix') }} <b>{{ alert.charge_label }}</b> {{ t('topup.needTail') }}
           <template v-if="alert.suggested_topup"> Gói gợi ý giá {{ fmt(alertExplain.pay_vnd) }} (giá gói cố định, không phải số thiếu), cộng {{ fmt(alertExplain.credit_received_vnd) }} Fresh Credit<template v-if="alertExplain.remaining_shortfall_vnd > 0">, mua xong vẫn còn thiếu {{ fmt(alertExplain.remaining_shortfall_vnd) }}</template><template v-else-if="alertExplain.surplus_vnd > 0">, sau tuần này còn dư {{ fmt(alertExplain.surplus_vnd) }}</template>.</template>
         </p>

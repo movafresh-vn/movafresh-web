@@ -77,20 +77,17 @@ describe('phí giao: khách ngắn gọn, admin cơ sở, hiệu chuẩn km', ()
     expect(calibratedDeliveryFeeVnd(null)).toBeNull();
   });
 
-  it('khách chỉ thấy phí + khoảng cách; Lan/Minh/Bảo khóa 35k', () => {
+  it('khách chỉ thấy Phí giao: Xđ; Lan/Minh/Bảo 35k, Hà 50k lịch sử, null là —', () => {
     for (const name of ['Lan', 'Minh', 'Bảo']) {
-      expect(deliveryFeeCustomerText({ delivery_fee_vnd: 35000, delivery_fee_zone: 3 }), name)
-        .toBe('35.000đ · 7–12 km');
+      expect(deliveryFeeCustomerText({ delivery_fee_vnd: 35000, delivery_fee_zone: 3, delivery_distance_km: 19.9 }), name)
+        .toBe('Phí giao: 35.000đ');
     }
     expect(deliveryFeeCustomerText({ delivery_fee_vnd: 66100, delivery_distance_km: 19.9, distance_source: 'estimated' }))
-      .toBe('66.100đ · ước tính 19,9 km');
-    expect(deliveryFeeCustomerText({ delivery_fee_vnd: 66100, delivery_distance_km: 19.9, distance_source: 'measured' }))
-      .toBe('66.100đ · 19,9 km');
-    // chưa đo địa chỉ: cần xác nhận, không mặc định 50k
-    expect(deliveryFeeCustomerText({ delivery_fee_vnd: 50000 })).toMatch(/Cần xác nhận địa chỉ/);
-    expect(deliveryFeeCustomerText({})).toMatch(/Cần xác nhận địa chỉ/);
-    expect(deliveryFeeCustomerText({ delivery_fee_vnd: 50000, address_confirmed: false, delivery_distance_km: 19.9 }))
-      .toMatch(/Cần xác nhận địa chỉ/);
+      .toBe('Phí giao: 66.100đ');
+    // Hà: phí lịch sử 50k hiện dù không zone/km; fee null không bịa.
+    expect(deliveryFeeCustomerText({ delivery_fee_vnd: 50000 })).toBe('Phí giao: 50.000đ');
+    expect(deliveryFeeCustomerText({})).toBe('—');
+    expect(deliveryFeeCustomerText({ delivery_fee_vnd: null })).toBe('—');
   });
 
   it('admin thấy cơ sở + lệch Hà 50k ở 19,9 km; câu không lặp/dính', () => {

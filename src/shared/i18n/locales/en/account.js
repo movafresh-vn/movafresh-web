@@ -1,7 +1,7 @@
 export default {
   paymentBreakdown: {
-    meal: 'Meal {n}', gross: 'Original meal price', delivery: 'Delivery fee', deliveryDiscount: 'Delivery discount',
-    deliveryUnchanged: 'Weekly delivery fee (no additional charge)',
+    meal: 'Meal {n}', gross: 'Original meal price', delivery: 'Delivery fee:', deliveryDiscount: 'Delivery discount:',
+    deliveryUnchanged: 'Delivery fee:',
     due: 'Amount due', paid: 'Amount paid', unreconciled: 'The detailed prices could not be reconciled with the amount received.',
     packPrice: 'Prepaid pack price', bonusCredit: 'Bonus Fresh Credit', creditReceived: 'Total Fresh Credit received',
     bonusNote: 'Bonus Fresh Credit is added separately; it does not reduce the cash paid for the pack.',
@@ -432,7 +432,6 @@ export default {
     weekRow: 'Week {n}: delivery {delivery}',
     deadlineRow: 'Swap dishes before {deadline}',
     summaryNote: 'Total {total}, excluding first-cycle gift vouchers. Mova Fresh charges weekly 72h before delivery, {source}.',
-    deliveryFeeNote: 'Delivery fees are included in the total. If the zone is unknown, the highest fee is provisional, not final; confirmation and adjustments are not automatic.',
     sourceCredit: 'from Fresh Credit',
     sourceCard: 'from your linked card',
     switchedFromBank: ' Since your previous cycle used bank transfer, the new cycle charges from Fresh Credit.',
@@ -473,7 +472,7 @@ export default {
     flowRefunded: 'Refunded: Meal {real}, Promo {promo}',
     flowExternal: 'Direct payment: {amount}',
     historyTitle: 'History',
-    deliveryFeeIncluded: 'This debit includes a delivery fee of {amount} (not an additional charge).',
+    deliveryFeeIncluded: 'Delivery fee: {amount}',
     searchLabel: 'Search exact order code',
     searchBtn: 'Search',
     viewAllBtn: 'View All',

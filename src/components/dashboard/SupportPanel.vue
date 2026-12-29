@@ -5,7 +5,7 @@
     <p v-if="loadError" class="pl-error" role="alert">{{ loadError }}</p>
     <template v-if="account">
       <p class="num">{{ t('account.support.fcLine', { total: fmt(account.credit.total_vnd), real: fmt(account.credit.real_vnd), promo: fmt(account.credit.promo_vnd) }) }}</p>
-      <p v-if="account.alert" class="pl-error">{{ t('account.support.alertLine', { week: account.alert.week_index + 1, shortfall: fmt(account.alert.shortfall_vnd), time: account.alert.charge_label }) }}</p>
+      <p v-if="account.alert" class="pl-error">{{ t('account.support.alertLine', { week: (account.alert.week_index ?? 0) + 1, shortfall: fmt(account.alert.shortfall_vnd), time: account.alert.charge_label }) }}</p>
     </template>
     <ul v-if="weeks.length">
       <li v-for="w in weeks" :key="`${w.subscription_id || 'sub'}:${w.week_index}:${w.delivery_date}`">

@@ -1,7 +1,7 @@
 export default {
   paymentBreakdown: {
-    meal: 'Bữa {n}', gross: 'Giá gốc món ăn', delivery: 'Phí giao hàng', deliveryDiscount: 'Giảm phí giao hàng',
-    deliveryUnchanged: 'Phí giao của tuần (không thu thêm)',
+    meal: 'Bữa {n}', gross: 'Giá gốc món ăn', delivery: 'Phí giao:', deliveryDiscount: 'Giảm phí giao:',
+    deliveryUnchanged: 'Phí giao:',
     due: 'Cần trả', paid: 'Đã thanh toán', unreconciled: 'Chưa thể đối chiếu chi tiết giá với số tiền thực thu.',
     packPrice: 'Giá gói trả trước', bonusCredit: 'Fresh Credit thưởng', creditReceived: 'Tổng Fresh Credit nhận',
     bonusNote: 'Fresh Credit thưởng được cộng thêm, không làm giảm số tiền mua gói.',
@@ -432,7 +432,6 @@ export default {
     weekRow: 'Tuần {n}: giao {delivery}',
     deadlineRow: 'Đổi món trước {deadline}',
     summaryNote: 'Tổng {total}, không có thẻ quà tặng (chỉ áp ở chu kỳ đầu). Mova Fresh trừ từng tuần trước giờ giao 72 tiếng, {source}.',
-    deliveryFeeNote: 'Phí giao đã tính trong tổng. Nếu chưa xác định vùng, mức cao nhất được tính tạm và chưa phải phí chính thức; việc xác nhận và điều chỉnh chưa tự động.',
     sourceCredit: 'từ Fresh Credit',
     sourceCard: 'từ thẻ của bạn',
     switchedFromBank: ' Gói trước bạn trả bằng chuyển khoản, nên chu kỳ mới trừ từ Fresh Credit.',
@@ -473,7 +472,7 @@ export default {
     flowRefunded: 'Đã hoàn: Tiền ăn {real}, KM {promo}',
     flowExternal: 'Thanh toán trực tiếp: {amount}',
     historyTitle: 'Lịch sử',
-    deliveryFeeIncluded: 'Trong khoản trừ này có phí giao hàng: {amount} (không trừ thêm).',
+    deliveryFeeIncluded: 'Phí giao: {amount}',
     searchLabel: 'Tìm chính xác theo mã đơn',
     searchBtn: 'Tìm',
     viewAllBtn: 'Xem tất cả',

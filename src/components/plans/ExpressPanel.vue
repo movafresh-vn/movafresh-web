@@ -15,7 +15,7 @@
     <template v-else-if="offer.available">
       <p class="note">{{ policyNote }} {{ t('plans.express.slaNote', { min: offer.sla.min_hours, max: offer.sla.max_hours }) }}</p>
       <p v-if="offer.last_mile && offer.last_mile.fee_vnd != null" class="note" data-testid="express-fee">
-        {{ t('plans.express.feeConfirmed') }} <b>{{ fmt(offer.last_mile.fee_vnd) }}</b> {{ t('plans.express.validUntil', { time: timeText(offer.last_mile.valid_until) }) }}.
+        {{ t('plans.express.feeConfirmed') }} <b>{{ fmt(offer.last_mile.fee_vnd) }}</b>.
       </p>
       <div class="chips" role="radiogroup" :aria-label="t('plans.express.slotsAria')">
         <button v-for="s in offer.slots" :key="`${s.day}-${s.slot_id}`" type="button" class="pl-chip" role="radio" :aria-checked="false" :disabled="x.busy" :data-slot="`${s.day}:${s.slot_id}`" @click="store.chooseExpress(s)">

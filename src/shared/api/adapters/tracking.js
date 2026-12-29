@@ -4,7 +4,11 @@
 // Trạng thái đơn backend: DRAFT | LOCKED | PREPPING | IN_TRANSIT | CROSS_DOCK
 // | DELIVERING | COMPLETED | FAILED. Trang theo dõi chỉ hiện 6 bước
 // locked → completed; FAILED hiện nhánh riêng, không gán vào bước nào.
-import { isChargedEvidence, reasonCodeOf, sanitizeTechText } from '../../domain/chargeLabels';
+import {
+  derivePaymentShortfall, isChargedEvidence, isWarehouseSemantic, milestoneSemanticKey,
+  normalizeClock, normalizeDispatchPlan, normalizeMilestones, normalizePaymentShortfall,
+  reasonCodeOf, sanitizeTechText, trackingUsesWarehouse
+} from '../../domain/chargeLabels';
 import { dayKey } from '../../utils/time';
 
 export const TRACKING_STEP_KEYS = ['locked', 'prepping', 'in_transit', 'cross_dock', 'delivering', 'completed'];
@@ -68,8 +72,11 @@ export function normalizeSteps(rawSteps, orderState) {
     }
     return {
       key,
+      semantic: milestoneSemanticKey({ key, label_vi: raw.label_vi || raw.label }),
       label: cleanOriginText(raw.label_vi || raw.label || null),
+      label_vi: cleanOriginText(raw.label_vi || raw.label || null),
       state,
+      temporal_state: raw.temporal_state || null,
       // Nhãn trạng thái mốc luôn suy từ state: done/current/upcoming của
       // mọi khách cùng một bộ chữ, không theo state_label_vi lệch từng đơn.
       state_label_vi: null,
@@ -260,8 +267,15 @@ export function normalizeShipmentEvents(raw) {
     .map((e) => ({
       id: e.id != null ? String(e.id) : null,
       type: codeOrNull(e.type || e.event_type || e.code),
+      semantic: milestoneSemanticKey(e),
       label: textOrNull(e.label_vi || e.label),
-      at: e.at || e.occurred_at || e.created_at || e.time || null,
+      label_vi: textOrNull(e.label_vi || e.label),
+      at: e.at_business || e.business_at || e.at || e.occurred_at || e.time || null,
+      at_business: e.at_business || e.business_at || e.at || e.occurred_at || e.time || null,
+      at_real: e.at_real || e.real_at || e.recorded_at || null,
+      temporal_state: e.temporal_state || null,
+      payment_explanation_vi: textOrNull(e.payment_explanation_vi || e.payment_explanation),
+      components: Array.isArray(e.components) ? e.components : [],
       expected_at: e.expected_at || e.eta_at || e.scheduled_at || null,
       location_name: textOrNull(e.location_name || e.locationName || e.location?.name),
       location_address: textOrNull(e.location_address || e.address || e.location?.address),
@@ -271,9 +285,14 @@ export function normalizeShipmentEvents(raw) {
       status_label_vi: textOrNull(e.status_label_vi || e.status_label),
       note: e.note ? cleanNote(e.note) : null
     }));
+  // Dedupe semantic: Đã chốt đơn/Đang sơ chế/Đang vận chuyển lặp ở nhiều
+  // event chỉ giữ một; sự kiện chi tiết khác (carrier_status...) dedupe theo id/nội dung.
+  const CORE_SEMANTICS = ['locked', 'charged', 'prepping', 'packed', 'in_transit', 'warehouse', 'delivering', 'completed', 'failed'];
   const seen = new Set();
   return rows.filter((e) => {
-    const key = e.id ? `id:${e.id}` : [e.type, e.at, e.location_name, e.location_address, e.label].join('|');
+    const key = CORE_SEMANTICS.includes(e.semantic)
+      ? `semantic:${e.semantic}`
+      : e.id ? `id:${e.id}` : [e.type, e.at, e.location_name, e.location_address, e.label].join('|');
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
@@ -424,38 +443,19 @@ export function normalizeCarriersResponse(raw) {
 export function adaptTracking(raw, { now = null } = {}) {
   if (!raw || typeof raw !== 'object') return null;
   const orderState = raw.order_state || null;
-  const beforeDeliveryDay = orderState === 'DELIVERING' && isBeforeDeliveryDay(raw, now);
-  let steps = normalizeSteps(raw.steps, orderState);
-  // Giờ chốt trên timeline là giờ chốt THẬT: ưu tiên locked_at của lô; bước
-  // locked còn ở tương lai so với giờ nghiệp vụ là giờ dự kiến, không hiện.
-  const lockedAt = raw.locked_at || raw.batch_locked_at || raw.lock_at || null;
-  const businessNowMs = Date.parse(raw.business_now || raw.server_now || raw.now || '');
-  steps = steps.map((step) => {
-    if (step.key !== 'locked') return step;
-    if (lockedAt) return { ...step, at: lockedAt };
-    if (step.at && Number.isFinite(businessNowMs) && Date.parse(step.at) > businessNowMs) return { ...step, at: null };
-    return step;
-  });
-  if (beforeDeliveryDay) {
-    // Chưa tới ngày giao: bước giao chưa bắt đầu, bước kho phụ là bước hiện tại.
-    steps = steps.map((step) => {
-      if (step.key === 'delivering') return { ...step, state: 'upcoming', label: null, at: null, note: null };
-      if (step.key === 'cross_dock' && step.state === 'done') return { ...step, state: 'current' };
-      return step;
-    });
-  }
-  const shipmentEvents = normalizeShipmentEvents([
+  const clock = normalizeClock(raw);
+  const businessAt = clock?.business_at || raw.business_now || raw.server_now || raw.now
+    || (now instanceof Date ? now.toISOString() : now) || null;
+  const businessNowMs = Date.parse(businessAt || '');
+  const beforeDeliveryDay = orderState === 'DELIVERING'
+    && isBeforeDeliveryDay({ ...raw, business_now: businessAt }, now);
+  const plan = normalizeDispatchPlan(raw);
+  const rawMilestones = Array.isArray(raw.milestones) ? raw.milestones : [];
+  const rawEvents = [
     ...(Array.isArray(raw.shipment_events) ? raw.shipment_events : []),
     ...(Array.isArray(raw.substeps) ? raw.substeps : []),
-    ...(Array.isArray(raw.milestones) ? raw.milestones : []),
     ...(Array.isArray(raw.events) ? raw.events : [])
-  ]);
-  const chargedEvidence = isChargedEvidence(raw);
-  const stepKeys = new Set(steps.map((step) => step.key));
-  const dedupedEvents = shipmentEvents.filter((event) => {
-    if (event.type === 'batch_locked' && stepKeys.has('locked')) return false;
-    return true;
-  });
+  ];
   const legOrigin = (Array.isArray(raw.route_legs) ? raw.route_legs : Array.isArray(raw.legs) ? raw.legs : [])
     .map((leg) => leg?.origin || leg?.from || leg?.pickup_point || leg?.pickup).find(Boolean);
   const baseLocations = normalizeTrackingLocations(raw.locations || raw.fulfillment_locations || {});
@@ -464,9 +464,54 @@ export function adaptTracking(raw, { now = null } = {}) {
     collection_point: raw.collection_point || raw.hub_location,
     customer: raw.destination || raw.customer_location || raw.delivery_point
   });
+  const rawCollectionPoint = baseLocations.collection_point || fallbackLocations.collection_point;
+  // Kho/điểm gom: chỉ khi plan C/D thực tế dùng + sự kiện/mốc/địa điểm tương
+  // ứng. A/B/direct/carrier thẳng không kho; admin đổi phương án thì mốc kho
+  // cũ trong payload bị loại, không giữ lại trên tracking khách.
+  const usesWarehouse = trackingUsesWarehouse({
+    plan,
+    milestones: rawMilestones,
+    events: rawEvents,
+    collectionPoint: rawCollectionPoint
+  });
+  // Một chuỗi milestones backend duy nhất, dedupe semantic, wording backend.
+  const milestones = normalizeMilestones(rawMilestones, { businessAt, usesWarehouse });
+  const lockedAt = raw.locked_at || raw.batch_locked_at || raw.lock_at || null;
+  let steps = normalizeSteps(raw.steps, orderState)
+    .filter((step) => usesWarehouse || step.key !== 'cross_dock')
+    .map((step) => {
+      let out = step;
+      if (out.key === 'locked' && lockedAt) out = { ...out, at: lockedAt };
+      // Mốc tương lai so với giờ nghiệp vụ là Dự kiến, không phải đã xảy ra.
+      if (out.at && Number.isFinite(businessNowMs) && Date.parse(out.at) > businessNowMs) {
+        out = { ...out, state: 'upcoming', temporal_state: 'scheduled', expected_at: out.expected_at || out.at, at: null };
+      }
+      return out;
+    });
+  if (beforeDeliveryDay) {
+    steps = steps.map((step) => {
+      if (step.key === 'delivering') return { ...step, state: 'upcoming', temporal_state: 'scheduled', label: null, label_vi: null, at: null, note: null };
+      return step;
+    });
+  }
+  const chargedEvidence = isChargedEvidence(raw);
+  const milestoneSemantics = new Set(milestones.map((m) => m.semantic));
+  const stepSemantics = new Set(steps.map((step) => step.semantic));
+  // Events dedupe semantic với milestones/steps: Đã chốt đơn, Đang sơ chế,
+  // Đang vận chuyển không lặp hai lần. Có milestones thì substeps rỗng —
+  // timeline chỉ render chuỗi milestones backend.
+  const dedupedEvents = normalizeShipmentEvents(rawEvents)
+    .filter((event) => usesWarehouse || !isWarehouseSemantic(event))
+    .filter((event) => !milestoneSemantics.has(event.semantic))
+    .filter((event) => !stepSemantics.has(event.semantic))
+    .map((event) => (event.at && Number.isFinite(businessNowMs) && Date.parse(event.at) > businessNowMs
+      ? { ...event, temporal_state: 'scheduled' }
+      : event));
   const locations = {
     factory: baseLocations.factory || fallbackLocations.factory,
-    collection_point: baseLocations.collection_point || fallbackLocations.collection_point,
+    // Địa điểm gom cho hành trình: plan C/D hoặc đã có sự kiện kho; A/B/
+    // direct/carrier và plan lạ không sự kiện thì bỏ địa điểm cũ.
+    collection_point: usesWarehouse || plan === 'C' || plan === 'D' ? rawCollectionPoint : null,
     customer: baseLocations.customer || fallbackLocations.customer
   };
   locations.origin = locations.factory;
@@ -481,18 +526,61 @@ export function adaptTracking(raw, { now = null } = {}) {
   const windowRaw = raw.delivery_window && typeof raw.delivery_window === 'object' ? raw.delivery_window : {};
   const deliveryWindowLabel = raw.delivery_window_label || raw.slot_label || raw.delivery_slot_label || raw.window_label
     || windowRaw.label || windowRaw.label_vi || null;
+  const payableVnd = numOrNull(raw.payable_vnd, raw.amount_vnd, raw.week_amount_vnd, raw.total_vnd);
+  const balanceVnd = numOrNull(raw.balance_vnd, raw.current_balance_vnd, raw.available_vnd);
+  let paymentShortfall = raw.payment_shortfall
+    ? normalizePaymentShortfall(raw.payment_shortfall, { now: businessAt })
+    : null;
+  if (!paymentShortfall && !chargedEvidence) {
+    const legacy = numOrNull(raw.shortfall_vnd, raw.amount_needed_vnd, raw.missing_vnd);
+    paymentShortfall = legacy != null && legacy > 0
+      ? normalizePaymentShortfall({
+          needs_topup: true, week_index: raw.week_index ?? null,
+          amount_vnd: payableVnd, balance_vnd: balanceVnd, shortfall_vnd: legacy,
+          suggested_pack: raw.suggested_pack || raw.suggested_topup || null,
+          charge_at: raw.charge_at || null, cutoff_at: raw.cutoff_at || raw.deadline_at || null
+        }, { now: businessAt })
+      : derivePaymentShortfall({
+          balanceVnd,
+          weeks: [{
+            week_index: raw.week_index ?? null, amount_vnd: payableVnd,
+            charged_at: raw.charged_at || null, payment_state: raw.payment_state || null,
+            external_paid_vnd: raw.external_paid_vnd ?? raw.direct_paid_vnd ?? null,
+            charge_at: raw.charge_at || null, deadline_at: raw.deadline_at || raw.cutoff_at || null,
+            suggested_pack: raw.suggested_pack || raw.suggested_topup || null
+          }],
+          now: businessAt
+        });
+  }
+  if (chargedEvidence && paymentShortfall) paymentShortfall = { ...paymentShortfall, needs_topup: false, shortfall_vnd: null };
+  const warehouseLabel = (label) => Boolean(label) && isWarehouseSemantic({ label_vi: label });
+  let phaseLabelVi = cleanOriginText(raw.phase_label_vi || raw.status_label_vi || raw.order_status_label_vi || raw.status_label || null);
+  if (!usesWarehouse && warehouseLabel(phaseLabelVi)) {
+    phaseLabelVi = milestones.find((m) => m.temporal_state === 'current')?.label_vi
+      || (['IN_TRANSIT', 'DELIVERING', 'CROSS_DOCK'].includes(orderState) ? 'Đang vận chuyển' : null);
+  }
+  let nextMilestoneLabelVi = cleanOriginText(raw.next_milestone_label_vi || raw.next_step_label_vi || null);
+  if (!usesWarehouse && warehouseLabel(nextMilestoneLabelVi)) {
+    nextMilestoneLabelVi = milestones.find((m) => m.temporal_state === 'scheduled')?.label_vi || null;
+  }
   return {
     week_id: raw.week_id ?? null,
     // Hybrid manual tracking: thiếu field (backend cũ/cờ tắt) → rỗng/null.
-    substeps: dedupedEvents,
+    milestones,
+    substeps: milestones.length ? [] : dedupedEvents,
     shipment_events: dedupedEvents,
+    clock,
+    plan,
+    uses_warehouse: usesWarehouse,
+    payment_shortfall: paymentShortfall,
+    phase_label_vi: phaseLabelVi,
     carrier: normalizeCarrier(raw.carrier),
     locations,
     delivery_issue: normalizeDeliveryIssue(raw.delivery_issue),
     order_code: raw.order_code || null,
     order_state: orderState,
-    status_label_vi: cleanOriginText(raw.status_label_vi || raw.order_status_label_vi || raw.status_label || null),
-    next_milestone_label_vi: raw.next_milestone_label_vi || raw.next_step_label_vi || null,
+    status_label_vi: phaseLabelVi,
+    next_milestone_label_vi: nextMilestoneLabelVi,
     delivery_date: raw.delivery_date || null,
     // Khung giờ giao đúng như máy chủ trả, để hiện lịch khi chưa tới ngày giao.
     delivery_window_label: deliveryWindowLabel,
@@ -501,21 +589,17 @@ export function adaptTracking(raw, { now = null } = {}) {
       start_at: windowRaw.start_at || windowRaw.startAt || raw.delivery_window_start_at || null,
       end_at: windowRaw.end_at || windowRaw.endAt || raw.delivery_window_end_at || null
     },
-    business_now: raw.business_now || raw.server_now || raw.now || null,
+    business_now: businessAt,
     before_delivery_day: beforeDeliveryDay,
     charged_at: raw.charged_at || null,
-    delivery_fee_vnd: raw.delivery_fee_vnd != null ? Number(raw.delivery_fee_vnd) : null,
-    delivery_fee_zone: raw.delivery_fee_zone ?? raw.fee_zone ?? raw.delivery_zone ?? null,
-    delivery_distance_km: raw.delivery_distance_km != null ? Number(raw.delivery_distance_km) : (raw.distance_km != null ? Number(raw.distance_km) : null),
-    delivery_fee_note_vi: raw.delivery_fee_note_vi || null,
-    distance_source: raw.distance_source || raw.delivery_distance_source || raw.fee_basis || null,
-    address_confirmed: raw.address_confirmed ?? raw.delivery_address_confirmed ?? null,
+    // Khách chỉ nhận delivery_fee_vnd (Hà 50.000đ lịch sử vẫn hiện).
+    delivery_fee_vnd: raw.delivery_fee_vnd != null && Number.isFinite(Number(raw.delivery_fee_vnd)) ? Number(raw.delivery_fee_vnd) : null,
     locked_at: lockedAt,
     external_paid_vnd: numOrNull(raw.external_paid_vnd, raw.direct_paid_vnd, raw.card_paid_vnd, raw.bank_paid_vnd),
     route_kind: raw.route_kind || raw.plan || raw.dispatch_plan || null,
-    payable_vnd: numOrNull(raw.payable_vnd, raw.amount_vnd, raw.week_amount_vnd, raw.total_vnd),
-    balance_vnd: numOrNull(raw.balance_vnd, raw.current_balance_vnd, raw.available_vnd),
-    shortfall_vnd: chargedEvidence ? null : numOrNull(raw.shortfall_vnd, raw.amount_needed_vnd, raw.missing_vnd),
+    payable_vnd: payableVnd,
+    balance_vnd: balanceVnd,
+    shortfall_vnd: paymentShortfall?.needs_topup ? paymentShortfall.shortfall_vnd : null,
     payment_state: raw.payment_state || raw.payment_status || raw.charge_state || null,
     payment_label_vi: raw.payment_label_vi || raw.payment_lock_label_vi || null,
     payment_lock_label_vi: raw.payment_lock_label_vi || raw.payment_label_vi || null,
@@ -560,7 +644,7 @@ export function adaptTracking(raw, { now = null } = {}) {
       : null,
     // Đơn bị giữ: lý do + số tiền cần nạp + mốc trừ (backend cũ chưa có -> null, ẩn khối).
     held_reason: chargedEvidence ? null : heldReasonOf(raw),
-    amount_needed_vnd: chargedEvidence ? null : numOrNull(raw.amount_needed_vnd, raw.shortfall_vnd, raw.missing_vnd),
+    amount_needed_vnd: paymentShortfall?.needs_topup ? paymentShortfall.shortfall_vnd : null,
     charge_at: raw.charge_at || null,
     // Số tổng đài: chỉ dùng khi backend trả; không tự bịa số.
     switchboard_phone: raw.switchboard_phone || null,
