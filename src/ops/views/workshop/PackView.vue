@@ -115,7 +115,7 @@
                   </div>
                 </div>
               </div>
-              <p v-if="b.hub.length" class="ops-muted pick-hub">Kho phụ TP.HCM ghép thêm: {{ b.hub.map((h) => `${h.name} (${h.bags} túi)`).join(', ') }}.</p>
+              <p v-if="b.hub.length" class="ops-muted pick-hub">Điểm tập kết/Kho trung chuyển TP.HCM ghép thêm: {{ b.hub.map((h) => `${h.name} (${h.bags} túi)`).join(', ') }}.</p>
               <div class="ops-actions">
                 <button v-if="!b.prog.packed" class="ops-btn ops-btn-primary" :disabled="!b.prog.complete" data-testid="close-box" @click="closeBox(b)">Đóng thùng</button>
                 <button v-else class="ops-btn" data-testid="reopen-box" @click="apply('reopenBox', { orderId: b.list.orderId })">Mở lại thùng</button>

@@ -32,7 +32,7 @@
     </table>
     <p v-if="sheet.mock" class="doc-sub">Thứ tự điểm theo cụm khu - phường ({{ sheet.engine }}).</p>
     <div class="sign-row">
-      <div>Thủ kho phụ<br /><small>(ký, ghi họ tên)</small></div>
+      <div>Thủ kho điểm tập kết<br /><small>(ký, ghi họ tên)</small></div>
       <div>Shipper<br /><small>(ký, ghi họ tên)</small></div>
       <div>Điều phối<br /><small>(ký, ghi họ tên)</small></div>
     </div>

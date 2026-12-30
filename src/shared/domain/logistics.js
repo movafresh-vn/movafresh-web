@@ -225,8 +225,8 @@ export function mapsSearchUrl(address) {
 
 export const TEMP_POINTS = {
   factory_depart: 'Xuất nhà máy đối tác KCN Hiệp Phước',
-  hub_receive: 'Nhận tại kho phụ',
-  hub_dispatch: 'Xuất kho phụ',
+  hub_receive: 'Nhận tại điểm tập kết',
+  hub_dispatch: 'Xuất điểm tập kết',
   delivery: 'Lúc giao'
 };
 export const TEMP_POINT_ORDER = ['factory_depart', 'hub_receive', 'hub_dispatch', 'delivery'];

@@ -53,7 +53,7 @@ describe('hybrid manual tracking adapter', () => {
     expect(t.shipment_events).toEqual(t.substeps);
     expect(t.carrier).toMatchObject({ name: 'Carrier Mẫu', external_tracking_code: 'ABC-123', last_status: 'out_for_delivery' });
     expect(t.carrier.tracking_url).toContain('https://track.example.com/');
-    expect(t.locations.factory).toMatchObject({ name: 'Nhà máy KCN Hiệp Phước', address: null, lat: null, lng: null });
+    expect(t.locations.factory).toMatchObject({ name: 'Nhà máy', address: null, lat: null, lng: null });
     expect(t.locations.collection_point.lat).toBe(10.73);
     expect(t.delivery_issue).toBeNull();
   });

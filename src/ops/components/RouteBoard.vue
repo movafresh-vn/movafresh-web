@@ -12,7 +12,7 @@
     </section>
     <section v-else-if="board" class="ops-card" data-testid="rb-none">
       <h2>Chưa có ngày nào chốt sổ</h2>
-      <p class="ops-muted">Tuyến chỉ lập cho các đơn đã chốt sổ và đã về kho phụ (xe lạnh đã nhận xong).</p>
+      <p class="ops-muted">Tuyến chỉ lập cho các đơn đã chốt sổ và đã về điểm tập kết (xe lạnh đã nhận xong).</p>
     </section>
     <LastMileMonitorBar v-if="mode === 'plan'" :monitor="monitor" />
 

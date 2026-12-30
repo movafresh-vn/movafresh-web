@@ -122,7 +122,7 @@
             <button class="ops-btn ops-btn-primary ops-btn-block" type="submit" data-testid="sp-inv-send">Gửi hóa đơn</button>
           </form>
         </section>
-        <p v-if="!toInvoice.length" class="ops-card ops-muted">Không có PO nào đang chờ hóa đơn. PO cần hàng đã được kho phụ nhận mới gửi hóa đơn được.</p>
+        <p v-if="!toInvoice.length" class="ops-card ops-muted">Không có PO nào đang chờ hóa đơn. PO cần hàng đã được điểm tập kết nhận mới gửi hóa đơn được.</p>
         <section class="ops-card" data-testid="sp-invoices">
           <h2>Hóa đơn đã gửi</h2>
           <ul class="history">

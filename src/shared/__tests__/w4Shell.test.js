@@ -37,14 +37,17 @@ describe('W4-01: app vận hành chặn theo hồ sơ nhân viên của máy ch�
     expect(routeAllowed(staff('workshop', ['factory', 'yieldLog']), to('workshop', { perm: 'yieldLog' }))).toBe(true);
   });
 
-  it('W4-01: thanh toán muộn chỉ admin (quyền lateException của máy chủ); menu của từng vai trò', () => {
-    expect(mod('late-payments').roles).toEqual(['admin']);
-    expect(modulesFor('admin').map((m) => m.name)).toContain('late-payments');
-    expect(modulesFor('dispatch').map((m) => m.name)).not.toContain('late-payments');
+  it('W4-01: thanh toán muộn gộp vào Kế hoạch, chỉ admin thấy mục; menu của từng vai trò', () => {
+    expect(MODULES.find((m) => m.name === 'late-payments')).toBeUndefined();
+    expect(modulesFor('admin').map((m) => m.name)).toContain('plan');
+    expect(modulesFor('dispatch').map((m) => m.name)).toContain('plan');
+    expect(read('ops/views/PlanView.vue')).toContain('v-if="isAdmin"');
+    expect(read('ops/views/PlanView.vue')).toContain('<LatePaymentsView />');
+    expect(read('ops/router.js')).toContain("path: '/thanh-toan-tre', redirect:");
     expect(modulesFor('workshop').map((m) => m.name)).toEqual(['workshop']);
   });
 
-  it('W4-01: truy xuất là phân hệ riêng, không còn là tab con của kho phụ', () => {
+  it('W4-01: truy xuất là phân hệ riêng, không còn là tab con của điểm tập kết', () => {
     expect(mod('trace').roles).toEqual(['hub', 'purchasing', 'admin']);
     expect(modulesFor('admin').map((m) => m.name)).toContain('trace');
     expect(modulesFor('hub').map((m) => m.name)).toContain('trace');
@@ -60,9 +63,10 @@ describe('W4-01: app vận hành chặn theo hồ sơ nhân viên của máy ch�
   it('W4-01: router dùng guardNavigation và các màn mới có route + quyền; không còn tra PIN hay vai trò cứng', () => {
     const router = read('ops/router.js');
     expect(router).toMatch(/router\.beforeEach\(\(to\) => guardNavigation\(session\.value, to, \{ dev: devToolsEnabled\(\) \}\)\)/);
-    expect(router).toMatch(/'late-payments': LatePaymentsView/);
+    expect(router).toContain("path: '/thanh-toan-tre', redirect:");
     expect(router).toMatch(/name: 'workshop-yield'[^\n]*perm: 'yieldLog'/);
-    expect(router).toMatch(/name: 'finance-costing'[^\n]*perm: 'costing'/);
+    expect(router).toContain("path: 'gia-von-mon', redirect:");
+    expect(read('ops/views/finance/MarginCostingView.vue')).toContain("can('costing')");
     expect(read('ops/views/LoginView.vue')).not.toMatch(/\bpin\b/i);
   });
 

@@ -62,6 +62,33 @@ const UUID_LIKE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
 export const isCodeLike = (v) => typeof v === 'string' && (CODE_LIKE.test(v.trim()) || /^[A-Z][A-Z0-9]{2,}$/.test(v.trim()));
 export const isUuidLike = (v) => typeof v === 'string' && UUID_LIKE.test(v.trim());
 
+
+/** Wording khách: chỉ "nhà máy" (không "nhà máy đối tác KCN Hiệp Phước"
+ * — tên nội bộ Admin vẫn giữ ở màn vận hành), và "sơ chế xử lí" thay
+ * "đang chuẩn bị giao". Áp cho nhãn máy chủ trả về phía khách/tracking. */
+export function cleanCustomerFactoryText(text) {
+  if (text == null) return text;
+  return String(text)
+    .replace(/Nhà máy đối tác KCN Hiệp Phước/g, 'Nhà máy')
+    .replace(/nhà máy đối tác KCN Hiệp Phước/g, 'nhà máy')
+    .replace(/Nhà máy đối tác/g, 'Nhà máy')
+    .replace(/nhà máy đối tác/g, 'nhà máy')
+    .replace(/\s*[—–-]\s*KCN Hiệp Phước/g, '')
+    .replace(/KCN Hiệp Phước,?\s*/g, '')
+    .replace(/^,\s*/, '')
+    .replace(/đang chuẩn bị giao/gi, 'sơ chế xử lí')
+    .replace(/Sơ chế tại nhà máy/g, 'Sơ chế xử lí tại nhà máy')
+    .replace(/sơ chế tại nhà máy/g, 'sơ chế xử lí tại nhà máy')
+    .replace(/Đang sơ chế(?!\s*xử lí)/g, 'Sơ chế xử lí tại nhà máy')
+    .replace(/đang sơ chế(?!\s*xử lí)/g, 'sơ chế xử lí tại nhà máy')
+    .replace(/Kho phụ TP\.HCM/g, 'Điểm tập kết/Kho trung chuyển TP.HCM')
+    .replace(/kho phụ TP\.HCM/g, 'điểm tập kết/kho trung chuyển TP.HCM')
+    .replace(/Kho phụ/g, 'Điểm tập kết')
+    .replace(/kho phụ/g, 'điểm tập kết')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
 /** Mã lý do đầu tiên nhận diện được trong chuỗi ghép kiểu "bank_transfer_pending (charge_failed)". */
 export function reasonCodeOf(value) {
   if (!value) return null;
@@ -140,9 +167,9 @@ export const WEEK_STATUS_LABEL = {
   released: 'Đã giải tỏa tiền giữ',
   charge_failed: 'Chưa trừ được tiền',
   held: 'Đang giữ lại, chưa vào lô',
-  locked: 'Lô giao đã chốt — đang chuẩn bị giao',
-  in_production: 'Đang sơ chế',
-  prepping: 'Đang sơ chế',
+  locked: 'Lô giao đã chốt — sơ chế xử lí',
+  in_production: 'Sơ chế xử lí tại nhà máy',
+  prepping: 'Sơ chế xử lí tại nhà máy',
   shipping: 'Đang giao',
   delivering: 'Đang giao',
   delivered: 'Đã giao',
@@ -151,8 +178,8 @@ export const WEEK_STATUS_LABEL = {
   postponed: 'Đã tạm hoãn theo yêu cầu của khách',
   cancelled: 'Đã hủy',
   draft: 'Chưa chốt sổ',
-  in_transit: 'Đang trên xe lạnh',
-  cross_dock: 'Đã về kho phụ'
+  in_transit: 'Vận chuyển từ nhà máy',
+  cross_dock: 'Đã về điểm tập kết'
 };
 
 /** Trạng thái tuần/đơn -> tiếng Việt; mã lạ -> câu chung, không hiện mã thô. */
@@ -272,11 +299,11 @@ export function normalizePaymentLockLabel(label, fallback = '', ctx = {}) {
   // sổ: đơn đã trừ không còn hiện "chưa trừ/chờ trừ" nữa.
   if (isChargedEvidence(ctx)) {
     return isLockedEvidence(ctx) || /chốt sổ|khóa lô|khoá lô|chốt lô/i.test(raw)
-      ? 'Đã thanh toán — lô giao đã chốt, đang chuẩn bị giao'
+      ? 'Đã thanh toán — lô giao đã chốt, sơ chế xử lí'
       : 'Đã chốt trừ tiền (tiền đã trừ thật; chốt sổ sản xuất là mốc riêng)';
   }
   if (isLockedEvidence(ctx) && held === 'batch_locked_unpaid') {
-    return 'Lô giao đã chốt — đang chuẩn bị giao · chưa trừ được tiền';
+    return 'Lô giao đã chốt — sơ chế xử lí · chưa trừ được tiền';
   }
   // Trạng thái máy chủ là nguồn sự thật: nhãn chữ mâu thuẫn (vd đơn chờ trừ
   // mà nhãn ghi "đã chốt") không được thắng payment_state/held_reason.
@@ -293,7 +320,7 @@ export function normalizePaymentLockLabel(label, fallback = '', ctx = {}) {
   }
   if (['charged', 'paid', 'captured', 'completed'].includes(state) || ctx.charged_at) {
     return /chốt sổ|khóa lô|khoá lô|chốt lô/i.test(raw)
-      ? 'Đã thanh toán — lô giao đã chốt, đang chuẩn bị giao'
+      ? 'Đã thanh toán — lô giao đã chốt, sơ chế xử lí'
       : 'Đã chốt trừ tiền (tiền đã trừ thật; chốt sổ sản xuất là mốc riêng)';
   }
   if (!raw) return fallback;
@@ -301,11 +328,11 @@ export function normalizePaymentLockLabel(label, fallback = '', ctx = {}) {
   if (/chưa.*(trừ|thanh toán)|chờ.*(trừ|thanh toán)|awaiting|pending/.test(low)) return 'Chưa chốt trừ tiền — đang chờ trừ/thanh toán';
   if (/đã.*(chốt trừ|trừ tiền|thanh toán)|charged|paid|captured/.test(low) && !/chưa/.test(low)) {
     return /chốt sổ|khóa lô|khoá lô|chốt lô/.test(low)
-      ? 'Đã thanh toán — lô giao đã chốt, đang chuẩn bị giao'
+      ? 'Đã thanh toán — lô giao đã chốt, sơ chế xử lí'
       : 'Đã chốt trừ tiền (tiền đã trừ thật; chốt sổ sản xuất là mốc riêng)';
   }
-  if (/chốt lô|khóa lô|khoá lô|chốt sổ|locked/.test(low)) return 'Lô giao đã chốt — đang chuẩn bị giao';
-  return sanitizeTechText(raw) || fallback;
+  if (/chốt lô|khóa lô|khoá lô|chốt sổ|locked/.test(low)) return 'Lô giao đã chốt — sơ chế xử lí';
+  return cleanCustomerFactoryText(sanitizeTechText(raw)) || fallback;
 }
 
 /**
@@ -319,7 +346,7 @@ export function normalizeStatusLabel(label, status = '', ctx = {}) {
   const state = paymentStateOf(ctx);
   const held = heldReasonOfCtx(ctx);
   if (isLockedEvidence({ ...ctx, status })) {
-    return byStatus && !/đổi món|chờ|chưa/i.test(byStatus) ? byStatus : 'Lô giao đã chốt — đang chuẩn bị giao';
+    return byStatus && !/đổi món|chờ|chưa/i.test(byStatus) ? byStatus : 'Lô giao đã chốt — sơ chế xử lí';
   }
   if (isChargedEvidence({ ...ctx, status })) return 'Đã chốt trừ tiền';
   if (held === 'insufficient_credit' || state === 'insufficient_credit' || state === 'insufficient_balance') {
@@ -333,9 +360,9 @@ export function normalizeStatusLabel(label, status = '', ctx = {}) {
     return byStatus && !/đổi món/i.test(byStatus) ? byStatus : 'Đang tạm khóa đổi món';
   }
   if (!raw) return byStatus || 'Đang xử lý';
-  if (/chốt lô|khóa lô|khoá lô/i.test(raw)) return 'Lô giao đã chốt — đang chuẩn bị giao';
+  if (/chốt lô|khóa lô|khoá lô/i.test(raw)) return 'Lô giao đã chốt — sơ chế xử lí';
   if (/^đã chốt tiền$/i.test(raw) || /^chốt tiền$/i.test(raw)) return 'Đã chốt trừ tiền';
-  return sanitizeTechText(raw) || byStatus || 'Đang xử lý';
+  return cleanCustomerFactoryText(sanitizeTechText(raw)) || byStatus || 'Đang xử lý';
 }
 
 /** Nguồn địa chỉ giao: chỉ nói khi máy chủ trả; thiếu thì nói rõ chưa rõ nguồn. */
@@ -556,37 +583,48 @@ export function deliveryFeeAmountText(ctx = {}) {
   return fee == null ? '—' : `${fee.toLocaleString('vi-VN')}đ`;
 }
 
-/** Cơ sở tính phí cho admin: vùng, khoảng cách + nguồn, công thức, lệch. */
+/** Cơ sở tính phí cho admin: phí máy chủ đã lưu/chốt là cơ sở chính.
+ * Khoảng cách đo sau (vd báo giá hãng 19,9 km) chỉ để đối chiếu: khi lệch
+ * phí đã chốt 35.000đ thì KHÔNG trình bày vùng 4/phí hiệu chuẩn 66.100đ
+ * như cơ sở tính của đơn, và không tự tính lại phí khách. Chỉ khi phí
+ * khớp hiệu chuẩn (hoặc máy chủ chưa trả phí) mới nêu công thức vùng. */
 export function deliveryFeeAdminText(ctx = {}) {
   const nested = [ctx.delivery_fee, ctx.fee].find((x) => x && typeof x === 'object') || {};
   const fee = feeNum(ctx.delivery_fee_vnd ?? ctx.fee_vnd ?? nested.fee_vnd ?? nested.amount_vnd);
   const { km, source, sourceLabel, measuredAt } = nestedDistanceOf(ctx);
-  const sourceText = sourceLabel || (source
+  const sourceText = balancedParens(sourceLabel || (source
     ? (source === 'carrier_quote' ? 'khoảng cách từ báo giá hãng vận chuyển'
       : source === 'straight_line_estimate' ? 'ước tính chim bay từ tọa độ (chưa phải khoảng cách đường)'
       : source === 'road_distance' ? 'khoảng cách đường bộ đã đo'
       : source === 'manual_ops' ? 'khoảng cách điều phối nhập thủ công'
       : /estimat|approx/i.test(source) ? 'ước tính'
       : /measur|route|carrier/i.test(source) ? 'đo thật/tuyến hãng' : source)
-    : 'chưa có nguồn khoảng cách đã đo');
+    : 'chưa có nguồn khoảng cách đã đo'));
   const measuredText = measuredAt ? ` · đo/ghi lúc ${formatMeasuredAtVi(measuredAt)}` : '';
+  const historical = /historical/.test(String(ctx.delivery_fee_basis || ctx.delivery_fee_status || ctx.delivery_fee_source || nested.basis || ''));
+  const storedZone = deliveryFeeZoneInfo(
+    ctx.delivery_fee_zone ?? ctx.fee_zone ?? ctx.zone ?? nested.zone ?? null, null, fee);
+  const storedBasis = fee == null ? ''
+    : `${historical ? 'phí lịch sử đã chốt' : 'phí máy chủ đã lưu'} ${fee.toLocaleString('vi-VN')}đ`
+      + (storedZone?.zone ? ` (vùng ${storedZone.zone}, ${storedZone.range} từ điểm lấy hàng)` : '')
+      + ' giữ nguyên, không tính lại theo khoảng cách';
   if (km == null) {
-    return `Chưa đo khoảng cách (${sourceText}) — chưa có báo giá hãng/tọa độ đủ để đo, không bịa km`
-      + (fee != null ? `; phí đã lưu ${fee.toLocaleString('vi-VN')}đ giữ nguyên, không tự đổi` : '; máy chủ chưa trả phí');
+    return balancedParens(`Chưa đo khoảng cách (${sourceText}) — chưa có báo giá hãng/tọa độ đủ để đo, không bịa km`
+      + (fee != null ? `; ${storedBasis}` : '; máy chủ chưa trả phí'));
+  }
+  const calibrated = calibratedDeliveryFeeVnd(km);
+  if (fee != null && fee !== calibrated) {
+    return balancedParens(`${storedBasis.charAt(0).toUpperCase()}${storedBasis.slice(1)}. `
+      + `Khoảng cách đo đối chiếu ${kmText(km)} (${sourceText}${measuredText}) không khớp vùng phí đã chốt`
+      + ' — backend kiểm tra lại địa chỉ/nguồn khoảng cách, giao diện không đổi phí khách');
   }
   const zone = zoneByDistance(km);
-  const calibrated = calibratedDeliveryFeeVnd(km);
   const basis = km <= 12
     ? `vùng ${zone.zone} (${zone.range}) = ${zone.fee_vnd.toLocaleString('vi-VN')}đ`
     : `vùng 4 (>12 km): 50.000đ phẳng tới ~15,1 km, xa hơn 3.320đ/km làm tròn 100đ `
       + `(hiệu chuẩn Lalamove 19,9 km = 66.100đ) → ${calibrated.toLocaleString('vi-VN')}đ`;
-  const historical = /historical/.test(String(ctx.delivery_fee_basis || ctx.delivery_fee_status || ctx.delivery_fee_source || nested.basis || ''));
-  const mismatch = historical && fee != null
-    ? `; phí lịch sử đã chốt ${fee.toLocaleString('vi-VN')}đ giữ nguyên, không tính lại theo khoảng cách`
-    : fee != null && fee !== calibrated
-      ? `; phí máy chủ trả ${fee.toLocaleString('vi-VN')}đ lệch phí hiệu chuẩn ${calibrated.toLocaleString('vi-VN')}đ — kiểm tra lại, giao diện không tự đổi phí`
-      : fee == null ? '; máy chủ chưa trả phí' : '';
-  return `Khoảng cách ${kmText(km)} (${sourceText}${measuredText}) · ${basis}${mismatch}`;
+  return balancedParens(`Khoảng cách ${kmText(km)} (${sourceText}${measuredText}) · ${basis}`
+    + (fee == null ? '; máy chủ chưa trả phí' : ''));
 }
 
 /** Ghép câu ghi chú một lần: bỏ câu trùng, chấm câu đúng, không dính câu. */
@@ -595,7 +633,7 @@ export function joinSentences(...parts) {
   const out = [];
   for (const part of parts) {
     for (const sentence of String(part ?? '').split(/(?<=[.!?])\s+/)) {
-      const text = sentence.trim().replace(/\s+/g, ' ');
+      const text = balancedParens(sentence.trim().replace(/\s+/g, ' '));
       if (!text) continue;
       const key = text.toLowerCase().replace(/[.!?]+$/, '');
       if (seen.has(key)) continue;
@@ -603,7 +641,7 @@ export function joinSentences(...parts) {
       out.push(/[.!?]$/.test(text) ? text : `${text}.`);
     }
   }
-  return out.join(' ');
+  return balancedParens(out.join(' '));
 }
 
 /**
@@ -622,7 +660,7 @@ export function deliveryFeeAnomalyText(feeVnd, zone = null, distanceKm = null) {
   if (km != null) {
     const calibrated = calibratedDeliveryFeeVnd(km);
     if (fee !== calibrated) {
-      return `Phí máy chủ trả ${fee.toLocaleString('vi-VN')}đ chưa khớp cơ sở khoảng cách ${kmText(km)} (phí hiệu chuẩn ${calibrated.toLocaleString('vi-VN')}đ) — backend cần tính lại, giao diện không tự đổi phí khách.`;
+      return `Phí máy chủ đã lưu ${fee.toLocaleString('vi-VN')}đ giữ nguyên; khoảng cách đo đối chiếu ${kmText(km)} không khớp vùng phí đã chốt — backend kiểm tra lại địa chỉ/nguồn khoảng cách, giao diện không tự đổi phí khách.`;
     }
     return '';
   }
@@ -1040,9 +1078,9 @@ export function normalizeMilestones(list, { businessAt = null, usesWarehouse = t
         .filter((c) => c && typeof c === 'object')
         .map((c) => ({
           key: c.key || c.type || c.code || null,
-          label_vi: textOrNull(c.label_vi || c.label),
+          label_vi: textOrNull(cleanCustomerFactoryText(c.label_vi || c.label || '')),
           amount_vnd: numOrNull(c.amount_vnd, c.value_vnd),
-          note_vi: textOrNull(c.note_vi || c.note)
+          note_vi: textOrNull(cleanCustomerFactoryText(c.note_vi || c.note || ''))
         }));
       return {
         sequence: numOrNull(m.sequence),
@@ -1051,32 +1089,41 @@ export function normalizeMilestones(list, { businessAt = null, usesWarehouse = t
         semantic: milestoneSemanticKey(m),
         label_vi: (() => {
           const rawLabel = textOrNull(m.label_vi || m.label);
+          // Thứ tự/wording chuẩn phía khách: Đã thanh toán → Lô giao đã
+          // chốt → Sơ chế xử lí tại nhà máy → Vận chuyển từ nhà máy →
+          // Shipper giao chặng cuối → Giao tới bạn.
+          const canonical = {
+            locked: 'Lô giao đã chốt',
+            prepping: 'Sơ chế xử lí tại nhà máy',
+            in_transit: 'Vận chuyển từ nhà máy',
+            delivering: 'Shipper giao chặng cuối',
+            completed: 'Giao tới bạn'
+          }[milestoneSemanticKey(m)];
+          if (canonical) return canonical;
           if (!rawLabel) return rawLabel;
-          if (/^đã chốt sổ$/i.test(rawLabel) || /^đã chốt đơn$/i.test(rawLabel)) {
-            return 'Lô giao đã chốt — đang chuẩn bị giao';
-          }
           if (/^dự kiến chốt sổ$/i.test(rawLabel)) return 'Dự kiến chốt lô giao';
-          return rawLabel;
+          return cleanCustomerFactoryText(rawLabel);
         })(),
         at_business: atBusiness,
         at_real: atReal,
         at: atBusiness,
         temporal_state: normalizeTemporalState(m.temporal_state || m.state || m.status, atBusiness, businessAt),
-        payment_explanation_vi: textOrNull(
+        payment_explanation_vi: textOrNull(cleanCustomerFactoryText(
           m.payment_explanation_vi
           || (m.payment_explanation && typeof m.payment_explanation === 'object'
             ? m.payment_explanation.explanation_vi : m.payment_explanation)
           || m.explanation_vi
-          || (milestoneSemanticKey(m) === 'charged' ? m.note_vi || m.note : null)),
+          || (milestoneSemanticKey(m) === 'charged' ? m.note_vi || m.note : null) || '')),
         components,
-        location_name: textOrNull(m.location_name || m.location?.name),
-        location_address: textOrNull(m.location_address || m.address || m.location?.address),
+        location_name: textOrNull(cleanCustomerFactoryText(m.location_name || m.location?.name || '')),
+        location_address: textOrNull(cleanCustomerFactoryText(m.location_address || m.address || m.location?.address || '')),
         note: (() => {
           const note = textOrNull(m.note_vi || m.note);
           const expl = m.payment_explanation_vi
             || (m.payment_explanation && typeof m.payment_explanation === 'object'
               ? m.payment_explanation.explanation_vi : null);
-          return note && expl && note.includes(expl) ? null : note;
+          return note && expl && note.includes(expl) ? null
+            : note ? cleanCustomerFactoryText(sanitizeTechText(note)) : null;
         })(),
         _index: index
       };
@@ -1163,10 +1210,11 @@ export function normalizeAutoDispatch(raw = {}) {
   const carrierOrderId = raw.carrier_order_id || ad.carrier_order_id || carrier.order_id || carrier.external_tracking_code || null;
   if (!status && carrierOrderId) status = 'booked';
   if (!status && !factoryReadyAt && !carrierOrderId) return null;
-  const shipperLoc = raw.shipper_location && typeof raw.shipper_location === 'object' ? raw.shipper_location : null;
+  const shipperLoc = [raw.shipper_location, ad.shipper_location, carrier.shipper_location]
+    .find((x) => x && typeof x === 'object') || null;
   return {
     status: status || 'not_ready',
-    label_vi: textOrNull(raw.auto_dispatch_label_vi || ad.label_vi) || AUTO_DISPATCH_LABEL[status || 'not_ready'],
+    label_vi: textOrNull(cleanCustomerFactoryText(raw.auto_dispatch_label_vi || ad.label_vi || '')) || AUTO_DISPATCH_LABEL[status || 'not_ready'],
     factory_ready_at: factoryReadyAt,
     ready_for_dispatch: Boolean(factoryReadyAt || raw.ready_for_dispatch || ad.ready),
     carrier_key: ad.carrier_key || raw.carrier_key || carrier.key || 'lalamove',
@@ -1177,7 +1225,11 @@ export function normalizeAutoDispatch(raw = {}) {
     carrier_fee_vnd: numOrNull(raw.carrier_fee_vnd, ad.carrier_fee_vnd, carrier.fee_vnd, carrier.carrier_fee_vnd),
     tracking_url: raw.tracking_url || ad.tracking_url || carrier.tracking_url || null,
     attempts: numOrNull(ad.attempts, raw.auto_dispatch_attempts),
-    last_error_label_vi: textOrNull(ad.last_error_label_vi || ad.last_error || raw.auto_dispatch_last_error),
+    last_error_label_vi: textOrNull(ad.last_error_label_vi || ad.diagnostic_label_vi || ad.diagnostic
+      || ad.last_error || raw.auto_dispatch_last_error),
+    last_error_code: textOrNull(ad.last_error_code || ad.error_code || raw.auto_dispatch_last_error_code),
+    diagnostic_label_vi: textOrNull(ad.diagnostic_label_vi || ad.diagnostic || ad.hint_vi || ad.next_action_vi),
+    next_retry_after_seconds: numOrNull(ad.next_retry_after_seconds, ad.retry_after_seconds),
     next_retry_at: isoOrNull(ad.next_retry_at || raw.auto_dispatch_next_retry_at),
     updated_at: isoOrNull(ad.updated_at || raw.auto_dispatch_updated_at),
     environment: ad.environment || raw.carrier_environment || carrier.environment || null,

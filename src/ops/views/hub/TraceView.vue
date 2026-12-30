@@ -63,7 +63,7 @@
         <li data-step="bags">
           <p class="chain-title">4 · Túi và thùng</p>
           <p class="tight"><strong>{{ t.bagsMade }}</strong> túi ({{ t.kgMade }} kg thành phẩm) đã làm; <strong>{{ t.bagsInOrders }}</strong> túi nằm trong thùng của <strong>{{ t.counts.total }}</strong> đơn (một đơn một thùng).</p>
-          <p v-if="t.stock.length" class="tight">Còn ở kho: <template v-for="s in t.stock" :key="s.id"><span class="ops-pill" :class="s.heldBy ? 'ops-pill-bad' : ''">{{ s.qty }} {{ s.unit }} ({{ s.location === 'hub' ? 'kho phụ' : 'xưởng' }}{{ s.heldBy ? ', đang giữ' : '' }})</span> </template></p>
+          <p v-if="t.stock.length" class="tight">Còn ở kho: <template v-for="s in t.stock" :key="s.id"><span class="ops-pill" :class="s.heldBy ? 'ops-pill-bad' : ''">{{ s.qty }} {{ s.unit }} ({{ s.location === 'hub' ? 'điểm tập kết' : 'xưởng' }}{{ s.heldBy ? ', đang giữ' : '' }})</span> </template></p>
         </li>
 
         <li data-step="orders">
@@ -85,7 +85,7 @@
                   <td><small>{{ o.box.packedAt ? 'Đã đóng' : 'Chưa đóng' }}{{ o.box.loadedAt ? ' · đã lên xe' : '' }}</small></td>
                   <td>
                     <template v-if="o.recipient">{{ o.recipient.name }}<small>{{ o.recipient.address }} · {{ recipientPhone(o.recipient) }}</small></template>
-                    <span v-else class="ops-muted">Ẩn (chỉ kho phụ xem được người nhận)</span>
+                    <span v-else class="ops-muted">Ẩn (chỉ điểm tập kết xem được người nhận)</span>
                   </td>
                 </tr>
                 <tr v-if="!shownOrders.length"><td colspan="6" class="ops-muted">Không có đơn nào.</td></tr>

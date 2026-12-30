@@ -21,7 +21,7 @@ export function checkDepart({ tempC, frozenTempC, frozenBags = 0, sealNo, photo,
  * Thao tác `depart` gửi vào hàng đợi. `photo` là data URL; hàng đợi tải lên
  * kho rồi đổi thành đường dẫn trước khi gửi. Tài xế/biển số và lý do xuất
  * sớm gửi dạng snake_case (driver_name, vehicle_plate, early_reason,
- * confirm_early) để kho phụ đối chiếu lúc nhận xe.
+ * confirm_early) để điểm tập kết đối chiếu lúc nhận xe.
  */
 export function departOp({ scope, tempC, frozenTempC = null, sealNo, photo, confirmMissing, expected, driverName = '', vehiclePlate = '', earlyReason = '', confirmEarly = false }) {
   const frozen = frozenTempC === '' || frozenTempC === null || frozenTempC === undefined || !Number.isFinite(Number(frozenTempC)) ? null : Number(frozenTempC);

@@ -22,8 +22,7 @@ const ALL_TABS = [
   { key: 'exceptions', to: '/logistics/giao-hang', title: 'Giao hàng & ngoại lệ' },
   { key: 'cold', to: '/logistics/chuoi-lanh', title: 'Chuỗi lạnh' },
   { key: 'cost', to: '/logistics/chi-phi-kpi', title: 'Chi phí & KPI' },
-  { key: 'plan', to: '/logistics/phuong-an', title: 'Phương án HCM' },
-  { key: 'fleet', to: '/logistics/doi-xe', title: 'Đội xe & Hub 0–4°C' },
+  { key: 'fleet', to: '/logistics/doi-xe', title: 'Đội xe & điểm tập kết 0–4°C' },
   { key: 'hybrid', to: '/logistics/cau-hinh-hybrid', title: 'Cấu hình hybrid A/B/C/D' }
 ];
 const tabs = ALL_TABS.filter((t) => !t.perm || can(t.perm));

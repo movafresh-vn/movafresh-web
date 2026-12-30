@@ -182,9 +182,8 @@ describe('ngưỡng B/C một wording', () => {
   it('B ≤ ngưỡng, C > ngưỡng (từ ngưỡng + 1) ở mọi màn', () => {
     expect(PLAN_LABELS.B).toContain('≤ ngưỡng B→C');
     expect(PLAN_LABELS.C).toContain('> ngưỡng B→C');
-    expect(read('ops/views/logistics/LogisticsPlanView.vue'))
-      .toContain('B giữ tới 43 và C bắt đầu từ 44');
-    expect(read('ops/views/logistics/LogisticsPlanView.vue')).not.toContain('Tạm xếp');
+    expect(read('ops/views/logistics/HybridDispatchView.vue')).toContain('threshold_label_vi');
+    expect(read('ops/views/logistics/HybridDispatchView.vue')).not.toContain('Tạm xếp');
     expect(read('ops/views/logistics/HybridConfigView.vue')).toContain('từ {{ Number(form.threshold_b_to_c_orders) + 1 }}');
     expect(read('ops/views/logistics/HybridDispatchView.vue')).toContain('c.threshold_label_vi');
   });

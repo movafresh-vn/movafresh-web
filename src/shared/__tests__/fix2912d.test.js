@@ -45,11 +45,12 @@ describe('phí giao khách: chỉ Phí giao: Xđ', () => {
     expect(deliveryFeeCustomerText(null)).toBe('—');
   });
 
-  it('admin vẫn thấy distance/formula/source + anomaly', () => {
+  it('admin vẫn thấy distance/source + phí đã lưu, không cơ sở hiệu chuẩn lệch', () => {
     const admin = deliveryFeeAdminText({ delivery_fee_vnd: 50000, delivery_distance_km: 19.9, distance_source: 'estimated' });
     expect(admin).toMatch(/19,9 km \(ước tính\)/);
-    expect(admin).toMatch(/3\.320đ\/km/);
-    expect(deliveryFeeAnomalyText(50000, 4, 19.9)).toMatch(/66\.100đ/);
+    expect(admin).toMatch(/Phí máy chủ đã lưu 50\.000đ/);
+    expect(admin).not.toMatch(/66\.100đ/);
+    expect(deliveryFeeAnomalyText(50000, 4, 19.9)).toMatch(/giữ nguyên/);
     expect(read('ops/views/logistics/HybridDispatchView.vue')).toContain('deliveryFeeAdminText');
   });
 
@@ -232,7 +233,7 @@ describe('milestones: một chuỗi backend, dedupe semantic, không tự thêm 
   it('dedupe Đã chốt đơn/Đang sơ chế/Đang vận chuyển; giữ wording/payment/components backend', () => {
     const rows = normalizeMilestones(milestonesDup, { businessAt: CLOCK_DEV.business_at });
     expect(rows.map((r) => r.semantic)).toEqual(['locked', 'prepping', 'in_transit']);
-    expect(rows[0].label_vi).toBe('Lô giao đã chốt — đang chuẩn bị giao');
+    expect(rows[0].label_vi).toBe('Lô giao đã chốt');
     expect(rows[0].payment_explanation_vi).toMatch(/498\.000đ/);
     expect(rows[0].components[0].amount_vnd).toBe(35000);
     expect(rows[0].at_real).toBe(CLOCK_DEV.real_at);

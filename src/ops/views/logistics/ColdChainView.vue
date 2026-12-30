@@ -2,7 +2,7 @@
   <section>
     <h1>Chuỗi lạnh</h1>
     <p class="ops-muted proc-note">
-      Nhiệt độ ghi ở bốn mốc: xuất xưởng, nhận kho phụ, xuất kho phụ, lúc giao. Ngưỡng: ngăn mát {{ t.chill.min }}–{{ t.chill.max }}°C, ngăn đông ≤ {{ t.frozen.max }}°C.
+      Nhiệt độ ghi ở bốn mốc: xuất xưởng, nhận điểm tập kết, xuất điểm tập kết, lúc giao. Ngưỡng: ngăn mát {{ t.chill.min }}–{{ t.chill.max }}°C, ngăn đông ≤ {{ t.frozen.max }}°C.
       Số đo vượt ngưỡng thành cảnh báo; QC quyết định <b>giữ</b> hoặc <b>hủy</b>. Hủy thì mỗi thùng bị ảnh hưởng thành một ngoại lệ để điều phối giao lại hoặc bù.
     </p>
     <p v-if="error" class="ops-error" role="alert" data-testid="cc-error">{{ error }}</p>

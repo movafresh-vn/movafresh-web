@@ -7,7 +7,7 @@
 import {
   AUTO_DISPATCH_ACTIVE, balancedParens, derivePaymentShortfall, isChargedEvidence, isWarehouseSemantic,
   milestoneSemanticKey, normalizeAutoDispatch, normalizeClock, normalizeDispatchPlan,
-  normalizeMilestones, normalizePaymentShortfall, reasonCodeOf, sanitizeTechText, trackingUsesWarehouse
+  cleanCustomerFactoryText, normalizeMilestones, normalizePaymentShortfall, reasonCodeOf, sanitizeTechText, trackingUsesWarehouse
 } from '../../domain/chargeLabels';
 import { dayKey } from '../../utils/time';
 
@@ -44,14 +44,13 @@ export function currentStepKey(orderState) {
   }
 }
 
-/** Nhãn origin cũ (Đắk Lắk/Buôn Ma Thuột) đổi về nhà máy đối tác hiện tại. */
+/** Nhãn origin phía khách: chỉ "nhà máy", không tên nội bộ Hiệp Phước
+ * (Admin giữ tên đầy đủ ở màn vận hành để đối chiếu). */
 export function cleanOriginText(value) {
   if (!value) return null;
   const text = sanitizeTechText(String(value));
-  if (/đắk lắk|dak lak|buôn ma thuột|buon ma thuot/i.test(text)) {
-    return /hiệp phước/i.test(text) ? text : 'Nhà máy đối tác KCN Hiệp Phước';
-  }
-  return text;
+  if (/đắk lắk|dak lak|buôn ma thuột|buon ma thuot/i.test(text)) return 'Nhà máy';
+  return cleanCustomerFactoryText(text);
 }
 
 /**
@@ -74,11 +73,19 @@ export function normalizeSteps(rawSteps, orderState) {
       else if (currentIdx >= 0) state = i < currentIdx ? 'done' : i === currentIdx ? 'current' : 'upcoming';
       else state = 'upcoming';
     }
+    const canonicalLabel = {
+      locked: 'Lô giao đã chốt',
+      prepping: 'Sơ chế xử lí tại nhà máy',
+      in_transit: 'Vận chuyển từ nhà máy',
+      cross_dock: 'Chia đơn tại điểm gom',
+      delivering: 'Shipper giao chặng cuối',
+      completed: 'Giao tới bạn'
+    }[key];
     return {
       key,
       semantic: milestoneSemanticKey({ key, label_vi: raw.label_vi || raw.label }),
-      label: cleanOriginText(raw.label_vi || raw.label || null),
-      label_vi: cleanOriginText(raw.label_vi || raw.label || null),
+      label: canonicalLabel || cleanOriginText(raw.label_vi || raw.label || null),
+      label_vi: canonicalLabel || cleanOriginText(raw.label_vi || raw.label || null),
       state,
       temporal_state: raw.temporal_state || null,
       // Nhãn trạng thái mốc luôn suy từ state: done/current/upcoming của
@@ -88,7 +95,7 @@ export function normalizeSteps(rawSteps, orderState) {
       expected_at: raw.expected_at || raw.eta_at || raw.scheduled_at || null,
       location_name: cleanOriginText(raw.location_name || raw.location?.name || null),
       location_address: cleanOriginText(raw.location_address || raw.address || raw.location?.address || null),
-      window_label: textOrNull(raw.window_label || raw.delivery_window_label || raw.slot_label || raw.window?.label),
+      window_label: textOrNull(cleanCustomerFactoryText(raw.window_label || raw.delivery_window_label || raw.slot_label || raw.window?.label || '')),
       note: raw.note ? cleanNote(raw.note) : null
     };
   });
@@ -96,7 +103,7 @@ export function normalizeSteps(rawSteps, orderState) {
 
 /** Ghi chú bước: thay chuỗi giờ kỹ thuật ISO (UTC) bằng giờ Việt Nam dễ đọc. */
 export function cleanNote(note) {
-  return sanitizeTechText(String(note)).replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?/g, (iso) => {
+  return cleanCustomerFactoryText(sanitizeTechText(String(note))).replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?/g, (iso) => {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return iso;
     const vn = new Date(d.getTime() + 7 * 3600 * 1000);
@@ -247,7 +254,7 @@ export function normalizeCarrier(raw) {
     tracking_url: safeCarrierTrackingUrl(raw.tracking_url),
     handed_over_at: raw.handed_over_at || raw.handover_at || null,
     last_status: codeOrNull(raw.last_status || raw.status),
-    last_status_label_vi: textOrNull(raw.last_status_label_vi || raw.status_label_vi || raw.status_label),
+    last_status_label_vi: textOrNull(cleanCustomerFactoryText(raw.last_status_label_vi || raw.status_label_vi || raw.status_label || '')),
     eta_minutes: raw.eta_minutes != null ? Number(raw.eta_minutes) : null,
     eta_at: raw.eta_at || raw.estimated_arrival_at || null
   };
@@ -272,21 +279,38 @@ export function normalizeShipmentEvents(raw) {
       id: e.id != null ? String(e.id) : null,
       type: codeOrNull(e.type || e.event_type || e.code),
       semantic: milestoneSemanticKey(e),
-      label: textOrNull(e.label_vi || e.label),
-      label_vi: textOrNull(e.label_vi || e.label),
+      // Wording khách chuẩn như milestones: backend gửi tên nội bộ/cụm cũ
+      // (nhà máy đối tác KCN Hiệp Phước, đang chuẩn bị giao, kho phụ) cũng
+      // phải về Sơ chế xử lí tại nhà máy / Vận chuyển từ nhà máy / điểm gom.
+      label: (() => {
+        const canonical = {
+          locked: 'Lô giao đã chốt', prepping: 'Sơ chế xử lí tại nhà máy',
+          in_transit: 'Vận chuyển từ nhà máy',
+          delivering: 'Shipper giao chặng cuối', completed: 'Giao tới bạn'
+        }[milestoneSemanticKey(e)];
+        return canonical || textOrNull(cleanOriginText(e.label_vi || e.label || ''));
+      })(),
+      label_vi: (() => {
+        const canonical = {
+          locked: 'Lô giao đã chốt', prepping: 'Sơ chế xử lí tại nhà máy',
+          in_transit: 'Vận chuyển từ nhà máy',
+          delivering: 'Shipper giao chặng cuối', completed: 'Giao tới bạn'
+        }[milestoneSemanticKey(e)];
+        return canonical || textOrNull(cleanOriginText(e.label_vi || e.label || ''));
+      })(),
       at: e.at_business || e.business_at || e.at || e.occurred_at || e.time || null,
       at_business: e.at_business || e.business_at || e.at || e.occurred_at || e.time || null,
       at_real: e.at_real || e.real_at || e.recorded_at || null,
       temporal_state: e.temporal_state || null,
-      payment_explanation_vi: textOrNull(e.payment_explanation_vi || e.payment_explanation),
+      payment_explanation_vi: textOrNull(cleanCustomerFactoryText(e.payment_explanation_vi || e.payment_explanation || '')),
       components: Array.isArray(e.components) ? e.components : [],
       expected_at: e.expected_at || e.eta_at || e.scheduled_at || null,
-      location_name: textOrNull(e.location_name || e.locationName || e.location?.name),
-      location_address: textOrNull(e.location_address || e.address || e.location?.address),
+      location_name: textOrNull(cleanOriginText(e.location_name || e.locationName || e.location?.name || '')),
+      location_address: textOrNull(cleanOriginText(e.location_address || e.address || e.location?.address || '')),
       address_source: codeOrNull(e.address_source || e.location?.address_source),
-      window_label: textOrNull(e.window_label || e.delivery_window_label || e.slot_label || e.window?.label),
+      window_label: textOrNull(cleanCustomerFactoryText(e.window_label || e.delivery_window_label || e.slot_label || e.window?.label || '')),
       status: codeOrNull(e.status || e.state),
-      status_label_vi: textOrNull(e.status_label_vi || e.status_label),
+      status_label_vi: textOrNull(cleanCustomerFactoryText(e.status_label_vi || e.status_label || '')),
       note: e.note ? cleanNote(e.note) : null
     }));
   // Dedupe semantic: Đã chốt đơn/Đang sơ chế/Đang vận chuyển lặp ở nhiều
@@ -317,7 +341,7 @@ export function normalizeDeliveryIssue(raw) {
     failed_at: raw.failed_at || null,
     failed_reason_code: codeOrNull(raw.failed_reason_code),
     returned_at: raw.returned_at || null,
-    return_location_name: textOrNull(raw.return_location_name),
+    return_location_name: textOrNull(cleanCustomerFactoryText(raw.return_location_name || '')),
     redelivery: rd
       ? { day: codeOrNull(rd.day), slot_id: codeOrNull(rd.slot_id), status: codeOrNull(rd.status) }
       : null
@@ -565,7 +589,7 @@ export function adaptTracking(raw, { now = null } = {}) {
   const warehouseLabel = (label) => Boolean(label) && isWarehouseSemantic({ label_vi: label });
   let phaseLabelVi = cleanOriginText(raw.status_label_vi || raw.phase_label_vi || raw.order_status_label_vi || raw.status_label || null);
   if (phaseLabelVi && /^đã chốt sổ$/i.test(phaseLabelVi.trim())) {
-    phaseLabelVi = 'Lô giao đã chốt — đang chuẩn bị giao';
+    phaseLabelVi = 'Lô giao đã chốt — sơ chế xử lí';
   }
   if (!usesWarehouse && warehouseLabel(phaseLabelVi)) {
     phaseLabelVi = milestones.find((m) => m.temporal_state === 'current')?.label_vi
@@ -646,8 +670,8 @@ export function adaptTracking(raw, { now = null } = {}) {
     balance_vnd: balanceVnd,
     shortfall_vnd: paymentShortfall?.needs_topup ? paymentShortfall.shortfall_vnd : null,
     payment_state: raw.payment_state || raw.payment_status || raw.charge_state || null,
-    payment_label_vi: raw.payment_label_vi || raw.payment_lock_label_vi || null,
-    payment_lock_label_vi: raw.payment_lock_label_vi || raw.payment_label_vi || null,
+    payment_label_vi: cleanOriginText(raw.payment_label_vi || raw.payment_lock_label_vi || null),
+    payment_lock_label_vi: cleanOriginText(raw.payment_lock_label_vi || raw.payment_label_vi || null),
     delivery_address: balancedParens(raw.delivery_address || raw.recipient_address || raw.address || locations.customer?.address || '') || null,
     delivery_address_source: raw.delivery_address_source || raw.address_source || locations.customer?.address_source || null,
     steps,
@@ -681,7 +705,7 @@ export function adaptTracking(raw, { now = null } = {}) {
       : null,
     eta_minutes: beforeDeliveryDay ? null : etaMinutes,
     eta_at: beforeDeliveryDay ? null : (raw.eta_at || raw.estimated_arrival_at || raw.arrival_at || raw.carrier?.eta_at || null),
-    eta_label: beforeDeliveryDay ? null : (raw.eta_label_vi || raw.eta_label ? sanitizeTechText(raw.eta_label_vi || raw.eta_label) : null),
+    eta_label: beforeDeliveryDay ? null : cleanOriginText(raw.eta_label_vi || raw.eta_label || null),
     delivery_proof: raw.delivery_proof
       ? {
           photo_url: raw.delivery_proof.photo_url || null,

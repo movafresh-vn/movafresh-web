@@ -11,8 +11,7 @@ const FILES = [
   'ops/views/purchasing/PayablesView.vue',
   'ops/views/purchasing/DirectBuyView.vue',
   'ops/views/purchasing/SettingsView.vue',
-  'ops/views/hub/ReceiveGoodsView.vue',
-  'ops/views/ModuleView.vue'
+  'ops/views/hub/ReceiveGoodsView.vue'
 ];
 
 describe('W5-01: màn mua hàng và nhận hàng chờ mọi lời gọi API', () => {

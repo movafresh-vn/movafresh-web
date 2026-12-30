@@ -1,6 +1,6 @@
 <template>
   <section>
-    <h1>Tồn kho phụ</h1>
+    <h1>Tồn kho tại điểm tập kết</h1>
     <p class="ops-muted proc-note">Tồn theo lô và hạn dùng. Xuất theo FEFO: lô hết hạn sớm nhất xuất trước, bỏ qua lô đã quá hạn và lô đang bị giữ vì thu hồi. Xuất hủy có lý do được tính vào chi phí hao hụt.</p>
     <p v-if="error" class="ops-error" role="alert" data-testid="st-error">{{ error }}</p>
     <p v-if="msg" class="ops-ok" role="status" data-testid="st-msg">{{ msg }}</p>
@@ -64,7 +64,7 @@
                   <td class="r strong-n">{{ n(l.qty) }} {{ l.unit }}</td>
                   <td>{{ dmy(l.expiresAt) }}<small><span class="ops-pill" :class="STOCK_PILL[l.state]">{{ STOCK_LABEL[l.state] }}</span></small></td>
                   <td>{{ fmtDeadline(new Date(l.receivedAt)) }}</td>
-                  <td>{{ l.location === 'hub' ? 'Kho phụ' : 'Xưởng' }}</td>
+                  <td>{{ l.location === 'hub' ? 'Điểm tập kết' : 'Xưởng' }}</td>
                   <td>
                     <input v-if="counting" v-model.number="counted[l.id]" type="number" min="0" step="0.1" class="ops-input ops-input-sm narrow" :aria-label="`Đếm lô ${l.lotCode}`" :data-count="l.id" />
                     <button v-else class="ops-btn ops-btn-small" :data-waste="l.id" @click="startWaste(l)">Xuất hủy</button>

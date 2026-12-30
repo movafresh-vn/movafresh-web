@@ -32,7 +32,7 @@ const props = defineProps({
   tracking: { type: Object, required: true }
 });
 
-// Tọa độ nhà máy/điểm gom CHỈ lấy từ locations của API (KCN Hiệp Phước /
+// Tọa độ nhà máy/điểm gom CHỈ lấy từ locations của API (nhà máy /
 // điểm gom Quận 7 khi backend cấu hình). Không còn tọa độ/nhãn cứng cũ:
 // lat/lng null thì không vẽ tuyến/bản đồ giả, hiện timeline/text fallback.
 const points = computed(() => trackingMapPoints(props.tracking));

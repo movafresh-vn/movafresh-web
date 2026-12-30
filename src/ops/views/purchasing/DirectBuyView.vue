@@ -46,7 +46,7 @@
             </div>
             <label class="check-row"><input v-model="intoStock" type="checkbox" data-testid="d-stock" /> Nhập kho luôn</label>
             <div v-if="intoStock"><label for="d-loc">Về kho</label>
-              <select id="d-loc" v-model="location" class="ops-input"><option value="hub">Kho phụ TP.HCM</option><option value="factory">Nhà máy đối tác KCN Hiệp Phước</option></select>
+              <select id="d-loc" v-model="location" class="ops-input"><option value="hub">Điểm tập kết/Kho trung chuyển TP.HCM</option><option value="factory">Nhà máy đối tác KCN Hiệp Phước</option></select>
             </div>
           </div>
           <p v-if="method === 'cash'" class="help">Chi tiền mặt từ {{ fmt(data.cashLimitVnd) }} trở lên mất quyền khấu trừ VAT đầu vào, hệ thống chặn.</p>

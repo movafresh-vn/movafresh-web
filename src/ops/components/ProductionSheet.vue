@@ -42,7 +42,7 @@
       </tbody>
     </table>
 
-    <h3 class="sheet-h">Bảng 3. Nguyên liệu hải sản kho phụ TP.HCM</h3>
+    <h3 class="sheet-h">Bảng 3. Nguyên liệu hải sản điểm tập kết/kho trung chuyển TP.HCM</h3>
     <table class="sheet-table">
       <thead>
         <tr><th>Mã NL</th><th>Tên hải sản</th><th>Quy cách</th><th class="r">Đơn vị</th><th class="r">Số lượng</th></tr>

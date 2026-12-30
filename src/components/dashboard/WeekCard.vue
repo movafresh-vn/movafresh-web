@@ -550,9 +550,9 @@ const deadlineTitle = computed(() => (props.week.editable
   : lockedEvidence.value || deadlinePassed.value ? t('account.weekCard.deadlineLocked') : 'Đổi món/bổ sung đang tạm khóa — hạn đổi món là'));
 const deadlineNote = computed(() => {
   if (props.week.editable) return t('account.weekCard.deadlineOpenNote');
-  if (lockedEvidence.value) return 'Lô giao đã chốt tại nhà máy đối tác KCN Hiệp Phước — đang chuẩn bị giao; đổi món và bổ sung bữa đã khóa cho tuần này.';
+  if (lockedEvidence.value) return 'Lô giao đã chốt — sơ chế xử lí tại nhà máy; đổi món và bổ sung bữa đã khóa cho tuần này.';
   if (deadlinePassed.value) return t('account.weekCard.deadlineLockedNote');
-  if (isChargedEvidence(props.week)) return 'Đã chốt trừ tiền — đổi món/bổ sung đang khóa, nhà máy đối tác sẽ chốt sổ theo lịch giao.';
+  if (isChargedEvidence(props.week)) return 'Đã chốt trừ tiền — đổi món/bổ sung đang khóa, nhà máy sẽ chốt sổ theo lịch giao.';
   return 'Chưa tới mốc chốt sổ tuần này. Đổi món và nút bổ sung bữa chỉ mở khi đơn đã chốt trừ tiền/đủ số dư; bổ sung Fresh Credit hoặc chờ mốc trừ tiền rồi tải lại.';
 });
 

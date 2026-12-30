@@ -15,8 +15,8 @@ export const dt = (iso) => (iso ? fmtDeadline(new Date(iso)) : '—');
 export const dec = (n) => (n == null ? '—' : nf1.format(n));
 
 export const EXCEPTION_KIND = {
-  missing_box: 'Thùng thiếu ở kho phụ',
-  damaged_box: 'Thùng hỏng ở kho phụ',
+  missing_box: 'Thùng thiếu ở điểm tập kết',
+  damaged_box: 'Thùng hỏng ở điểm tập kết',
   delivery_failed: 'Giao không thành công',
   cold_discard: 'QC hủy hàng (vượt nhiệt)'
 };
@@ -39,9 +39,9 @@ export const FLEET_MODE = {
 };
 
 export const HUB_LABEL = {
-  thu_duc_bac: 'Hub Thủ Đức Bắc',
-  an_phu_cat_lai: 'Hub An Phú / Cát Lái',
-  pilot_q12: 'Hub Quận 12 (Pilot)'
+  thu_duc_bac: 'Điểm tập kết Thủ Đức Bắc',
+  an_phu_cat_lai: 'Điểm tập kết An Phú / Cát Lái',
+  pilot_q12: 'Điểm tập kết Quận 12 (thử nghiệm)'
 };
 
 export const HANDOVER_MODE = {
@@ -50,7 +50,7 @@ export const HANDOVER_MODE = {
 };
 
 export const WAIT_REASON = {
-  waiting_truck: 'Chờ xe về kho phụ',
+  waiting_truck: 'Chờ xe về điểm tập kết',
   box_missing: 'Thùng thiếu / hỏng',
   seafood: 'Chưa ghép hải sản',
   exception: 'Đang có ngoại lệ'
@@ -72,7 +72,7 @@ const LOGISTICS_ERRORS = {
   TRIP_INVALID: 'Thông tin chuyến xe chưa hợp lệ.',
   SEAFOOD_INVALID: 'Số liệu hải sản chưa hợp lệ.',
   SEAFOOD_INCOMPLETE: 'Chưa ghép đủ hải sản cho thùng này.',
-  BOX_NOT_AT_HUB: 'Thùng này chưa về tới kho phụ.',
+  BOX_NOT_AT_HUB: 'Thùng này chưa về tới điểm tập kết.',
   ROUTE_NOT_FOUND: 'Không tìm thấy tuyến này (có thể đã được lập lại).',
   ROUTE_STATE: 'Tuyến này không còn ở trạng thái cho phép thao tác.',
   NOT_SORTED: 'Còn thùng chưa chia vào tuyến.',
@@ -129,3 +129,84 @@ export const routeLabel = (id) => (typeof id === 'string' && id.includes(':') ? 
 
 /** Điểm giao có cần ảnh bằng chứng không: mặc định CÓ (hướng dẫn mặc định của khách là "để ở lễ tân + shipper chụp ảnh"); chỉ khi máy chủ báo rõ photoRequired=false mới được bỏ. */
 export const photoRequired = (stop) => !stop || stop.photoRequired !== false;
+
+const AUTO_ERROR_LABELS = {
+  SERVICE_BUSY: 'Máy chủ đang xử lý một thao tác khác cho đơn này',
+  AUTO_DISPATCH_BUSY: 'Hệ thống tự động đặt hãng đang xử lý đơn này',
+  AUTO_DISPATCH_IN_PROGRESS: 'Hệ thống tự động đặt hãng đang xử lý đơn này',
+  ORDER_LOCKED: 'Đơn đang bị khóa bởi một thao tác khác',
+  CONFLICT: 'Trạng thái đơn vừa thay đổi nên thao tác chưa áp dụng được',
+  ALREADY_READY: 'Đơn đã được xác nhận sẵn sàng giao trước đó',
+  NOT_DISPATCHABLE: 'Đơn chưa đủ điều kiện điều phối',
+  CARRIER_NOT_CONFIGURED: 'Hãng vận chuyển chưa được cấu hình ở máy chủ',
+  CARRIER_QUOTE_FAILED: 'Báo giá hãng chưa thành công',
+  CARRIER_BOOK_FAILED: 'Đặt hãng chưa thành công',
+  PICKUP_POINT_MISSING: 'Chưa có điểm lấy hàng hợp lệ',
+  VALIDATION_ERROR: 'Dữ liệu gửi lên chưa hợp lệ'
+};
+
+const GENERIC_BUSY = /^(hệ thống|máy chủ|server|service)?\s*(đang\s*)?(bận|busy|thử lại sau|try again later)[.!…\s]*$/i;
+// "Hệ thống đang bận, vui lòng thử lại sau" cũng là bận chung chung; câu có
+// nguyên nhân cụ thể (vì/do/thiếu/chưa/không...) thì giữ làm chẩn đoán.
+const isGenericBusy = (t) => GENERIC_BUSY.test(t)
+  || (/\b(đang\s*)?(bận|busy)\b/i.test(t) && t.length <= 80
+    && !/\b(vì|do|thiếu|chưa|không|sai|lỗi|hết hạn|quá tải tại|khóa)\b/i.test(t));
+
+/**
+ * Lỗi factory-ready/tự động đặt hãng: hiện chẩn đoán máy chủ trả
+ * (details.diagnostic/hint/reason/carrier_error, mã lỗi, HTTP, thời gian
+ * thử lại, môi trường) bằng câu dễ hiểu. Máy chủ chỉ trả "đang bận" chung
+ * chung thì nói rõ là chưa có chẩn đoán chi tiết kèm mã/HTTP/đơn để tra
+ * log backend — không để admin chỉ thấy một câu bận không biết làm gì.
+ */
+export function autoDispatchErrorText(e, { actionLabel = 'Xác nhận sẵn sàng giao', orderCode = '' } = {}) {
+  const details = e && typeof e.details === 'object' && e.details ? e.details : {};
+  const nested = [details.diagnostic, details.diagnostics, details.carrier_error, details.error]
+    .find((x) => x && typeof x === 'object') || {};
+  const pickText = (...values) => {
+    for (const v of values) {
+      // diagnostic có thể là object lồng: bỏ qua, lấy label/message bên trong
+      // (sanitize object thành "[object Object]" là lỗi hiển thị).
+      if (v == null || typeof v === 'object') continue;
+      const t = sanitizeTechText(v);
+      if (t && !isGenericBusy(t)) return t;
+    }
+    return '';
+  };
+  const code = String(e?.code || details.code || nested.code || '').trim().toUpperCase();
+  const status = Number(e?.status || details.http_status || nested.http_status || 0) || null;
+  const diagnostic = pickText(
+    details.diagnostic_label_vi, details.diagnostic, details.hint_vi, details.hint,
+    details.next_action_vi, details.next_action, details.reason_label_vi, details.reason,
+    nested.diagnostic_label_vi, nested.label_vi, nested.message, nested.reason, nested.hint_vi, nested.hint,
+    details.message, e?.message
+  );
+  const retryAfter = Number(details.retry_after_seconds ?? details.next_retry_after_seconds
+    ?? nested.retry_after_seconds ?? NaN);
+  const environment = String(details.environment || nested.environment || '').toLowerCase();
+  const envText = environment === 'sandbox' ? ' Môi trường Sandbox.'
+    : environment === 'production' ? ' Môi trường Production.' : '';
+  const head = `${actionLabel}${orderCode ? ` cho đơn ${orderCode}` : ''} chưa thành công.`;
+  const parts = [head];
+  if (diagnostic) parts.push(`Chẩn đoán từ máy chủ: ${diagnostic.replace(/[.!]+$/, '')}.`);
+  else {
+    parts.push(`${AUTO_ERROR_LABELS[code] ? `${AUTO_ERROR_LABELS[code]}, nhưng máy chủ ` : 'Máy chủ '}`
+      + 'chưa trả chẩn đoán chi tiết cho lỗi này (chỉ báo đang bận chung chung), '
+      + 'nên giao diện không tự suy nguyên nhân.');
+  }
+  const refs = [
+    code ? `mã lỗi ${code}` : '',
+    status ? `HTTP ${status}` : '',
+    details.quote_id || nested.quote_id ? `mã báo giá ${details.quote_id || nested.quote_id}` : '',
+    details.carrier_status || nested.carrier_status ? `trạng thái hãng ${sanitizeTechText(details.carrier_status || nested.carrier_status)}` : ''
+  ].filter(Boolean);
+  if (refs.length) parts.push(`Thông tin tra cứu: ${refs.join(' · ')}.`);
+  if (Number.isFinite(retryAfter) && retryAfter > 0) {
+    parts.push(`Thử lại sau khoảng ${Math.ceil(retryAfter)} giây; không bấm lặp liên tục.`);
+  } else if (diagnostic) {
+    parts.push('Kiểm tra lại trạng thái đơn rồi thử lại một lần; nếu vẫn lỗi, chuyển dự phòng thủ công hoặc báo backend kèm mã đơn và mã lỗi trên.');
+  } else {
+    parts.push('Tải lại điều phối để xem trạng thái mới nhất rồi thử lại một lần; nếu vẫn lỗi, báo backend tra log theo mã đơn, mã lỗi và thời điểm bấm.');
+  }
+  return `${parts.join(' ')}${envText}`;
+}

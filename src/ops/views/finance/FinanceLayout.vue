@@ -17,13 +17,10 @@ import { useLive } from '../../useLive';
 
 const tabs = [
   { key: 'credit', to: '/tai-chinh', title: 'Sổ Fresh Credit' },
-  { key: 'payos', to: '/tai-chinh/payos', title: 'Tài chính & PayOS' },
-  { key: 'bank', to: '/tai-chinh/thu-tien', title: 'Thu tiền & đối soát' },
-  { key: 'revenue', to: '/tai-chinh/doanh-thu', title: 'Doanh thu & hóa đơn' },
+  { key: 'bank', to: '/tai-chinh/thu-tien', title: 'Thu tiền, đối soát & PayOS' },
+  { key: 'revenue', to: '/tai-chinh/doanh-thu', title: 'Doanh thu & dòng tiền' },
   { key: 'margin', to: '/tai-chinh/gia-von', title: 'Giá vốn & margin' },
-  { key: 'costing', to: '/tai-chinh/gia-von-mon', title: 'Giá vốn món' },
   { key: 'payables', to: '/tai-chinh/cong-no', title: 'Công nợ & đợt chi' },
-  { key: 'cashflow', to: '/tai-chinh/dong-tien', title: 'Dòng tiền' },
   { key: 'journal', to: '/tai-chinh/xuat-but-toan', title: 'Xuất bút toán' },
   { key: 'settings', to: '/tai-chinh/cai-dat', title: 'Cài đặt' }
 ];

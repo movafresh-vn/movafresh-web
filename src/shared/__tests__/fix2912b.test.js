@@ -214,7 +214,7 @@ describe('reconcile/audit/shipper', () => {
   });
 });
 
-describe('tracking logic cũ + origin Hiệp Phước hiện tại', () => {
+describe('tracking logic cũ + origin nhà máy phía khách', () => {
   it('đồng bộ trạng thái/mốc/thời gian/địa chỉ/khung giờ/phí/tiền từ backend', () => {
     const t = adaptTracking({
       order_code: 'MV-BAO', order_state: 'IN_TRANSIT', status_label_vi: 'Đang trên xe lạnh từ nhà máy đối tác',
@@ -242,15 +242,18 @@ describe('tracking logic cũ + origin Hiệp Phước hiện tại', () => {
         at: '2027-01-04T06:05:00+07:00', location_address: 'KCN Hiệp Phước, Nhà Bè'
       }]
     });
-    expect(t.status_label_vi).toMatch(/nhà máy đối tác/);
-    expect(t.locations.factory.address).toMatch(/Hiệp Phước/);
+    expect(t.status_label_vi).toMatch(/nhà máy/);
+    expect(t.status_label_vi).not.toMatch(/đối tác|Hiệp Phước/);
+    expect(t.locations.factory.name).toBe('Nhà máy');
+    expect(t.locations.factory.address).not.toMatch(/Hiệp Phước/);
     expect(t.locations.factory.address).not.toMatch(/Đắk Lắk/);
     expect(t.delivery_address_source).toBe('profile');
     expect(t.eta_minutes).toBe(45);
     expect(t.shortfall_vnd).toBe(387000);
     expect(t.steps.find((s) => s.key === 'in_transit')).toMatchObject({
-      label: 'Xe lạnh rời KCN Hiệp Phước', location_address: 'KCN Hiệp Phước, Nhà Bè', window_label: '08:00–10:00'
+      label: 'Vận chuyển từ nhà máy', window_label: '08:00–10:00'
     });
+    expect(t.steps.find((s) => s.key === 'in_transit').location_address).not.toMatch(/Hiệp Phước/);
     // factory_departed trùng semantic in_transit với step: dedupe còn 0 substep.
     expect(t.substeps).toHaveLength(0);
     expect(read('views/OrderTrackingView.vue')).not.toContain('DevSimulationPanel');

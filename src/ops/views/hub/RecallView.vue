@@ -71,7 +71,7 @@
             <button class="ops-btn ops-btn-primary" data-testid="act-print" @click="printReport">In báo cáo thu hồi</button>
           </div>
           <div v-else class="ops-actions"><button class="ops-btn ops-btn-primary" data-testid="act-print" @click="printReport">In báo cáo thu hồi</button></div>
-          <p v-if="!cur.canCompensate && cur.recall.status === 'open'" class="help">Bù Fresh Credit là tiền của Mova Fresh nên chỉ mua hàng hoặc admin bấm. Kho phụ giữ hàng và báo khách.</p>
+          <p v-if="!cur.canCompensate && cur.recall.status === 'open'" class="help">Bù Fresh Credit là tiền của Mova Fresh nên chỉ mua hàng hoặc admin bấm. Điểm tập kết giữ hàng và báo khách.</p>
         </section>
 
         <section class="ops-card" aria-label="Đơn bị ảnh hưởng">
@@ -147,7 +147,7 @@
       <table class="doc-table"><thead><tr><th>Mẻ</th><th class="r">Số túi</th><th>Đóng lúc</th><th>Chuyến</th></tr></thead>
         <tbody><tr v-for="b in cur.batches" :key="b.id"><td>{{ b.id }}</td><td class="r">{{ b.bags }} × {{ b.bagGrams }}g</td><td>{{ fmtDeadline(new Date(b.producedAt)) }}</td><td>{{ b.scope }}</td></tr><tr v-if="!cur.batches.length"><td colspan="4">Chưa có mẻ nào.</td></tr></tbody>
       </table>
-      <p>Tồn kho phụ bị giữ: {{ cur.totals.stockHeld }} lô; đã hủy, chi phí hao hụt {{ fmt(cur.totals.stockWasteVnd) }}.</p>
+      <p>Tồn kho tại điểm tập kết bị giữ: {{ cur.totals.stockHeld }} lô; đã hủy, chi phí hao hụt {{ fmt(cur.totals.stockWasteVnd) }}.</p>
       <h3>Đơn bị ảnh hưởng</h3>
       <table class="doc-table">
         <thead><tr><th>Nhóm</th><th class="r">Số đơn</th><th class="r">Đã giữ</th><th class="r">Đã báo khách</th><th class="r">Đã bù</th></tr></thead>
@@ -168,7 +168,7 @@
       <p><strong>Chi phí:</strong> bù Fresh Credit {{ fmt(cur.totals.compensationVnd) }} + hao hụt tồn kho {{ fmt(cur.totals.stockWasteVnd) }} = <strong>{{ fmt(cur.totals.costVnd) }}</strong>.</p>
       <h3>Nhật ký</h3>
       <ul><li v-for="(l, i) in cur.recall.log" :key="i">{{ fmtDeadline(new Date(l.at)) }} · {{ LOG[l.action] || l.action }} · {{ l.detail }}</li></ul>
-      <div class="sign-row"><div>Kho phụ</div><div>Mua hàng</div><div>Quản lý / Founder</div></div>
+      <div class="sign-row"><div>Điểm tập kết</div><div>Mua hàng</div><div>Quản lý / Founder</div></div>
     </section>
   </section>
 </template>

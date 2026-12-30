@@ -25,7 +25,7 @@ describe('W1-04: đăng nhập nhân viên bằng email + mật khẩu', () => {
     const s = await S.loginStaff('lan@mova.vn', 'mk', d);
     expect(d.signIn).toHaveBeenCalledWith('lan@mova.vn', 'mk');
     expect(s).toMatchObject({ role: 'workshop', home: '/xuong', userId: 'u1', displayName: 'Lan', shipperId: null, supplierId: null });
-    expect(s.label).toBe('Xưởng Đắk Lắk: Lan');
+    expect(s.label).toBe('Nhà máy đối tác KCN Hiệp Phước: Lan');
     expect(S.session.value.permissions).toEqual(['factory', 'yieldLog']);
     expect(S.can('factory')).toBe(true);
     expect(S.can('batchLock')).toBe(false);

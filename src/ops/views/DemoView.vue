@@ -20,7 +20,7 @@
           <li>Mốc trừ tiền kế tiếp: <strong>{{ fmt(st.nextCharge) }}</strong></li>
           <li>Giờ chốt sổ kế tiếp: <strong>{{ fmt(st.nextCutoff) }}</strong></li>
           <li>Giờ giao kế tiếp: <strong>{{ fmt(st.nextDelivery) }}</strong></li>
-          <li>Xe về kho phụ kế tiếp (ngày giao D lúc 02:00): <strong>{{ fmt(st.nextHubArrival) }}</strong></li>
+          <li>Xe về điểm tập kết kế tiếp (ngày giao D lúc 02:00): <strong>{{ fmt(st.nextHubArrival) }}</strong></li>
           <li>Lô đã khóa: <strong>{{ st.lockedBatches }}</strong> · PO đã lập: <strong>{{ st.purchaseOrders }}</strong></li>
         </ul>
         <p class="ops-muted" data-testid="demo-counts">{{ countsText }}</p>
@@ -29,7 +29,7 @@
           <button class="ops-btn ops-btn-primary" :disabled="!st.nextCharge || busy" @click="jump('charge')">Tới mốc trừ tiền</button>
           <button class="ops-btn ops-btn-primary" :disabled="!st.nextCutoff || busy" @click="jump('cutoff')">Tới giờ chốt sổ</button>
           <button class="ops-btn ops-btn-primary" :disabled="!st.nextDelivery || busy" @click="jump('delivery')">Tới ngày giao</button>
-          <button class="ops-btn ops-btn-primary" :disabled="!st.nextHubArrival || busy" data-testid="jump-hub" @click="jump('hub')">Tới D 02:00 (xe về kho phụ)</button>
+          <button class="ops-btn ops-btn-primary" :disabled="!st.nextHubArrival || busy" data-testid="jump-hub" @click="jump('hub')">Tới D 02:00 (xe về điểm tập kết)</button>
         </div>
 
         <div class="ops-set">
@@ -42,13 +42,13 @@
         </div>
 
         <h2>Dữ liệu mẫu cho truy xuất và thu hồi lô</h2>
-        <p class="ops-muted">Cần đã chốt sổ ít nhất một ngày. Dựng hai lô nguyên liệu, mẻ túi, thùng và đơn ở đủ ba trạng thái (chưa xuất / đang giao / đã giao) để thử Kho phụ → Truy xuất và Thu hồi lô.</p>
+        <p class="ops-muted">Cần đã chốt sổ ít nhất một ngày. Dựng hai lô nguyên liệu, mẻ túi, thùng và đơn ở đủ ba trạng thái (chưa xuất / đang giao / đã giao) để thử Điểm tập kết → Truy xuất và Thu hồi lô.</p>
         <div class="ops-actions">
           <button class="ops-btn" data-testid="seed-trace" :disabled="busy" @click="seedTrace">Dựng dữ liệu truy xuất mẫu</button>
         </div>
 
-        <h2>Dữ liệu mẫu cho kho phụ và giao hàng</h2>
-        <p class="ops-muted">Cần đã chốt sổ ít nhất một ngày. Xưởng đóng đủ thùng, lên xe và xuất bến cả hai chuyến (có nhiệt độ, ảnh, số niêm phong). Sau đó: Tới D 02:00 → Kho phụ → Nhận xe → Ghép hải sản → Chia tuyến → Xuất kho → đăng nhập shipper giao hàng.</p>
+        <h2>Dữ liệu mẫu cho điểm tập kết và giao hàng</h2>
+        <p class="ops-muted">Cần đã chốt sổ ít nhất một ngày. Xưởng đóng đủ thùng, lên xe và xuất bến cả hai chuyến (có nhiệt độ, ảnh, số niêm phong). Sau đó: Tới D 02:00 → Điểm tập kết → Nhận xe → Ghép hải sản → Chia tuyến → Xuất kho → đăng nhập shipper giao hàng.</p>
         <div class="ops-actions">
           <button class="ops-btn" data-testid="seed-trips" :disabled="busy" @click="seedTrips">Dựng chuyến xe mẫu (xuất bến)</button>
         </div>

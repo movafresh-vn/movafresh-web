@@ -48,15 +48,17 @@ describe('W4-05: hàng chờ duyệt thanh toán muộn', () => {
     expect(decisionError({ code: 'X', message: 'lạ' })).toBe('lạ');
   });
 
-  it('W4-05: màn có lý do bắt buộc, nút nhận / từ chối, mô tả kết quả; chỉ admin vào được và có trong menu', () => {
+  it('W4-05: màn có lý do bắt buộc, nút nhận / từ chối, mô tả kết quả; chỉ admin thấy trong Kế hoạch, route cũ chuyển hướng', () => {
     const v = read('ops/views/LatePaymentsView.vue');
     expect(v).toMatch(/data-testid="late-accept"/);
     expect(v).toMatch(/data-testid="late-reject"/);
     expect(v).toMatch(/Nhập lý do quyết định/);
     expect(v).toMatch(/OUTCOME_TEXT\[ex\.status\]/);
     expect(v).not.toMatch(/user_id|customer/i); // không lộ mã khách trên màn
-    const m = MODULES.find((x) => x.name === 'late-payments');
-    expect(m.path).toBe('/thanh-toan-tre');
-    expect(m.roles).toEqual(['admin']);
+    expect(MODULES.find((x) => x.name === 'late-payments')).toBeUndefined();
+    const plan = read('ops/views/PlanView.vue');
+    expect(plan).toContain('v-if="isAdmin"');
+    expect(plan).toContain('<LatePaymentsView />');
+    expect(read('ops/router.js')).toContain("path: '/thanh-toan-tre', redirect:");
   });
 });

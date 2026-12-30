@@ -159,9 +159,9 @@ describe('ngoặc + header tracking thân thiện', () => {
       order_code: 'MV-X', order_state: 'LOCKED',
       phase_label_vi: 'Đã chốt sổ', milestones: []
     });
-    expect(tr.status_label_vi).toBe('Lô giao đã chốt — đang chuẩn bị giao');
+    expect(tr.status_label_vi).toBe('Lô giao đã chốt — sơ chế xử lí');
     const rows = normalizeMilestones([{ key: 'locked', state: 'current', label_vi: 'Đã chốt sổ' }]);
-    expect(rows[0].label_vi).toBe('Lô giao đã chốt — đang chuẩn bị giao');
+    expect(rows[0].label_vi).toBe('Lô giao đã chốt');
   });
 });
 
@@ -191,7 +191,8 @@ describe('Admin khoảng cách từng đơn', () => {
     expect(dispatchDistanceText(fresh)).toContain('không bịa km');
     const admin = deliveryFeeAdminText(ha);
     expect(admin).toContain('19,9 km');
-    expect(admin).toContain('phí lịch sử đã chốt 50.000đ giữ nguyên');
+    expect(admin).toContain('Phí lịch sử đã chốt 50.000đ');
+    expect(admin).toContain('giữ nguyên');
   });
 });
 
@@ -206,10 +207,9 @@ describe('semantics A/B/C/D nhất quán', () => {
     expect(HUBS[0].name).toContain('KCN Hiệp Phước');
     expect(HUBS.map((x) => x.name).join(' ')).not.toContain('Hub An Phú');
     expect(MASTER_TIMELINE.map((x) => x.step).join(' ')).toContain('KCN Hiệp Phước');
-    const plan = read('ops/views/logistics/LogisticsPlanView.vue');
-    expect(plan).toContain('origin nhà máy đối tác KCN Hiệp Phước');
-    expect(plan).not.toContain('mượn kho chành');
-    expect(plan).not.toContain('hub Thủ Đức');
+    const dispatch = read('ops/views/logistics/HybridDispatchView.vue');
+    expect(dispatch).toContain('HybridCarrierPanel');
+    expect(read('ops/hybridDispatchUi.js')).toContain('nhà máy đối tác KCN Hiệp Phước');
   });
 
   it('normalizePaymentShortfall giữ cumulative fields', () => {

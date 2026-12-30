@@ -39,7 +39,7 @@
 
     <section v-if="data && data.shipper && !data.routes.length" class="ops-card" data-testid="sp-empty">
       <h2>Chưa có tuyến nào</h2>
-      <p class="ops-muted">Kho phụ xuất kho tuyến thì tuyến hiện ở đây, các điểm giao xếp sẵn theo thứ tự.</p>
+      <p class="ops-muted">Điểm tập kết xuất kho tuyến thì tuyến hiện ở đây, các điểm giao xếp sẵn theo thứ tự.</p>
     </section>
 
     <section v-for="r in data ? data.routes : []" :key="r.id" class="sp-route" :data-route="r.id">
@@ -151,7 +151,7 @@
           <input :id="`fn-${st.orderId}`" v-model="note" class="ops-input" placeholder="Ví dụ: Đã gọi 2 lần + nhắn Zalo không nghe, mang về kho mát Hub" />
           <p v-if="panelError" class="ops-error" role="alert" data-testid="sp-panel-error">{{ panelError }}</p>
           <div class="sp-actions">
-            <button class="ops-btn ops-btn-danger" type="submit" data-testid="sp-fail-ok" :disabled="busy">Mang về Hub · báo giao hụt</button>
+            <button class="ops-btn ops-btn-danger" type="submit" data-testid="sp-fail-ok" :disabled="busy">Mang về điểm tập kết · báo giao hụt</button>
             <button class="ops-btn" type="button" @click="close">Hủy</button>
           </div>
           <p class="help">Tuyệt đối không để hàng trước cửa. Hệ thống tự tạo lịch chờ giao bù để điều phối xử lý.</p>

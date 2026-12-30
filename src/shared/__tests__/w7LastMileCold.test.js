@@ -74,8 +74,7 @@ describe('W7-last-mile-0-4c: Chặng cuối 0–4°C, Đội xe, Điều phối 
       'ops/components/LastMileMonitorBar.vue',
       'ops/views/logistics/FleetHubView.vue',
       'ops/components/PlanScheduleHubCard.vue',
-      'ops/components/CostSimulatorPanel.vue',
-      'ops/views/logistics/CostKpiView.vue'
+          'ops/views/logistics/CostKpiView.vue'
     ];
     for (const f of files) {
       const lines = read(f).split(/\r?\n/).length;

@@ -4,7 +4,7 @@
 // dữ liệu thiếu/không đúng dạng thì trả giá trị rỗng rõ ràng, không ném lỗi,
 // và giá null luôn hiển thị "Chưa có báo giá", tuyệt đối không thành 0đ.
 import { carrierBadge, normalizePickupPoint } from './hybridConfigUi.js';
-import { autoDispatchActions, balancedParens, formatMeasuredAtVi, isChargedEvidence, isLockedEvidence, nestedDistanceOf, normalizeAutoDispatch, normalizePaymentLockLabel } from '../shared/domain/chargeLabels.js';
+import { autoDispatchActions, balancedParens, calibratedDeliveryFeeVnd, formatMeasuredAtVi, isChargedEvidence, isLockedEvidence, nestedDistanceOf, normalizeAutoDispatch, normalizePaymentLockLabel } from '../shared/domain/chargeLabels.js';
 export { autoDispatchActions };
 
 export const PLANS = ['A', 'B', 'C', 'D'];
@@ -140,7 +140,7 @@ export function normalizePlanCosts(raw) {
 export function normalizeWarnings(raw) {
   if (!Array.isArray(raw)) return [];
   return raw.map((w) => {
-    if (typeof w === 'string') return { message: w, code: '', level: 'warn' };
+    if (typeof w === 'string') return { message: balancedParens(w), code: '', level: 'warn' };
     if (!isObj(w)) return null;
     const message = balancedParens(strOr(pick(w, ['message', 'text', 'note', 'label'])));
     if (!message) return null;
@@ -252,7 +252,19 @@ function normalizeDispatchOrder(o) {
     delivery_fee_zone_label_vi: strOr(pick(o, ['delivery_fee_zone_label_vi', 'fee_zone_label_vi'])),
     carrier_reference: strOr(pick(o, ['carrier_reference', 'carrier_quote_reference', 'quote_reference'])),
     address_confirmed: boolOrNull(pick(o, ['address_confirmed', 'delivery_address_confirmed'])),
-    delivery_fee_note_vi: strOr(pick(o, ['delivery_fee_note_vi', 'fee_note_vi', 'delivery_fee_note'])),
+    // Ghi chú phí backend không được mâu thuẫn cơ sở đã chốt: phí lịch sử
+    // 35.000đ/vùng 3 mà ghi chú còn "vùng 4/66.100đ/hiệu chuẩn" (theo km đo
+    // đối chiếu) thì bỏ đúng câu đó, giữ phần ghi chú còn lại.
+    delivery_fee_note_vi: (() => {
+      const note = balancedParens(strOr(pick(o, ['delivery_fee_note_vi', 'fee_note_vi', 'delivery_fee_note'])));
+      const fee = numOrNull(pick(o, ['delivery_fee_vnd', 'delivery_fee', 'fee_vnd']));
+      const { km } = nestedDistanceOf(o);
+      if (!note || fee == null || km == null || fee === calibratedDeliveryFeeVnd(km)) return note;
+      const calibratedText = `${calibratedDeliveryFeeVnd(km).toLocaleString('vi-VN')}đ`;
+      return note.split(/(?<=[.!?])\s+/)
+        .filter((sentence) => !/vùng\s*4|hiệu chuẩn/i.test(sentence) && !sentence.includes(calibratedText))
+        .join(' ').trim();
+    })(),
     delivery_address: balancedParens(strOr(pick(o, ['delivery_address', 'recipient_address', 'address', 'customer_address']))),
     delivery_address_source: strOr(pick(o, ['delivery_address_source', 'address_source', 'delivery_source', 'address_origin'])),
     delivery_window_label: balancedParens(strOr(pick(o, ['delivery_window_label', 'window_label', 'slot_label', 'delivery_slot_label']))
@@ -311,7 +323,7 @@ function normalizeGroup(raw, inherited = {}) {
     customer_fees: pick(r, ['customer_fee_tiers', 'customer_fees', 'fee_tiers', 'tiers']) !== undefined
       ? normalizeCustomerFees(pick(r, ['customer_fee_tiers', 'customer_fees', 'fee_tiers', 'tiers']))
       : (inherited.customer_fees || normalizeCustomerFees(null)),
-    customer_fee_note: strOr(pick(r, ['customer_fee_note', 'fee_note'])),
+    customer_fee_note: balancedParens(strOr(pick(r, ['customer_fee_note', 'fee_note']))),
     warnings: normalizeWarnings(pick(r, ['warnings', 'alerts'])).filter((w) => !(
       orders.length >= orderCount && orders.length > 0
       && orders.every((o) => o.dispatchable)
@@ -367,7 +379,7 @@ export function normalizeDispatchResponse(raw) {
     },
     pickup_point: normalizePickupPoint(root),
     customer_fees: rootFees,
-    customer_fee_note: isObj(root) ? strOr(pick(root, ['customer_fee_note', 'fee_note'])) : '',
+    customer_fee_note: isObj(root) ? balancedParens(strOr(pick(root, ['customer_fee_note', 'fee_note']))) : '',
     warnings: normalizeWarnings(isObj(root) ? pick(root, ['warnings', 'alerts']) : null).filter((w) => !(
       groups.length > 0
       && groups.every((g) => g.orders.length >= g.order_count && g.pending_order_count === 0)

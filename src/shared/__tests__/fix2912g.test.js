@@ -99,7 +99,9 @@ describe('Admin phí lịch sử Lan', () => {
     expect(o.delivery_fee_status).toBe('historical_locked');
     const text = deliveryFeeAdminText(o);
     expect(text).toContain('19,9 km');
-    expect(text).toContain('phí lịch sử đã chốt 35.000đ giữ nguyên');
+    expect(text).toContain('Phí lịch sử đã chốt 35.000đ (vùng 3, 7–12 km từ điểm lấy hàng) giữ nguyên');
+    expect(text).not.toContain('vùng 4');
+    expect(text).not.toContain('66.100đ');
     expect(text).not.toContain('15.000đ');
   });
 });

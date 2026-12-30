@@ -1,8 +1,8 @@
 <template>
   <section>
-    <h1>Đội xe Shipper &amp; Hub 0–4°C</h1>
+    <h1>Đội xe Shipper &amp; điểm tập kết 0–4°C</h1>
     <p class="ops-muted proc-note">
-      Quản lý đội shipper, thùng giữ lạnh 0–4°C, tải trọng tối đa 30 kg/xe máy, cụm Hub TP.HCM (Thủ Đức Bắc &amp; An Phú / Cát Lái) và trục thời gian chuẩn BMT → TP.HCM.
+      Quản lý đội shipper, thùng giữ lạnh 0–4°C, tải trọng tối đa 30 kg/xe máy, cụm điểm tập kết TP.HCM (Thủ Đức Bắc &amp; An Phú / Cát Lái) và trục thời gian chuẩn BMT → TP.HCM.
       Tuyệt đối không dùng GHN / GHTK / Shopee Xpress cho thịt tươi; cụm cao cấp giao bằng shipper riêng.
     </p>
     <p v-if="error" class="ops-error" role="alert" data-testid="fh-error">{{ error }}</p>

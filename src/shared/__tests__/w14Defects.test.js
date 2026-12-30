@@ -18,7 +18,8 @@ describe('P0-1/P0-2 cứu đơn: không im lặng, lô kết thúc có lối đi
   });
   it('lô đã giao hết vẫn hiện đơn giữ + link Thanh toán muộn + chính sách chờ chốt', () => {
     expect(v).toContain('data-testid="held-finished-link"');
-    expect(v).toContain('to="/thanh-toan-tre"');
+    expect(v).toContain('data-testid="held-finished-link"');
+    expect(v).toContain('<LatePaymentsView />');
     expect(v).toContain('chính sách chuyển tuần hay hoàn tiền chờ chủ dự án chốt');
   });
   it('hiện giờ chốt thật khi lô đã khóa, không hiện giờ dự kiến', () => {

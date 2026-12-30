@@ -1,13 +1,13 @@
 <template>
   <section class="proc">
     <BrandLogo class="ops-logo-sm ops-noprint" variant="onWhite" :width="72" />
-    <nav class="ops-subnav ops-noprint" aria-label="Kho phụ TP.HCM">
+    <nav class="ops-subnav ops-noprint" aria-label="Điểm tập kết/Kho trung chuyển TP.HCM">
       <RouterLink v-for="t in tabs" :key="t.to" :to="t.to" class="ops-subtab" exact-active-class="active" :data-tab="t.key">{{ t.title }}</RouterLink>
       <RouterLink v-if="canBuy" to="/mua-hang" class="ops-subtab" data-tab="mua-hang">← Mua hàng</RouterLink>
     </nav>
     <section v-if="!tabs.length" class="ops-card">
-      <h1>Kho phụ TP.HCM</h1>
-      <p class="ops-muted">Vai trò của bạn chưa có màn nào ở kho phụ.</p>
+      <h1>Điểm tập kết/Kho trung chuyển TP.HCM</h1>
+      <p class="ops-muted">Vai trò của bạn chưa có màn nào ở điểm tập kết.</p>
     </section>
     <RouterView v-else />
   </section>

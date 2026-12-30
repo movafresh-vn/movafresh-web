@@ -156,7 +156,7 @@
 
           <!-- Phiếu nhập -->
           <section v-if="d.receipts.length" class="ops-card" aria-label="Phiếu nhập">
-            <h2>Phiếu nhập kho phụ</h2>
+            <h2>Phiếu nhập điểm tập kết</h2>
             <div v-for="r in d.receipts" :key="r.id" class="gap-top">
               <strong class="mono">{{ r.id }}</strong> · {{ fmtDeadline(new Date(r.receivedAt)) }} · {{ r.receivedBy }}
               <div class="ops-table-wrap">
@@ -285,7 +285,7 @@
           <tr><td colspan="4" class="r"><strong>Tổng</strong></td><td class="r"><strong>{{ fmt(d.po.totalVnd) }}</strong></td></tr>
         </tbody>
       </table>
-      <p>Nhà cung cấp xác nhận đủ / thiếu trên cổng nhà cung cấp hoặc ký xác nhận bên dưới. Hàng giao tại kho phụ TP.HCM kèm hóa đơn.</p>
+      <p>Nhà cung cấp xác nhận đủ / thiếu trên cổng nhà cung cấp hoặc ký xác nhận bên dưới. Hàng giao tại điểm tập kết/kho trung chuyển TP.HCM kèm hóa đơn.</p>
       <div class="sign-row"><div>Mua hàng Mova Fresh<br />(ký, ghi rõ họ tên)</div><div>Nhà cung cấp<br />(ký xác nhận)</div><div>Kế toán</div></div>
     </section>
   </section>

@@ -2,7 +2,7 @@
   <section>
     <h1>Ghép hải sản</h1>
     <p class="ops-muted proc-note">
-      Hải sản mua ở cảng Vũng Tàu / Phan Thiết nên ghép tại kho phụ, không đi xe từ nhà máy đối tác KCN Hiệp Phước. Với mỗi thùng có hải sản: bỏ túi hải sản vào thùng, tích từng túi, rồi chốt thùng.
+      Hải sản mua ở cảng Vũng Tàu / Phan Thiết nên ghép tại điểm tập kết, không đi xe từ nhà máy đối tác KCN Hiệp Phước. Với mỗi thùng có hải sản: bỏ túi hải sản vào thùng, tích từng túi, rồi chốt thùng.
       Kho tự trừ tồn theo lô hết hạn sớm nhất (FEFO) và ghi lô đã dùng để truy xuất.
     </p>
     <p v-if="error" class="ops-error" role="alert" data-testid="sf-error">{{ error }}</p>
@@ -17,7 +17,7 @@
     </section>
     <section v-else-if="data" class="ops-card" data-testid="sf-none">
       <h2>Chưa có ngày nào chốt sổ</h2>
-      <p class="ops-muted">Ghép hải sản cho các đơn đã chốt sổ và đã về kho phụ.</p>
+      <p class="ops-muted">Ghép hải sản cho các đơn đã chốt sổ và đã về điểm tập kết.</p>
     </section>
 
     <section v-if="data && data.day" class="ops-card" aria-label="Tiến độ">
@@ -67,7 +67,7 @@ import { shortDay } from '../../format';
 import { logisticsError } from '../../logisticsUi';
 import StickerTag from '../../components/StickerTag.vue';
 
-const ARRIVAL = { waiting: 'Thùng chưa về kho phụ', missing: 'Thùng thiếu', damaged: 'Thùng hỏng', ok: 'Đã về kho phụ' };
+const ARRIVAL = { waiting: 'Thùng chưa về điểm tập kết', missing: 'Thùng thiếu', damaged: 'Thùng hỏng', ok: 'Đã về điểm tập kết' };
 const data = ref(null);
 const error = ref('');
 const sel = ref(null);

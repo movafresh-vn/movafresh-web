@@ -160,7 +160,7 @@
         </section>
 
         <!-- Panel mô phỏng dev KHÔNG hiện ở tracking khách (kể cả bản dev
-             local): chỉ dùng ở màn vận hành LogisticsPlanView của Admin/dev. -->
+             local): chỉ dùng ở màn Điều phối chuyến của Admin/dev. -->
       </template>
     </div>
   </div>
@@ -201,7 +201,7 @@ const devClockBanner = computed(() => clockBannerText(tracking.value?.clock, (is
 const journeyText = computed(() => {
   const locs = tracking.value?.locations || {};
   const origin = locs.factory || locs.origin;
-  const originName = origin?.name || 'Nhà máy đối tác KCN Hiệp Phước';
+  const originName = origin?.name || 'Nhà máy';
   const originAddress = origin?.address && !originName.includes(origin.address) ? ` (${origin.address})` : '';
   const collection = locs.collection_point;
   const middle = collection && (collection.name || collection.address)

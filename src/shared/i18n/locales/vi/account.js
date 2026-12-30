@@ -208,18 +208,18 @@ export default {
       tempValue: '{temp}°C'
     },
     steps: {
-      locked: 'Chốt sổ tại nhà máy đối tác KCN Hiệp Phước',
-      prepping: 'Đóng gói tại nhà máy đối tác',
-      in_transit: 'Rời nhà máy đối tác KCN Hiệp Phước',
+      locked: 'Lô giao đã chốt',
+      prepping: 'Sơ chế xử lí tại nhà máy',
+      in_transit: 'Vận chuyển từ nhà máy',
       cross_dock: 'Chia đơn tại điểm gom',
-      delivering: 'Shipper đang giao',
-      completed: 'Khách đã nhận hàng'
+      delivering: 'Shipper giao chặng cuối',
+      completed: 'Giao tới bạn'
     },
     stepState: { done: 'Đã xong', current: 'Đang thực hiện', upcoming: 'Chưa tới' },
     eventsTitle: 'Chi tiết hành trình',
     events: {
-      batch_locked: 'Lô giao đã chốt — đang chuẩn bị giao',
-      production_started: 'Đang sơ chế',
+      batch_locked: 'Lô giao đã chốt',
+      production_started: 'Sơ chế xử lí tại nhà máy',
       production_finished: 'Đã sơ chế xong',
       packed: 'Đã đóng hộp',
       qc_temp_pass: 'Kiểm tra nhiệt đạt',
@@ -247,7 +247,7 @@ export default {
     carrierHandedOverAt: 'Bàn giao lúc {time}',
     carrierTrackBtn: 'Theo dõi trên trang đơn vị vận chuyển',
     locationsTitle: 'Địa điểm xử lý đơn',
-    factoryLocationLabel: 'Nhà máy đối tác KCN Hiệp Phước',
+    factoryLocationLabel: 'Nhà máy',
     collectionLocationLabel: 'Điểm gom',
     issueTitle: 'Giao chưa thành công',
     issueFailedAt: 'Giao chưa thành công lúc {time}',

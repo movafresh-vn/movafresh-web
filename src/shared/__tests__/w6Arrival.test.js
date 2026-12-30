@@ -5,11 +5,11 @@ import { read } from './helpers/asyncScan';
 
 const PHOTO = 'data:image/jpeg;base64,AAAA';
 
-describe('W6-03: nhận xe lạnh ở kho phụ cần ảnh dỡ hàng', () => {
+describe('W6-03: nhận xe lạnh ở điểm tập kết cần ảnh dỡ hàng', () => {
   it('W6-03: ArrivalView luôn bắt ảnh trước khi chốt (không còn "tùy chọn"), kiểm trước khi gọi máy chủ', () => {
     const t = read('ops/views/hub/ArrivalView.vue');
     expect(t).toMatch(/if \(!f\.photo\) \{\s*f\.closeError = 'Cần chụp ảnh xe \/ thùng lúc nhận trước khi chốt\.';\s*return;/);
-    expect(t).toContain('(bắt buộc: là sổ bàn giao chuỗi lạnh bất biến của kho phụ)');
+    expect(t).toContain('(bắt buộc: là sổ bàn giao chuỗi lạnh bất biến của điểm tập kết)');
     expect(t).not.toContain("'(tùy chọn)'");
     expect(t).not.toContain('needPhoto');
     expect(t).toMatch(/<PhotoInput v-model="form\.photo" testid="arr-photo"/);

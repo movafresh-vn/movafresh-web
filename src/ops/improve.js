@@ -292,9 +292,9 @@ export const AUDIT_ACTION_LABEL = {
   trip_departed: 'Xe lạnh xuất bến',
   depart: 'Xe lạnh xuất bến',
   departed: 'Xe lạnh xuất bến',
-  hub_arrival: 'Kho phụ nhận xe',
-  arrival_closed: 'Kho phụ chốt nhận xe',
-  close_arrival: 'Kho phụ chốt nhận xe',
+  hub_arrival: 'Điểm tập kết nhận xe',
+  arrival_closed: 'Điểm tập kết chốt nhận xe',
+  close_arrival: 'Điểm tập kết chốt nhận xe',
   route_planned: 'Lập tuyến giao',
   plan_route: 'Lập tuyến giao',
   box_sorted: 'Chia thùng vào tuyến / kệ',
@@ -343,7 +343,7 @@ export const AUDIT_ENTITY_LABEL = {
 
 export const ROLE_LABEL = {
   admin: 'Quản trị viên',
-  hub: 'Nhân viên kho phụ',
+  hub: 'Nhân viên điểm tập kết',
   factory: 'Nhân viên xưởng',
   workshop: 'Nhân viên xưởng',
   shipper: 'Shipper',

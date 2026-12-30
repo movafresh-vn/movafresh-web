@@ -1,7 +1,7 @@
 // Hoàn tiền thiếu hàng loạt (rule 6): xem trước (không ghi gì) -> xác nhận bằng chính mã băm của bản xem trước.
 // Số gram thiếu lấy từ báo cáo thiếu của xưởng (túi hoặc kg); máy chủ tự phân bổ đơn theo thứ tự mã đơn.
 
-/** Gram thiếu của một báo cáo, hoặc null nếu mặt hàng không phải nguyên liệu SKU (xốt, hải sản kho phụ). */
+/** Gram thiếu của một báo cáo, hoặc null nếu mặt hàng không phải nguyên liệu SKU (xốt, hải sản điểm tập kết). */
 export function shortageGramsOf(report, item) {
   if (!report || !item || item.type !== 'sku') return null;
   const grams = report.unit === 'kg' ? Number(report.qty) * 1000 : Number(report.qty) * Number(item.bagGrams);

@@ -154,8 +154,12 @@
                 <template v-if="o.auto_dispatch?.carrier_order_id"> · mã hãng {{ o.auto_dispatch.carrier_order_id }}</template>
                 <template v-if="o.auto_dispatch?.carrier_fee_vnd != null"> · phí hãng {{ fmt(o.auto_dispatch.carrier_fee_vnd) }}</template>
                 <template v-if="o.auto_dispatch?.attempts"> · đã thử {{ o.auto_dispatch.attempts }} lần</template>
-                <template v-if="o.auto_dispatch?.last_error_label_vi"> · lỗi gần nhất: {{ o.auto_dispatch.last_error_label_vi }}</template>
+                <template v-if="o.auto_dispatch?.last_error_label_vi"> · chẩn đoán/lỗi gần nhất: {{ o.auto_dispatch.last_error_label_vi }}</template>
+                <template v-if="o.auto_dispatch?.last_error_code"> · mã lỗi {{ o.auto_dispatch.last_error_code }}</template>
+                <template v-if="o.auto_dispatch?.next_retry_after_seconds"> · thử lại sau khoảng {{ o.auto_dispatch.next_retry_after_seconds }} giây</template>
                 <template v-if="o.auto_dispatch?.next_retry_at"> · thử lại lúc {{ fmtTime(o.auto_dispatch.next_retry_at) }} (giờ VN)</template>
+                <template v-if="o.auto_dispatch?.updated_at"> · cập nhật lúc {{ fmtTime(o.auto_dispatch.updated_at) }} (giờ VN)</template>
+                <template v-if="o.auto_dispatch?.environment"> · môi trường {{ o.auto_dispatch.environment === 'sandbox' ? 'Sandbox' : o.auto_dispatch.environment === 'production' ? 'Production' : o.auto_dispatch.environment }}</template>
                 <template v-if="o.auto_dispatch?.shipper_name"> · shipper {{ o.auto_dispatch.shipper_name }}</template>
                 <template v-if="o.auto_dispatch?.shipper_location?.lat != null"> · đã có vị trí shipper<template v-if="o.auto_dispatch.shipper_location.updated_at"> lúc {{ fmtTime(o.auto_dispatch.shipper_location.updated_at) }} (giờ VN)</template></template>
                 <template v-else-if="['booked','shipper_assigned','picking_up','delivering'].includes(o.auto_dispatch?.status)"> · đang chờ vị trí shipper (hãng chưa gửi GPS)</template>
@@ -250,6 +254,8 @@
 
     <HybridCarrierPanel />
     <HybridActualCostsPanel :date="date" :groups="data?.groups || []" :windows="knownWindows" />
+    <!-- Mô phỏng đơn test: chỉ bản dev, không hiện ở production. -->
+    <DevSimulationPanel v-if="isDev" :week-id="devWeekId" @simulated="(r) => { if (r.week_id != null) devWeekId = String(r.week_id); }" />
   </section>
 </template>
 
@@ -259,7 +265,7 @@ import { api } from '../../../shared/api';
 import { ctx } from '../../session';
 import { fmt } from '../../../shared/utils/formatters';
 import { dayKey, fmtDeadline, serverNow } from '../../../shared/utils/time';
-import { logisticsError } from '../../logisticsUi';
+import { autoDispatchErrorText, logisticsError } from '../../logisticsUi';
 import {
   DISPATCH_STATUS_LABELS, PLAN_LABELS, PLAN_SHORT, PLANS, autoDispatchActions, cheapestPricedPlan, costCellText,
   dispatchDistanceText, isRescueWarning, layerText, normalizeDispatchResponse, pctText, validateOverride
@@ -268,6 +274,7 @@ import { normalizePickupPoint, pickupPointText } from '../../hybridConfigUi';
 import { deliveryAddressSourceText, deliveryFeeAdminText, deliveryFeeAmountText, joinSentences } from '../../../shared/domain/chargeLabels';
 import HybridCarrierPanel from '../../components/HybridCarrierPanel.vue';
 import HybridActualCostsPanel from '../../components/HybridActualCostsPanel.vue';
+import DevSimulationPanel from '../../../components/tracking/DevSimulationPanel.vue';
 
 const date = ref(dayKey(serverNow()));
 const windowFilter = ref('');
@@ -285,6 +292,8 @@ const configPickupPoint = ref(null);
 const confirmAuto = reactive({});
 const autoBusy = reactive({});
 const autoErrors = reactive({});
+const isDev = import.meta.env.DEV;
+const devWeekId = ref('');
 const fmtTime = (iso) => fmtDeadline(new Date(iso));
 const safeTrackingUrl = (url) => typeof url === 'string' && /^https:\/\//.test(url);
 const confirmAutoText = (o) => {
@@ -300,9 +309,14 @@ const confirmAutoText = (o) => {
 let autoPollTimer = null;
 function scheduleAutoPoll() {
   if (autoPollTimer) clearTimeout(autoPollTimer);
-  const active = (data.value?.groups || []).some((g) => g.orders.some((o) =>
-    ['ready', 'quoting', 'booking', 'retrying'].includes(o.auto_dispatch?.status)));
-  if (active) autoPollTimer = setTimeout(() => { void load({ silent: true }); }, 5000);
+  const statuses = (data.value?.groups || []).flatMap((g) => g.orders.map((o) => o.auto_dispatch?.status));
+  // Đang báo giá/đặt hãng: 5 giây. Đã đặt hãng/đang chờ GPS shipper: 10 giây
+  // để vị trí thật hiện lên không cần tải lại tay.
+  if (statuses.some((s) => ['ready', 'quoting', 'booking', 'retrying'].includes(s))) {
+    autoPollTimer = setTimeout(() => { void load({ silent: true }); }, 5000);
+  } else if (statuses.some((s) => ['booked', 'shipper_assigned', 'picking_up', 'picked_up', 'delivering'].includes(s))) {
+    autoPollTimer = setTimeout(() => { void load({ silent: true }); }, 10000);
+  }
 }
 async function runAuto(o, action) {
   if (!action || autoBusy[o.order_code]) return;
@@ -323,7 +337,12 @@ async function runAuto(o, action) {
     confirmAuto[o.order_code] = '';
     await load({ silent: true });
   } catch (e) {
-    autoErrors[o.order_code] = logisticsError(e);
+    autoErrors[o.order_code] = autoDispatchErrorText(e, {
+      actionLabel: action === 'factory_ready' ? 'Xác nhận sẵn sàng giao'
+        : action === 'retry' ? 'Thử đặt lại tự động'
+        : action === 'fallback' ? 'Chuyển dự phòng thủ công' : 'Hủy đặt hãng',
+      orderCode: o.order_code
+    });
   } finally {
     autoBusy[o.order_code] = false;
   }

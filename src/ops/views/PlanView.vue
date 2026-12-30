@@ -67,10 +67,10 @@
           <p class="ops-muted">
             <template v-if="batch && batch.locked_at">Đã chốt lô giao lúc <strong data-testid="locked-at">{{ fmtDeadline(new Date(batch.locked_at)) }}</strong> (giờ chốt thật).</template>
             <template v-else>Giờ chốt sổ dự kiến: <strong data-testid="cutoff-at">{{ fmtDeadline(new Date(ov.detail.cutoffAt)) }}</strong>.</template>
-            Chốt sổ khóa các đơn đã trả tiền, bóc BOM ra gram thô chính xác, lập lệnh mua cho nhà máy đối tác KCN Hiệp Phước và chia tuyến. Tiền về sau khi đã chốt không tự vào lô: admin duyệt ở mục Thanh toán muộn.
+            Chốt sổ khóa các đơn đã trả tiền, bóc BOM ra gram thô chính xác, lập lệnh mua cho nhà máy đối tác KCN Hiệp Phước và chia tuyến. Tiền về sau khi đã chốt không tự vào lô: admin duyệt ở mục Thanh toán muộn ngay trên màn này.
           </p>
           <p v-if="cs.pendingExceptions" class="ops-error" data-testid="pending-exceptions">
-            Có {{ cs.pendingExceptions }} khoản thanh toán muộn chờ duyệt. <RouterLink to="/thanh-toan-tre">Mở hàng chờ</RouterLink>
+            Có {{ cs.pendingExceptions }} khoản thanh toán muộn chờ duyệt. <button class="ops-btn" type="button" data-testid="pending-exceptions-link" @click="scrollToLate">Mở hàng chờ bên dưới</button>
           </p>
           <template v-if="can('batchLock') && cs.canLock">
             <label v-if="cs.needsReason" for="lock-reason">Chưa tới giờ chốt sổ. Lý do chốt sớm (bắt buộc, được ghi nhật ký)</label>
@@ -93,6 +93,10 @@
           </div>
           <p v-if="msg" class="ops-ok" role="status" data-testid="cutoff-msg">{{ msg }}</p>
           <p v-if="actionError" class="ops-error" role="alert" data-testid="cutoff-error">{{ actionError }}</p>
+        </section>
+
+        <section v-if="isAdmin" class="ops-card ops-noprint" aria-label="Thanh toán muộn">
+          <LatePaymentsView />
         </section>
 
         <p v-if="rescueMsg" class="ops-ok" role="status" data-testid="charge-accept-msg">{{ rescueMsg }}</p>
@@ -135,7 +139,7 @@
                   Trạng thái: {{ w.statusLabel }}<template v-if="w.amountNeededVnd != null"> · cần nạp thêm {{ fmt(w.amountNeededVnd) }}</template><template v-if="w.chargeAt"> · mốc trừ {{ fmtDeadline(new Date(w.chargeAt)) }}</template>
                 </div>
                 <p v-if="batchFinished" class="ops-muted" data-testid="held-finished-guidance">{{ finishedBatchGuidance(w) }}
-                  <RouterLink to="/thanh-toan-tre" data-testid="held-finished-link">Mở Thanh toán muộn để xử lý đơn này</RouterLink>
+                  <button class="ops-btn" type="button" data-testid="held-finished-link" @click="scrollToLate">Mở Thanh toán muộn bên dưới để xử lý đơn này</button>
                   (chính sách chuyển tuần hay hoàn tiền chờ chủ dự án chốt — chưa tự áp dụng).</p>
               </div>
               <button
@@ -167,7 +171,7 @@
                   <td class="r"><strong>{{ kg(r.kg) }}</strong></td>
                 </tr>
                 <tr v-for="r in ov.detail.hub" :key="r.key">
-                  <td><strong>{{ r.name }}</strong> <span class="mono ops-muted">{{ r.key }}</span> <span class="ops-pill">Kho phụ ghép</span></td>
+                  <td><strong>{{ r.name }}</strong> <span class="mono ops-muted">{{ r.key }}</span> <span class="ops-pill">Điểm tập kết ghép</span></td>
                   <td class="r">—</td><td class="r"><strong>{{ kg(r.kg) }}</strong></td>
                 </tr>
                 <tr v-for="r in sauceRows" :key="r.key">
@@ -182,7 +186,7 @@
 
         <section class="ops-card ops-noprint" aria-label="Phiếu sản xuất">
           <h2 class="plan-h2">Phiếu sản xuất</h2>
-          <p class="ops-muted">Theo mẫu BATCH-TEST của nhà máy: 3 bảng (nguyên liệu nhà máy đối tác KCN Hiệp Phước, xốt, hải sản kho phụ).
+          <p class="ops-muted">Theo mẫu BATCH-TEST của nhà máy: 3 bảng (nguyên liệu nhà máy đối tác KCN Hiệp Phước, xốt, hải sản điểm tập kết).
             {{ ov.sheet.status === 'closed' ? 'Số liệu đã chốt, in gửi quản đốc.' : 'Chưa chốt sổ nên đây là bản nháp dự kiến.' }}</p>
           <div class="ops-actions">
             <button class="ops-btn ops-btn-primary" data-testid="open-sheet" @click="showSheet = !showSheet">{{ showSheet ? 'Ẩn phiếu' : 'Xem phiếu sản xuất' }}</button>
@@ -210,7 +214,7 @@
             </thead>
             <tbody>
               <tr v-for="r in ov.weekRows" :key="r.key">
-                <td class="sticky"><strong>{{ r.name }}</strong> <StickerTag :temp="r.temp" /><span v-if="r.hub" class="ops-pill">Kho phụ</span></td>
+                <td class="sticky"><strong>{{ r.name }}</strong> <StickerTag :temp="r.temp" /><span v-if="r.hub" class="ops-pill">Điểm tập kết</span></td>
                 <td v-for="(v, i) in r.kg" :key="i" class="r">
                   <strong>{{ kg(v) }}</strong>
                   <small v-if="r.closedKg[i] > 0" class="ops-muted">chốt {{ kg(r.closedKg[i]) }}</small>
@@ -245,10 +249,11 @@
 </template>
 
 <script setup>
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
+import { useRoute } from 'vue-router';
 import { api } from '../../shared/api';
 import { fmtDay, fmtDeadline, serverNow } from '../../shared/utils/time';
-import { can, ctx } from '../session';
+import { can, ctx, session } from '../session';
 import { useLive } from '../useLive';
 import { downloadText, poCsvName, withBom } from '../download';
 import { cutoffState, lockErrorMessage, lockRequest, lockSummary, repairLockRequest } from '../planning/cutoff';
@@ -259,7 +264,12 @@ import { dm, kg, shortDay } from '../format';
 const fullDay = (key) => { const [y, m, d] = String(key).split('-'); return `${d}/${m}/${y}`; };
 import StickerTag from '../components/StickerTag.vue';
 import ProductionSheet from '../components/ProductionSheet.vue';
+import LatePaymentsView from './LatePaymentsView.vue';
 
+const route = useRoute();
+const isAdmin = computed(() => session.value?.role === 'admin');
+const scrollToLate = () => document.getElementById('thanh-toan-muon')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+onMounted(() => { if (route.query.section === 'thanh-toan-muon') nextTick(scrollToLate); });
 const ov = ref(null);
 const error = ref('');
 const showSheet = ref(false);

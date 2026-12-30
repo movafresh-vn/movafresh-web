@@ -208,18 +208,18 @@ export default {
       tempValue: '{temp}°C'
     },
     steps: {
-      locked: 'Locked at the Hiep Phuoc partner factory',
-      prepping: 'Packing at the partner factory',
-      in_transit: 'Left the Hiep Phuoc partner factory',
+      locked: 'Order batch locked',
+      prepping: 'Prep processing at the factory',
+      in_transit: 'Transport from the factory',
       cross_dock: 'At the collection point, sorting orders',
-      delivering: 'Rider is delivering',
-      completed: 'You received the order'
+      delivering: 'Rider last-mile delivery',
+      completed: 'Delivered to you'
     },
     stepState: { done: 'Done', current: 'In progress', upcoming: 'Not yet' },
     eventsTitle: 'Journey details',
     events: {
-      batch_locked: 'Order locked, preparing production',
-      production_started: 'Prepping',
+      batch_locked: 'Order batch locked',
+      production_started: 'Prep processing at the factory',
       production_finished: 'Prep finished',
       packed: 'Packed',
       qc_temp_pass: 'Temperature check passed',
@@ -247,7 +247,7 @@ export default {
     carrierHandedOverAt: 'Handed over at {time}',
     carrierTrackBtn: 'Track on the carrier site',
     locationsTitle: 'Fulfillment locations',
-    factoryLocationLabel: 'Hiep Phuoc partner factory',
+    factoryLocationLabel: 'Factory',
     collectionLocationLabel: 'Collection point',
     issueTitle: 'Delivery did not succeed',
     issueFailedAt: 'Delivery failed at {time}',

@@ -1,16 +1,8 @@
 <template>
   <section>
     <h1>Chi phí &amp; KPI</h1>
-    <div class="ops-subnav ops-noprint" style="margin-bottom: 12px;" role="tablist" aria-label="Chế độ xem chi phí">
-      <button class="ops-subtab" :class="{ active: tab === 'actual' }" type="button" data-testid="ck-tab-actual" @click="tab = 'actual'">Chi phí thực tế &amp; KPI</button>
-      <button class="ops-subtab" :class="{ active: tab === 'sim' }" type="button" data-testid="ck-tab-sim" @click="tab = 'sim'">Mô phỏng toàn tuyến 0–4°C</button>
-    </div>
-
-    <CostSimulatorPanel v-if="tab === 'sim'" />
-
-    <template v-else>
     <p class="ops-muted proc-note">
-      Chi phí logistics mỗi thùng = (xe chặng dài + kho phụ + chặng cuối) / số thùng của ngày giao. Con số này tự đẩy sang Tài chính (<code>db.logisticsCosts</code>). Số tiền chưa nhập dùng mức mặc định trong cấu hình và được đánh dấu "dự kiến".
+      Chi phí logistics mỗi thùng = (xe chặng dài + điểm tập kết + chặng cuối) / số thùng của ngày giao. Con số này tự đẩy sang Tài chính (<code>db.logisticsCosts</code>). Số tiền chưa nhập dùng mức mặc định trong cấu hình và được đánh dấu "dự kiến".
     </p>
     <p v-if="error" class="ops-error" role="alert" data-testid="ck-error">{{ error }}</p>
     <p v-if="ok" class="ops-ok" role="status" data-testid="ck-ok">{{ ok }}</p>
@@ -51,7 +43,7 @@
         <dl class="kv" data-testid="cost-summary">
           <div><dt>Số thùng</dt><dd>{{ data.detail.boxes }}</dd></div>
           <div><dt>Xe chặng dài</dt><dd>{{ fmt(data.detail.parts.longHaulVnd) }} <small class="ops-muted">({{ fmt(data.detail.perBox.longHaulVnd) }}/thùng)</small></dd></div>
-          <div><dt>Kho phụ</dt><dd>{{ fmt(data.detail.parts.hubVnd) }} <small class="ops-muted">({{ fmt(data.detail.perBox.hubVnd) }}/thùng)</small></dd></div>
+          <div><dt>Điểm tập kết</dt><dd>{{ fmt(data.detail.parts.hubVnd) }} <small class="ops-muted">({{ fmt(data.detail.perBox.hubVnd) }}/thùng)</small></dd></div>
           <div><dt>Chặng cuối</dt><dd>{{ fmt(data.detail.parts.lastMileVnd) }} <small class="ops-muted">({{ fmt(data.detail.perBox.lastMileVnd) }}/thùng)</small></dd></div>
           <div><dt>Tổng</dt><dd>{{ fmt(data.detail.totalVnd) }}</dd></div>
           <div><dt>Chi phí logistics mỗi thùng</dt><dd class="strong-n" data-testid="cost-per-box">{{ fmt(data.detail.perBoxVnd) }}</dd></div>
@@ -71,15 +63,15 @@
         <p class="help">Nhập giá thật ở tab Chuyến xe.</p>
       </section>
 
-      <form class="ops-card" novalidate aria-label="Chi phí kho phụ theo ngày" @submit.prevent="saveHub">
-        <h2 class="plan-h2">Theo ngày kho phụ <span v-if="data.detail.hub.estimated" class="ops-pill ops-pill-warn">dự kiến</span></h2>
+      <form class="ops-card" novalidate aria-label="Chi phí điểm tập kết theo ngày" @submit.prevent="saveHub">
+        <h2 class="plan-h2">Theo ngày điểm tập kết <span v-if="data.detail.hub.estimated" class="ops-pill ops-pill-warn">dự kiến</span></h2>
         <div class="field-grid">
           <div v-for="f in HUB_FIELDS" :key="f.k">
             <label :for="`h-${f.k}`">{{ f.label }} (đ)</label>
             <input :id="`h-${f.k}`" v-model.number="hub[f.k]" class="ops-input" type="number" min="0" inputmode="numeric" :data-testid="`hub-${f.k}`" />
           </div>
         </div>
-        <button class="ops-btn ops-btn-primary" type="submit" data-testid="hub-save">Lưu chi phí kho phụ ngày này</button>
+        <button class="ops-btn ops-btn-primary" type="submit" data-testid="hub-save">Lưu chi phí điểm tập kết ngày này</button>
       </form>
 
       <section class="ops-card" aria-label="Theo điểm giao">
@@ -104,18 +96,16 @@
           <thead><tr><th>Ngày giao</th><th class="r">Thùng</th><th class="r">Tổng</th><th class="r">Mỗi thùng</th><th>Trạng thái</th><th>Cập nhật</th></tr></thead>
           <tbody>
             <tr v-for="c in data.published" :key="c.day"><td>{{ shortDay(c.day) }}</td><td class="r">{{ c.boxes }}</td><td class="r">{{ fmt(c.totalVnd) }}</td><td class="r">{{ fmt(c.perBoxVnd) }}</td><td>{{ c.status === 'final' ? 'Đã chốt' : 'Tạm tính' }}</td><td>{{ dt(c.updatedAt) }}</td></tr>
-            <tr v-if="!data.published.length"><td colspan="6" class="ops-muted">Chưa có ngày nào được tính chi phí (cần lập chuyến, lập tuyến hoặc nhập chi phí kho phụ).</td></tr>
+            <tr v-if="!data.published.length"><td colspan="6" class="ops-muted">Chưa có ngày nào được tính chi phí (cần lập chuyến, lập tuyến hoặc nhập chi phí điểm tập kết).</td></tr>
           </tbody>
         </table>
       </div>
     </section>
-    </template>
   </section>
 </template>
 
 <script setup>
 import { reactive, ref, watch } from 'vue';
-import CostSimulatorPanel from '../../components/CostSimulatorPanel.vue';
 import { api } from '../../../shared/api';
 import { BUSINESS } from '../../../shared/config/business';
 import { fmt } from '../../../shared/utils/formatters';
@@ -132,7 +122,6 @@ const HUB_FIELDS = [
   { k: 'otherVnd', label: 'Chi phí khác' }
 ];
 
-const tab = ref('actual');
 const data = ref(null);
 const kpi = ref(null);
 const error = ref('');
@@ -175,7 +164,7 @@ async function saveHub() {
       day: data.value.day,
       laborVnd: Math.round(Number(hub.laborVnd) || 0), rentVnd: Math.round(Number(hub.rentVnd) || 0), iceVnd: Math.round(Number(hub.iceVnd) || 0), otherVnd: Math.round(Number(hub.otherVnd) || 0)
     });
-    ok.value = 'Đã lưu chi phí kho phụ và cập nhật chi phí mỗi thùng.';
+    ok.value = 'Đã lưu chi phí điểm tập kết và cập nhật chi phí mỗi thùng.';
     hubFor = '';
   } catch (e) {
     error.value = logisticsError(e);

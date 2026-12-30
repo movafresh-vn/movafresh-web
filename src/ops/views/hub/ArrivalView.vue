@@ -122,7 +122,7 @@
               <span>Đã kiểm tra lại nhiệt độ và tình trạng thùng, vẫn chốt nhận dù vượt ngưỡng (bắt buộc ghi lý do ở ghi chú, hệ thống ghi nhật ký)</span>
             </label>
           </div>
-          <label>Ảnh xe / thùng lúc nhận (bắt buộc: là sổ bàn giao chuỗi lạnh bất biến của kho phụ)</label>
+          <label>Ảnh xe / thùng lúc nhận (bắt buộc: là sổ bàn giao chuỗi lạnh bất biến của điểm tập kết)</label>
           <PhotoInput v-model="form.photo" testid="arr-photo" />
           <label for="arr-note">Ghi chú</label>
           <input id="arr-note" v-model="form.note" class="ops-input" />
@@ -255,7 +255,7 @@ async function close() {
   const scope = cur.value.scope;
   f.closeError = '';
   if (f.closing) return;
-  // Ảnh dỡ hàng LUÔN bắt buộc: nó là dòng sổ bàn giao chuỗi lạnh (nhiệt độ + ảnh + người + giờ) mở khóa bước thùng vào kho phụ.
+  // Ảnh dỡ hàng LUÔN bắt buộc: nó là dòng sổ bàn giao chuỗi lạnh (nhiệt độ + ảnh + người + giờ) mở khóa bước thùng vào điểm tập kết.
   if (f.tempC === '' || !Number.isFinite(Number(f.tempC))) {
     f.closeError = `Nhập nhiệt độ ngăn mát lúc nhận (ngưỡng ${chill.min}–${chill.max}°C).`;
     return;

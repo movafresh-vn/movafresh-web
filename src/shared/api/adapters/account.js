@@ -5,7 +5,7 @@ import { DISHES, SAUCES } from '../../data/catalog';
 import { t } from '../../i18n';
 import { fmtDay, fmtDeadline } from '../../utils/time';
 import {
-  balancedParens, derivePaymentShortfall, normalizeClock, normalizeDispatchPlan, normalizeMilestones,
+  balancedParens, cleanCustomerFactoryText, derivePaymentShortfall, normalizeClock, normalizeDispatchPlan, normalizeMilestones,
   normalizePaymentShortfall, trackingUsesWarehouse
 } from '../../domain/chargeLabels';
 
@@ -245,7 +245,7 @@ export function adaptWeeks(r) {
       box_index: 0,
       status: w.order_state,
       phase,
-      phase_label: balancedParens(w.phase_label_vi || w.status_label_vi || w.status_label || '') || null,
+      phase_label: balancedParens(cleanCustomerFactoryText(w.phase_label_vi || w.status_label_vi || w.status_label || '')) || null,
       delivery_date: w.delivery_date,
       delivery_label: fmtDay(w.delivery_date),
       delivery_at: null,
@@ -282,8 +282,8 @@ export function adaptWeeks(r) {
       subscription_id: sub?.id || null,
       number: idx + 1,
       status: phase,
-      status_label: balancedParens(w.phase_label_vi || w.status_label_vi || w.status_label || '') || null,
-      phase_label_vi: balancedParens(w.phase_label_vi || w.status_label_vi || w.status_label || '') || null,
+      status_label: balancedParens(cleanCustomerFactoryText(w.phase_label_vi || w.status_label_vi || w.status_label || '')) || null,
+      phase_label_vi: balancedParens(cleanCustomerFactoryText(w.phase_label_vi || w.status_label_vi || w.status_label || '')) || null,
       clock,
       plan,
       route_kind: w.route_kind || w.plan || w.dispatch_plan || null,
@@ -300,11 +300,11 @@ export function adaptWeeks(r) {
       // Khách chỉ nhận delivery_fee_vnd; vùng/km/ghi chú cơ sở là của admin.
       delivery_fee_vnd: w.delivery_fee_vnd ?? null,
       payment_state: w.payment_state || null,
-      payment_label_vi: w.payment_label_vi || w.payment_lock_label_vi || null,
+      payment_label_vi: balancedParens(cleanCustomerFactoryText(w.payment_label_vi || w.payment_lock_label_vi || '')) || null,
       order_state: w.order_state || null,
       delivery_address: balancedParens(w.delivery_address || w.recipient_address || w.address || '') || null,
       delivery_address_source: w.delivery_address_source || w.address_source || null,
-      delivery_window_label: w.delivery_window_label || w.slot_label || w.window_label || w.delivery_window?.label || null,
+      delivery_window_label: balancedParens(w.delivery_window_label || w.slot_label || w.window_label || w.delivery_window?.label || '') || null,
       balance_vnd: w.balance_vnd ?? w.current_balance_vnd ?? w.available_vnd ?? w.credit_balance_vnd ?? null,
       shortfall_vnd: shortfallVnd,
       charge: w.charge,

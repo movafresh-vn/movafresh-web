@@ -258,7 +258,7 @@ describe('7. Nhật ký: tiếng Việt, người thao tác thân thiện, một
     expect(auditActionLabel('charge_and_accept_failed')).toMatch(/không thành công/);
     expect(auditActionLabel('weird_action')).toBe('Thao tác vận hành');
     expect(auditActorLabel({ actor: '11111111-1111-4111-8111-111111111111', actor_role: 'hub' }))
-      .toBe('Nhân viên kho phụ');
+      .toBe('Nhân viên điểm tập kết');
     expect(auditActorLabel({ actor_name: 'Chị Hoa', actor_role: 'admin' })).toBe('Chị Hoa (Quản trị viên)');
     expect(auditEntityLabel({ entity: 'week', entity_id: '11111111-1111-4111-8111-111111111111', order_code: 'MV-261221-0001' }))
       .toBe('Đơn MV-261221-0001');

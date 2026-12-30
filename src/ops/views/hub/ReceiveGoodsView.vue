@@ -1,7 +1,7 @@
 <template>
   <section>
-    <h1>Nhận hàng tại kho phụ</h1>
-    <p class="ops-muted proc-note">Xe nhà máy và hải sản về kho phụ TP.HCM: đối chiếu PO, ghi số lượng đạt / không đạt, nhiệt độ, ảnh và lý do. Có phiếu nhập; phần không đạt thành phiếu khiếu nại và trừ vào công nợ nhà cung cấp.</p>
+    <h1>Nhận hàng tại điểm tập kết</h1>
+    <p class="ops-muted proc-note">Xe nhà máy và hải sản về điểm tập kết/kho trung chuyển TP.HCM: đối chiếu PO, ghi số lượng đạt / không đạt, nhiệt độ, ảnh và lý do. Có phiếu nhập; phần không đạt thành phiếu khiếu nại và trừ vào công nợ nhà cung cấp.</p>
     <p v-if="error" class="ops-error" role="alert" data-testid="rc-error">{{ error }}</p>
 
     <section v-if="done" class="ops-card" data-testid="rc-done">
@@ -132,7 +132,7 @@ async function load() {
   try {
     pos.value = await api.ops.hub.receivable(ctx.value);
     receipts.value = await api.ops.hub.receipts(ctx.value, { limit: 8 });
-    // Danh sách lô để gán cho SKU bắt buộc có lô: lấy từ sổ truy xuất của kho phụ (hubOps đọc được). Lỗi thì nhập mã lô bằng tay.
+    // Danh sách lô để gán cho SKU bắt buộc có lô: lấy từ sổ truy xuất của điểm tập kết (hubOps đọc được). Lỗi thì nhập mã lô bằng tay.
     try {
       lotList.value = (await api.ops.hub.traceLots(ctx.value)).filter((l) => l.sku).map((l) => ({ sku: l.sku, lotCode: l.lotCode }));
     } catch {

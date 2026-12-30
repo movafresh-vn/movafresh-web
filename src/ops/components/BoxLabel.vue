@@ -21,7 +21,7 @@
       </div>
       <div class="box-label-total">Tổng {{ list.workshopBags }} túi</div>
     </div>
-    <p v-if="hubBags" class="box-label-hub">Kho phụ TP.HCM ghép thêm hải sản vào thùng này.</p>
+    <p v-if="hubBags" class="box-label-hub">Điểm tập kết/Kho trung chuyển TP.HCM ghép thêm hải sản vào thùng này.</p>
   </article>
 </template>
 

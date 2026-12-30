@@ -8,7 +8,6 @@ const FILES = [
   'ops/factoryStore.js',
   'ops/session.js',
   'ops/views/PlanView.vue',
-  'ops/views/ModuleView.vue',
   'ops/views/LatePaymentsView.vue',
   'ops/views/workshop/WorkshopLayout.vue',
   'ops/views/workshop/WeekView.vue',

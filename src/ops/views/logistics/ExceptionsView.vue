@@ -2,7 +2,7 @@
   <section>
     <h1>Giao hàng &amp; ngoại lệ</h1>
     <p class="ops-muted proc-note">
-      Theo dõi các tuyến đang giao và xử lý thùng không giao được. Với mỗi ngoại lệ, chọn một trong ba cách: <b>giao lại khung sau</b>, <b>giữ lạnh ở kho phụ</b> hoặc <b>bù Fresh Credit</b>.
+      Theo dõi các tuyến đang giao và xử lý thùng không giao được. Với mỗi ngoại lệ, chọn một trong ba cách: <b>giao lại khung sau</b>, <b>giữ lạnh ở điểm tập kết</b> hoặc <b>bù Fresh Credit</b>.
       Mọi cách đều báo sang app khách (thông báo và trạng thái trên trang tuần của khách).
     </p>
     <p v-if="error" class="ops-error" role="alert" data-testid="ex-error">{{ error }}</p>
@@ -47,7 +47,7 @@
               </select>
               <button class="ops-btn ops-btn-primary" type="button" data-testid="ex-redeliver" :disabled="!e.redeliveryOptions.length" @click="redeliver(e)">Giao lại khung sau</button>
             </div>
-            <button class="ops-btn" type="button" data-testid="ex-hold" @click="resolve(e, { kind: 'hold_cold' }, 'Đã giữ lạnh ở kho phụ, khách được báo.')">Giữ lạnh ở kho phụ</button>
+            <button class="ops-btn" type="button" data-testid="ex-hold" @click="resolve(e, { kind: 'hold_cold' }, 'Đã giữ lạnh ở điểm tập kết, khách được báo.')">Giữ lạnh ở điểm tập kết</button>
             <button class="ops-btn ops-btn-danger" type="button" data-testid="ex-compensate" @click="compensate(e)">Bù Fresh Credit</button>
           </div>
         </article>
@@ -56,7 +56,7 @@
     </section>
 
     <section v-if="data && data.held.length" class="ops-card" aria-label="Đang giữ lạnh" data-testid="ex-held">
-      <h2 class="plan-h2">Đang giữ lạnh ở kho phụ ({{ data.held.length }})</h2>
+      <h2 class="plan-h2">Đang giữ lạnh ở điểm tập kết ({{ data.held.length }})</h2>
       <div class="card-list">
         <article v-for="e in data.held" :key="e.id" class="item-card" :class="{ attention: e.holdExpired }" :data-exception="e.id">
           <div class="head-row">

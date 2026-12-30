@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { read, scanUnawaitedOps } from './helpers/asyncScan';
 
-// W7.1: điều phối logistics, lập tuyến, kho phụ nhận xe / chia tuyến / xuất kho và app shipper chạy trên backend thật,
+// W7.1: điều phối logistics, lập tuyến, điểm tập kết nhận xe / chia tuyến / xuất kho và app shipper chạy trên backend thật,
 // nên mọi lời gọi api.ops.logistics / routes / shipper / hub.<nhận xe, chia tuyến> phải được chờ.
 const FILES = [
   'ops/views/logistics/CapacityView.vue',
@@ -19,11 +19,10 @@ const FILES = [
   'ops/components/RouteBoard.vue',
   'ops/components/RouteSheet.vue',
   'ops/components/LastMileMonitorBar.vue',
-  'ops/components/PlanScheduleHubCard.vue',
-  'ops/components/CostSimulatorPanel.vue'
+  'ops/components/PlanScheduleHubCard.vue'
 ];
 
-describe('W7-01: màn logistics, kho phụ nhận xe và shipper chờ mọi lời gọi API', () => {
+describe('W7-01: màn logistics, điểm tập kết nhận xe và shipper chờ mọi lời gọi API', () => {
   it('W7-01: không lời gọi api.ops nào của nhóm này bị bỏ quên await và không đọc kết quả đồng bộ', () => {
     expect(FILES.flatMap((f) => scanUnawaitedOps(f))).toEqual([]);
   });
@@ -65,7 +64,7 @@ describe('W7-01: màn logistics, kho phụ nhận xe và shipper chờ mọi l�
     }
   });
 
-  it('W7-01: màn kho phụ / logistics không còn nhắc "bản mock" hay "Bảng demo" cho người dùng', () => {
+  it('W7-01: màn điểm tập kết / logistics không còn nhắc "bản mock" hay "Bảng demo" cho người dùng', () => {
     for (const f of FILES) {
       const t = read(f);
       expect(t, f).not.toMatch(/bản mock|\(mock\)|Bảng demo|Bản demo chỉ ghi/i);

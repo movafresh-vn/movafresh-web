@@ -1,6 +1,6 @@
 <template>
-  <section class="late">
-    <h1>Thanh toán muộn</h1>
+  <section id="thanh-toan-muon" class="late" data-testid="late-payments-section">
+    <h2 class="plan-h2">Thanh toán muộn</h2>
     <p class="ops-muted">
       Tiền về <strong>sau khi lô giao đã khóa</strong> không tự vào lô. Admin quyết định: nhận vào lô (khi lô còn ở trạng thái Đã chốt và chu kỳ còn chỗ)
       hoặc từ chối để đơn dời sang ngày giao kế tiếp còn chỗ, tiền đi theo đơn. Không còn ngày nào thì hoàn vào Fresh Credit. Khách được báo mọi quyết định.
