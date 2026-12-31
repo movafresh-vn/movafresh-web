@@ -27,9 +27,9 @@ const BOOKED = {
 describe('contract routes Admin factory-ready', () => {
   it('đủ 4 endpoint xác nhận/thử lại/dự phòng/hủy', () => {
     expect(OPS_ROUTES.logFactoryReady).toEqual(['POST', '/ops/logistics/orders/factory-ready']);
-    expect(OPS_ROUTES.logAutoDispatchRetry).toEqual(['POST', '/ops/logistics/auto-dispatch/:order_code/retry']);
-    expect(OPS_ROUTES.logAutoDispatchFallback).toEqual(['POST', '/ops/logistics/auto-dispatch/:order_code/fallback']);
-    expect(OPS_ROUTES.logAutoDispatchCancel).toEqual(['POST', '/ops/logistics/auto-dispatch/:order_code/cancel']);
+    expect(OPS_ROUTES.logAutoDispatchRetry).toEqual(['POST', '/ops/logistics/auto-dispatch/retry']);
+    expect(OPS_ROUTES.logAutoDispatchFallback).toEqual(['POST', '/ops/logistics/auto-dispatch/fallback']);
+    expect(OPS_ROUTES.logAutoDispatchCancel).toEqual(['POST', '/ops/logistics/auto-dispatch/cancel']);
     const view = read('ops/views/logistics/HybridDispatchView.vue');
     expect(view).toContain('Xác nhận sẵn sàng giao');
     expect(view).toContain('Thử đặt lại tự động');

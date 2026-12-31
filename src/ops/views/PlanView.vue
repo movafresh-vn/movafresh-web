@@ -288,11 +288,13 @@ const msg = ref('');
 const actionError = ref('');
 
 async function load(d = day) {
+  let stage = 'Kế hoạch & chốt sổ';
   try {
     const o = await api.ops.planning.overview(ctx.value, d);
     ov.value = o;
     day = o.day;
     // Lô của ngày đang xem (trạng thái chốt sổ thật nằm ở máy chủ); chưa có lô = chưa ai chốt
+    stage = 'danh sách lô giao';
     const list = await api.ops.batches.list(ctx.value);
     batch.value = list.find((b) => b.delivery_date === o.day) || null;
     // Chi tiết lô (tuần tạm hoãn / đã giao / phase) nếu backend có; backend cũ lỗi thì ẩn khối, không vỡ trang.
@@ -305,7 +307,8 @@ async function load(d = day) {
     }
     error.value = '';
   } catch (e) {
-    error.value = e.message;
+    const diag = [e?.code, e?.status ? `HTTP ${e.status}` : '', e?.details?.stage ? `bước ${e.details.stage}` : '', e?.details?.error_code ? `mã gốc ${e.details.error_code}` : ''].filter(Boolean).join(' · ');
+    error.value = `Chưa tải được ${stage}: ${e.message}${diag ? ` (${diag})` : ''}`;
   }
 }
 

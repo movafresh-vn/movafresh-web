@@ -144,9 +144,9 @@ export const OPS_ROUTES = {
   // Nhà máy xác nhận sẵn sàng -> backend tự quote->book Lalamove.
   // Contract đề xuất: body {order_code[, reason]}, Idempotency-Key ở header.
   logFactoryReady: ['POST', '/ops/logistics/orders/factory-ready'],
-  logAutoDispatchRetry: ['POST', '/ops/logistics/auto-dispatch/:order_code/retry'],
-  logAutoDispatchFallback: ['POST', '/ops/logistics/auto-dispatch/:order_code/fallback'],
-  logAutoDispatchCancel: ['POST', '/ops/logistics/auto-dispatch/:order_code/cancel'],
+  logAutoDispatchRetry: ['POST', '/ops/logistics/auto-dispatch/retry'],
+  logAutoDispatchFallback: ['POST', '/ops/logistics/auto-dispatch/fallback'],
+  logAutoDispatchCancel: ['POST', '/ops/logistics/auto-dispatch/cancel'],
 
 
   // Lập tuyến

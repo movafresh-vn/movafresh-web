@@ -303,11 +303,11 @@ export function createOpsApi({ http = sharedHttp, fetchImpl } = {}) {
       // Xác nhận nhà máy sẵn sàng: backend tự quote->book Lalamove, web không
       // tự gọi quote/book nối tiếp (tránh đặt trùng khi mất mạng giữa chừng).
       factoryReady: (_ctx, { order_code }, key) => call('logFactoryReady', { body: { order_code }, key }),
-      autoDispatchRetry: (_ctx, { order_code }, key) => call('logAutoDispatchRetry', { params: { order_code }, body: {}, key }),
+      autoDispatchRetry: (_ctx, { order_code }, key) => call('logAutoDispatchRetry', { body: { order_code }, key }),
       autoDispatchFallback: (_ctx, { order_code, reason }, key) =>
-        call('logAutoDispatchFallback', { params: { order_code }, body: compact({ reason }), key }),
+        call('logAutoDispatchFallback', { body: compact({ order_code, reason }), key }),
       autoDispatchCancel: (_ctx, { order_code, reason }, key) =>
-        call('logAutoDispatchCancel', { params: { order_code }, body: compact({ reason }), key }),
+        call('logAutoDispatchCancel', { body: compact({ order_code, reason }), key }),
       // Tắt khẩn/bật lại từng hãng qua PATCH cấu hình hãng hiện có (is_active).
       setCarrierActive: (_ctx, { key, is_active }) => call('logSaveHybridCarrier', { params: { key }, body: { is_active } }),
       lastMileMonitor: (_ctx, day = null) => call('logLastMileMonitor', { query: { day } }),

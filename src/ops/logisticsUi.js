@@ -141,6 +141,7 @@ const AUTO_ERROR_LABELS = {
   CARRIER_NOT_CONFIGURED: 'Hãng vận chuyển chưa được cấu hình ở máy chủ',
   CARRIER_QUOTE_FAILED: 'Báo giá hãng chưa thành công',
   CARRIER_BOOK_FAILED: 'Đặt hãng chưa thành công',
+  CARRIER_API_ERROR: 'Hãng giao hoặc hệ thống tự đặt hãng trả lỗi',
   PICKUP_POINT_MISSING: 'Chưa có điểm lấy hàng hợp lệ',
   VALIDATION_ERROR: 'Dữ liệu gửi lên chưa hợp lệ'
 };
@@ -191,12 +192,20 @@ export function autoDispatchErrorText(e, { actionLabel = 'Xác nhận sẵn sàn
   if (diagnostic) parts.push(`Chẩn đoán từ máy chủ: ${diagnostic.replace(/[.!]+$/, '')}.`);
   else {
     parts.push(`${AUTO_ERROR_LABELS[code] ? `${AUTO_ERROR_LABELS[code]}, nhưng máy chủ ` : 'Máy chủ '}`
-      + 'chưa trả chẩn đoán chi tiết cho lỗi này (chỉ báo đang bận chung chung), '
+      + (code === 'CARRIER_API_ERROR' || status === 502
+        ? 'chưa trả chẩn đoán chi tiết cho lỗi hãng/hệ thống này, '
+        : 'chưa trả chẩn đoán chi tiết cho lỗi này (chỉ báo đang bận chung chung), ')
       + 'nên giao diện không tự suy nguyên nhân.');
   }
+  const stageRaw = String(details.stage || nested.stage || '').trim();
+  const stageText = { factory_ready: 'xác nhận sẵn sàng giao', auto_dispatch_attempt: 'tự đặt hãng', quote: 'báo giá hãng', book: 'đặt hãng', cancel: 'hủy hãng' }[stageRaw] || stageRaw;
   const refs = [
     code ? `mã lỗi ${code}` : '',
     status ? `HTTP ${status}` : '',
+    stageText ? `bước ${stageText}` : '',
+    details.error_code || nested.error_code ? `mã gốc ${details.error_code || nested.error_code}` : '',
+    details.constraint || nested.constraint ? `ràng buộc ${details.constraint || nested.constraint}` : '',
+    details.request_id || nested.request_id ? `mã yêu cầu ${details.request_id || nested.request_id}` : '',
     details.quote_id || nested.quote_id ? `mã báo giá ${details.quote_id || nested.quote_id}` : '',
     details.carrier_status || nested.carrier_status ? `trạng thái hãng ${sanitizeTechText(details.carrier_status || nested.carrier_status)}` : ''
   ].filter(Boolean);
